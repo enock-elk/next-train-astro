@@ -187,6 +187,9 @@ assert(admin.includes('closesInMs'), 'scheduled polls store a dedicated run leng
 assert(admin.includes("'exp-map-enabled'") && admin.includes('id="community-block-regions"') && admin.includes('id="community-block-routes"'), 'Map stays experimental and Community can block a region or a route');
 
 assert(admin.includes('renderExpFeatureAccordions'), 'experimental features render as per-type accordions');
+assert(admin.includes('id="exp-grant-header"') && admin.includes('loadActiveFeatureGrants'), 'experimental features lists people with device grants');
+assert(admin.includes('config/feature_grants.json'), 'the access list reads the grant tree');
+assert(admin.includes('Sign-out and Reset this App keep this phone'), 'the access list explains why Map survives a reset');
 assert(admin.includes("I'm on it / live share") && admin.includes('Delay reports') && admin.includes('Community realtime') && admin.includes('Push notifications'), 'System Controls lists remaining experimental feature types');
 assert(admin.includes('id="champions-header"') && admin.includes('Next Train Champions'), 'System Controls has Next Train Champions');
 assert(admin.includes('config/community_champions.json'), 'champions save to config/community_champions');

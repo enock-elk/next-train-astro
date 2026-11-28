@@ -28066,6 +28066,116 @@ const Admin = {
         }).join('');
     },
 
+    loadActiveFeatureGrants: async () => {
+        const list = document.getElementById('exp-grant-list');
+        const countEl = document.getElementById('exp-grant-count');
+        if (!list) return;
+        list.innerHTML = '<p class="text-[11px] text-teal-700 dark:text-teal-300">Loading…</p>';
+        const dynamicEndpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+        const features = Admin.grantableFeatures();
+        let data = null;
+        try {
+            const res = await fetch(`${dynamicEndpoint}config/feature_grants.json`, { cache: 'no-store' });
+            if (res.ok) {
+                const parsed = await res.json();
+                if (parsed && typeof parsed === 'object' && !parsed.error) data = parsed;
+            }
+        } catch { data = null; }
+        const rows = Object.entries(data || []).map(([id, grant]) => {
+            if (!grant || typeof grant !== 'object') return null;
+            const on = features.filter((f) => grant[f.key] === true);
+            if (!on.length) return null;
+            return {
+                id: String(id),
+                on,
+                updatedAt: Number(grant.updatedAt) || 0,
+                updatedBy: String(grant.updatedBy || ''),
+            };
+        }).filter(Boolean).sort((a, b) => b.updatedAt - a.updatedAt);
+        if (countEl) countEl.textContent = rows.length ? String(rows.length) : 'None';
+        if (!rows.length) {
+            list.innerHTML = '<p class="text-[11px] text-teal-700 dark:text-teal-300">Nobody has a device grant right now.</p>';
+            return;
+        }
+        let authQuery = '';
+        try {
+            const secret = await Admin.getAuthKey();
+            if (secret) authQuery = `?auth=${encodeURIComponent(secret)}`;
+        } catch { authQuery = ''; }
+        const readNode = async (path) => {
+            try {
+                const res = await fetch(`${dynamicEndpoint}${path}${authQuery}`, { cache: 'no-store' });
+                if (!res.ok) return null;
+                const node = await res.json();
+                return node && typeof node === 'object' && !node.error ? node : null;
+            } catch { return null; }
+        };
+        const named = await Promise.all(rows.map(async (row) => {
+            let name = '';
+            const device = await readNode(`devices/${encodeURIComponent(row.id)}.json`);
+            const uid = device ? String(device.uid || '') : '';
+            if (uid) {
+                const user = await readNode(`users/${encodeURIComponent(uid)}.json`);
+                name = String(user?.displayName || user?.email || '').trim();
+            }
+            return { ...row, name };
+        }));
+        let thisPhone = '';
+        try { thisPhone = localStorage.getItem('next_train_device_id') || ''; } catch { thisPhone = ''; }
+        const when = (ms) => {
+            if (!ms) return '';
+            try {
+                return new Intl.DateTimeFormat('en-GB', {
+                    timeZone: 'Africa/Johannesburg',
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                }).format(new Date(ms));
+            } catch { return ''; }
+        };
+        list.innerHTML = named.map((row) => {
+            const who = row.name ? ntAdminSecureEscape(row.name) : 'No linked account';
+            const mine = thisPhone && row.id === thisPhone;
+            const meta = [row.updatedBy ? ntAdminSecureEscape(row.updatedBy) : '', when(row.updatedAt)].filter(Boolean).join(' · ');
+            return `<div class="rounded-lg border border-teal-100 dark:border-teal-900/60 px-2.5 py-2">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[12px] font-bold text-teal-950 dark:text-teal-50 truncate">${who}${mine ? ' <span class="text-[9px] font-black uppercase tracking-widest text-teal-600">This phone</span>' : ''}</p>
+                        <p class="text-[10px] font-mono text-teal-800/80 dark:text-teal-200/80 break-all">${ntAdminSecureEscape(row.id)}</p>
+                    </div>
+                    <button type="button" data-grant-clear="${ntAdminSecureEscape(row.id)}" class="shrink-0 text-[10px] font-black uppercase tracking-wide text-red-600 dark:text-red-400 px-2 py-1">Clear</button>
+                </div>
+                <p class="text-[11px] text-teal-900 dark:text-teal-100 mt-1">${row.on.map((f) => ntAdminSecureEscape(f.label)).join(', ')}</p>
+                ${meta ? `<p class="text-[10px] text-teal-700/80 dark:text-teal-300/80 mt-0.5">${meta}</p>` : ''}
+            </div>`;
+        }).join('');
+        list.querySelectorAll('[data-grant-clear]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const did = btn.getAttribute('data-grant-clear') || '';
+                if (!did) return;
+                btn.disabled = true;
+                try {
+                    const secret = await Admin.getAuthKey();
+                    if (!secret) {
+                        if (typeof showToast === 'function') showToast('Authentication required.', 'error');
+                        btn.disabled = false;
+                        return;
+                    }
+                    const res = await window.guardianFetch(`${dynamicEndpoint}config/feature_grants/${encodeURIComponent(did)}.json?auth=${secret}`, {
+                        method: 'DELETE',
+                    }, 10000);
+                    if (!res.ok) throw new Error('Auth failed');
+                    if (typeof showToast === 'function') showToast('Beta grant cleared', 'success');
+                    try { await window.fetchFeatures?.(true); } catch { /* the next open reads RTDB again */ }
+                    await Admin.loadActiveFeatureGrants();
+                } catch {
+                    btn.disabled = false;
+                    if (typeof showToast === 'function') showToast('Failed to clear beta grant.', 'error');
+                }
+            });
+        });
+    },
+
     openFeedbackBetaGrant: async (deviceId) => {
         const did = String(deviceId || '').trim();
         if (!did || did === 'Anonymous / Legacy') {
@@ -31011,6 +31121,19 @@ const Admin = {
                     </button>
                     <div id="exp-features-body" class="hidden p-4 space-y-3">
                         <p class="text-[10px] text-teal-700 dark:text-teal-300 leading-snug">Each feature type is an accordion. Open one to allow it on selected routes. Map still needs a matching pin. Other features follow the corridor the commuter is on. Per-device Feedback Options grants still unlock a feature without a route.</p>
+                        <div class="rounded-lg border border-teal-200 dark:border-teal-800 overflow-hidden bg-white/70 dark:bg-gray-900/30">
+                            <button type="button" id="exp-grant-header" class="w-full px-3 py-2.5 text-left flex items-center justify-between gap-2 focus:outline-none">
+                                <span class="text-[10px] font-black uppercase tracking-widest text-teal-800 dark:text-teal-200">People with access</span>
+                                <span class="flex items-center gap-2 shrink-0">
+                                    <span id="exp-grant-count" class="text-[9px] font-black uppercase tracking-widest text-teal-600 dark:text-teal-300"></span>
+                                    <svg id="exp-grant-chevron" class="w-4 h-4 text-teal-700 dark:text-teal-300 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </span>
+                            </button>
+                            <div id="exp-grant-body" class="hidden px-3 pb-3 border-t border-teal-200 dark:border-teal-800">
+                                <p class="text-[10px] text-teal-700 dark:text-teal-300 leading-snug pt-2">Sign-out and Reset this App keep this phone's device id, so a beta grant stays. Map on a signed-out phone is one of these grants, not a leftover admin session.</p>
+                                <div id="exp-grant-list" class="mt-2 space-y-2"></div>
+                            </div>
+                        </div>
                         <div id="exp-features-accordions" class="space-y-2">
                             ${Admin.renderExpFeatureAccordions()}
                         </div>
@@ -31564,6 +31687,17 @@ const Admin = {
 
         Admin.grantableFeatures().forEach((f) => bindExpFeatureControls(f.key));
 
+        const expGrantHeader = document.getElementById('exp-grant-header');
+        const expGrantBody = document.getElementById('exp-grant-body');
+        const expGrantChevron = document.getElementById('exp-grant-chevron');
+        if (expGrantHeader && expGrantBody) {
+            expGrantHeader.onclick = () => {
+                expGrantBody.classList.toggle('hidden');
+                const open = !expGrantBody.classList.contains('hidden');
+                expGrantChevron?.classList.toggle('-rotate-90', !open);
+                if (open) Admin.loadActiveFeatureGrants();
+            };
+        }
         if (expFeaturesHeader && expFeaturesBody) {
             expFeaturesHeader.onclick = () => {
                 expFeaturesBody.classList.toggle('hidden');

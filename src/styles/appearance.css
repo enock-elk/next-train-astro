@@ -486,7 +486,9 @@ html[data-pilot-community="1"]:not([data-pilot-map="1"]) #bottom-nav-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: 30rem;
 }
-html[data-pilot-map="1"] #bottom-nav-map,
+/* Map stays hidden until the live check removes .hidden. A cached
+   data-pilot-map must not beat .hidden after sign-out or Reset. */
+html[data-pilot-map="1"] #bottom-nav-map:not(.hidden),
 html[data-pilot-community="1"] #bottom-nav-community {
   display: flex !important;
 }
@@ -556,7 +558,11 @@ html[data-pilot-community="1"] #bottom-nav-community {
   letter-spacing: 0 !important;
   line-height: 1.1 !important;
 }
-/* Five open tabs share one row. The label and the icon shrink with the width. */
+/* Five open tabs share one row. Icons and labels stay one line, a bit taller than the 8.5px shrink. */
+html[data-admin-authed="1"],
+html[data-pilot-map="1"][data-pilot-community="1"] {
+  --nt-nav-h: 4.15rem;
+}
 html[data-admin-authed="1"] #bottom-nav .bottom-nav-item,
 html[data-pilot-map="1"][data-pilot-community="1"] #bottom-nav .bottom-nav-item,
 html[data-pilot-map="1"]:not([data-pilot-community="1"]) #bottom-nav .bottom-nav-item,
@@ -567,17 +573,17 @@ html[data-admin-authed="1"] #bottom-nav .nt-nav-glyph,
 html[data-pilot-map="1"][data-pilot-community="1"] #bottom-nav .nt-nav-glyph {
   min-width: 0;
   height: auto;
-  min-height: 1.45rem;
-  padding: 0 0.2rem;
+  min-height: 1.75rem;
+  padding: 0 0.28rem;
 }
 html[data-admin-authed="1"] #bottom-nav .bottom-nav-item svg,
 html[data-pilot-map="1"][data-pilot-community="1"] #bottom-nav .bottom-nav-item svg {
-  width: clamp(1.05rem, 5.2vw, 1.625rem) !important;
-  height: clamp(1.05rem, 5.2vw, 1.625rem) !important;
+  width: clamp(1.35rem, 6.2vw, 1.625rem) !important;
+  height: clamp(1.35rem, 6.2vw, 1.625rem) !important;
 }
 html[data-admin-authed="1"] #bottom-nav .nt-nav-label,
 html[data-pilot-map="1"][data-pilot-community="1"] #bottom-nav .nt-nav-label {
-  font-size: clamp(8.5px, 2.45vw, 12.5px) !important;
+  font-size: clamp(10.5px, 3vw, 12.5px) !important;
   white-space: nowrap;
 }
 html[data-pilot-map="1"]:not([data-pilot-community="1"]) #bottom-nav .nt-nav-label,

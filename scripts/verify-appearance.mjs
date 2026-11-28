@@ -707,6 +707,9 @@ assert(rendererGrid.includes("isExport ? '21px' : '14px'") && rendererGrid.inclu
 assert(rendererGrid.includes('font-size:18px') && rendererGrid.includes('font-weight:400') && rendererGrid.includes('line-height:14px;'), 'export train IDs are larger and regular weight; in-app IDs stay 14px');
 assert(!rendererGrid.includes('nt-station-col, th:first-child'), 'export snapshot does not restyle the station column beyond the old renderer');
 assert(css.includes('data-pilot-map'), 'bottom nav grows when Map is pin-gated on');
+assert(css.includes('#bottom-nav-map:not(.hidden)'), 'a cached Map pilot flag cannot force the tab visible');
+assert(css.includes('--nt-nav-h: 4.15rem'), 'five open tabs use a taller bar');
+assert(css.includes('clamp(10.5px, 3vw, 12.5px)'), 'five-tab labels stay readable and on one line');
 assert(css.includes('data-pilot-community'), 'bottom nav grows when Community is on');
 
 const adminChrome = readFileSync(new URL('../src/lib/admin-chrome.js', import.meta.url), 'utf8');

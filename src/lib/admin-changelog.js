@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_11.29.1': [
+        'Five bottom-nav tabs are a bit taller, and Trip Planner stays on one line. Map no longer paints from a saved pilot flag before the live check. Sign-out drops the admin chrome. Experimental features has a People with access accordion. It lists each device grant, the account name when one is linked, and the features that are on. Clear removes that grant. Sign-out and Reset this App keep the device id, so a Map grant stays until it is cleared. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_11.28.15': [
         'Community avatars stay as a letter until the public profile says the photo is on, or until this session is an admin. A photo on an older message no longer flashes and then disappears. No commuter What\'s New. forceShow stays false.',
     ],

@@ -1087,6 +1087,7 @@ export async function signOutAccount() {
     }
     publishUser(null);
     import('./rider-marks.js').then((m) => m.switchMarksAccount(null)).catch(() => {});
+    import('./admin-chrome.js').then((m) => m.applyAdminAuthedChrome(false)).catch(() => {});
 }
 
 let accountAuthFlow = false;

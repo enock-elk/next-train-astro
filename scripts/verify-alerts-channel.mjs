@@ -839,6 +839,8 @@ const now = 1_700_000_000_000;
     const communityJs = readFileSync(new URL('../src/lib/community.js', import.meta.url), 'utf8');
     assert(communityJs.includes('showCopyToast') && communityJs.includes('syncCommunityCopyButton') && communityJs.includes('if (ok) clearCommunitySelection()'), 'copying a community message with text confirms, then clears the highlight');
     assert(communityJs.includes('data-quote-post') && communityJs.includes('jumpToQuotedCommunityPost') && communityJs.includes('nt-quote-flash'), 'a quoted community message jumps to that message');
+    const quoteCss = readFileSync(new URL('../src/components/CommunityView.astro', import.meta.url), 'utf8');
+    assert(quoteCss.includes('nt-quote-flash') && quoteCss.includes('color-mix'), 'the quote highlight is a visible wash, not a white flash');
     assert(hubJs.includes('showCopyToast') && hubJs.includes('syncInboxCopyButton') && hubJs.includes('if (ok) clearInboxSelection()'), 'copying a Feedback Hub message with text confirms, then clears the highlight');
     const uiSource = readFileSync(new URL('../src/lib/ui.js', import.meta.url), 'utf8');
     assert(uiSource.includes('export function showCopyToast') && uiSource.includes("showToast('Copied', 'success'"), 'copy shows a short Copied toast');

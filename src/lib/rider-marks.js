@@ -395,7 +395,7 @@ export function renderBubbleMarksHtml(stateOrSnap) {
     if (!Number.isFinite(points)) return '';
     const tierId = stateOrSnap.tier || tierForPoints(points).id;
     const label = marksBubbleLabel({ points });
-    return `<span class="community-bubble-marks" aria-label="${escapeAttr(`${label} ${tierForPoints(points).label}`)}"><span>${escapeAttr(label)}</span> ${medalSvg(tierId)}</span>`;
+    return `<span class="community-bubble-marks" data-tier="${escapeAttr(tierId)}" aria-label="${escapeAttr(`${label} ${tierForPoints(points).label}`)}"><span>${escapeAttr(label)}</span>${medalSvg(tierId)}</span>`;
 }
 
 function escapeAttr(s) {

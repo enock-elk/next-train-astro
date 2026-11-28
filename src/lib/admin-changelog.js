@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_11.28.14': [
+        'Community Monitor drops the empty band under the route header. Hold a message to put the SVG actions in that header. A tap no longer selects it. Back clears the selection before leaving the thread. Read aloud Archive lists saved readings with a play button and no player. Play opens Current and uses the stored audio. Playing a community message, an inbox message, or a Co-Pilot draft is kept in that archive. Five bottom-nav tabs stay on one row, and the icons and labels shrink to fit. A quoted community message highlights in blue when the scroll arrives. Admins see a community profile photo when one is stored, even if the rider turned photos off. Other people still follow that setting. The account card shows Profile photo On or Off, and Delete account removes the live profile. The points and star sit in one oval shaded bronze, silver, gold, or platinum. Dev Mode date fields read 01 Nov 2026. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_11.28.13': [
         'Earthy bottom nav is earthy again. Light Earthy is the cream bar, with warm gray idle tabs and ink on a warm chip. Dark Earthy is the near-black bar, with a cream active tab. Classic stays the navy bar. Community reaction chips all use the same white fill. The light-nav to-do now says Classic only. No commuter What\'s New. forceShow stays false.',
     ],

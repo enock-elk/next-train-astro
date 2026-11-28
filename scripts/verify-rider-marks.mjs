@@ -155,6 +155,7 @@ assert.equal(marksBubbleLabel({ points: 77 }), '77', 'bubble brag is the point n
 assert(medalSvg('bronze').includes('svg'), 'bronze medal is an SVG');
 const bubbleHtml = renderBubbleMarksHtml({ points: 77, tier: 'bronze' });
 assert(bubbleHtml.includes('community-bubble-marks'), 'bubble marks wrap the medal and points');
+assert(bubbleHtml.includes('data-tier="bronze"'), 'the points pill carries the level');
 assert(bubbleHtml.indexOf('>77<') < bubbleHtml.indexOf('<svg'), 'points sit before the medal SVG');
 assert(!bubbleHtml.includes('Points'), 'bubble marks omit the Points word');
 assert(!bubbleHtml.includes('*'), 'bubble marks omit the asterisk');

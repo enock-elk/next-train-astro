@@ -2814,6 +2814,85 @@ const Admin = {
         return String(Admin.formatDate(ts)).replace(/,.*$/, '');
     },
 
+    /** Dev Mode date fields show 01 Nov 2026. The input value stays YYYY-MM-DD. */
+    formatDevDate: (value) => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
+        if (!match) return 'Choose a date';
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+        const month = months[Number(match[2]) - 1] || '';
+        return `${match[3]} ${month} ${match[1]}`.replace(/\s+/g, ' ').trim();
+    },
+
+    faceDevDates: (root) => {
+        const modal = document.getElementById('dev-modal');
+        const scope = root && root.querySelectorAll ? root : modal;
+        if (!scope) return;
+        scope.querySelectorAll('input[type="date"]').forEach((input) => {
+            if (!modal || !modal.contains(input) || input.dataset.faced === '1') return;
+            input.dataset.faced = '1';
+            if (!input.id) input.id = `dev-date-${Math.random().toString(36).slice(2, 8)}`;
+            input.classList.add('nt-dev-date-native');
+            const parent = input.parentElement;
+            if (parent && getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+            const face = document.createElement('button');
+            face.type = 'button';
+            face.className = `${input.className} nt-dev-date-face`.replace('nt-dev-date-native', '').replace(/\s+/g, ' ').trim();
+            face.dataset.for = input.id;
+            face.setAttribute('aria-label', input.getAttribute('aria-label') || 'Date');
+            const paint = () => {
+                const label = Admin.formatDevDate(input.value);
+                if (face.dataset.label === label) return;
+                face.dataset.label = label;
+                face.textContent = label;
+            };
+            paint();
+            face.addEventListener('click', () => {
+                try {
+                    if (typeof input.showPicker === 'function') {
+                        input.showPicker();
+                        return;
+                    }
+                } catch { /* the native field still opens */ }
+                input.style.pointerEvents = 'auto';
+                input.focus();
+                try { input.click(); } catch { /* the picker is optional */ }
+                input.style.pointerEvents = '';
+            });
+            input.addEventListener('change', paint);
+            input.addEventListener('input', paint);
+            input.insertAdjacentElement('afterend', face);
+        });
+        if (!modal || Admin._devDateWatch) return;
+        Admin._devDateWatch = true;
+        const paintOpenDates = () => {
+            if (modal.classList.contains('hidden')) return;
+            modal.querySelectorAll('input[type="date"][data-faced="1"]').forEach((input) => {
+                const face = input.nextElementSibling;
+                if (!face || !face.classList.contains('nt-dev-date-face')) return;
+                const label = Admin.formatDevDate(input.value);
+                if (face.dataset.label === label) return;
+                face.dataset.label = label;
+                face.textContent = label;
+            });
+        };
+        const armDatePaint = () => {
+            if (Admin._devDateTick || modal.classList.contains('hidden')) return;
+            const step = () => {
+                if (modal.classList.contains('hidden')) {
+                    Admin._devDateTick = 0;
+                    return;
+                }
+                paintOpenDates();
+                Admin._devDateTick = requestAnimationFrame(step);
+            };
+            Admin._devDateTick = requestAnimationFrame(step);
+        };
+        armDatePaint();
+        Admin._devDateObserver = new MutationObserver(() => Admin.faceDevDates(modal));
+        Admin._devDateObserver.observe(modal, { childList: true, subtree: true });
+        new MutationObserver(armDatePaint).observe(modal, { attributes: true, attributeFilter: ['class'] });
+    },
+
     collapseSystemControlAccordions: () => {
         const maintModeBody = document.getElementById('maint-mode-body');
         maintModeBody?.classList.add('hidden');
@@ -2880,7 +2959,7 @@ const Admin = {
                 }
                 const speak = window.ntSpeakOperatorCopy;
                 if (typeof speak !== 'function') return;
-                speak(words).then((result) => {
+                speak(words, { archive: true }).then((result) => {
                     if (result?.hidden) return;
                     if (!result?.ok && result?.message && typeof showToast === 'function') showToast(result.message, 'error');
                 });
@@ -6892,6 +6971,7 @@ const Admin = {
 
     // --- 1. INITIALIZATION ---
     init: () => {
+        Admin.faceDevDates();
         // GUARDIAN FIX: Uncouple UI bindings from Firebase to survive offline/cached race conditions
         if (!Admin._coreEventsBound) {
             Admin.setupLoginAccess();
@@ -8720,6 +8800,7 @@ const Admin = {
             const titleH3 = devHeaderRow.querySelector('h3');
             if (titleH3) {
                 if (!devHeaderRow.dataset.originalHtml) devHeaderRow.dataset.originalHtml = titleH3.innerHTML;
+                Admin._mqParkActions?.(false);
                 const headerSpan = targetPanel.querySelector('[id$="-header-btn"] > span');
                 let headerText = '';
                 if (headerSpan) {
@@ -8878,8 +8959,12 @@ const Admin = {
         Admin._speechTab = next;
         const currentPane = document.getElementById('alert-speech-current');
         const archivePane = document.getElementById('alert-speech-archive');
-        if (currentPane) currentPane.style.display = next === 'current' ? 'flex' : 'none';
-        if (archivePane) archivePane.style.display = next === 'archive' ? 'block' : 'none';
+        const dock = document.getElementById('alert-speech-dock');
+        currentPane?.classList.toggle('hidden', next !== 'current');
+        archivePane?.classList.toggle('hidden', next !== 'archive');
+        dock?.classList.toggle('hidden', next === 'archive');
+        if (currentPane) currentPane.style.display = '';
+        if (archivePane) archivePane.style.display = '';
         const on = 'flex-1 py-3 text-sm font-bold border-b-2 border-gray-900 text-gray-900 dark:border-white dark:text-white focus:outline-none';
         const off = 'flex-1 py-3 text-sm font-bold border-b-2 border-transparent text-gray-400 focus:outline-none';
         const currentBtn = document.getElementById('alert-speech-tab-current');
@@ -8915,11 +9000,14 @@ const Admin = {
         list.innerHTML = items.map((row) => {
             const id = String(row.id || '');
             const when = row.created && typeof Admin.formatDate === 'function' ? Admin.formatDate(row.created) : '';
-            return `<div class="flex items-stretch border-b border-gray-100 dark:border-gray-800" role="listitem">
-                <button type="button" class="min-w-0 flex-1 px-5 py-3 text-left focus:outline-none" data-speech-open="${Admin._speechEsc(id)}">
+            return `<div class="flex items-center border-b border-gray-100 dark:border-gray-800" role="listitem">
+                <button type="button" class="ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gray-900 text-white focus:outline-none dark:bg-white dark:text-gray-900" data-speech-open="${Admin._speechEsc(id)}" aria-label="Play this reading">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+                <div class="min-w-0 flex-1 px-3 py-3">
                     <span class="block truncate text-sm font-semibold text-gray-900 dark:text-white">${Admin._speechEsc(row.title || 'Reading')}</span>
                     <span class="mt-0.5 block text-xs text-gray-500">${Admin._speechEsc(when)}</span>
-                </button>
+                </div>
                 <button type="button" class="px-4 text-xs font-bold text-gray-400 focus:outline-none" data-speech-remove="${Admin._speechEsc(id)}" aria-label="Remove this reading">Remove</button>
             </div>`;
         }).join('');
@@ -8929,6 +9017,7 @@ const Admin = {
     stepDrillBack: (opts = {}) => {
         const fromPopState = !!opts.fromPopState;
         if (document.getElementById('mq-body')?.classList.contains('mq-showing-thread')) {
+            if (Admin._mqClearSelection?.()) return true;
             Admin._mqCloseThread?.({ fromPop: fromPopState });
             return true;
         }
@@ -14791,6 +14880,15 @@ const Admin = {
                         title.textContent = open ? (routeName || 'Community') : title.dataset.mqHomeTitle;
                     }
                 };
+                const parkMonitorActions = (intoHeader) => {
+                    const actions = document.getElementById('mq-thread-actions');
+                    const header = document.querySelector('#dev-modal h3');
+                    const home = document.querySelector('#mq-thread .cm-thread-bar');
+                    if (!actions || !home) return;
+                    if (intoHeader && header && actions.parentElement !== header) header.appendChild(actions);
+                    else if (!intoHeader && actions.parentElement !== home) home.appendChild(actions);
+                };
+                Admin._mqParkActions = parkMonitorActions;
                 Admin._mqClearSelection = () => {
                     const actions = document.getElementById('mq-thread-actions');
                     const title = document.getElementById('mq-thread-title');
@@ -14798,6 +14896,8 @@ const Admin = {
                     document.querySelectorAll('#mq-thread-scroll .community-post-row.is-selected').forEach((el) => el.classList.remove('is-selected'));
                     actions?.classList.add('hidden');
                     title?.classList.remove('hidden');
+                    parkMonitorActions(false);
+                    document.getElementById('mq-body')?.classList.remove('mq-message-selected');
                     document.getElementById('mq-thread-back')?.setAttribute('aria-label', 'Back to routes');
                     return open;
                 };
@@ -14842,7 +14942,9 @@ const Admin = {
                     actions.querySelector('.mq-lookup-uid')?.classList.toggle('hidden', !uid);
                     actions.querySelector('[data-mode="tombstone"]')?.classList.toggle('hidden', row.getAttribute('data-removed') === '1');
                     title?.classList.add('hidden');
+                    parkMonitorActions(true);
                     actions.classList.remove('hidden');
+                    document.getElementById('mq-body')?.classList.add('mq-message-selected');
                     document.getElementById('mq-thread-back')?.setAttribute('aria-label', 'Clear selection');
                 };
                 Admin._mqCloseThread = (opts = {}) => {
@@ -15097,13 +15199,58 @@ const Admin = {
                         await Admin.applyShadowBan(ban.dataset.uid);
                     }
                 };
-                document.getElementById('mq-thread-scroll')?.addEventListener('click', (event) => {
-                    if (event.target.closest('a, button, .fb-version-chip, img, .cm-link')) return;
-                    const row = event.target.closest('[data-community-message]');
-                    if (!row || !document.getElementById('mq-thread-scroll')?.contains(row)) return;
-                    event.preventDefault();
-                    Admin._mqSelectMessage(row);
-                });
+                const mqScroll = document.getElementById('mq-thread-scroll');
+                if (mqScroll && mqScroll.dataset.holdBound !== '1') {
+                    mqScroll.dataset.holdBound = '1';
+                    let mqHoldTimer = 0;
+                    let mqHoldStart = null;
+                    let mqHoldFired = false;
+                    const mqHoldCancel = () => {
+                        if (mqHoldTimer) clearTimeout(mqHoldTimer);
+                        mqHoldTimer = 0;
+                        mqHoldStart = null;
+                    };
+                    mqScroll.addEventListener('pointerdown', (event) => {
+                        if (event.button != null && event.button !== 0) return;
+                        if (event.target.closest('a, button, .fb-version-chip, img, .cm-link, input, textarea')) return;
+                        const row = event.target.closest('[data-community-message]');
+                        if (!row) return;
+                        mqHoldFired = false;
+                        mqHoldStart = { x: event.clientX, y: event.clientY, row };
+                        mqHoldTimer = setTimeout(() => {
+                            mqHoldTimer = 0;
+                            mqHoldFired = true;
+                            Admin._mqSelectMessage(row);
+                            try { navigator.vibrate?.(12); } catch { /* haptic is optional */ }
+                        }, 480);
+                    });
+                    mqScroll.addEventListener('pointermove', (event) => {
+                        if (!mqHoldStart) return;
+                        if (Math.hypot(event.clientX - mqHoldStart.x, event.clientY - mqHoldStart.y) > 8) mqHoldCancel();
+                    });
+                    mqScroll.addEventListener('pointerup', mqHoldCancel);
+                    mqScroll.addEventListener('pointercancel', mqHoldCancel);
+                    mqScroll.addEventListener('contextmenu', (event) => {
+                        const row = event.target.closest('[data-community-message]');
+                        if (!row || event.target.closest('a, button, .fb-version-chip, img, .cm-link')) return;
+                        event.preventDefault();
+                        mqHoldFired = true;
+                        Admin._mqSelectMessage(row);
+                    });
+                    mqScroll.addEventListener('click', (event) => {
+                        if (mqHoldFired) {
+                            mqHoldFired = false;
+                            event.preventDefault();
+                            event.stopPropagation();
+                            return;
+                        }
+                        if (event.target.closest('a, button, .fb-version-chip, img, .cm-link, input, textarea')) return;
+                        const row = event.target.closest('[data-community-message]');
+                        if (!row || !row.classList.contains('is-selected')) return;
+                        event.preventDefault();
+                        Admin._mqClearSelection();
+                    });
+                }
                 document.getElementById('mq-thread-actions')?.addEventListener('click', (event) => {
                     if (!event.target.closest('button')) return;
                     list.onclick?.(event);
@@ -15335,7 +15482,7 @@ const Admin = {
                     const words = document.getElementById('mq-composer-input')?.value || '';
                     const speak = window.ntSpeakOperatorCopy;
                     if (typeof speak !== 'function') return;
-                    speak(words).then((result) => {
+                    speak(words, { archive: true }).then((result) => {
                         if (result?.hidden) return;
                         if (!result?.ok && result?.message && typeof showToast === 'function') showToast(result.message, 'error');
                     });
@@ -17270,6 +17417,18 @@ const Admin = {
                 };
                 const rowBtn = (id, label, extraClass) => `<button type="button" id="${id}" class="ut-row"><span class="flex-1 ${extraClass || ''}">${label}</span>${chevron}</button>`;
                 const stat = (label, valueHtml) => `<div><div class="ut-k">${label}</div><div class="ut-v">${valueHtml}</div></div>`;
+                let photoChoice = user?.prefs?.showPhotoInAlerts;
+                if (photoChoice !== true && photoChoice !== false && uid && !user._isDeviceStub) {
+                    try {
+                        const secret = await Admin.getAuthKey();
+                        const endpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+                        if (secret) {
+                            const prefRes = await fetch(`${endpoint}public_profile/${encodeURIComponent(uid)}/showPhoto.json?auth=${encodeURIComponent(secret)}`);
+                            if (prefRes.ok) photoChoice = await prefRes.json();
+                        }
+                    } catch { /* the setting stays unset */ }
+                }
+                const photoSettingLabel = photoChoice === true ? 'On' : (photoChoice === false ? 'Off' : 'Not set');
                 const plainName = profile.alias || String(user.displayName || '').trim() || (user._isDeviceStub ? 'Device guest' : 'User');
                 const initial = Array.from(plainName)[0]?.toLocaleUpperCase() || 'U';
                 const seenAt = Number(user.lastSeenAt) || 0;
@@ -17304,6 +17463,7 @@ const Admin = {
                             <div class="ut-stats">
                                 ${stat('Last activity', lastActivity ? `<b>${Admin.formatDate(lastActivity.ms)}</b><span class="ut-k block">${Admin.commuterEsc(lastActivity.label)}</span>` : '<span class="ut-k">None</span>')}
                                 ${stat('App version', Admin.commuterEsc(recordedVersion))}
+                                ${user._isDeviceStub ? '' : stat('Profile photo', Admin.commuterEsc(photoSettingLabel))}
                                 ${stat('Joined', Admin.commuterEsc(joinedLabel))}
                                 ${accountCreatedMs && joinedMs && Math.abs(accountCreatedMs - joinedMs) > 60000 ? stat('Account created', Admin.formatDate(accountCreatedMs)) : ''}
                                 ${deviceId && deviceId !== uid ? stat('Device', `<span class="ut-mono">${Admin.commuterEsc(deviceId)}</span>`) : ''}
@@ -17352,6 +17512,7 @@ const Admin = {
                             <div class="ut-card">
                                 ${rowBtn('ut-ban-btn', 'Shadow ban', 'ut-row-danger')}
                                 ${banned ? rowBtn('ut-lift-btn', 'Lift ban') : '<button type="button" id="ut-lift-btn" class="ut-row" disabled><span class="flex-1 flex flex-col"><span>Lift ban</span><span class="ut-k">No active ban</span></span></button>'}
+                                ${!user._isDeviceStub && !user._deletedAccount ? rowBtn('ut-delete-account', 'Delete account', 'ut-row-danger') : ''}
                             </div>
                         </div>
                     </div>`;
@@ -17434,6 +17595,10 @@ const Admin = {
                     Admin.lookupUserTrust();
                     Admin.fetchActiveBans();
                 };
+                document.getElementById('ut-delete-account')?.addEventListener('click', async () => {
+                    await Admin.purgeAccountDeletion(uid, deviceId || '');
+                    Admin.lookupUserTrust();
+                });
             } catch (e) {
                 out.innerHTML = `<p class="text-red-500">Lookup failed: ${e.message || e}</p>`;
             }
@@ -19351,7 +19516,7 @@ const Admin = {
                         return;
                     }
                     const speak = window.ntSpeakOperatorCopy;
-                    if (typeof speak === 'function') speak(words).then(report);
+                    if (typeof speak === 'function') speak(words, { archive: true }).then(report);
                 }
             });
         }
@@ -33454,7 +33619,7 @@ Admin.playAdminSpeech = (text, opts = {}) => {
         if (typeof showToast === 'function') showToast('This browser cannot read aloud.', 'error');
         return;
     }
-    speak(words).then((result) => {
+    speak(words, { archive: true }).then((result) => {
         if (result?.hidden) return;
         if (!result?.ok && result?.message && typeof showToast === 'function') showToast(result.message, 'error');
     });

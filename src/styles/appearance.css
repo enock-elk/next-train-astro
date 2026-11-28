@@ -556,6 +556,40 @@ html[data-pilot-community="1"] #bottom-nav-community {
   letter-spacing: 0 !important;
   line-height: 1.1 !important;
 }
+/* Five open tabs share one row. The label and the icon shrink with the width. */
+html[data-admin-authed="1"] #bottom-nav .bottom-nav-item,
+html[data-pilot-map="1"][data-pilot-community="1"] #bottom-nav .bottom-nav-item,
+html[data-pilot-map="1"]:not([data-pilot-community="1"]) #bottom-nav .bottom-nav-item,
+html[data-pilot-community="1"]:not([data-pilot-map="1"]) #bottom-nav .bottom-nav-item {
+  min-width: 0;
+}
+html[data-admin-authed="1"] #bottom-nav .nt-nav-glyph,
+html[data-pilot-map="1"][data-pilot-community="1"] #bottom-nav .nt-nav-glyph {
+  min-width: 0;
+  height: auto;
+  min-height: 1.45rem;
+  padding: 0 0.2rem;
+}
+html[data-admin-authed="1"] #bottom-nav .bottom-nav-item svg,
+html[data-pilot-map="1"][data-pilot-community="1"] #bottom-nav .bottom-nav-item svg {
+  width: clamp(1.05rem, 5.2vw, 1.625rem) !important;
+  height: clamp(1.05rem, 5.2vw, 1.625rem) !important;
+}
+html[data-admin-authed="1"] #bottom-nav .nt-nav-label,
+html[data-pilot-map="1"][data-pilot-community="1"] #bottom-nav .nt-nav-label {
+  font-size: clamp(8.5px, 2.45vw, 12.5px) !important;
+  white-space: nowrap;
+}
+html[data-pilot-map="1"]:not([data-pilot-community="1"]) #bottom-nav .nt-nav-label,
+html[data-pilot-community="1"]:not([data-pilot-map="1"]) #bottom-nav .nt-nav-label {
+  font-size: clamp(10px, 2.9vw, 12.5px) !important;
+  white-space: nowrap;
+}
+html[data-pilot-map="1"]:not([data-pilot-community="1"]) #bottom-nav .bottom-nav-item svg,
+html[data-pilot-community="1"]:not([data-pilot-map="1"]) #bottom-nav .bottom-nav-item svg {
+  width: clamp(1.2rem, 6vw, 1.625rem) !important;
+  height: clamp(1.2rem, 6vw, 1.625rem) !important;
+}
 #bottom-nav .bottom-nav-item.is-active .nt-nav-label {
   font-weight: 700 !important;
   color: var(--nt-nav-fg, var(--nt-chrome-fg)) !important;
@@ -2261,12 +2295,49 @@ html.dark #mq-refresh-btn.mq-tools-refresh {
   border-color: #334155;
   color: #e2e8f0;
 }
+#dev-modal input[type="date"].nt-dev-date-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+#dev-modal button.nt-dev-date-face {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+#dev-modal button.nt-dev-date-face::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: 0.6rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-0.1rem);
+  opacity: 0.55;
+  flex: 0 0 auto;
+}
 #mq-body.mq-showing-thread {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 7.25rem);
-  max-height: calc(100dvh - 7.25rem);
+  margin-top: 0 !important;
+  height: calc(100dvh - 3.35rem);
+  max-height: calc(100dvh - 3.35rem);
+}
+#dev-modal:has(#mq-body.mq-showing-thread) .border-b.border-gray-200 {
+  margin-bottom: 0 !important;
+  padding-bottom: 0.15rem !important;
+}
+#mq-body.mq-showing-thread #mq-thread-held:empty {
+  display: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 #mq-body.mq-showing-thread #mq-tabbar,
 #mq-body.mq-showing-thread #mq-chats-home,
@@ -2274,6 +2345,13 @@ html.dark #mq-refresh-btn.mq-tools-refresh {
 #mq-body.mq-showing-thread #mq-reviews-pane,
 #mq-body.mq-showing-thread .cm-thread-bar {
   display: none !important;
+}
+#dev-modal h3 #mq-thread-actions {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+#dev-modal:has(#mq-body.mq-message-selected) h3 span.truncate {
+  display: none;
 }
 #mq-body.mq-showing-thread #mq-chats-pane {
   display: flex !important;

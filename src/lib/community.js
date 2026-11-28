@@ -473,7 +473,7 @@ function renderAvatarHtml(photoURL, name, color, emoji, large = false) {
         ? `<span class="community-avatar-emoji" style="font-size:${large ? '1.75rem' : '0.95rem'}" aria-hidden="true">${escapeHTML(face)}</span>`
         : avatarMarkHtml(name, color, large);
     const size = large ? '3.25rem' : '1.625rem';
-    const safePhoto = profilePhotosOn() ? sanitizeCommunityPhotoUrl(photoURL) : '';
+    const safePhoto = (isAdminAuthed() || profilePhotosOn()) ? sanitizeCommunityPhotoUrl(photoURL) : '';
     if (safePhoto) {
         return `<span class="relative inline-flex shrink-0" style="width:${size};height:${size}">
             <img src="${escapeHTML(safePhoto)}" alt="" class="rounded-full object-cover bg-gray-200 dark:bg-gray-700" style="width:${size};height:${size}" loading="lazy" onerror="this.classList.add('hidden');const f=this.parentElement.querySelector('.avatar-fallback');if(f)f.classList.remove('hidden');"/>
@@ -2039,12 +2039,21 @@ let communityReactFilter = 'all';
 
 function reactorPhoto(uid) {
     const acct = $account.get();
+    const admin = isAdminAuthed();
+    if (admin) {
+        const stored = sanitizeCommunityPhotoUrl(publicProfiles.get(uid)?.adminPhotoURL || '');
+        if (stored) return stored;
+        if (acct?.status === 'signed-in' && acct.uid === uid) {
+            const own = sanitizeCommunityPhotoUrl(acct.photoURL || '');
+            if (own) return own;
+        }
+    }
     if (acct?.status === 'signed-in' && acct.uid === uid && showPhotoInAlerts()) {
         const own = sanitizeCommunityPhotoUrl(acct.photoURL || '');
         if (own) return own;
     }
     const profile = publicProfiles.get(uid);
-    if (profile && !profile.missing && profile.showPhoto === true && profile.photoURL) {
+    if (profile && !profile.missing && (admin || profile.showPhoto === true) && profile.photoURL) {
         return profile.photoURL;
     }
     const rows = cachedFeedPosts || [];
@@ -2146,6 +2155,7 @@ function ensurePublicProfileCard() {
                 <div class="min-w-0">
                     <p data-profile-name class="truncate text-base font-bold text-gray-900 dark:text-white"></p>
                     <p data-profile-joined class="mt-0.5 text-sm text-gray-500 dark:text-gray-400"></p>
+                    <p data-profile-photo-setting class="mt-0.5 hidden text-sm text-gray-500 dark:text-gray-400"></p>
                 </div>
             </div>
         </div>`;
@@ -2179,6 +2189,20 @@ function paintPublicProfileCard(uid) {
     if (joinedEl) {
         joinedEl.textContent = joined ? `Joined ${joined}` : '';
         joinedEl.classList.toggle('hidden', !joined);
+    }
+    let settingEl = sheet.querySelector('[data-profile-photo-setting]');
+    if (!settingEl && joinedEl?.parentElement) {
+        settingEl = document.createElement('p');
+        settingEl.setAttribute('data-profile-photo-setting', '');
+        settingEl.className = 'mt-0.5 hidden text-sm text-gray-500 dark:text-gray-400';
+        joinedEl.parentElement.appendChild(settingEl);
+    }
+    if (settingEl) {
+        const choice = !own && isAdminAuthed()
+            ? (profile?.showPhoto === true ? 'On' : (profile?.showPhoto === false ? 'Off' : ''))
+            : '';
+        settingEl.textContent = choice ? `Profile photo: ${choice}` : '';
+        settingEl.classList.toggle('hidden', !choice);
     }
 }
 
@@ -3128,7 +3152,7 @@ function authorPresentation(post, isOwn) {
         const acct = $account.get();
         return {
             displayName: 'You',
-            photoURL: showPhotoInAlerts() ? (acct?.photoURL || '') : '',
+            photoURL: (isAdminAuthed() || showPhotoInAlerts()) ? (acct?.photoURL || '') : '',
             emoji: readAvatarEmoji(),
             marks: showMarksInCommunity() ? marksPublicSnapshot(readMarks()) : null,
         };
@@ -3136,13 +3160,17 @@ function authorPresentation(post, isOwn) {
     const profile = post?.uid ? publicProfiles.get(post.uid) : null;
     const latest = post?.uid ? feedAuthorMeta.get(post.uid) : null;
     if (profile && !profile.missing) {
+        const admin = isAdminAuthed();
         const showPhoto = profile.showPhoto === true;
         const showMarks = profile.showMarks !== false;
         const points = showMarks ? bestKnownPoints(post.uid, profile, post, latest) : 0;
         if (showMarks && points > Number(profile.points || 0)) hintPublicPoints(post.uid, points);
+        const publicPhoto = profile.photoURL || post.photoURL || latest?.photoURL || '';
         return {
             displayName: syncedDisplayName(post.uid, profile, post, latest),
-            photoURL: showPhoto ? (profile.photoURL || post.photoURL || latest?.photoURL || '') : '',
+            photoURL: admin
+                ? (profile.adminPhotoURL || publicPhoto)
+                : (showPhoto ? publicPhoto : ''),
             emoji: sanitizeAvatarEmoji(profile.avatarEmoji || ''),
             marks: showMarks && points > 0
                 ? { points, tier: profile.tier || latest?.tier || post?.marks?.tier || '' }
@@ -3152,7 +3180,9 @@ function authorPresentation(post, isOwn) {
     const newestHidPhoto = latest && !latest.photoURL && (post.photoURL || latest.photoURL);
     return {
         displayName: syncedDisplayName(post.uid, null, post, latest),
-        photoURL: newestHidPhoto ? '' : (post.photoURL || ''),
+        photoURL: isAdminAuthed()
+            ? (latest?.photoURL || post.photoURL || '')
+            : (newestHidPhoto ? '' : (post.photoURL || '')),
         emoji: '',
         marks: publicMarksFromPost(post, latest),
     };
@@ -3166,12 +3196,20 @@ async function loadPublicProfiles(uids) {
         const freshFor = (Number(hit?.points) === 0 || waitingForPhoto) ? 60 * 1000 : 10 * 60 * 1000;
         return !hit || now - hit.fetchedAt > freshFor;
     });
-    if (!need.length) return false;
+    if (!need.length) {
+        return attachAdminPhotos([...new Set((uids || []).filter(Boolean))]);
+    }
     let changed = false;
     await Promise.all(need.slice(0, 40).map(async (uid) => {
         try {
             const res = await fetch(`${DYNAMIC_BASE_URL}public_profile/${encodeURIComponent(uid)}.json`);
-            if (!res.ok) return;
+            if (!res.ok) {
+                if (!publicProfiles.get(uid)) {
+                    publicProfiles.set(uid, { missing: true, fetchedAt: Date.now(), adminPhotoChecked: false });
+                    changed = true;
+                }
+                return;
+            }
             const data = await res.json();
             const row = data && typeof data === 'object' ? data : {};
             loadBestPublicPoints();
@@ -3181,6 +3219,8 @@ async function loadPublicProfiles(uids) {
             const prev = publicProfiles.get(uid);
             publicProfiles.set(uid, {
                 ...row,
+                adminPhotoURL: prev?.adminPhotoURL || '',
+                adminPhotoChecked: false,
                 createdAt: Number(row.createdAt) || Number(prev?.createdAt) || 0,
                 missing: !data,
                 fetchedAt: Date.now(),
@@ -3188,6 +3228,40 @@ async function loadPublicProfiles(uids) {
             changed = true;
         } catch {
             /* keep the message snapshot */
+        }
+    }));
+    const adminChanged = await attachAdminPhotos([...new Set((uids || []).filter(Boolean))]);
+    return changed || adminChanged;
+}
+
+/** Admins read users/{uid}/photoURL even when the commuter hid it on the public profile. */
+async function attachAdminPhotos(uids) {
+    if (!isAdminAuthed() || !uids?.length) return false;
+    const pending = uids.filter((uid) => {
+        const hit = publicProfiles.get(uid);
+        return hit && !hit.adminPhotoChecked;
+    });
+    if (!pending.length) return false;
+    const q = await authQuery();
+    if (!q) return false;
+    let changed = false;
+    await Promise.all(pending.slice(0, 40).map(async (uid) => {
+        try {
+            const res = await fetch(`${DYNAMIC_BASE_URL}users/${encodeURIComponent(uid)}.json${q}`);
+            const user = res.ok ? await res.json() : null;
+            const prev = publicProfiles.get(uid) || {};
+            const photo = sanitizeCommunityPhotoUrl(user?.photoURL || '') || prev.photoURL || prev.adminPhotoURL || '';
+            const pref = user?.prefs?.showPhotoInAlerts;
+            publicProfiles.set(uid, {
+                ...prev,
+                adminPhotoURL: photo,
+                adminPhotoChecked: true,
+                showPhoto: pref === true || pref === false ? pref : prev.showPhoto,
+            });
+            if (photo && photo !== prev.adminPhotoURL) changed = true;
+        } catch {
+            const prev = publicProfiles.get(uid);
+            if (prev) publicProfiles.set(uid, { ...prev, adminPhotoChecked: true });
         }
     }));
     return changed;
@@ -5604,7 +5678,7 @@ export function bindCommunityUi() {
             window.ntResumeOperatorSpeech?.();
             return;
         }
-        speakOperatorCopy(words).then((result) => {
+        speakOperatorCopy(words, { archive: true }).then((result) => {
             if (result?.hidden) return;
             if (!result?.ok && result?.message) showToast(result.message, 'error');
         });
@@ -5624,7 +5698,7 @@ export function bindCommunityUi() {
             window.ntResumeOperatorSpeech?.();
             return;
         }
-        speakOperatorCopy(communityCaptionText(post)).then((result) => {
+        speakOperatorCopy(communityCaptionText(post), { archive: true }).then((result) => {
             if (result?.hidden) return;
             if (!result?.ok && result?.message) showToast(result.message, 'error');
         });

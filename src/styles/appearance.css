@@ -30,7 +30,7 @@
  */
 
 :root {
-  /* Classic light. Blue header, white title, light nav. */
+  /* Classic light. Blue header, white title, navy bottom nav. */
   --nt-primary: #2563eb;
   --nt-primary-hover: #1d4ed8;
   --nt-primary-fg: #ffffff;
@@ -40,11 +40,7 @@
   --nt-surface-muted: #f3f6f9;
   --nt-chrome-header: #1d4ed8;
   --nt-chrome-header-border: #1e40af;
-  --nt-chrome-nav: #ffffff;
-  --nt-chrome-nav-border: #e5e7eb;
   --nt-chrome-fg: #ffffff;
-  --nt-nav-fg: #111827;
-  --nt-nav-fg-idle: #6b7280;
   --nt-chrome-muted: rgba(255, 255, 255, 0.82);
   --nt-text: #1e293b;
   --nt-text-muted: #475569;
@@ -58,7 +54,11 @@
   --nt-shell-top: 0px;
   /* 10% shorter than the prior 4rem bar. Tab columns stay equal. */
   --nt-nav-h: 3.6rem;
-  --nt-chrome-nav-active: #e5e7eb;
+  --nt-chrome-nav: #1e3a8a;
+  --nt-chrome-nav-border: #1e3a8a;
+  --nt-nav-fg: #ffffff;
+  --nt-nav-fg-idle: #d3deff;
+  --nt-chrome-nav-active: rgba(255, 255, 255, 0.2);
 
   --nt-blue-50: 239 246 255;
   --nt-blue-100: 219 234 254;
@@ -87,18 +87,18 @@ html[data-colour-pack="classic"].dark {
   --nt-surface-muted: #101827;
   --nt-chrome-header: #0b1f3a;
   --nt-chrome-header-border: #163258;
-  --nt-chrome-nav: #061428;
-  --nt-chrome-nav-border: #163258;
+  --nt-chrome-nav: #0a1426;
+  --nt-chrome-nav-border: #1f2f50;
   --nt-chrome-fg: #93c5fd;
-  --nt-nav-fg: #93c5fd;
-  --nt-nav-fg-idle: #7d92ad;
+  --nt-nav-fg: #9cc2ff;
+  --nt-nav-fg-idle: #9fb0d4;
   --nt-chrome-muted: #9fb4cc;
   --nt-text: #e8eef6;
   --nt-text-muted: #9fb0c8;
   --nt-text-faint: #7d8fa6;
   --nt-border: #2a3d5c;
   --nt-theme-meta: #0b1f3a;
-  --nt-chrome-nav-active: color-mix(in srgb, #93c5fd 24%, var(--nt-chrome-nav));
+  --nt-chrome-nav-active: #1e2f52;
 }
 
 /* Explicit classic light (optional clarity) */
@@ -112,18 +112,18 @@ html[data-colour-pack="classic"]:not(.dark) {
   --nt-surface-muted: #f3f6f9;
   --nt-chrome-header: #1d4ed8;
   --nt-chrome-header-border: #1e40af;
-  --nt-chrome-nav: #ffffff;
-  --nt-chrome-nav-border: #e5e7eb;
+  --nt-chrome-nav: #1e3a8a;
+  --nt-chrome-nav-border: #1e3a8a;
   --nt-chrome-fg: #ffffff;
-  --nt-nav-fg: #111827;
-  --nt-nav-fg-idle: #6b7280;
+  --nt-nav-fg: #ffffff;
+  --nt-nav-fg-idle: #d3deff;
   --nt-chrome-muted: rgba(255, 255, 255, 0.82);
   --nt-text: #1e293b;
   --nt-text-muted: #475569;
   --nt-text-faint: #64748b;
   --nt-border: #e2e8f0;
   --nt-theme-meta: #1d4ed8;
-  --nt-chrome-nav-active: #e5e7eb;
+  --nt-chrome-nav-active: rgba(255, 255, 255, 0.2);
   --nt-blue-50: 239 246 255;
   --nt-blue-100: 219 234 254;
   --nt-blue-200: 191 219 254;
@@ -345,11 +345,11 @@ html[data-colour-pack="earthy"] {
   --nt-surface-muted: #f4f3ef;
   --nt-chrome-header: #efeee9;
   --nt-chrome-header-border: #e2e0d8;
-  --nt-chrome-nav: #ecebe6;
-  --nt-chrome-nav-border: #d8d6ce;
+  --nt-chrome-nav: #1e3a8a;
+  --nt-chrome-nav-border: #1e3a8a;
   --nt-chrome-fg: #353535;
-  --nt-nav-fg: #2c2822;
-  --nt-nav-fg-idle: #6f675c;
+  --nt-nav-fg: #ffffff;
+  --nt-nav-fg-idle: #d3deff;
   --nt-chrome-muted: #2c2822;
   --nt-text: #2c2822;
   --nt-text-muted: #2c2822;
@@ -357,7 +357,7 @@ html[data-colour-pack="earthy"] {
   --nt-border: #e2e0d8;
   --nt-theme-meta: #efeee9;
   --nt-accent: #6f675c;
-  --nt-chrome-nav-active: color-mix(in srgb, var(--nt-chrome-fg) 16%, var(--nt-chrome-nav));
+  --nt-chrome-nav-active: rgba(255, 255, 255, 0.2);
 
   --nt-blue-50: 247 246 242;
   --nt-blue-100: 238 237 232;
@@ -382,11 +382,11 @@ html[data-colour-pack="earthy"].dark {
   --nt-surface-muted: #1c1b18;
   --nt-chrome-header: #32302b;
   --nt-chrome-header-border: #4a4640;
-  --nt-chrome-nav: #0e0d0c;
-  --nt-chrome-nav-border: #2c2a26;
+  --nt-chrome-nav: #0a1426;
+  --nt-chrome-nav-border: #1f2f50;
   --nt-chrome-fg: #e7e5e0;
-  --nt-nav-fg: #f5f1e9;
-  --nt-nav-fg-idle: #a89f91;
+  --nt-nav-fg: #9cc2ff;
+  --nt-nav-fg-idle: #9fb0d4;
   --nt-chrome-muted: #c9c1b5;
   --nt-text: #F5F1E9;
   --nt-text-muted: #C9C1B5;
@@ -394,7 +394,7 @@ html[data-colour-pack="earthy"].dark {
   --nt-border: #4a4640;
   --nt-theme-meta: #32302b;
   --nt-accent: #C4A990;
-  --nt-chrome-nav-active: color-mix(in srgb, #fff 12%, var(--nt-chrome-nav));
+  --nt-chrome-nav-active: #1e2f52;
 
   --nt-blue-50: 44 42 38;
   --nt-blue-100: 55 53 47;
@@ -458,6 +458,13 @@ html, body, #nt-shell {
   min-height: var(--nt-nav-h, 3.6rem);
   overflow: hidden;
   background-clip: padding-box;
+}
+/* Light Classic and Earthy use the prototype navy bar. The shadow sits on
+   the full-width edge. Dark Classic and Earthy keep the flat darker bar. */
+html:not(.dark):not([data-colour-pack]) #bottom-nav.bottom-nav-bar,
+html[data-colour-pack="classic"]:not(.dark) #bottom-nav.bottom-nav-bar,
+html[data-colour-pack="earthy"]:not(.dark) #bottom-nav.bottom-nav-bar {
+  box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.12);
 }
 
 #bottom-nav-grid {
@@ -528,6 +535,10 @@ html[data-pilot-community="1"] #bottom-nav-community {
   padding: 0 0.4rem;
   border-radius: 999px;
   background: transparent;
+}
+#bottom-nav #community-unread-badge,
+#bottom-nav #open-nav-badge {
+  box-shadow: 0 0 0 2px var(--nt-chrome-nav);
 }
 #bottom-nav .bottom-nav-item.is-active .nt-nav-glyph {
   background: var(--nt-chrome-nav-active, color-mix(in srgb, var(--nt-chrome-fg) 20%, transparent));

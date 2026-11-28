@@ -32917,6 +32917,30 @@ const Admin = {
                         }
                     } catch { /* the rest of the board still loads */ }
                 }
+                const lightNavId = 'light-bottom-nav';
+                if (!data || typeof data !== 'object' || !data[lightNavId]) {
+                    const lightNavTicket = {
+                        title: 'Bring back the light bottom nav',
+                        description: 'The bottom nav is the blue bar for now, on Classic and Earthy, in light and in dark. A later pass brings back the light bar. Light mode is a white bar, gray idle tabs, and a near-black active tab on a light chip. Dark mode keeps a dark bar. Do not build the floating bar. Leave the Community tab icon as it is.',
+                        type: 'feature',
+                        severity: 'low',
+                        source: 'Options',
+                        status: 'backlog',
+                        timestamp: Date.now(),
+                        updatedAt: Date.now(),
+                    };
+                    try {
+                        const put = await fetch(`${dynamicEndpoint}roadmap/${lightNavId}.json?auth=${secret}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(lightNavTicket),
+                        });
+                        if (put.ok) {
+                            if (!data || typeof data !== 'object') data = {};
+                            data[lightNavId] = lightNavTicket;
+                        }
+                    } catch { /* the rest of the board still loads */ }
+                }
                 
                 Admin.cachedRoadmapData = (data && typeof data === 'object') ? Object.keys(data).map(key => ({ id: key, ...data[key] })) : [];
                 

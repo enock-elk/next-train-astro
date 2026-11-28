@@ -345,11 +345,11 @@ html[data-colour-pack="earthy"] {
   --nt-surface-muted: #f4f3ef;
   --nt-chrome-header: #efeee9;
   --nt-chrome-header-border: #e2e0d8;
-  --nt-chrome-nav: #1e3a8a;
-  --nt-chrome-nav-border: #1e3a8a;
+  --nt-chrome-nav: #ecebe6;
+  --nt-chrome-nav-border: #d8d6ce;
   --nt-chrome-fg: #353535;
-  --nt-nav-fg: #ffffff;
-  --nt-nav-fg-idle: #d3deff;
+  --nt-nav-fg: #2c2822;
+  --nt-nav-fg-idle: #6f675c;
   --nt-chrome-muted: #2c2822;
   --nt-text: #2c2822;
   --nt-text-muted: #2c2822;
@@ -357,7 +357,7 @@ html[data-colour-pack="earthy"] {
   --nt-border: #e2e0d8;
   --nt-theme-meta: #efeee9;
   --nt-accent: #6f675c;
-  --nt-chrome-nav-active: rgba(255, 255, 255, 0.2);
+  --nt-chrome-nav-active: color-mix(in srgb, var(--nt-chrome-fg) 16%, var(--nt-chrome-nav));
 
   --nt-blue-50: 247 246 242;
   --nt-blue-100: 238 237 232;
@@ -382,11 +382,11 @@ html[data-colour-pack="earthy"].dark {
   --nt-surface-muted: #1c1b18;
   --nt-chrome-header: #32302b;
   --nt-chrome-header-border: #4a4640;
-  --nt-chrome-nav: #0a1426;
-  --nt-chrome-nav-border: #1f2f50;
+  --nt-chrome-nav: #0e0d0c;
+  --nt-chrome-nav-border: #2c2a26;
   --nt-chrome-fg: #e7e5e0;
-  --nt-nav-fg: #9cc2ff;
-  --nt-nav-fg-idle: #9fb0d4;
+  --nt-nav-fg: #f5f1e9;
+  --nt-nav-fg-idle: #a89f91;
   --nt-chrome-muted: #c9c1b5;
   --nt-text: #F5F1E9;
   --nt-text-muted: #C9C1B5;
@@ -394,7 +394,7 @@ html[data-colour-pack="earthy"].dark {
   --nt-border: #4a4640;
   --nt-theme-meta: #32302b;
   --nt-accent: #C4A990;
-  --nt-chrome-nav-active: #1e2f52;
+  --nt-chrome-nav-active: color-mix(in srgb, #fff 12%, var(--nt-chrome-nav));
 
   --nt-blue-50: 44 42 38;
   --nt-blue-100: 55 53 47;
@@ -459,11 +459,10 @@ html, body, #nt-shell {
   overflow: hidden;
   background-clip: padding-box;
 }
-/* Light Classic and Earthy use the prototype navy bar. The shadow sits on
-   the full-width edge. Dark Classic and Earthy keep the flat darker bar. */
+/* Light Classic uses the navy bar. The shadow sits on the full-width edge.
+   Earthy stays a flat cream bar. Dark bars stay flat. */
 html:not(.dark):not([data-colour-pack]) #bottom-nav.bottom-nav-bar,
-html[data-colour-pack="classic"]:not(.dark) #bottom-nav.bottom-nav-bar,
-html[data-colour-pack="earthy"]:not(.dark) #bottom-nav.bottom-nav-bar {
+html[data-colour-pack="classic"]:not(.dark) #bottom-nav.bottom-nav-bar {
   box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.12);
 }
 

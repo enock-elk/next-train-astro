@@ -32918,10 +32918,11 @@ const Admin = {
                     } catch { /* the rest of the board still loads */ }
                 }
                 const lightNavId = 'light-bottom-nav';
+                const lightNavDescription = 'The bottom nav is the blue bar on Classic, in light and in dark. Earthy keeps its own bar: cream in light, near-black in dark. A later pass brings the light bar back on Classic. Light mode is a white bar, gray idle tabs, and a near-black active tab on a light chip. Dark mode keeps a dark bar. Do not build the floating bar. Leave the Community tab icon as it is.';
                 if (!data || typeof data !== 'object' || !data[lightNavId]) {
                     const lightNavTicket = {
                         title: 'Bring back the light bottom nav',
-                        description: 'The bottom nav is the blue bar for now, on Classic and Earthy, in light and in dark. A later pass brings back the light bar. Light mode is a white bar, gray idle tabs, and a near-black active tab on a light chip. Dark mode keeps a dark bar. Do not build the floating bar. Leave the Community tab icon as it is.',
+                        description: lightNavDescription,
                         type: 'feature',
                         severity: 'low',
                         source: 'Options',
@@ -32939,6 +32940,15 @@ const Admin = {
                             if (!data || typeof data !== 'object') data = {};
                             data[lightNavId] = lightNavTicket;
                         }
+                    } catch { /* the rest of the board still loads */ }
+                } else if (String(data[lightNavId].description || '').includes('on Classic and Earthy')) {
+                    try {
+                        const patch = await fetch(`${dynamicEndpoint}roadmap/${lightNavId}.json?auth=${secret}`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ description: lightNavDescription, updatedAt: Date.now() }),
+                        });
+                        if (patch.ok) data[lightNavId].description = lightNavDescription;
                     } catch { /* the rest of the board still loads */ }
                 }
                 

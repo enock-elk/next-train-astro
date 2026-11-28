@@ -60,7 +60,7 @@ assert(css.includes('--nt-chrome-fg: #ffffff'), 'Classic light header title stay
 assert(css.includes('color: var(--nt-chrome-fg) !important'), 'title uses --nt-chrome-fg (white on Classic light)');
 assert(css.includes('html[data-colour-pack="classic"] #bottom-nav'), 'Classic bottom-nav items use chrome tokens');
 assert(css.includes('--nt-chrome-header: #32302b'), 'Earthy dark header stays charcoal');
-assert(!css.includes('--nt-chrome-nav: #0e0d0c'), 'Earthy dark nav is no longer the near-black bar');
+assert(css.includes('--nt-chrome-nav: #0e0d0c'), 'Earthy dark nav is the near-black bar');
 assert(!/html\.dark #app-header\.nt-maint-active \{\s*background-color: rgb\(31 41 55\)/.test(css), 'maint header must not hardcode gray-800');
 assert(css.includes('#grid-trigger-container'), 'timetable CTA has extra canvas gap');
 assert(css.includes('.nt-board-footer.mt-auto'), 'board footer padding stays on nt-board-footer mt-auto');
@@ -376,7 +376,15 @@ assert(css.includes('--nt-nav-fg-idle: #9fb0d4'), 'Dark navy idle tabs are dimme
 assert(css.includes('--nt-chrome-nav-border: #1f2f50'), 'Dark navy bar keeps a navy top edge');
 assert(css.includes('0 -2px 10px rgba(15, 23, 42, 0.12)'), 'Light navy bar has the upward edge shadow');
 assert(css.includes('border-radius: 0'), 'bottom nav stays a full-width bar');
-assert(!css.includes('--nt-chrome-nav: #ecebe6'), 'Earthy light nav is no longer the cream bar');
+assert(css.includes('--nt-chrome-nav: #ecebe6'), 'Earthy light nav is the cream bar');
+assert(css.includes('--nt-chrome-nav-border: #d8d6ce'), 'Earthy light nav edge is warm');
+assert(css.includes('--nt-nav-fg: #2c2822'), 'Earthy light active tab is ink');
+assert(css.includes('--nt-nav-fg-idle: #6f675c'), 'Earthy light idle tabs are warm gray');
+assert(css.includes('--nt-nav-fg: #f5f1e9'), 'Earthy dark active tab is cream');
+assert(css.includes('--nt-nav-fg-idle: #a89f91'), 'Earthy dark idle tabs are muted');
+assert(css.includes('color-mix(in srgb, var(--nt-chrome-fg) 16%, var(--nt-chrome-nav))'), 'Earthy light active chip is a warm wash');
+assert(css.includes('color-mix(in srgb, #fff 12%, var(--nt-chrome-nav))'), 'Earthy dark active chip is a light wash on the near-black bar');
+assert(!css.includes('html[data-colour-pack="earthy"]:not(.dark) #bottom-nav.bottom-nav-bar'), 'Earthy light nav does not take the navy edge shadow');
 const legal = readFileSync(new URL('../src/components/LegalArticle.astro', import.meta.url), 'utf8');
 assert(legal.includes('background: var(--nt-chrome-header, #1d4ed8)'), 'guide open bar stays on the header colour');
 assert(!legal.includes('background: var(--nt-chrome-nav'), 'guide open bar does not follow the nav fill');

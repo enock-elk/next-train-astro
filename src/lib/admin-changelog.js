@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_11.28.13': [
+        'Earthy bottom nav is earthy again. Light Earthy is the cream bar, with warm gray idle tabs and ink on a warm chip. Dark Earthy is the near-black bar, with a cream active tab. Classic stays the navy bar. Community reaction chips all use the same white fill. The light-nav to-do now says Classic only. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_11.28.12': [
         'Classic and Earthy bottom nav is the navy bar. Light mode is navy, with pale blue idle tabs and a white active tab on a white wash. Dark mode is the darker navy, with a lighter blue active tab. The header and the Community icon stay as they are. The roadmap has a to-do to bring the light bar back later. No commuter What\'s New. forceShow stays false.',
     ],

@@ -2037,30 +2037,43 @@ const COMMUNITY_REACT_ALL = `<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none
 
 let communityReactFilter = 'all';
 
+function allowedPublicPhoto(uid) {
+    const profile = publicProfiles.get(uid);
+    if (!profile || profile.missing || profile.showPhoto !== true) return '';
+    const direct = sanitizeCommunityPhotoUrl(profile.photoURL || '');
+    if (direct) return direct;
+    const rows = cachedFeedPosts || [];
+    for (let i = rows.length - 1; i >= 0; i -= 1) {
+        if (rows[i]?.uid === uid && rows[i].photoURL) {
+            return sanitizeCommunityPhotoUrl(rows[i].photoURL) || '';
+        }
+    }
+    return '';
+}
+
 function reactorPhoto(uid) {
     const acct = $account.get();
     const admin = isAdminAuthed();
+    const profile = publicProfiles.get(uid);
     if (admin) {
-        const stored = sanitizeCommunityPhotoUrl(publicProfiles.get(uid)?.adminPhotoURL || '');
+        const stored = sanitizeCommunityPhotoUrl(profile?.adminPhotoURL || '');
         if (stored) return stored;
         if (acct?.status === 'signed-in' && acct.uid === uid) {
             const own = sanitizeCommunityPhotoUrl(acct.photoURL || '');
             if (own) return own;
         }
+        if (profile && !profile.missing && profile.photoURL) return profile.photoURL;
+        const rows = cachedFeedPosts || [];
+        for (let i = rows.length - 1; i >= 0; i -= 1) {
+            if (rows[i]?.uid === uid && rows[i].photoURL) return rows[i].photoURL;
+        }
+        return '';
     }
     if (acct?.status === 'signed-in' && acct.uid === uid && showPhotoInAlerts()) {
         const own = sanitizeCommunityPhotoUrl(acct.photoURL || '');
         if (own) return own;
     }
-    const profile = publicProfiles.get(uid);
-    if (profile && !profile.missing && (admin || profile.showPhoto === true) && profile.photoURL) {
-        return profile.photoURL;
-    }
-    const rows = cachedFeedPosts || [];
-    for (let i = rows.length - 1; i >= 0; i -= 1) {
-        if (rows[i]?.uid === uid && rows[i].photoURL) return rows[i].photoURL;
-    }
-    return '';
+    return allowedPublicPhoto(uid);
 }
 
 function reactorEmoji(uid) {
@@ -3165,24 +3178,21 @@ function authorPresentation(post, isOwn) {
         const showMarks = profile.showMarks !== false;
         const points = showMarks ? bestKnownPoints(post.uid, profile, post, latest) : 0;
         if (showMarks && points > Number(profile.points || 0)) hintPublicPoints(post.uid, points);
-        const publicPhoto = profile.photoURL || post.photoURL || latest?.photoURL || '';
+        const publicPhoto = showPhoto ? (profile.photoURL || post.photoURL || latest?.photoURL || '') : '';
         return {
             displayName: syncedDisplayName(post.uid, profile, post, latest),
             photoURL: admin
-                ? (profile.adminPhotoURL || publicPhoto)
-                : (showPhoto ? publicPhoto : ''),
+                ? (profile.adminPhotoURL || profile.photoURL || post.photoURL || latest?.photoURL || '')
+                : publicPhoto,
             emoji: sanitizeAvatarEmoji(profile.avatarEmoji || ''),
             marks: showMarks && points > 0
                 ? { points, tier: profile.tier || latest?.tier || post?.marks?.tier || '' }
                 : null,
         };
     }
-    const newestHidPhoto = latest && !latest.photoURL && (post.photoURL || latest.photoURL);
     return {
         displayName: syncedDisplayName(post.uid, null, post, latest),
-        photoURL: isAdminAuthed()
-            ? (latest?.photoURL || post.photoURL || '')
-            : (newestHidPhoto ? '' : (post.photoURL || '')),
+        photoURL: isAdminAuthed() ? (latest?.photoURL || post.photoURL || '') : '',
         emoji: '',
         marks: publicMarksFromPost(post, latest),
     };

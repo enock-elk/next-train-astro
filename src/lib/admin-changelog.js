@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_11.28.15': [
+        'Community avatars stay as a letter until the public profile says the photo is on, or until this session is an admin. A photo on an older message no longer flashes and then disappears. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_11.28.14': [
         'Community Monitor drops the empty band under the route header. Hold a message to put the SVG actions in that header. A tap no longer selects it. Back clears the selection before leaving the thread. Read aloud Archive lists saved readings with a play button and no player. Play opens Current and uses the stored audio. Playing a community message, an inbox message, or a Co-Pilot draft is kept in that archive. Five bottom-nav tabs stay on one row, and the icons and labels shrink to fit. A quoted community message highlights in blue when the scroll arrives. Admins see a community profile photo when one is stored, even if the rider turned photos off. Other people still follow that setting. The account card shows Profile photo On or Off, and Delete account removes the live profile. The points and star sit in one oval shaded bronze, silver, gold, or platinum. Dev Mode date fields read 01 Nov 2026. No commuter What\'s New. forceShow stays false.',
     ],

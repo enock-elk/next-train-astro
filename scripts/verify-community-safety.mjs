@@ -200,6 +200,8 @@ assert.match(communityView, /\.dark button\.community-reaction-pill[\s\S]{0,220}
 assert.doesNotMatch(communityView, /\.community-reaction-pill[\s\S]{0,400}rgba\(0,\s*0,\s*0,\s*0\.06\)/, 'reaction pills do not pick up a gray shadow');
 assert.match(communityJs, /data-community-react-list/, 'community reactions list the people');
 assert.match(communityJs, /renderAvatarHtml\(reactorPhoto/, 'each reaction row shows an avatar');
+assert.match(communityJs, /photoURL: isAdminAuthed\(\) \? \(latest\?\.photoURL \|\| post\.photoURL \|\| ''\) : ''/, 'a community photo stays hidden until the public setting or an admin session');
+assert.match(communityJs, /return allowedPublicPhoto\(uid\)/, 'a reaction photo waits for the same public setting');
 assert.match(readFileSync(new URL('../src/lib/ui.js', import.meta.url), 'utf8'), /community-reactions-modal/, 'the community reactions sheet closes like the fare sheet');
 assert.doesNotMatch(readFileSync(new URL('../src/lib/alerts-channel.js', import.meta.url), 'utf8'), /data-community-react-list/, 'alert reactions do not reuse the community people list');
 assert.match(readFileSync(new URL('../src/lib/alerts-channel.js', import.meta.url), 'utf8'), /data-alert-react-people/, 'admins can see who reacted on an alert');

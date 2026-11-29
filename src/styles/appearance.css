@@ -2364,6 +2364,58 @@ html.dark #mq-refresh-btn.mq-tools-refresh {
   flex: 1 1 auto;
   min-height: 0;
 }
+/* Community Monitor fills the screen. The card padding was pushing the composer below the phone. */
+#dev-modal.nt-mq-flush {
+  padding: 0 !important;
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+#dev-modal.nt-mq-flush > div {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0 !important;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: none;
+}
+#dev-modal.nt-mq-flush > div > .border-b {
+  flex: 0 0 auto;
+  margin-bottom: 0 !important;
+  padding: 0.35rem 0.15rem !important;
+  padding-top: calc(0.35rem + env(safe-area-inset-top, 0px)) !important;
+}
+#dev-modal.nt-mq-flush #telemetry-panel {
+  display: none !important;
+}
+#dev-modal.nt-mq-flush #admin-modules-container,
+#dev-modal.nt-mq-flush #moderation-queue-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 !important;
+}
+#dev-modal.nt-mq-flush #mq-body,
+#dev-modal.nt-mq-flush #mq-body.mq-showing-thread {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  margin-top: 0 !important;
+}
+#dev-modal.nt-mq-flush .cm-thread {
+  min-height: 0;
+}
+#dev-modal.nt-mq-flush .cm-composer {
+  flex: 0 0 auto;
+  padding-bottom: calc(0.45rem + max(env(safe-area-inset-bottom, 0px), var(--nt-sys-bottom, 0px)));
+}
 .cm-earlier {
   align-self: center;
   margin: 0.25rem auto 0.6rem;

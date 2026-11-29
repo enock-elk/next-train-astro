@@ -2686,6 +2686,7 @@ const Admin = {
         }
         if (toggleBtn) toggleBtn.style.display = '';
         if (signoutContainer) signoutContainer.style.display = '';
+        document.getElementById('dev-modal')?.classList.remove('nt-mq-flush');
 
         if (window._actionRequiredWasOpen) {
             const actionBody = document.getElementById('action-body');
@@ -2754,6 +2755,7 @@ const Admin = {
             Admin.isGridMode = true;
             Admin._drillStack = [];
         }
+        document.getElementById('dev-modal')?.classList.remove('nt-mq-flush');
         if (typeof closeSmoothModal === 'function') closeSmoothModal('dev-modal', true);
         else document.getElementById('dev-modal')?.classList.add('hidden');
         try { history.replaceState({ view: 'home' }, '', '#home'); } catch (_) {}
@@ -8764,6 +8766,7 @@ const Admin = {
         if (domId === 'telemetry-panel') Admin._primeUsdZar();
         const quiet = !!opts.quiet;
 
+        document.getElementById('dev-modal')?.classList.toggle('nt-mq-flush', domId === 'moderation-queue-panel');
         Admin.isGridMode = false;
         container.classList.remove('admin-grid-view');
         container.style.gridTemplateColumns = '';
@@ -14903,10 +14906,7 @@ const Admin = {
                 };
                 Admin._mqSelectMessage = (row) => {
                     if (!row) return;
-                    if (row.classList.contains('is-selected')) {
-                        Admin._mqClearSelection();
-                        return;
-                    }
+                    if (row.classList.contains('is-selected')) return;
                     document.querySelectorAll('#mq-thread-scroll .community-post-row.is-selected').forEach((el) => el.classList.remove('is-selected'));
                     row.classList.add('is-selected');
                     const actions = document.getElementById('mq-thread-actions');
@@ -15205,10 +15205,16 @@ const Admin = {
                     let mqHoldTimer = 0;
                     let mqHoldStart = null;
                     let mqHoldFired = false;
+                    let mqHoldGuard = 0;
                     const mqHoldCancel = () => {
                         if (mqHoldTimer) clearTimeout(mqHoldTimer);
                         mqHoldTimer = 0;
                         mqHoldStart = null;
+                    };
+                    const mqHoldArm = (row) => {
+                        mqHoldFired = true;
+                        mqHoldGuard = Date.now() + 700;
+                        Admin._mqSelectMessage(row);
                     };
                     mqScroll.addEventListener('pointerdown', (event) => {
                         if (event.button != null && event.button !== 0) return;
@@ -15219,8 +15225,7 @@ const Admin = {
                         mqHoldStart = { x: event.clientX, y: event.clientY, row };
                         mqHoldTimer = setTimeout(() => {
                             mqHoldTimer = 0;
-                            mqHoldFired = true;
-                            Admin._mqSelectMessage(row);
+                            mqHoldArm(row);
                             try { navigator.vibrate?.(12); } catch { /* haptic is optional */ }
                         }, 480);
                     });
@@ -15234,11 +15239,10 @@ const Admin = {
                         const row = event.target.closest('[data-community-message]');
                         if (!row || event.target.closest('a, button, .fb-version-chip, img, .cm-link')) return;
                         event.preventDefault();
-                        mqHoldFired = true;
-                        Admin._mqSelectMessage(row);
+                        mqHoldArm(row);
                     });
                     mqScroll.addEventListener('click', (event) => {
-                        if (mqHoldFired) {
+                        if (mqHoldFired || Date.now() < mqHoldGuard) {
                             mqHoldFired = false;
                             event.preventDefault();
                             event.stopPropagation();

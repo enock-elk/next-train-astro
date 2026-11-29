@@ -2647,7 +2647,10 @@ function setCommunitySelecting(on) {
 
 function clearCommunitySelection() {
     selectedCommunity = null;
-    document.querySelectorAll('.community-post-row.is-selected').forEach((el) => el.classList.remove('is-selected'));
+    document.querySelectorAll('.community-post-row.is-selected').forEach((el) => {
+        if (el.closest('#mq-thread, #moderation-queue-panel')) return;
+        el.classList.remove('is-selected');
+    });
     document.getElementById('community-chrome-home')?.classList.remove('hidden');
     const bar = document.getElementById('community-select-bar');
     bar?.classList.add('hidden');
@@ -2755,6 +2758,7 @@ function selectCommunityPost(postId, routeId) {
     if (!post) return;
     selectedCommunity = { post, routeId };
     document.querySelectorAll('.community-post-row').forEach((el) => {
+        if (el.closest('#mq-thread, #moderation-queue-panel')) return;
         el.classList.toggle('is-selected', el.getAttribute('data-post-id') === String(postId));
     });
     document.getElementById('community-chrome-home')?.classList.remove('hidden');
@@ -6056,6 +6060,7 @@ export function bindCommunityUi() {
         }
 
         const selectedRow = t.closest?.('.community-post-row.is-selected');
+        if (selectedRow?.closest('#mq-thread, #moderation-queue-panel')) return;
         if (selectedRow && !t.closest('button, a') && Date.now() >= reactionGuardUntil) {
             clearCommunitySelection();
             return;

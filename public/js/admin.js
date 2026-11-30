@@ -1572,11 +1572,34 @@ const Admin = {
         }
     },
 
+    /** Same size step as highestCommunityPhotoUrl. The disc stays on the stored address. */
+    fullPhotoUrl: (raw) => {
+        const safe = Admin.adminPhotoUrl(raw);
+        if (!safe) return '';
+        try {
+            const u = new URL(safe);
+            const host = u.hostname.toLowerCase();
+            if (host.endsWith('.googleusercontent.com') || host.endsWith('.ggpht.com')) {
+                return safe.replace(/=s\d+(-[a-z0-9-]*)?(?=$|[?#])/i, '=s0');
+            }
+            if (host === 'graph.facebook.com' || host.endsWith('.facebook.com') || host.endsWith('.fbcdn.net') || host.endsWith('.fbsbx.com')) {
+                u.searchParams.delete('type');
+                u.searchParams.set('width', '2048');
+                u.searchParams.set('height', '2048');
+                return u.href.length > 2000 ? safe : u.href;
+            }
+            return safe;
+        } catch {
+            return safe;
+        }
+    },
+
     adminAvatarHtml: (photoURL, initial) => {
         const letter = Admin.commuterEsc(initial || 'U');
         const photo = Admin.adminPhotoUrl(photoURL);
         if (!photo) return `<span class="ut-avatar" aria-hidden="true">${letter}</span>`;
-        return `<span class="ut-avatar ut-avatar-photo" aria-hidden="true"><span class="ut-avatar-letter">${letter}</span><img src="${Admin.commuterEsc(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
+        const full = Admin.commuterEsc(Admin.fullPhotoUrl(photo) || photo);
+        return `<span class="ut-avatar ut-avatar-photo" aria-hidden="true"><span class="ut-avatar-letter">${letter}</span><img src="${Admin.commuterEsc(photo)}" data-full-photo="${full}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
     },
 
     /** Account display name and profile photo, not the email's first name. */
@@ -14687,7 +14710,10 @@ const Admin = {
                     const nameColor = mine ? 'var(--nt-name-own)' : `var(--nt-name-${nameSlot})`;
                     const letterSource = Array.from(String(displayName || '').trim())[0] || '';
                     const letter = /^[\p{L}\p{N}]$/u.test(letterSource) ? letterSource.toLocaleUpperCase() : '';
-                    const avatar = mine ? '' : `<div class="community-avatar"><span class="community-avatar-disc" style="--nt-avatar:${nameColor}">${letter ? `<span class="community-avatar-letter" style="color:${nameColor}">${esc(letter)}</span>` : `<span class="community-avatar-mark" style="background:${nameColor}" aria-hidden="true"></span>`}</span></div>`;
+                    const disc = `<span class="community-avatar-disc" style="--nt-avatar:${nameColor}">${letter ? `<span class="community-avatar-letter" style="color:${nameColor}">${esc(letter)}</span>` : `<span class="community-avatar-mark" style="background:${nameColor}" aria-hidden="true"></span>`}</span>`;
+                    const face = Admin.adminPhotoUrl(message.photoURL);
+                    const fullFace = face ? esc(Admin.fullPhotoUrl(face) || face) : '';
+                    const avatar = mine ? '' : `<div class="community-avatar">${face ? `<span class="relative inline-flex shrink-0" style="width:1.625rem;height:1.625rem"><img src="${esc(face)}" data-full-photo="${fullFace}" alt="" class="rounded-full object-cover" style="width:1.625rem;height:1.625rem" loading="lazy" referrerpolicy="no-referrer" onerror="this.classList.add('hidden');const f=this.parentElement.querySelector('.community-avatar-disc');if(f)f.classList.remove('hidden');">${disc.replace('community-avatar-disc"', 'community-avatar-disc hidden"')}</span>` : disc}</div>`;
                     const version = String(message.appVersion || '').split(' - ')[0].split(' · ')[0].trim();
                     const versionOk = /^V\d+_/i.test(version);
                     const station = String(message.station || '').replace(/\s+STATION\s*$/i, '').trim();

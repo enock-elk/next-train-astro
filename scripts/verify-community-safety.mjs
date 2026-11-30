@@ -201,6 +201,11 @@ assert.doesNotMatch(communityView, /\.community-reaction-pill[\s\S]{0,400}rgba\(
 assert.match(communityJs, /data-community-react-list/, 'community reactions list the people');
 assert.match(communityJs, /renderAvatarHtml\(reactorPhoto/, 'each reaction row shows an avatar');
 assert.match(communityJs, /photoURL: isAdminAuthed\(\) \? \(latest\?\.photoURL \|\| post\.photoURL \|\| ''\) : ''/, 'a community photo stays hidden until the public setting or an admin session');
+assert.match(communityJs, /data-full-photo/, 'an admin profile photo can open at full size');
+assert.match(communityJs, /openLightbox\(src\)/, 'a profile photo uses the in-app image viewer');
+assert.match(readFileSync(new URL('../src/lib/account.js', import.meta.url), 'utf8'), /if \(!existing\)[\s\S]{0,500}showPhotoInAlerts = true/, 'a new account defaults the profile photo on');
+assert.match(readFileSync(new URL('../src/lib/account.js', import.meta.url), 'utf8'), /typeof remotePrefs\.showPhotoInAlerts === 'boolean'/, 'an existing photo choice is left as stored');
+assert.match(readFileSync(new URL('../public/js/admin.js', import.meta.url), 'utf8'), /data-full-photo/, 'monitor and account photos carry the full-size address');
 assert.match(communityJs, /return allowedPublicPhoto\(uid\)/, 'a reaction photo waits for the same public setting');
 assert.match(readFileSync(new URL('../src/lib/ui.js', import.meta.url), 'utf8'), /community-reactions-modal/, 'the community reactions sheet closes like the fare sheet');
 assert.doesNotMatch(readFileSync(new URL('../src/lib/alerts-channel.js', import.meta.url), 'utf8'), /data-community-react-list/, 'alert reactions do not reuse the community people list');

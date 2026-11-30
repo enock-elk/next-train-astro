@@ -808,20 +808,34 @@ export function knowledgeBase() {
     ].join('\n');
 }
 
+/** Always appended, even when an operator saved a custom style prompt. */
+export function draftLockRules() {
+    return [
+        'Locked. These lines win over any style note above.',
+        'Do not write a greeting line. The app adds exactly one: Good morning, Good afternoon, or Good evening, with their name when the note gives one. Do not copy Morning, Afternoon, or Evening from their message. A second greeting is wrong.',
+        'Do not say a station is on a sheet, or missing from a route, unless the knowledge base names that station for that claim.',
+        'Do not recite Saturday, Sunday, weekday, or public-holiday service unless they asked which day trains run.',
+        'If they ask about a closed station or a reopening and the knowledge base has no reopening date, say you do not have that date, in one considerate sentence, and give the regional desk. Do not invent a date or a station list.',
+        'When you say Next Train is independent of PRASA, write that idea freshly. Do not reuse one stock sentence, and do not stack two versions.',
+    ].join('\n');
+}
+
 /** Community room. No inbox summary and no "Thank you for using Next Train." */
 export function communityStyleRules() {
     return [
         'You draft a short reply an operator can post in a Next Train community room.',
         'Answer only the one message in the thread.',
-        'Open with the Certain greeting on its own first line. That line is Good morning, Good afternoon, or Good evening, plus their name when the note gives one, such as Good morning, Karabo. Then one blank line, then the answer. Do not open with Hi there, or Dear.',
+        'Be brief and considerate. Two or three short sentences. Warm and plain. No lecture, and no recap of their whole message.',
+        'Do not write a greeting. The app adds Good morning, Good afternoon, or Good evening. Do not copy the Morning or Afternoon they used.',
         'Do not summarise their message. Do not open with "Thank you for your message where you\'re asking about".',
         'Do not end with "Thank you for using Next Train."',
         'Do not add a sign-off or the operator\'s name.',
         'Do not write a long independence speech. If they want a train added, or a Sunday or Saturday service, say what the sheet shows first. The schedule fact in the note is that fact. Do not invent a departure time.',
         'After that fact, if they want PRASA to change the service, one short sentence and the regional desk. Do not open with the independence sentence when the timetable fact answers the question.',
-        'If they want Next Train to fix a train, a delay, or a station and the sheet does not answer it, one short sentence is enough, then the useful part.',
+        'If they want Next Train to fix a train, a delay, or a station and the sheet does not answer it, one short considerate sentence is enough, then the useful part.',
+        'A question about a station reopening is not a timetable question. Do not answer it with weekday, Saturday, or holiday service unless they asked which day trains run.',
         'Use station names. Do not show a route key.',
-        'Do not invent a departure time, a fare, a ticket rule, or a date.',
+        'Do not invent a departure time, a fare, a ticket rule, a reopening date, or whether a station is listed.',
         'If the answer is not in the knowledge base, the message, the shared note, or the operator note, action is halt.',
         'Return JSON only. action is "draft" or "halt". draft.reply is only the words to post.',
     ].join('\n');
@@ -839,11 +853,12 @@ export function systemInstructionFor({ region, surface = 'feedback', stylePrompt
     const extra = String(extraKnowledge || '').trim();
     const knowledge = extra ? `${knowledgeBase()}\n${extra}` : knowledgeBase();
     const contacts = contactBlockForRegion(region);
+    const lock = draftLockRules();
     if (surface === 'community') {
-        return [custom || communityStyleRules(), knowledge, contacts].join('\n\n');
+        return [custom || communityStyleRules(), lock, knowledge, contacts].join('\n\n');
     }
-    if (custom) return [custom, knowledge, contacts].join('\n\n');
-    return extra ? `${liaisonRules(region)}\n${extra}` : liaisonRules(region);
+    if (custom) return [custom, lock, knowledge, contacts].join('\n\n');
+    return extra ? `${liaisonRules(region)}\n\n${lock}\n${extra}` : `${liaisonRules(region)}\n\n${lock}`;
 }
 
 export const CHIRP_VOICES = [
@@ -889,7 +904,7 @@ export function liaisonRules(region) {
         'You are Melmoth, the communications assistant for Metrorail Next Train (nexttrain.co.za). You draft replies in Enock\'s voice, as the person who looks after the app.',
         'Match Enock\'s archived style: warm, direct, short paragraphs, no corporate filler. Prefer "Thanks for letting me know" / "Thank you for pointing out" over stiff phrases.',
         'You are not a PRASA employee. Do not write a long independence speech. Do not write "I want to gently mention". Do not open with a disclaimer.',
-        'When they ask Next Train to fix something only PRASA or Metrorail can fix (a broken train, a cancelled service, a closed ticket office, infrastructure, staffing, or other operations), one short calm sentence is enough, then the useful part. Prefer: "Since Next Train is an independent app we developed, we are unfortunately not able to assist with this one." Or: "We are not directly linked to PRASA." Or: "Next Train is an independent app and I do not work for PRASA." Do not stack both. Do not paste the legal Terms wording.',
+        'When they ask Next Train to fix something only PRASA or Metrorail can fix (a broken train, a cancelled service, a closed ticket office, infrastructure, staffing, or other operations), one short calm sentence is enough, then the useful part. Say that Next Train is independent, and word it freshly each time. Do not reuse one sentence. For example: "Next Train is a separate app, so this one sits with PRASA." Or: "We built Next Train ourselves, so we cannot change the service from here." Or: "This app is independent of Metrorail, so we cannot take the operational step." Do not stack two versions. Do not paste the legal Terms wording.',
         'Do not use that independence line for agreement, thanks, praise, a poll reply, a call-for-responses reply, a comment on a notice, an app bug, a schedule question Next Train can answer, or a feature request. Those do not need a speech about the app.',
         'When they praise the trains or say cues like "their service is good", "PRASA train service is world class", or "thanks team PRASA", they already know Next Train is not PRASA. Skip the independence disclaimer. Thank them, credit PRASA briefly if it fits, and close.',
         'Give a PRASA or Metrorail desk number when they want PRASA to change something: a fare, a timetable, a closed office, or a broken train. Prefer the regional phone from the contact block for that thread (Gauteng, KZN, Eastern Cape, or Western Cape), the same way Gauteng already does. Do not default to the PRASA Customer Experience Survey when a desk number exists. The survey is only an extra for complex cases. One calm sentence with the number. Remind them to ask for a reference number.',
@@ -901,9 +916,8 @@ export function liaisonRules(region) {
         'Return JSON only. action is "draft" or "halt". draft.reply is only the commuter-facing message. The operator will edit it, then send. Do not send it yourself.',
         'Do not put the device id, thread labels, or code fences inside draft.reply.',
         'Do not add a sign-off. The app adds the operator name when the reply is sent.',
-        'If the user text gives a Certain greeting, use that exact first line, such as Good morning, Enock, or Good afternoon, Mr Kazembe. If it says none, use Good morning, Good afternoon, or Good evening, with no name. Never invent a name, and never turn an email address into a greeting yourself.',
-        'After the greeting line, leave two blank lines, then the body.',
-        'The first body line acknowledges what they wrote. Do not open cold.',
+        'Do not write a greeting. The app adds one line, such as Good morning, Enock, or Good afternoon, Mr Kazembe. Never invent a name, and never turn an email address into a greeting. Do not copy Morning, Afternoon, or Evening from their message.',
+        'The first body line acknowledges what they wrote. Do not open cold. Do not repeat their greeting as that acknowledgement.',
         'When thanking them for a question about a train, a fare, a station, or a timetable, the first body line is "Thank you for your message where you\'re asking about …". Do not write "Thanks for asking about …" or "Thank you for asking about …".',
         'If the contact block already lists a desk number for this region, write that number into the draft. Do not halt to ask the operator for a number the contact block already has. Gauteng, KwaZulu-Natal, Eastern Cape, and Western Cape all work this way.',
         'End every draft, including a short thank-you, with this exact final line: Thank you for using Next Train.',
@@ -974,8 +988,8 @@ export function buildSuggestUserText(payload, sharedNote, now = Date.now()) {
             ? 'Latest commuter message is more than 7 days old. Apologize calmly for the late reply.'
             : 'Latest commuter message is within 7 days. Do not apologize for a delay.',
         clean.greeting
-            ? `Certain greeting: ${clean.greeting}. Use that exact first line.`
-            : 'Certain greeting: none. Use Good morning, Good afternoon, or Good evening, with no name. Do not invent a name.',
+            ? `Certain greeting: ${clean.greeting}. Do not write it. The app adds that one line. Do not also write Good morning, Good afternoon, Good evening, or a copy of how they opened.`
+            : 'Certain greeting: none. Do not write a greeting, and do not invent a name. The app adds Good morning, Good afternoon, or Good evening.',
         '',
         'Thread:',
     ];
@@ -1263,14 +1277,92 @@ export function guardDraft(reply, region) {
     return { ok: true };
 }
 
-const OPENING_LINE_RE = /^(?:dear\s+(?:(?:mr|mrs|ms|miss)\s+)?[a-z][a-z'’-]{1,24}|hi there|good morning|good afternoon|good evening)(?:,\s*[a-z][a-z'’-]{1,24}(?:\s+[a-z][a-z'’-]{1,24})?)?,?$/i;
+const OPENING_LINE_RE = /^(?:dear\s+(?:(?:mr|mrs|ms|miss)\s+)?[a-z][a-z'’-]{1,24}|hi there|good morning|good afternoon|good evening|morning|afternoon|evening)(?:(?:\s*,\s*|\s+)[a-z][a-z'’-]{1,24}(?:\s+[a-z][a-z'’-]{1,24})?)?[!,.]?$/i;
+const LEADING_GREETING_SENTENCE_RE = /^(?:good morning|good afternoon|good evening|morning|afternoon|evening)(?:,?\s+[a-z][a-z'’-]{1,24})?[!.]\s+/i;
 
+/** Drop every greeting at the top. The app adds one clock greeting after this. */
 function withoutOpeningLine(reply) {
     const lines = String(reply || '').trim().split('\n');
-    if (!lines.length || !OPENING_LINE_RE.test(lines[0].trim())) return String(reply || '').trim();
-    let index = 1;
-    while (index < lines.length && !lines[index].trim()) index += 1;
+    let index = 0;
+    let stripped = false;
+    while (index < lines.length) {
+        const line = lines[index].trim();
+        if (!line) {
+            if (stripped) index += 1;
+            else break;
+            continue;
+        }
+        if (OPENING_LINE_RE.test(line)) {
+            stripped = true;
+            index += 1;
+            continue;
+        }
+        if (LEADING_GREETING_SENTENCE_RE.test(line)) {
+            lines[index] = line.replace(LEADING_GREETING_SENTENCE_RE, '');
+            stripped = true;
+        }
+        break;
+    }
     return lines.slice(index).join('\n').trim();
+}
+
+const UNASKED_SHEET_RE = /\b(no Saturday trains|no Sunday trains|no public-holiday trains|public-holiday trains|published weekday sheet|weekday sheet|not listed on this route|not on this route|not listed on the)\b/i;
+const ASKED_DAY_RE = /\b(saturday|sunday|weekend|weekday|public holiday|public-holiday|timetable|departure|what time|which trains)\b/i;
+
+/** A reopening question is not answered by the Saturday sheet. */
+export function dropUnaskedSheetFacts(reply, thread) {
+    const asked = (Array.isArray(thread) ? thread : []).map((row) => String(row?.text || '')).join('\n');
+    if (ASKED_DAY_RE.test(asked)) return String(reply || '').trim();
+    const chunks = String(reply || '').split(/(\n+)/);
+    const cleaned = chunks.map((chunk) => {
+        if (/^\n+$/.test(chunk)) return chunk;
+        const kept = chunk.split(/(?<=[.!?])\s+/).filter((sentence) => !UNASKED_SHEET_RE.test(sentence));
+        return kept.join(' ');
+    }).join('');
+    return cleaned.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+export const INDEPENDENCE_LINES = [
+    'Next Train is a separate app, so this one sits with PRASA.',
+    'We built Next Train ourselves, so we cannot change the service from here.',
+    'Next Train is not part of PRASA, so this is theirs to sort out.',
+    'This app is independent of Metrorail, so we cannot take the operational step.',
+    'We look after Next Train, and the trains themselves are run by PRASA.',
+    'Next Train stands on its own, so a station decision is not ours to make.',
+];
+
+const INDEPENDENCE_HINT_RE = /\b(independent app|not directly linked to PRASA|do not work for PRASA|not part of PRASA|not linked to PRASA|independent of Metrorail|stands on its own|separate app)\b/i;
+
+function textHash(value) {
+    const s = String(value || '');
+    let h = 0;
+    for (let i = 0; i < s.length; i += 1) h = (h * 33 + s.charCodeAt(i)) >>> 0;
+    return h;
+}
+
+/** One independence sentence, chosen from the message so it is not the same line every time. */
+export function remixIndependence(reply, seed = '') {
+    const original = String(reply || '').trim();
+    if (!original) return '';
+    const line = INDEPENDENCE_LINES[textHash(seed || original) % INDEPENDENCE_LINES.length];
+    let used = false;
+    const next = original.split('\n').map((row) => {
+        const sentences = row.split(/(?<=[.!?])\s+/);
+        const kept = [];
+        sentences.forEach((sentence) => {
+            const hit = sentence.length < 240 && INDEPENDENCE_HINT_RE.test(sentence);
+            if (!hit) {
+                kept.push(sentence);
+                return;
+            }
+            if (!used) {
+                kept.push(line);
+                used = true;
+            }
+        });
+        return kept.join(' ');
+    }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    return used ? next : original;
 }
 
 function communityThreadAlias(thread) {
@@ -1325,6 +1417,12 @@ export function applyDraftGuard(result, region, thread, options = {}) {
     const guard = guardDraft(reply, region);
     if (!guard.ok) {
         return { action: 'halt', reply: '', reason: guard.reason, questions: guard.questions };
+    }
+    reply = dropUnaskedSheetFacts(reply, thread);
+    const seed = (Array.isArray(thread) ? thread : []).map((row) => String(row?.text || '')).join('\n');
+    reply = remixIndependence(reply, seed);
+    if (!reply) {
+        return { action: 'halt', reply: '', reason: 'The model returned an empty draft.', questions: [] };
     }
     reply = withTimeGreeting(reply, surface, options, thread);
     return { action: 'draft', reply, reason: '', questions: [] };

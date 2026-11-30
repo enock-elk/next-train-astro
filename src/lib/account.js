@@ -589,6 +589,11 @@ export async function ensureUserProfile(user, opts = {}) {
         const legalName = providerLegalName(user);
         const provider = providerIdOf(user);
         if (!existing) {
+            // New accounts only. An existing users/{uid} row keeps the photo choice already stored.
+            localPrefs.showPhotoInAlerts = true;
+            safeStorage.setItem('ntShowPhotoInAlerts', '1');
+            const photoBox = typeof document !== 'undefined' ? document.getElementById('account-photo-alerts') : null;
+            if (photoBox) photoBox.checked = true;
             await window.firebaseDbSet(window.firebaseDbRef(window.firebaseDb, userPath), {
                 displayName,
                 displayNameCustom: !!customName,

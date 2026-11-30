@@ -15,7 +15,7 @@
 import { APP_VERSION, COMMUNITY_WORKER_FALLBACK_URL, COMMUNITY_WORKER_URL, DYNAMIC_BASE_URL, REPLY_WORKER_URL, ROUTES } from './config.js';
 import { formatAccountDisplayName } from './display-name.js';
 import { safeStorage, escapeHTML, expandJhbLabel, applyFittedLabel, applyFittedLabels, formatRouteLabelPlain, commuterStationName } from './utils.js';
-import { sanitizeCommunityPhotoUrl } from './community-photo.js';
+import { highestCommunityPhotoUrl, sanitizeCommunityPhotoUrl } from './community-photo.js';
 import { profilePhotosOn, settleDeferredPictures } from './data-saver.js';
 import { renderTextWithShareChips } from './share-chips.js';
 import { hydrateAlertPosterImages, renderSharedMediaHtml } from './alerts-channel.js';
@@ -475,8 +475,9 @@ function renderAvatarHtml(photoURL, name, color, emoji, large = false) {
     const size = large ? '3.25rem' : '1.625rem';
     const safePhoto = (isAdminAuthed() || profilePhotosOn()) ? sanitizeCommunityPhotoUrl(photoURL) : '';
     if (safePhoto) {
+        const fullPhoto = highestCommunityPhotoUrl(safePhoto) || safePhoto;
         return `<span class="relative inline-flex shrink-0" style="width:${size};height:${size}">
-            <img src="${escapeHTML(safePhoto)}" alt="" class="rounded-full object-cover bg-gray-200 dark:bg-gray-700" style="width:${size};height:${size}" loading="lazy" onerror="this.classList.add('hidden');const f=this.parentElement.querySelector('.avatar-fallback');if(f)f.classList.remove('hidden');"/>
+            <img src="${escapeHTML(safePhoto)}" data-full-photo="${escapeHTML(fullPhoto)}" alt="" class="rounded-full object-cover bg-gray-200 dark:bg-gray-700" style="width:${size};height:${size}" loading="lazy" onerror="this.classList.add('hidden');const f=this.parentElement.querySelector('.avatar-fallback');if(f)f.classList.remove('hidden');"/>
             <span class="avatar-fallback community-avatar-disc hidden absolute inset-0 rounded-full flex items-center justify-center" style="--nt-avatar:${ink};width:${size};height:${size}">${mark}</span>
         </span>`;
     }
@@ -5994,6 +5995,18 @@ export function bindCommunityUi() {
             const version = versionChip.getAttribute('data-admin-changelog') || versionChip.textContent || '';
             Admin?.openAdminChangelogLookup?.(version, Admin.changelogContextFromEl?.(versionChip));
             return;
+        }
+
+        const avatarImg = t.closest?.('img');
+        const inAvatar = avatarImg && avatarImg.closest?.('.community-avatar, .ut-avatar-photo');
+        if (inAvatar && isAdminAuthed() && !t.closest?.('.cm-options-toggle, .cm-message-tools, .fb-version-chip, [data-admin-changelog]') && Date.now() >= reactionGuardUntil) {
+            const src = avatarImg.getAttribute('data-full-photo') || highestCommunityPhotoUrl(avatarImg.getAttribute('src') || '');
+            if (src) {
+                e.preventDefault();
+                e.stopPropagation();
+                openLightbox(src);
+                return;
+            }
         }
 
         const profileHit = t.closest?.('#community-profile-card')

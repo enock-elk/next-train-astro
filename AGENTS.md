@@ -75,6 +75,8 @@ Any feature that reads or writes a database, worker KV, or R2 must be costed bef
 - A public route page loads the live room once. It does not refresh on an interval.
 - The timetable is read from the cache edge, then the GitHub dump. A phone that already painted a timetable does not download that region file from Firebase when the edge misses. Firebase stays the home for small dynamic reads: bans, alerts, maintenance, killswitch, exclusions.
 - Do not probe the cache edge through an uncached Firebase path such as `config/maintenance.json`. That probe made a slow Firebase read look like a dead edge, and the phone then downloaded the timetable from Firebase.
+- A reachability check stops once the cache edge answers. It does not also download a Firebase root listing. The offline check does the same: the first host that answers cancels the rest.
+- The open community room takes one window, then listens for added, changed, and removed posts. A new message does not download that window again. Leaving the tab drops the listener. Presence writes once a minute, and the listener receives that one session, not the whole room.
 - Say the cost in the admin changelog for that version: what is read, how often, and what one open phone costs across an hour.
 
 ## Data pipeline

@@ -2566,9 +2566,11 @@ export function switchTab(tab, opts = null) {
     // Presence only while Community is visible. Bind first so a cold Community
     // tab (before hub idle-import) still has click handlers.
     if (tab === 'community') {
-        document.querySelector('#view-community .community-feed-scroll')?.classList.add('is-parking');
-        document.getElementById('community-feed-loading')?.classList.remove('hidden');
-        if (typeof window.parkCommunityOpen === 'function') window.parkCommunityOpen();
+        const cachedOpen = typeof window.parkCommunityOpen === 'function' && window.parkCommunityOpen();
+        if (!cachedOpen) {
+            document.querySelector('#view-community .community-feed-scroll')?.classList.add('is-parking');
+            document.getElementById('community-feed-loading')?.classList.remove('hidden');
+        }
         import('./community.js').then((m) => {
             m.bindCommunityUi?.();
             m.openRouteCommunity?.();
@@ -3003,15 +3005,22 @@ function armOfflineChromeReshow() {
  * exists. Campus firewalls often blackhole workers.dev while GitHub / Firebase
  * still answer — do not paint "You are offline" in that case.
  */
-async function probeReachabilityUrl(url, timeoutMs = OFFLINE_CHROME_CONFIRM_MS) {
+async function probeReachabilityUrl(url, timeoutMs = OFFLINE_CHROME_CONFIRM_MS, parentSignal) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const onParent = () => controller.abort();
+    if (parentSignal) {
+        if (parentSignal.aborted) controller.abort();
+        else parentSignal.addEventListener('abort', onParent, { once: true });
+    }
     try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
         await fetch(url, { signal: controller.signal, cache: 'no-store' });
-        clearTimeout(timer);
         return true;
     } catch {
         return false;
+    } finally {
+        clearTimeout(timer);
+        if (parentSignal) parentSignal.removeEventListener('abort', onParent);
     }
 }
 
@@ -3031,18 +3040,20 @@ async function confirmBrowserOffline() {
         `https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/app-version.json?offlineChrome=${stamp}`,
     ];
     try { console.log('NT OfflineChrome: confirm start (OS offline, visible tab)'); } catch { /* ignore */ }
+    const stopProbes = new AbortController();
     const answered = await new Promise((resolve) => {
         let pending = probes.length;
         let settled = false;
         const finish = (value) => {
             if (settled) return;
             settled = true;
+            stopProbes.abort();
             resolve(value);
         };
         for (const url of probes) {
             let host = url;
             try { host = new URL(url).hostname; } catch { /* ignore */ }
-            probeReachabilityUrl(url).then((ok) => {
+            probeReachabilityUrl(url, OFFLINE_CHROME_CONFIRM_MS, stopProbes.signal).then((ok) => {
                 pending -= 1;
                 if (document.visibilityState !== 'visible' || navigator.onLine) {
                     finish(false);

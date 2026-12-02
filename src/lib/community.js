@@ -97,6 +97,12 @@ let postsListenRouteId = null;
 let postsSnapSeen = false;
 /** Resolves when that snapshot arrives, or false after a short wait. */
 let postsReady = Promise.resolve(false);
+/** Child events for the open room. A change downloads that post, not the window. */
+let postsListenMap = new Map();
+let postsFlushTimer = 0;
+let postsEmptyTimer = 0;
+let postsSawLive = false;
+let postsReadyFinish = null;
 /** @type {(() => void) | null} */
 let reactionsUnsub = null;
 /** @type {string | null} */
@@ -685,12 +691,22 @@ function receiptMarkHtml(pending) {
 }
 
 function stopRealtimePosts() {
+    if (postsFlushTimer) {
+        clearTimeout(postsFlushTimer);
+        postsFlushTimer = 0;
+    }
+    if (postsEmptyTimer) {
+        clearTimeout(postsEmptyTimer);
+        postsEmptyTimer = 0;
+    }
     if (typeof postsUnsub === 'function') {
         try { postsUnsub(); } catch { /* ignore */ }
     }
     postsUnsub = null;
     postsListenRouteId = null;
     postsSnapSeen = false;
+    postsSawLive = false;
+    postsListenMap = new Map();
     postsReady = Promise.resolve(false);
     stopRealtimeReactions();
 }
@@ -822,15 +838,61 @@ function communityRoomAllowed(routeId) {
     return isListedCommunityRoute(routeId);
 }
 
+function livePostFromSnap(snap) {
+    const val = snap?.val?.();
+    if (!val || typeof val !== 'object') return null;
+    const postId = String(val.postId || snap.key || '');
+    if (!postId) return null;
+    return { ...val, postId };
+}
+
+function flushLivePosts(routeId) {
+    if (postsListenRouteId !== routeId) return;
+    const acct = $account.get();
+    const myUid = acct.status === 'signed-in' ? acct.uid : null;
+    const list = postsVisibleFilter([...postsListenMap.values()], myUid);
+    const merged = mergeOverlayPosts(routeId, list);
+    if (!merged.length && communityIsOffline() && cachedFeedPosts.length) return;
+    cachedFeedPosts.forEach((old) => {
+        const now = merged.find((row) => String(row?.postId) === String(old?.postId));
+        if (old && now && !isCommunityTombstone(old) && isCommunityTombstone(now)) noteDeletedOwnPost(old);
+    });
+    cachedFeedPosts = merged;
+    writeRoomCache(routeId, cachedFeedPosts);
+    communityRoomSynced = routeId;
+    postsSnapSeen = true;
+    postsSawLive = true;
+    if (reactionsListenRouteId === routeId) syncVisibleReactionListeners(routeId);
+    feedSilentRepaint = true;
+    applyFeedFilter(routeId);
+    feedSilentRepaint = false;
+    if (postsReadyFinish) {
+        const finish = postsReadyFinish;
+        postsReadyFinish = null;
+        finish(true);
+    }
+}
+
+function scheduleLiveFlush(routeId) {
+    if (postsFlushTimer) clearTimeout(postsFlushTimer);
+    const wait = postsSawLive ? 40 : 120;
+    postsFlushTimer = setTimeout(() => {
+        postsFlushTimer = 0;
+        flushLivePosts(routeId);
+    }, wait);
+}
+
 async function startRealtimePosts(routeId) {
-    stopRealtimePosts();
     if (!routeId) return false;
+    if (postsListenRouteId === routeId && typeof postsUnsub === 'function') return true;
+    stopRealtimePosts();
     await fetchFeatures();
     if (!communityRoomAllowed(routeId)) return false;
     if (!isFeatureEnabled(FEATURE_KEYS.COMMUNITY_REALTIME, routeId)) return false;
 
     await bootFirebase();
-    if (!window.firebaseDb || !window.firebaseDbRef || !window.firebaseDbOnValue) return false;
+    const childEvents = window.firebaseDbOnChildAdded && window.firebaseDbOnChildChanged && window.firebaseDbOnChildRemoved;
+    if (!window.firebaseDb || !window.firebaseDbRef || (!childEvents && !window.firebaseDbOnValue)) return false;
 
     // Guests need anonymous auth for some SDK paths; posts node is public-read.
     if (window.firebaseAuth && !window.firebaseAuth.currentUser && window.firebaseSignInAnonymously) {
@@ -852,46 +914,71 @@ async function startRealtimePosts(routeId) {
 
         postsListenRouteId = routeId;
         postsSnapSeen = false;
+        postsSawLive = false;
+        postsListenMap = new Map();
         postsReady = new Promise((resolve) => {
-            const timer = setTimeout(() => resolve(false), 4000);
-            postsUnsub = window.firebaseDbOnValue(q, (snap) => {
-                postsSnapSeen = true;
+            let settled = false;
+            const finish = (ok) => {
+                if (settled) return;
+                settled = true;
+                postsReadyFinish = null;
                 clearTimeout(timer);
-                if (postsListenRouteId !== routeId) {
-                    resolve(true);
-                    return;
-                }
-                const data = snap?.val?.() || null;
-                const acct = $account.get();
-                const myUid = acct.status === 'signed-in' ? acct.uid : null;
-                const list = data
-                    ? postsVisibleFilter(Object.values(data), myUid)
-                    : [];
-                const merged = mergeOverlayPosts(routeId, list);
-                if (!merged.length && communityIsOffline() && cachedFeedPosts.length) {
-                    resolve(true);
-                    return;
-                }
-                cachedFeedPosts.forEach((old) => {
-                    const now = merged.find((row) => String(row?.postId) === String(old?.postId));
-                    if (old && now && !isCommunityTombstone(old) && isCommunityTombstone(now)) noteDeletedOwnPost(old);
-                });
-                cachedFeedPosts = merged;
-                writeRoomCache(routeId, cachedFeedPosts);
-                communityRoomSynced = routeId;
-                if (reactionsListenRouteId === routeId) syncVisibleReactionListeners(routeId);
-                feedSilentRepaint = true;
-                applyFeedFilter(routeId);
-                feedSilentRepaint = false;
-                resolve(true);
-            }, (err) => {
+                resolve(ok);
+            };
+            postsReadyFinish = finish;
+            const timer = setTimeout(() => finish(false), 4000);
+            const fail = (err) => {
                 console.warn('Community realtime listener failed; falling back to REST', err);
-                clearTimeout(timer);
                 const hadSnapshot = postsSnapSeen;
                 stopRealtimePosts();
-                resolve(false);
+                finish(false);
                 if (hadSnapshot) renderCommunityFeed(routeId, { forceRest: true });
-            });
+            };
+            const note = (snap, removed) => {
+                clearTimeout(postsEmptyTimer);
+                postsEmptyTimer = 0;
+                if (postsListenRouteId !== routeId) {
+                    finish(true);
+                    return;
+                }
+                const post = livePostFromSnap(snap);
+                const key = String(snap?.key || post?.postId || '');
+                if (removed) postsListenMap.delete(key);
+                else if (post) postsListenMap.set(post.postId, post);
+                scheduleLiveFlush(routeId);
+            };
+            if (childEvents) {
+                const unsubs = [
+                    window.firebaseDbOnChildAdded(q, (snap) => note(snap, false), fail),
+                    window.firebaseDbOnChildChanged(q, (snap) => note(snap, false), fail),
+                    window.firebaseDbOnChildRemoved(q, (snap) => note(snap, true), fail),
+                ];
+                postsUnsub = () => {
+                    unsubs.forEach((fn) => { try { fn(); } catch { /* already gone */ } });
+                };
+                postsEmptyTimer = setTimeout(() => {
+                    postsEmptyTimer = 0;
+                    if (postsListenRouteId !== routeId || postsSawLive) return;
+                    flushLivePosts(routeId);
+                }, 500);
+            } else {
+                postsUnsub = window.firebaseDbOnValue(q, (snap) => {
+                    if (postsListenRouteId !== routeId) {
+                        finish(true);
+                        return;
+                    }
+                    postsListenMap = new Map();
+                    const data = snap?.val?.() || null;
+                    if (data && typeof data === 'object') {
+                        Object.entries(data).forEach(([key, val]) => {
+                            if (!val || typeof val !== 'object') return;
+                            const postId = String(val.postId || key);
+                            postsListenMap.set(postId, { ...val, postId });
+                        });
+                    }
+                    flushLivePosts(routeId);
+                }, fail);
+            }
         });
         return true;
     } catch (e) {
@@ -2816,6 +2903,9 @@ let communityEasePostId = '';
 let communitySendHoldId = '';
 let communityScrollGuardUntil = 0;
 let communityScrollGeneration = 0;
+let communityLastScrollTop = -1;
+/** The message under the reader's eye after they leave the tail. */
+let communityHoldPost = null;
 let communityOpenAnchor = null;
 let communityPreloadRoute = '';
 let communityPreloadReady = '';
@@ -2992,10 +3082,9 @@ function settleCommunityRoomSeen(routeId) {
     clearTimeout(unreadDividerTimer);
     unreadDividerTimer = 0;
     if (communityUnreadBanner?.routeId === routeId) communityUnreadBanner.cleared = true;
-    if (communityOpenAnchor?.routeId === routeId) {
+    if (communityOpenAnchor?.routeId === routeId && communityOpenAnchor.placed) {
         communityOpenAnchor.mode = 'latest';
         communityOpenAnchor.taken = true;
-        communityOpenAnchor.placed = true;
     }
     if (routeId) markCommunityRouteSeen(routeId);
 }
@@ -3368,6 +3457,24 @@ function pinCommunityFeedToLatest() {
     scroller.scrollTop = scroller.scrollHeight;
 }
 
+/** Keep the latest message in view when the reader is already there. Pictures must not move them. */
+function stickCommunityTail(scroller) {
+    if (!scroller || !communityFeedPinned) return false;
+    if (Date.now() < communityScrollGuardUntil) return false;
+    const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    if (Math.abs(scroller.scrollTop - max) < 2) {
+        communityTailGap = 0;
+        return false;
+    }
+    communityScrollGuardUntil = Date.now() + 120;
+    communityLastScrollTop = max;
+    scroller.scrollTop = max;
+    if (communityOpenAnchor) communityOpenAnchor.scrollTop = max;
+    communityTailGap = 0;
+    communityHoldPost = null;
+    return true;
+}
+
 /** Follow a new last message only when the reader was already near the bottom. */
 function followCommunityTailIfNew(listEl, scroller) {
     if (!listEl || !scroller || !communityFeedPinned) return false;
@@ -3417,9 +3524,11 @@ function placeCommunityOpen(routeId, listEl) {
     anchor.mode = target.mode;
     anchor.scrollTop = scroller.scrollTop;
     anchor.placed = true;
+    communityLastScrollTop = scroller.scrollTop;
     const tail = listEl.querySelector('.community-post-row:last-of-type')?.getAttribute('data-post-id') || '';
     if (tail) communityFollowedTailId = tail;
     communityTailGap = Math.max(0, scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight);
+    communityHoldPost = target.pinned ? null : captureFeedViewport(scroller);
     return true;
 }
 
@@ -3470,7 +3579,7 @@ function paintCachedRoomNow(routeId) {
 /** Set the open position in this turn, before the tab paints. */
 export function parkCommunityOpen() {
     const scroller = communityFeedScroller();
-    if (!scroller) return;
+    if (!scroller) return false;
     const routeId = communityOpenAnchor?.routeId
         || communityPreloadRoute
         || document.getElementById('community-route-select')?.value
@@ -3479,11 +3588,12 @@ export function parkCommunityOpen() {
     try {
         if (routeId && (isCommunityWarm(routeId) || paintCachedRoomNow(routeId))) {
             if (isCommunityWarm(routeId)) revealCommunityOpen(routeId);
-            return;
+            return true;
         }
     } catch { /* a bad saved room still opens from the live sync */ }
     scroller.classList.add('is-parking');
     setCommunityRoomLoading(true);
+    return false;
 }
 
 function bindCommunityFeedPin() {
@@ -3491,24 +3601,25 @@ function bindCommunityFeedPin() {
     if (!scroller || scroller.dataset.pinBound === '1') return;
     scroller.dataset.pinBound = '1';
     scroller.addEventListener('scroll', () => {
+        const top = scroller.scrollTop;
+        const moved = communityLastScrollTop >= 0 && Math.abs(top - communityLastScrollTop) > 1;
+        communityLastScrollTop = top;
         if (communitySendHoldId) {
             communityFeedPinned = true;
+            communityHoldPost = null;
             return;
         }
         if (Date.now() < communityScrollGuardUntil) return;
+        if (!moved) return;
         const anchor = communityOpenAnchor;
         if (anchor && anchor.routeId === paintedCommunityRouteId && !anchor.taken) {
             const parked = Number(anchor.scrollTop) || 0;
-            if (Math.abs(scroller.scrollTop - parked) > 80) anchor.taken = true;
-            if (anchor.placed && !anchor.taken) return;
+            if (Math.abs(top - parked) > 80) anchor.taken = true;
         }
-        if (communityUnreadBanner && !communityUnreadBanner.cleared && communityUnreadBanner.routeId === paintedCommunityRouteId) {
-            communityFeedPinned = false;
-            return;
-        }
-        const gap = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+        const gap = scroller.scrollHeight - top - scroller.clientHeight;
         communityTailGap = gap;
         communityFeedPinned = gap < 160;
+        communityHoldPost = communityFeedPinned ? null : captureFeedViewport(scroller);
     }, { passive: true });
     if (scroller.dataset.sizeBound === '1' || typeof ResizeObserver === 'undefined') return;
     scroller.dataset.sizeBound = '1';
@@ -3521,14 +3632,18 @@ function bindCommunityFeedPin() {
         }
         const anchor = communityOpenAnchor;
         if (scroller.classList.contains('is-parking')) return;
-        // Park once. A later image, font, or reaction pill must not move a room
-        // that is already placed, including a room where everything is read.
+        // One open position. A picture, a font, or a reaction must not scroll a room
+        // the reader is already looking at.
         if (anchor && !anchor.placed) {
             placeCommunityOpen(paintedCommunityRouteId, list);
             return;
         }
-        if (!communityFeedPinned || !anchor?.placed) return;
-        followCommunityTailIfNew(list, scroller);
+        if (!anchor?.placed) return;
+        if (communityFeedPinned) {
+            stickCommunityTail(scroller);
+            return;
+        }
+        if (communityHoldPost) restoreFeedViewport(scroller, communityHoldPost);
     });
     watcher.observe(list);
 }
@@ -3870,15 +3985,15 @@ function applyFeedFilter(routeId) {
     else if (heldRow && Date.now() < communityFocusHold) revealCommunityRow(heldRow, { keepHold: true });
     else if (!communityFeedIsOpen() || scroller?.classList.contains('is-parking')) {
         /* Preload, or the first open, paints here and parks once when the tab is shown. */
-    } else if (anchor && anchor.placed && anchor.taken) {
-        if (scroller) {
-            communityScrollGeneration += 1;
-            communityScrollGuardUntil = Date.now() + 400;
-            restoreFeedViewport(scroller, viewport);
-        }
     } else if (anchor && anchor.placed) {
-        followCommunityTailIfNew(listEl, scroller);
-    } else if (!anchor) pinCommunityFeedToLatest();
+        if (communityFeedPinned) followCommunityTailIfNew(listEl, scroller);
+        else if (anchor.taken && scroller) {
+            communityScrollGuardUntil = Date.now() + 200;
+            restoreFeedViewport(scroller, viewport);
+            communityHoldPost = captureFeedViewport(scroller);
+            communityLastScrollTop = scroller.scrollTop;
+        }
+    }
     rememberPaintedCommunityRoute(routeId);
     if (profileRepaintRoute === routeId) return;
     const uids = posts.map((p) => p.uid);
@@ -4448,6 +4563,12 @@ function seenCursorForRoute(routeId) {
     return cursor.established ? cursor.lastSeen : 0;
 }
 
+function detectedCommunityUnread(routeId, seen) {
+    if ((Number(cachedUnreadByRoute[routeId]) || 0) > 0) return true;
+    if (!(seen > 0)) return false;
+    return readRoomCache(routeId).some((post) => postCarriesUnread(post, myCommunityUid(), seen));
+}
+
 function prepareCommunityOpen(routeId) {
     const seen = seenCursorForRoute(routeId);
     const anchor = communityOpenAnchor;
@@ -4456,15 +4577,15 @@ function prepareCommunityOpen(routeId) {
         if (communityOpenAnchor) communityOpenAnchor.seen = seen;
         return;
     }
-    const seenChanged = anchor.seen !== seen;
-    if (seenChanged || anchor.taken || anchor.placed) {
-        anchor.seen = seen;
-        anchor.placed = false;
-        anchor.taken = false;
-        anchor.mode = 'latest';
-        anchor.scrollTop = 0;
-        if (seenChanged) communityUnreadBanner = null;
-    }
+    anchor.seen = seen;
+    if (!detectedCommunityUnread(routeId, seen)) return;
+    anchor.placed = false;
+    anchor.taken = false;
+    anchor.mode = 'latest';
+    anchor.scrollTop = 0;
+    communityUnreadBanner = null;
+    communityHoldPost = null;
+    communityFeedPinned = false;
 }
 
 export function preloadCommunityRoom(routeId) {
@@ -5233,7 +5354,10 @@ async function openRouteCommunityNow(opts = {}) {
     revealSeoCommunityGuestHint(guestHint);
     prepareCommunityOpen(activeRoute);
     const warm = isCommunityWarm(activeRoute);
-    if (warm) {
+    const settled = communityOpenAnchor?.routeId === activeRoute && communityOpenAnchor.placed;
+    if (settled) {
+        revealCommunityOpen(activeRoute);
+    } else if (warm) {
         applyFeedFilter(activeRoute);
         revealCommunityOpen(activeRoute);
     } else if (!paintCachedRoomNow(activeRoute)) {
@@ -5243,7 +5367,7 @@ async function openRouteCommunityNow(opts = {}) {
     publishOwnCommunityName();
 
     triggerHaptic();
-    if (!warm) renderCommunityFeed(activeRoute);
+    renderCommunityFeed(activeRoute);
     joinCommunityPresence(activeRoute);
     refreshCommunitySendMax().finally(() => paintCommunityQuotaHint());
     startQuotaHintWatch();
@@ -5257,11 +5381,8 @@ export function leaveCommunityRoom() {
     if (paintedCommunityRouteId) settleCommunityRoomSeen(paintedCommunityRouteId);
     dismissCommunitySuggest();
     leaveCommunityPresence();
-    armCommunityParking();
-    if (communityOpenAnchor) {
-        communityOpenAnchor.placed = false;
-        communityOpenAnchor.taken = false;
-    }
+    stopRealtimePosts();
+    stopRealtimeReactions();
 }
 
 /** Stop the room listener when the app is backgrounded. Coming back does not preload the room. */

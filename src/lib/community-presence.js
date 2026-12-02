@@ -138,13 +138,39 @@ export async function joinCommunityPresence(routeId) {
             window.firebaseDbRef(window.firebaseDb, presencePath(activeRouteId, sid)),
             { at: Date.now(), host: presenceHostTag() }
         ).catch(() => {});
-    }, 20000);
+    }, 60 * 1000);
 
-    if (window.firebaseDbOnValue) {
+    const childEvents = window.firebaseDbOnChildAdded && window.firebaseDbOnChildChanged && window.firebaseDbOnChildRemoved;
+    if (childEvents || window.firebaseDbOnValue) {
         const roomRef = window.firebaseDbRef(window.firebaseDb, `route_community/${routeId}/presence`);
-        presenceUnsub = window.firebaseDbOnValue(roomRef, (snap) => {
-            applyPresenceSnapshot(snap.val() || {}, true);
-        }, () => applyPresenceSnapshot(null, false));
+        const rows = new Map();
+        const paint = () => applyPresenceSnapshot(Object.fromEntries(rows), true);
+        const put = (snap) => {
+            const val = snap?.val?.();
+            const key = String(snap?.key || '');
+            if (!key) return;
+            if (val && typeof val === 'object') rows.set(key, val);
+            else rows.delete(key);
+            paint();
+        };
+        if (childEvents) {
+            const unsubs = [
+                window.firebaseDbOnChildAdded(roomRef, put, () => applyPresenceSnapshot(null, false)),
+                window.firebaseDbOnChildChanged(roomRef, put, () => {}),
+                window.firebaseDbOnChildRemoved(roomRef, (snap) => {
+                    rows.delete(String(snap?.key || ''));
+                    paint();
+                }, () => {}),
+            ];
+            presenceUnsub = () => {
+                unsubs.forEach((fn) => { try { fn(); } catch { /* already gone */ } });
+                rows.clear();
+            };
+        } else {
+            presenceUnsub = window.firebaseDbOnValue(roomRef, (snap) => {
+                applyPresenceSnapshot(snap.val() || {}, true);
+            }, () => applyPresenceSnapshot(null, false));
+        }
 
         const typingRef = window.firebaseDbRef(window.firebaseDb, `route_community/${routeId}/typing`);
         typingUnsub = window.firebaseDbOnValue(typingRef, (snap) => {

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.02.3': [
+        'Community opens from the messages already on this phone, then the live room updates behind that. It scrolls once, onto new messages when those were already detected, and stays still while the reader is looking. A picture, a reaction, or a fresh copy of the same messages does not move the list. The open room listens for one changed post at a time instead of downloading the window again. Leaving the tab drops that listener. Presence writes once a minute and downloads that one session. A cache-edge answer cancels the Firebase reachability read. One phone on the home board stays under a few hundred kilobytes an hour. One phone sitting in a room reads the first window, then one post per new message. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.02.2': [
         'A pressed bottom-nav tab keeps the same icon and draws it a little heavier. The shuttle card writes At Koedoespoort in the same white as the shuttle title, at the same small size. Independence lines in a draft stay warm. The ad graph can show impressions, dollars, or rands. Community Monitor says Photo when the newest message is a picture with no text. A shared alert from another region opens with that region\'s alerts in the sheet and leaves the board on the region already selected. Closing the sheet returns the bell to that board. No commuter What\'s New. forceShow stays false.',
     ],

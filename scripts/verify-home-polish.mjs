@@ -372,6 +372,7 @@ assert(logic.includes('lastUpdated did not answer — keeping the timetable alre
 assert(logic.includes('skipping the Firebase timetable'), 'a painted timetable is not downloaded from Firebase when the edge misses');
 assert(logic.includes('cache probe missed — still trying the cache edge before GitHub'), 'a probe miss still tries the cache edge');
 assert(logic.includes('schedules/easterncape.json'), 'the cache probe is a cached schedule file, not an uncached Firebase config read');
+assert(logic.includes('publicProbeAbort.abort'), 'a cache hit stops the Firebase reachability read');
 assert(logic.includes('const OVERLAY_TTL_MS = 20 * 60 * 1000'), 'overlay refresh is 20 minutes');
 assert(logic.includes('standardInterval: 20 * 60 * 1000') || readFileSync(new URL('../src/lib/config.js', import.meta.url), 'utf8').includes('standardInterval: 20 * 60 * 1000'), 'board refresh is 20 minutes');
 assert(logic.includes('GITHUB: 8000'), 'GitHub schedule timeout is 8s');

@@ -606,20 +606,26 @@ function isPublicProbeUrl(url) {
     return url.includes('firebaseio.com') || url.includes('jsdelivr.net');
 }
 
-async function fetchReachabilityProbe(url, timeoutMs) {
+async function fetchReachabilityProbe(url, timeoutMs, parentSignal) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const onParent = () => controller.abort();
+    if (parentSignal) {
+        if (parentSignal.aborted) controller.abort();
+        else parentSignal.addEventListener('abort', onParent, { once: true });
+    }
     try {
         const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
         return res;
     } finally {
         clearTimeout(timer);
+        if (parentSignal) parentSignal.removeEventListener('abort', onParent);
     }
 }
 
-async function settleReachabilityProbe(url, timeoutMs) {
+async function settleReachabilityProbe(url, timeoutMs, parentSignal) {
     try {
-        const res = await fetchReachabilityProbe(url, timeoutMs);
+        const res = await fetchReachabilityProbe(url, timeoutMs, parentSignal);
         const ct = res.headers.get('content-type') || '';
         const html = res.ok && ct.includes('text/html');
         return { url, res, html, answered: true, httpOk: res.ok && !html };
@@ -666,9 +672,11 @@ export async function probeReachability(timeoutMs = 3500) {
     waterfallLog(`probe start onLine=${onLine} isLieFi=${!!isLieFi} timeoutMs=${timeoutMs} parallel=1`);
     if (!onLine) waterfallLog('OS offline — probing cache, Firebase, and jsDelivr together');
 
+    const publicProbeAbort = new AbortController();
     const probes = urls.map((url) => settleReachabilityProbe(
         url,
         isCacheProbeUrl(url) ? cacheTimeout : publicTimeout,
+        isCacheProbeUrl(url) ? null : publicProbeAbort.signal,
     ));
     const results = await new Promise((resolve) => {
         const settled = [];
@@ -696,6 +704,7 @@ export async function probeReachability(timeoutMs = 3500) {
                 }
                 const cachesDone = urls.every((url, i) => !isCacheProbeUrl(url) || settled[i]);
                 const cacheUsable = settled.some((row) => row?.httpOk && isCacheProbeUrl(row.url));
+                if (cacheUsable) publicProbeAbort.abort();
                 const publicHit = settled.some((row) => row?.answered && isPublicProbeUrl(row.url));
                 // Cache probes get 3s. A fast Firebase reply does not
                 // skip a cache host that is still within that window.

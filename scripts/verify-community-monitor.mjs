@@ -345,7 +345,11 @@ assert.match(community, /is-parking/, 'the feed stays hidden until the open posi
 assert.match(community, /setCommunityRoomLoading\(true\)/, 'a room switch shows the spinner while the feed is parked');
 assert.match(community, /This phone doesn't have this line's messages yet/, 'an offline room does not claim it has no posts');
 assert.match(community, /!slim\.length && communityIsOffline\(\)\) return/, 'an offline miss does not wipe the saved room');
-assert.match(community, /anchor\.placed && !anchor\.taken/, 'an open view stays until the person scrolls or sends');
+assert.match(community, /detectedCommunityUnread/, 'the room reopens on new messages only when they were already detected');
+assert.match(community, /stickCommunityTail/, 'a pinned reader stays on the latest message when a picture loads');
+assert.match(community, /communityHoldPost/, 'a reader who scrolled up stays on that message');
+assert.match(community, /firebaseDbOnChildAdded/, 'the open room listens for changed posts instead of re-downloading the window');
+assert.match(community, /postsListenRouteId === routeId && typeof postsUnsub === 'function'/, 'an open room does not restart its live listener');
 const logic = await readFile(new URL('../src/lib/logic.js', import.meta.url), 'utf8');
 assert.doesNotMatch(logic, /preloadCommunityRoom/, 'the stable board does not preload the community room');
 assert.doesNotMatch(logic, /__ntCommunityStablePoll/, 'the stable board does not start a second community read');

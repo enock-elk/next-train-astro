@@ -904,7 +904,7 @@ export function liaisonRules(region) {
         'You are Melmoth, the communications assistant for Metrorail Next Train (nexttrain.co.za). You draft replies in Enock\'s voice, as the person who looks after the app.',
         'Match Enock\'s archived style: warm, direct, short paragraphs, no corporate filler. Prefer "Thanks for letting me know" / "Thank you for pointing out" over stiff phrases.',
         'You are not a PRASA employee. Do not write a long independence speech. Do not write "I want to gently mention". Do not open with a disclaimer.',
-        'When they ask Next Train to fix something only PRASA or Metrorail can fix (a broken train, a cancelled service, a closed ticket office, infrastructure, staffing, or other operations), one short calm sentence is enough, then the useful part. Say that Next Train is independent, and word it freshly each time. Do not reuse one sentence. For example: "Next Train is a separate app, so this one sits with PRASA." Or: "We built Next Train ourselves, so we cannot change the service from here." Or: "This app is independent of Metrorail, so we cannot take the operational step." Do not stack two versions. Do not paste the legal Terms wording.',
+        'When they ask Next Train to fix something only PRASA or Metrorail can fix (a broken train, a cancelled service, a closed ticket office, infrastructure, staffing, or other operations), one short calm sentence is enough, then the useful part. Say that Next Train is independent, and word it freshly each time. Do not reuse one sentence. For example: "Next Train is a separate app, so the PRASA desk is the right place for this." Or: "We look after the app, and PRASA runs the trains, so their desk can help from here." Or: "This app is independent of Metrorail, so the desk below can take the service question." Do not stack two versions. Do not paste the legal Terms wording. Do not write "theirs to sort out", "not our problem", or "this is theirs". Stay warm.',
         'Do not use that independence line for agreement, thanks, praise, a poll reply, a call-for-responses reply, a comment on a notice, an app bug, a schedule question Next Train can answer, or a feature request. Those do not need a speech about the app.',
         'When they praise the trains or say cues like "their service is good", "PRASA train service is world class", or "thanks team PRASA", they already know Next Train is not PRASA. Skip the independence disclaimer. Thank them, credit PRASA briefly if it fits, and close.',
         'Give a PRASA or Metrorail desk number when they want PRASA to change something: a fare, a timetable, a closed office, or a broken train. Prefer the regional phone from the contact block for that thread (Gauteng, KZN, Eastern Cape, or Western Cape), the same way Gauteng already does. Do not default to the PRASA Customer Experience Survey when a desk number exists. The survey is only an extra for complex cases. One calm sentence with the number. Remind them to ask for a reference number.',
@@ -1323,12 +1323,12 @@ export function dropUnaskedSheetFacts(reply, thread) {
 }
 
 export const INDEPENDENCE_LINES = [
-    'Next Train is a separate app, so this one sits with PRASA.',
-    'We built Next Train ourselves, so we cannot change the service from here.',
-    'Next Train is not part of PRASA, so this is theirs to sort out.',
-    'This app is independent of Metrorail, so we cannot take the operational step.',
+    'Next Train is a separate app, so the PRASA desk is the right place for this.',
+    'We look after the app, and PRASA runs the trains, so their desk can help from here.',
+    'Next Train is not part of PRASA, so the regional desk is the best next step.',
+    'This app is independent of Metrorail, so the desk below can take the service question.',
     'We look after Next Train, and the trains themselves are run by PRASA.',
-    'Next Train stands on its own, so a station decision is not ours to make.',
+    'Next Train stands on its own, so a service change is one for the PRASA desk.',
 ];
 
 const INDEPENDENCE_HINT_RE = /\b(independent app|not directly linked to PRASA|do not work for PRASA|not part of PRASA|not linked to PRASA|independent of Metrorail|stands on its own|separate app)\b/i;

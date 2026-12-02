@@ -550,8 +550,12 @@ html[data-pilot-community="1"] #bottom-nav-community {
   margin-bottom: 0 !important;
 }
 #bottom-nav .nt-nav-icon-fill { display: none; }
-#bottom-nav .bottom-nav-item.is-active .nt-nav-icon-line { display: none; }
-#bottom-nav .bottom-nav-item.is-active .nt-nav-icon-fill { display: block; }
+#bottom-nav .bottom-nav-item.is-active .nt-nav-icon-line { display: block; }
+#bottom-nav .bottom-nav-item.is-active .nt-nav-icon-line path,
+#bottom-nav .bottom-nav-item.is-active .nt-nav-icon-line circle,
+#bottom-nav .bottom-nav-item.is-active .nt-nav-icon-line rect {
+  stroke-width: 2.4;
+}
 #bottom-nav .nt-nav-label {
   font-size: 12.5px !important;
   font-weight: 600 !important;

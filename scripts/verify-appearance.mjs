@@ -71,6 +71,9 @@ assert(css.includes('--nt-nav-h: 3.6rem'), 'bottom nav is 10% shorter than the p
 assert(!css.includes('--nt-nav-active-grow'), 'bottom nav tabs do not grow the active column');
 assert(/#bottom-nav-grid \{\s*display: grid/.test(css), 'bottom nav uses equal grid columns');
 assert(/#bottom-nav \.bottom-nav-item\.is-active \.nt-nav-glyph \{\s*background: var\(--nt-chrome-nav-active/.test(css), 'active tab icon sits on the pack chip');
+assert(css.includes('#bottom-nav .bottom-nav-item.is-active .nt-nav-icon-line { display: block;'), 'active tab keeps the same icon');
+assert(!css.includes('.is-active .nt-nav-icon-line { display: none'), 'active tab does not swap to a different filled icon');
+assert(!/is-active \.nt-nav-icon-fill \{ display: block/.test(css), 'active tab does not reveal a second icon');
 assert(css.includes('color-mix(in srgb, var(--nt-chrome-fg) 45%, transparent)'), 'inactive tabs fall back to a dimmer mix when a pack has no idle ink');
 assert(!css.includes('color-mix(in srgb, var(--nt-chrome-fg) 70%, transparent)'), 'inactive tabs are not 70% white');
 assert(!css.includes('#bottom-nav .bottom-nav-item.is-active::before'), 'active tab has no top bar');

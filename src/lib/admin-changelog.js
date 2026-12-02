@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.02.2': [
+        'A pressed bottom-nav tab keeps the same icon and draws it a little heavier. The shuttle card writes At Koedoespoort in the same white as the shuttle title, at the same small size. Independence lines in a draft stay warm. The ad graph can show impressions, dollars, or rands. Community Monitor says Photo when the newest message is a picture with no text. A shared alert from another region opens with that region\'s alerts in the sheet and leaves the board on the region already selected. Closing the sheet returns the bell to that board. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.02.1': [
         'Community unread no longer reads every room every 20 seconds. A room this phone has not opened is not downloaded. Other tabs check at most every 10 minutes, and only rooms already opened. Community itself checks about every 3 minutes. The home board does not preload the room. A route page loads the room once. A cache-edge miss still tries the edge, then the GitHub dump, and does not download the timetable from Firebase when one is already painted. The probe reads the cached Eastern Cape file, which the live edge already stores, instead of an uncached Firebase config path. One phone left on the home board stays under a few hundred kilobytes an hour. No commuter What\'s New. forceShow stays false.',
     ],

@@ -76,6 +76,8 @@ import {
     getCachedLiveNotices,
     toggleAlertPinned,
     toggleAlertPollRawCounts,
+    sharedAlertSheetOpen,
+    noteSharedBoardNotices,
 } from './alerts-channel.js';
 import {
     layoutAlertPost,
@@ -2854,6 +2856,10 @@ export async function checkServiceAlerts(opts = {}) {
         // Notices first so a route swap does not wait on the inbox round-trip.
         const noticesPromise = fetchUnionNotices(region, routeId, { force }).then((validNotices) => {
             if (gen !== alertsCheckGen) return null;
+            if (sharedAlertSheetOpen()) {
+                noteSharedBoardNotices(validNotices);
+                return validNotices;
+            }
             setCachedLiveNotices(validNotices);
             const channel = document.getElementById('alerts-channel');
             if (channel && !channel.classList.contains('hidden')) {
@@ -2929,13 +2935,14 @@ export async function checkServiceAlerts(opts = {}) {
 
         const validNotices = await noticesPromise;
         if (gen !== alertsCheckGen) return;
+        if (sharedAlertSheetOpen()) return;
         if (!validNotices || validNotices.length === 0) return;
 
         const autoNotice = pickAutoOpenNotice(validNotices);
         if (autoNotice && !window._alertsChannelOpening) {
             window._alertsChannelOpening = true;
             whenIdleForAutoNotices(() => {
-                if (!canAutoOpenHomeNotices()) {
+                if (sharedAlertSheetOpen() || !canAutoOpenHomeNotices()) {
                     window._alertsChannelOpening = false;
                     return;
                 }

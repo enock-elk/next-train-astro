@@ -952,7 +952,7 @@ export const Renderer = {
 
             const bottomBlock = `
                 <div class="text-[9px] leading-tight w-full min-w-0 space-y-1">
-                    <div class="text-[9px] font-black uppercase tracking-wide text-gray-500 dark:text-gray-400 text-center">At ${hubLabel}</div>
+                    <div class="text-[9px] font-black uppercase tracking-wide text-gray-900 dark:text-white text-center">At ${hubLabel}</div>
                     ${onwardRows}
                 </div>
             `;

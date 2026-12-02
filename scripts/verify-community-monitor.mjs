@@ -82,6 +82,22 @@ const hercules = helpers.preview('post-old', {
     timestamp: 1757196300000,
 });
 assert.equal(hercules.body, 'Hello Hercules, testing.');
+const photoOnly = helpers.preview('post-photo', {
+    postId: 'post-photo',
+    body: '',
+    uid: 'u9',
+    timestamp: 1757196400000,
+    attachments: [{ kind: 'image', url: 'https://example.com/a.jpg' }],
+});
+assert.equal(photoOnly.body, 'Photo', 'a picture with no caption is a Photo, not an empty room');
+const captioned = helpers.preview('post-cap', {
+    postId: 'post-cap',
+    body: 'Platform photo',
+    uid: 'u9',
+    timestamp: 1757196500000,
+    attachments: [{ kind: 'image', url: 'https://example.com/b.jpg' }],
+});
+assert.equal(captioned.body, 'Platform photo');
 assert.equal(hercules.activity.kind, 'post');
 assert.equal(hercules.activity.postId, 'post-old');
 const replied = helpers.preview('post1', {

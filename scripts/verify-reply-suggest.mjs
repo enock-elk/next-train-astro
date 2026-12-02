@@ -25,6 +25,7 @@ import {
     draftLockRules,
     dropUnaskedSheetFacts,
     remixIndependence,
+    INDEPENDENCE_LINES,
     systemInstructionFor,
     normalizeVoicePrefs,
     knowledgeBase,
@@ -126,6 +127,9 @@ ok(!JSON.stringify(named).includes('enockelk@gmail.com'), 'the email address sta
 ok(liaisonRules('KZN').includes('more than 7 days'), 'a week-old message gets a late-reply line');
 ok(liaisonRules('GP').includes('word it freshly'), 'ops issues get a fresh independence line');
 ok(liaisonRules('GP').includes('separate app'), 'ops issues may use a short independence line');
+ok(liaisonRules('GP').includes('Do not write "theirs to sort out"'), 'independence stays warm');
+ok(INDEPENDENCE_LINES.every((line) => !/theirs to sort|not our problem/i.test(line)), 'canned independence lines stay warm');
+ok(!/theirs to sort/i.test(remixIndependence('Next Train is not part of PRASA, so this is theirs to sort out.', 'kzn-delay')), 'a blunt independence line is rewritten');
 ok(liaisonRules('GP').includes('Do not write "I want to gently mention"'), 'the draft does not open with a disclaimer');
 ok(liaisonRules('GP').includes('Do not stack two versions'), 'independence lines stay to one sentence');
 ok(liaisonRules('GP').includes('ADMIN ALERT'), 'a quoted notice is an admin alert');

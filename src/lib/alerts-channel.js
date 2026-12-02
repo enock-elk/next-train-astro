@@ -1,7 +1,7 @@
 /**
  * Alerts channel UI — bell gateway, WhatsApp-style column, reactions.
  */
-import { DYNAMIC_BASE_URL, REPLY_WORKER_URL, ROUTES, withBase } from './config.js';
+import { DYNAMIC_BASE_URL, REPLY_WORKER_URL, REGIONS, ROUTES, withBase } from './config.js';
 import { noticeQuotePlain } from './feedback-quote.js';
 import { fetchLinkPreview, hydrateLinkPreviews, linkPreviewMarkup } from './link-preview.js';
 import { safeStorage, escapeHTML, repairMojibake, formatAppTime, formatThreadDateLabel } from './utils.js';
@@ -107,6 +107,67 @@ export function useNoticeScope(region, routeIds = []) {
 
 export function clearNoticeScopeOverride() {
     scopeKeyOverride = null;
+}
+
+/** Region a shared alert belongs to. `all` is already in every board, so it stays put. */
+export function sharedAlertRegion(source) {
+    const key = String(source || '').trim();
+    const regional = /^all_(GP|WC|KZN|EC)$/i.exec(key);
+    if (regional) return { region: regional[1].toUpperCase(), routeId: '' };
+    const route = ROUTES[key];
+    const region = String(route?.region || '').toUpperCase();
+    if (region && REGIONS[region]) return { region, routeId: key };
+    return null;
+}
+
+let sharedSheet = false;
+let sharedSheetTicket = 0;
+let sharedSheetHomeRegion = '';
+let boardNoticeSnapshot = null;
+
+export function sharedAlertSheetOpen() {
+    return sharedSheet;
+}
+
+function beginSharedAlertSheet(region, routeId) {
+    sharedSheetTicket += 1;
+    const ticket = sharedSheetTicket;
+    if (!sharedSheet) boardNoticeSnapshot = cachedLiveNotices.slice();
+    sharedSheet = true;
+    sharedSheetHomeRegion = String($userRegion.get() || 'GP').toUpperCase();
+    scopeKeyOverride = new Set(noticeScopeKeys(region, routeId));
+    const sub = document.getElementById('alerts-channel-sub');
+    const name = REGIONS[region]?.name || region;
+    if (sub) sub.textContent = `${name} service updates`;
+    return ticket;
+}
+
+function endSharedAlertSheet() {
+    if (!sharedSheet) return;
+    sharedSheet = false;
+    sharedSheetTicket += 1;
+    scopeKeyOverride = null;
+    sharedSheetHomeRegion = '';
+    const sub = document.getElementById('alerts-channel-sub');
+    if (sub) sub.textContent = 'Service updates for your line';
+    if (boardNoticeSnapshot) {
+        cachedLiveNotices = boardNoticeSnapshot;
+        const restored = boardNoticeSnapshot;
+        boardNoticeSnapshot = null;
+        applyBellFromNotices(restored);
+    }
+}
+
+/** A board refresh that finishes while another region's sheet is open. Keep that home list for Close. */
+export function noteSharedBoardNotices(list) {
+    if (!sharedSheet || !Array.isArray(list) || !list.length) return;
+    const homeKeys = new Set(noticeScopeKeys(sharedSheetHomeRegion, $currentRouteId.get()));
+    const foreign = list.some((notice) => {
+        const key = String(notice?._sourceKey || '');
+        return key && !homeKeys.has(key);
+    });
+    if (foreign) return;
+    boardNoticeSnapshot = list.slice();
 }
 
 export function noticeScopeKeys(region, routeId) {
@@ -1139,6 +1200,7 @@ export function closeAlertsChannel() {
     if (linkSurface === 'alerts') {
         import('./deeplink.js').then((m) => m.finishDeeplinkVisit?.()).catch(() => {});
     }
+    endSharedAlertSheet();
 }
 
 export function openAlertsChannel(opts = {}) {
@@ -1833,8 +1895,21 @@ export async function focusSharedAlert(id, source = '', photo = 0) {
         notice = await fetchNoticeRecord(cleanSource, cleanId);
     }
     if (!notice || notice.deleted || notice.hidden || !isNoticeLive(notice)) return 'gone';
+    const resolvedSource = String(notice._sourceKey || cleanSource || '').trim();
+    const target = sharedAlertRegion(resolvedSource);
+    const here = String($userRegion.get() || 'GP').toUpperCase();
+    let notices = cachedLiveNotices;
+    if (target && target.region !== here) {
+        const ticket = beginSharedAlertSheet(target.region, target.routeId);
+        try {
+            notices = await fetchUnionNotices(target.region, target.routeId);
+        } catch {
+            notices = [];
+        }
+        if (!sharedSheet || ticket !== sharedSheetTicket) return 'gone';
+    }
     openAlertsChannel({
-        notices: cachedLiveNotices,
+        notices,
         pinNotice: notice,
         highlightId: cleanId,
         focusTop: true,

@@ -485,6 +485,20 @@ function ntAdminPendingStationReviewCount(rows) {
  * The index is only the newest page, and a message written before that index
  * (Hercules, 6 Sept) still lives under route_community.
  */
+function ntAdminCommunityMessageText(message) {
+    const body = String(message?.body || '').trim();
+    if (body) return body;
+    const attachments = Array.isArray(message?.attachments) ? message.attachments : [];
+    const hasImage = attachments.some((item) => {
+        if (!item) return false;
+        if (typeof item === 'string') return item.length > 0;
+        return item.kind === 'image' || item.kind === 'photo' || !!item.url || !!item.src;
+    }) || !!message?.imageUrl || !!message?.photoURL || !!message?.image;
+    if (hasImage) return 'Photo';
+    if (message?.linkUrl || message?.link) return 'Link';
+    return '';
+}
+
 function ntAdminCommunityPostPreview(postId, post) {
     if (!post || typeof post !== 'object') return null;
     const id = String(post.postId || postId || '');
@@ -492,7 +506,7 @@ function ntAdminCommunityPostPreview(postId, post) {
     const push = (kind, messageId, message, parentPostId) => {
         if (!message || typeof message !== 'object') return;
         const ts = Number(message.timestamp) || 0;
-        const body = String(message.body || '').trim();
+        const body = ntAdminCommunityMessageText(message);
         if (!ts && !body) return;
         candidates.push({
             kind,
@@ -4857,11 +4871,58 @@ const Admin = {
     _adTitleParts: () => {
         const bucket = Admin._adBucket === 'WAU' || Admin._adBucket === 'MAU' ? Admin._adBucket : 'DAU';
         const word = bucket === 'WAU' ? 'Weekly' : (bucket === 'MAU' ? 'Monthly' : 'Daily');
+        const unit = Admin._adUnit === 'usd' ? 'Dollars' : (Admin._adUnit === 'zar' ? 'Rands' : 'Impressions');
         const chart = Admin._adChart || {};
         return {
-            heading: `Viewable ${word} Impressions`,
+            heading: `Viewable ${word} ${unit}`,
             range: Admin._prettyIsoSpan(chart.start, chart.end),
+            unit,
         };
+    },
+
+    /** Share the period's revenue across the impression counts. The curve stays the same shape. */
+    _adMoneySeries: (series) => {
+        const values = (Array.isArray(series) ? series : []).map((n) => Number(n) || 0);
+        const hits = Number(Admin._adRevenue?.hits) || values.reduce((sum, n) => sum + n, 0);
+        const revenue = Number(Admin._adRevenue?.revenue) || 0;
+        const each = hits > 0 ? revenue / hits : 0;
+        const rate = Admin._adUnit === 'zar' ? (Number(Admin._fx?.rate) || 0) : 1;
+        const raw = values.map((n) => n * each * rate);
+        const max = raw.reduce((top, n) => Math.max(top, n), 0);
+        const digits = max >= 100 ? 0 : 2;
+        const factor = 10 ** digits;
+        return raw.map((n) => Math.round(n * factor) / factor);
+    },
+
+    _adPlot: (labels, series, bucket) => {
+        const clustered = Admin._clusterAdDays(labels, series, bucket);
+        const unit = Admin._adUnit === 'usd' || Admin._adUnit === 'zar' ? Admin._adUnit : 'impressions';
+        const plotted = unit === 'impressions' ? clustered.series : Admin._adMoneySeries(clustered.series);
+        const metricWord = unit === 'usd' ? 'US dollars' : (unit === 'zar' ? 'rand' : 'Viewable impressions');
+        const formatTick = unit === 'impressions' ? null : (value) => {
+            const n = Number(value) || 0;
+            if (Math.abs(n) >= 100) return String(Math.round(n));
+            return n.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        };
+        return { labels: clustered.labels, series: plotted, metricWord, formatTick };
+    },
+
+    _setAdUnit: async (unit) => {
+        const next = unit === 'usd' || unit === 'zar' ? unit : 'impressions';
+        if (next !== 'impressions' && !Number.isFinite(Number(Admin._adRevenue?.revenue))) {
+            if (typeof showToast === 'function') showToast('Ad revenue is still loading.', 'info');
+            return false;
+        }
+        if (next === 'zar' && !(Number(Admin._fx?.rate) > 0)) {
+            try {
+                Admin._fx = await Admin._usdZarRate();
+            } catch {
+                if (typeof showToast === 'function') showToast('Could not load the exchange rate.', 'error');
+                return false;
+            }
+        }
+        Admin._adUnit = next;
+        return true;
     },
 
     _paintAdChart: (series, labels, mini) => {
@@ -4910,6 +4971,14 @@ const Admin = {
             btn.classList.toggle('nt-chart-tool-primary', on);
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
+        const unit = Admin._adUnit === 'usd' || Admin._adUnit === 'zar' ? Admin._adUnit : 'impressions';
+        Admin._adUnit = unit;
+        document.querySelectorAll('[data-ad-unit]').forEach((btn) => {
+            const on = btn.getAttribute('data-ad-unit') === unit;
+            btn.classList.toggle('is-on', on);
+            btn.classList.toggle('nt-chart-tool-primary', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
         const slot = document.getElementById('ad-impressions-svg');
         const parts = Admin._adTitleParts();
         const heading = document.getElementById('ad-impressions-heading');
@@ -4917,10 +4986,15 @@ const Admin = {
         if (heading) heading.textContent = parts.heading;
         if (rangeEl) rangeEl.textContent = parts.range;
         if (!slot) return;
-        const clustered = Admin._clusterAdDays(chart?.labels, chart?.series, bucket);
-        slot.innerHTML = clustered.series.length
-            ? Admin._paintAdChart(clustered.series, clustered.labels, false)
-            : '<span class="text-sm text-gray-400">No impressions in this period.</span>';
+        const plot = Admin._adPlot(chart?.labels, chart?.series, bucket);
+        const empty = unit === 'usd' ? 'No dollars in this period.' : (unit === 'zar' ? 'No rands in this period.' : 'No impressions in this period.');
+        slot.innerHTML = plot.series.length
+            ? Admin._buildLineGraphSVG(plot.series, plot.labels.map((day) => Admin._adAxisLabel(day)), parts.heading, plot.series.length - 1, false, null, {
+                metricWord: plot.metricWord,
+                gradTag: 'adsFull',
+                formatTick: plot.formatTick,
+            })
+            : `<span class="text-sm text-gray-400">${empty}</span>`;
     },
 
     openAdImpressions: async () => {
@@ -5456,6 +5530,20 @@ const Admin = {
                                         <span>MAU</span>
                                     </button>
                                 </div>
+                                <div class="nt-chart-toolbar-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+                                    <button type="button" class="nt-chart-tool nt-chart-tool-primary is-on" data-ad-unit="impressions" aria-pressed="true" aria-label="Impressions">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M4 19V5M4 19h16"/><path stroke-linecap="round" d="M7 15l4-6 3 3 5-6"/></svg>
+                                        <span>Impressions</span>
+                                    </button>
+                                    <button type="button" class="nt-chart-tool" data-ad-unit="usd" aria-pressed="false" aria-label="Dollars">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M12 3v18M16 7.5c0-1.5-1.6-2.5-4-2.5s-4 1.2-4 2.7 1.8 2.5 4 3 4 1.4 4 2.8-1.6 2.7-4 2.7-4-1-4-2.5"/></svg>
+                                        <span>Dollars</span>
+                                    </button>
+                                    <button type="button" class="nt-chart-tool" data-ad-unit="zar" aria-pressed="false" aria-label="Rands">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M8 19V5h5.2a3.2 3.2 0 010 6.4H8"/><path stroke-linecap="round" d="M12.2 11.4L17 19"/></svg>
+                                        <span>Rands</span>
+                                    </button>
+                                </div>
                                 <div class="nt-chart-toolbar-pair">
                                     <button type="button" id="ad-impressions-landscape" class="nt-chart-tool" aria-label="Landscape">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/></svg>
@@ -5469,11 +5557,16 @@ const Admin = {
                             </div>
                         </div>`;
                     adminContainer?.appendChild(adChart);
-                    adChart.querySelector('.nt-chart-toolbar')?.addEventListener('click', (event) => {
+                    adChart.querySelector('.nt-chart-toolbar')?.addEventListener('click', async (event) => {
                         const bucket = event.target?.closest?.('[data-ad-bucket]')?.getAttribute('data-ad-bucket');
-                        if (!bucket) return;
+                        const unit = event.target?.closest?.('[data-ad-unit]')?.getAttribute('data-ad-unit');
+                        if (!bucket && !unit) return;
                         event.preventDefault();
-                        Admin._adBucket = bucket;
+                        if (bucket) Admin._adBucket = bucket;
+                        if (unit) {
+                            const ok = await Admin._setAdUnit(unit);
+                            if (!ok) return;
+                        }
                         Admin.paintAdImpressions();
                     });
                     document.getElementById('ad-impressions-landscape').onclick = () => Admin.openGraphLandscape('ads');
@@ -5779,7 +5872,8 @@ const Admin = {
         if (!isMini) {
             [0, 0.5, 1].forEach(tick => {
                 const y = pt + uh - (tick * uh);
-                const val = Math.round(yMin + (yRange * tick));
+                const rawTick = yMin + (yRange * tick);
+                const val = typeof extra?.formatTick === 'function' ? extra.formatTick(rawTick) : Math.round(rawTick);
                 svg += `<line x1="${pl}" y1="${y}" x2="${w-pr}" y2="${y}" stroke="${gridColor}" stroke-width="1" />`;
                 svg += `<text x="${pl-12}" y="${y+4}" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11" font-weight="500" fill="${labelColor}" text-anchor="end">${val}</text>`;
             });
@@ -5850,12 +5944,13 @@ const Admin = {
             
             // Worker metric is GA4 activeUsers. INTRADAY = actives in that half-hour bucket.
             const metricWord = extra?.metricWord || (Admin.telemetryRange === 'INTRADAY' ? 'active / 30m' : 'Active users');
+            const shownVal = typeof extra?.formatTick === 'function' ? extra.formatTick(val) : val;
             const adBit = overlaySeries && overlaySeries[i] !== null && overlaySeries[i] !== undefined
                 ? ` · ${overlaySeries[i]} viewable impressions`
                 : '';
             const tooltipText = compareVal !== null
-                ? `${val} ${metricWord} (Prev: ${compareVal}) [${hoverLabel}]${adBit}`
-                : `${val} ${metricWord} (${hoverLabel})${adBit}`;
+                ? `${shownVal} ${metricWord} (Prev: ${compareVal}) [${hoverLabel}]${adBit}`
+                : `${shownVal} ${metricWord} (${hoverLabel})${adBit}`;
             
             // GUARDIAN: Numbers hidden by default to declutter. Click dot to reveal exact stats!
             svg += `
@@ -5884,7 +5979,7 @@ const Admin = {
                 const drawValue = !intradayUsers
                     && (gapFromLast >= 42 || (i === numPoints - 1 && gapFromLast >= 28));
                 if (drawValue) {
-                    svg += `<text x="${vx}" y="${vy - 10}" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10" font-weight="600" fill="${dayColor}" text-anchor="middle">${val}</text>`;
+                    svg += `<text x="${vx}" y="${vy - 10}" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10" font-weight="600" fill="${dayColor}" text-anchor="middle">${shownVal}</text>`;
                     Admin._graphValueLabelX = vx;
                 }
             }
@@ -6735,14 +6830,15 @@ const Admin = {
         if (which === 'ads') {
             const chart = Admin._adChart;
             const bucket = Admin._adBucket === 'WAU' || Admin._adBucket === 'MAU' ? Admin._adBucket : 'DAU';
-            const clustered = Admin._clusterAdDays(chart?.labels, chart?.series, bucket);
-            if (!clustered.series?.length) return '';
-            const short = clustered.labels.map((day) => Admin._adAxisLabel(day));
+            const plot = Admin._adPlot(chart?.labels, chart?.series, bucket);
+            if (!plot.series?.length) return '';
+            const short = plot.labels.map((day) => Admin._adAxisLabel(day));
             const parts = Admin._adTitleParts();
-            return Admin._buildLineGraphSVG(clustered.series, short, parts.heading, clustered.series.length - 1, false, null, {
-                metricWord: 'Viewable impressions',
+            return Admin._buildLineGraphSVG(plot.series, short, parts.heading, plot.series.length - 1, false, null, {
+                metricWord: plot.metricWord,
                 gradTag: 'adsWide',
                 wide: true,
+                formatTick: plot.formatTick,
             });
         }
         const view = Admin._lastChart;
@@ -14633,7 +14729,7 @@ const Admin = {
                         const previewRes = await window.guardianFetch(`${dynamicEndpoint}${encodedPath}.json${authQ}`, {}, 5000);
                         if (!previewRes.ok) return '';
                         const message = await previewRes.json();
-                        return String(message?.body || '');
+                        return ntAdminCommunityMessageText(message);
                     } catch (e) {
                         return '';
                     }

@@ -364,12 +364,14 @@ assert(logic.includes('try ${sourceKey}'), 'waterfall logs each source attempt')
 assert(logic.includes('fail ${sourceKey}'), 'waterfall logs each source failure');
 assert(logic.includes('success ${sourceKey}'), 'waterfall logs the winning source');
 assert(ui.includes('NT OfflineChrome:'), 'offline dock confirm logs each probe host');
-assert(logic.includes("sourcesToTry = ['CLOUDFLARE', 'FIREBASE', 'GITHUB']"), 'waterfall prefers Cloudflare before Firebase');
+assert(logic.includes("sourcesToTry = ['CLOUDFLARE', 'GITHUB', 'FIREBASE']"), 'waterfall tries the cache edge, then GitHub, then Firebase');
 assert(logic.includes('WATERFALL_BUDGET_MS = 18_000'), 'waterfall has an 18s hard budget');
-assert(logic.includes('CLOUDFLARE: 5000'), 'Cloudflare schedule timeout is 5s');
+assert(logic.includes('CLOUDFLARE: 8000'), 'Cloudflare schedule timeout is 8s');
 assert(logic.includes('FIREBASE: 7000'), 'Firebase schedule timeout is 7s');
 assert(logic.includes('lastUpdated did not answer — keeping the timetable already painted'), 'a painted timetable stays when lastUpdated does not answer');
-assert(logic.includes('skipping the Firebase timetable'), 'IndexedDB paint skips the Firebase timetable when the cache edge missed');
+assert(logic.includes('skipping the Firebase timetable'), 'a painted timetable is not downloaded from Firebase when the edge misses');
+assert(logic.includes('cache probe missed — still trying the cache edge before GitHub'), 'a probe miss still tries the cache edge');
+assert(logic.includes('schedules/easterncape.json'), 'the cache probe is a cached schedule file, not an uncached Firebase config read');
 assert(logic.includes('const OVERLAY_TTL_MS = 20 * 60 * 1000'), 'overlay refresh is 20 minutes');
 assert(logic.includes('standardInterval: 20 * 60 * 1000') || readFileSync(new URL('../src/lib/config.js', import.meta.url), 'utf8').includes('standardInterval: 20 * 60 * 1000'), 'board refresh is 20 minutes');
 assert(logic.includes('GITHUB: 8000'), 'GitHub schedule timeout is 8s');

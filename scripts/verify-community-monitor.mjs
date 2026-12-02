@@ -222,8 +222,9 @@ this.may = communityUnreadMayCount;
     assert.equal(unread.may('guest', { authSettled: true }), true, 'a settled guest uses this phone cursor');
     assert.equal(unread.may('signed-in', { seenLoaded: true }), true, 'a loaded account cursor can count');
 }
-assert.match(community, /UNREAD_AWAY_MS = 20 \* 1000/, 'other tabs check for new community messages about every 20 seconds');
-assert.doesNotMatch(community, /UNREAD_AWAY_MS = 3 \* 60 \* 1000/, 'the away unread check is not a 3 minute wait');
+assert.match(community, /UNREAD_AWAY_MS = 10 \* 60 \* 1000/, 'other tabs check for new community messages at most every 10 minutes');
+assert.doesNotMatch(community, /UNREAD_AWAY_MS = 20 \* 1000/, 'the away unread check is not a 20 second poll');
+assert.match(community, /!cursor\.established\) return 0/, 'a room this phone has not opened is not downloaded');
 assert.match(community, /scheduleUnreadRetry\(\)/, 'a skipped unread count tries again');
 assert.doesNotMatch(community, /Date\.now\(\) - unreadPolledAt < 45000/, 'returning to the app does not wait 45 seconds to count');
 {
@@ -253,12 +254,12 @@ this.wait = null;
     const waitEnd = community.indexOf('async function countUnreadOnRoute');
     const waits = {};
     new Function(`${community.slice(waitStart, waitEnd).replace(/^export /gm, '')}
-const UNREAD_POLL_MS = 45000;
-const UNREAD_AWAY_MS = 20000;
+const UNREAD_POLL_MS = 3 * 60 * 1000;
+const UNREAD_AWAY_MS = 10 * 60 * 1000;
 this.wait = communityUnreadPollWait;
 `).call(waits);
-    assert.equal(waits.wait(false), 20000, 'another tab polls on the short wait');
-    assert.equal(waits.wait(true), 45000, 'the open tab can wait longer because the room is live');
+    assert.equal(waits.wait(false), 10 * 60 * 1000, 'another tab waits 10 minutes');
+    assert.equal(waits.wait(true), 3 * 60 * 1000, 'the open tab checks about every 3 minutes');
 }
 assert.match(rules.rules.users.$uid.community_seen.$routeId['.validate'], /newData\.isNumber/, 'account seen cursors are timestamps');
 assert.match(community, /\.\.\.replyToPayload/, 'quote-reply top-level posts keep their quote when held or published');
@@ -321,16 +322,19 @@ assert.match(community, /data-community-unread-divider/, 'unread messages start 
 assert.match(community, /unreadSpan > height \+ 8/, 'a tall unread block opens on the divider');
 assert.match(community, /mode: 'both'/, 'a short unread block opens with the latest messages');
 assert.match(community, /mode: 'short'/, 'a room that does not fill the screen stays at the top');
-assert.match(community, /function preloadCommunityRoom/, 'the current route is preloaded before Community opens');
+assert.match(community, /function preloadCommunityRoom/, 'an explicit preload helper still exists');
+assert.doesNotMatch(community, /preloadCommunityRoom\(id\)/, 'a route change does not preload the community room');
+assert.doesNotMatch(community, /else \{\s*preloadCommunityRoom\(\)/, 'returning to the app does not preload the community room');
 assert.match(community, /is-parking/, 'the feed stays hidden until the open position is set');
 assert.match(community, /setCommunityRoomLoading\(true\)/, 'a room switch shows the spinner while the feed is parked');
 assert.match(community, /This phone doesn't have this line's messages yet/, 'an offline room does not claim it has no posts');
 assert.match(community, /!slim\.length && communityIsOffline\(\)\) return/, 'an offline miss does not wipe the saved room');
 assert.match(community, /anchor\.placed && !anchor\.taken/, 'an open view stays until the person scrolls or sends');
 const logic = await readFile(new URL('../src/lib/logic.js', import.meta.url), 'utf8');
-assert.match(logic, /__ntCommunityStablePoll/, 'community unread is checked once after the board is stable');
-assert.match(logic, /5000/, 'the stable community check waits about 5 seconds');
-assert.match(logic, /preloadCommunityRoom/, 'the stable board preloads the community room');
+assert.doesNotMatch(logic, /preloadCommunityRoom/, 'the stable board does not preload the community room');
+assert.doesNotMatch(logic, /__ntCommunityStablePoll/, 'the stable board does not start a second community read');
+const seoRoom = await readFile(new URL('../src/components/SeoRouteCommunity.astro', import.meta.url), 'utf8');
+assert.doesNotMatch(seoRoom, /setInterval\(\(\) => \{\s*if \(document\.visibilityState === 'visible'\) load\(\);\s*\}, 45000\)/, 'a route page does not poll the community room');
 assert.match(communityView, /is-parking/, 'Community markup hides the feed until it is parked');
 assert.match(communityView, /id="community-feed-loading"/, 'the room spinner sits outside the parked feed');
 assert.match(communityView, /Opening this room\.\.\./, 'the room spinner uses a short line');

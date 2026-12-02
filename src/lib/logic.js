@@ -399,10 +399,16 @@ export let isLieFi = false;
 export let _networkStruggleCount = 0;
 let _lastSlowNetworkToastTime = 0;
 let _reachabilityProbed = false;
-/** Usable cache-worker origin after the last probe. Empty means skip CLOUDFLARE. */
+/** Cache-worker origin chosen by the last probe. Empty until the probe, then the schedule read still tries the edge. */
 let preferredCacheBaseUrl = '';
 /** A dead workers.dev host must not stall the schedule read. */
-const CACHE_EDGE_PROBE_MS = 1200;
+/**
+ * The probe must be a file the edge already caches. config/maintenance.json
+ * is uncached, so that probe waited on Firebase and a slow read looked like
+ * a dead edge. The phone then downloaded the timetable from Firebase.
+ */
+const CACHE_EDGE_PROBE_PATH = 'schedules/easterncape.json';
+const CACHE_EDGE_PROBE_MS = 3000;
 /** Share one in-flight schedule load so board+planner do not abort-restart each other. */
 let loadAllSchedulesInFlight = null;
 let loadAllSchedulesInFlightKey = '';
@@ -585,8 +591,8 @@ function netLabel(url) {
 /** Public hosts used when navigator.onLine lies (campus Wi‑Fi / captive radios). */
 function reachabilityFallbackUrls(stamp = Date.now()) {
     return [
-        `${CACHE_EDGE_URL}config/maintenance.json?probe=${stamp}`,
-        `${CACHE_WORKER_DEV_URL}config/maintenance.json?probe=${stamp}`,
+        `${CACHE_EDGE_URL}${CACHE_EDGE_PROBE_PATH}?probe=${stamp}`,
+        `${CACHE_WORKER_DEV_URL}${CACHE_EDGE_PROBE_PATH}?probe=${stamp}`,
         `${FIREBASE_BASE_URL}.json?shallow=true&probe=${stamp}`,
         `https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/app-version.json?probe=${stamp}`,
     ];
@@ -691,7 +697,7 @@ export async function probeReachability(timeoutMs = 3500) {
                 const cachesDone = urls.every((url, i) => !isCacheProbeUrl(url) || settled[i]);
                 const cacheUsable = settled.some((row) => row?.httpOk && isCacheProbeUrl(row.url));
                 const publicHit = settled.some((row) => row?.answered && isPublicProbeUrl(row.url));
-                // Cache probes are capped at 1.2s. A fast Firebase reply does not
+                // Cache probes get 3s. A fast Firebase reply does not
                 // skip a cache host that is still within that window.
                 if (pending === 0 || (cachesDone && (cacheUsable || publicHit))) finish();
             }).catch(() => {
@@ -1701,21 +1707,8 @@ function markSchedulesCoreReady() {
     const isWelcomeActive = welcomeModal && !welcomeModal.classList.contains('hidden');
     if (!$currentRouteId.get() || isWelcomeActive) return;
     window._appStabilized = true;
-    if (!window.__ntCommunityStablePoll) {
-        window.__ntCommunityStablePoll = true;
-        const preloadCommunity = () => {
-            import('./community.js')
-                .then((mod) => mod.preloadCommunityRoom?.())
-                .catch(() => {});
-        };
-        if (typeof requestIdleCallback === 'function') requestIdleCallback(preloadCommunity, { timeout: 1500 });
-        else setTimeout(preloadCommunity, 400);
-        setTimeout(() => {
-            import('./community.js')
-                .then((mod) => mod.refreshCommunityUnreadBadge?.())
-                .catch(() => {});
-        }, 5000);
-    }
+    // Community loads when that tab opens. Preloading the room here downloaded
+    // the feed, then the unread badge, on every board.
     try {
         sessionStorage.removeItem('nt_safe_mode_inline');
         sessionStorage.removeItem('nt_lifeboat_auto');
@@ -2076,18 +2069,20 @@ async function loadAllSchedulesInner(force = false) {
         if (needsDownload) {
             let newDatabase = null;
             let fetchSuccess = false;
-            // Edge first (RTDB cost + speed), origin next, GitHub dump last (campus firewalls).
-            const sourcesToTry = ['CLOUDFLARE', 'FIREBASE', 'GITHUB'];
-            const SOURCE_TIMEOUT_MS = { CLOUDFLARE: 5000, FIREBASE: 7000, GITHUB: 8000 };
-            let scheduleSources = preferredCacheBaseUrl
-                ? sourcesToTry
-                : sourcesToTry.filter((key) => key !== 'CLOUDFLARE');
+            // Edge first, GitHub dump next, Firebase region file only with nothing painted.
+            const sourcesToTry = ['CLOUDFLARE', 'GITHUB', 'FIREBASE'];
+            const SOURCE_TIMEOUT_MS = { CLOUDFLARE: 8000, FIREBASE: 7000, GITHUB: 8000 };
+            // A timed-out probe used to skip the edge and bill Firebase for the
+            // region file. The edge is still the first read. Firebase is last,
+            // and only when this phone has nothing painted yet.
             if (!preferredCacheBaseUrl) {
-                waterfallWarn('cache edge did not answer — skipping CLOUDFLARE, Firebase next');
+                preferredCacheBaseUrl = CACHE_EDGE_URL;
+                waterfallWarn('cache probe missed — still trying the cache edge before GitHub');
             }
-            if (paintedFrom === 'cache' && !preferredCacheBaseUrl) {
+            let scheduleSources = sourcesToTry;
+            if (paintedFrom === 'cache' || paintedFrom === 'bundled') {
                 scheduleSources = scheduleSources.filter((key) => key !== 'FIREBASE');
-                waterfallLog('cache edge missed and IndexedDB already painted this region — skipping the Firebase timetable');
+                waterfallLog('timetable already painted — skipping the Firebase timetable');
             }
             /** Hard ceiling so a blackhole radio cannot sit on Loading stations for minutes. */
             const WATERFALL_BUDGET_MS = 18_000;
@@ -2249,7 +2244,7 @@ async function loadAllSchedulesInner(force = false) {
         const scheduleMs = Date.now() - scheduleStartedAt;
         waterfallLog(
             `session summary paintedFrom=${paintedFrom} tier=${cacheTier} networkWon=${networkWon || 'none'} `
-            + `chain=${sourceChain} tried=CLOUDFLARE>FIREBASE>GITHUB region=${$userRegion.get()} route=${requestedRouteId} `
+            + `chain=${sourceChain} tried=CLOUDFLARE>GITHUB>FIREBASE region=${$userRegion.get()} route=${requestedRouteId} `
             + `aborted=${fetchSignal && fetchSignal.aborted ? 'yes' : 'no'} ms=${scheduleMs} paintMs=${schedulePaintMs || 0}`
         );
         if (scheduleMs >= 8000) {

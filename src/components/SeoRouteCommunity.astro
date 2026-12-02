@@ -550,6 +550,7 @@ const { routeId = '', routeName = 'this route', communityHref = '/' } = Astro.pr
       hideSheet();
     };
     const openRoom = () => {
+      load();
       open = true;
       overlay.hidden = false;
       overlay.setAttribute('aria-hidden', 'false');
@@ -591,11 +592,7 @@ const { routeId = '', routeName = 'this route', communityHref = '/' } = Astro.pr
       if (open && location.hash !== '#route-community') close(true);
     });
     if (location.hash === '#route-community') openRoom();
-
-    load();
-    window.setInterval(() => {
-      if (document.visibilityState === 'visible') load();
-    }, 45000);
+    else load();
   }
 
   bindSeoCommunity();

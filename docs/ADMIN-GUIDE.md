@@ -221,7 +221,7 @@ Version bumps must sync `APP_VERSION`, `package.json`, `public/app-version.json`
 
 ## 13. Data pipeline (quick reference)
 
-Live boards try **Firebase → Cloudflare (`nexttrain-cache`) → GitHub dump**.
+Live timetable reads go **cache edge (`cache.nexttrain.co.za`) → GitHub dump → Firebase**. Firebase is skipped when a timetable is already painted. Dynamic data still starts at Firebase.
 
 - Schedules on RTDB: region files (`schedules/gauteng.json`, …), not `full-database.json`.
 - Dynamic (bans, alerts, maintenance, killswitch): always `DYNAMIC_BASE_URL` (Firebase).

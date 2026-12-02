@@ -4,9 +4,11 @@
  * The phone listens to a fixed number of messages. Firebase bills Realtime
  * Database for bytes downloaded. limitToLast(N) is a count, so N messages is
  * the cap a phone can actually enforce. The database keeps the older messages
- * so Community Monitor can page through the full log. Each message is already
- * capped at 4000 characters. The bubble folds at the same length as an
- * alert (See more...), so a real note is stored whole and a pasted essay is not.
+ * so Community Monitor can page through the full log. A badge, a preload, or
+ * a public page must not poll that window. A room this phone has not opened
+ * is not downloaded. Each message is already capped at 4000 characters. The
+ * bubble folds at the same length as an alert (See more...), so a real note
+ * is stored whole and a pasted essay is not.
  */
 import { ALERT_SEE_MORE_WINDOW, isNextTrainAlertImageHost, sanitizeInlineAlertImageUrl } from './alerts-feed.js';
 

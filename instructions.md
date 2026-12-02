@@ -63,9 +63,23 @@ Before any app update the owner will deploy, run `npm run verify:map-gold` even 
 - **Do not rewrite gold map tracks.** Baked GeoJSON and map runtime are locked to `map-gold` (`public/tracks/GOLD.json`). Mapping work must improve the maps across the regions, not damage them.
 - **Do not rewrite gold advert handling.** `clever-ads.js` / `clever-ad-lifecycle.js` are the same gold snapshot. Ads overlay from the bottom (`#clever-core`). Do not reserve a blank ad gap.
 
+## Database cost
+
+Firebase Realtime Database bills the bytes downloaded. The stored size is not the bill. November 2026 downloaded 74 GB from a database that was still about 29 MB. Open phones polled every community room, and a cache-edge miss downloaded the timetable from Firebase.
+
+Any feature that reads or writes a database, worker KV, or R2 must be costed before it is written. Do not build a read that runs on a short timer, or that repeats for every open phone, every route, or every public page. Stop and ask the owner when one phone left open for an hour would download more than a few hundred kilobytes. Do not proceed with that design.
+
+- A badge is not a feed. Do not download message bodies to count unread. A room this phone has never opened is not fetched.
+- Do not poll a list of rooms. The community badge waits 10 minutes on other tabs, and 3 minutes while Community is open, and only for rooms this phone has already opened.
+- Do not preload a community room, its posts, or its reaction listeners from the home board. Load them when Community is opened.
+- A public route page loads the live room once. It does not refresh on an interval.
+- The timetable is read from the cache edge, then the GitHub dump. A phone that already painted a timetable does not download that region file from Firebase when the edge misses. Firebase stays the home for small dynamic reads: bans, alerts, maintenance, killswitch, exclusions.
+- Do not probe the cache edge through an uncached Firebase path such as `config/maintenance.json`. That probe made a slow Firebase read look like a dead edge, and the phone then downloaded the timetable from Firebase.
+- Say the cost in the admin changelog for that version: what is read, how often, and what one open phone costs across an hour.
+
 ## Data pipeline
 
-Live boards try **Firebase → Cloudflare (`nexttrain-cache`) → GitHub dump**.
+Live timetable reads go **cache edge (`cache.nexttrain.co.za`) → GitHub dump → Firebase**. Firebase is skipped when a timetable is already painted. Dynamic data still starts at Firebase.
 
 - Schedules on RTDB are region files (`schedules/gauteng.json`, etc.), not `full-database.json`.
 - Dynamic data (bans, alerts, maintenance, killswitch) **always** uses `DYNAMIC_BASE_URL` (Firebase).
@@ -127,7 +141,7 @@ Run `npm run verify:clever-ads` before updating advert hashes. Then follow the s
 
 Printed PRASA / Metrorail timetable JPGs that back the in-app schedule dump live in `public/images/schedules/` (`manifest.json` + region folders `wc/` `gp/` `kzn/` `ec/`). Full naming and intake rules: `public/images/schedules/README.md`. **Grid vs departure notices:** keep both (`part` `grid` / `departures`); never replace one with the other. Run `npm run verify:schedule-images` after any catalogue change.
 
-**These pictures are not the live board.** Live times still come Firebase → Cloudflare → GitHub dump. Filing a JPG only updates the human-readable archive (and future Alerts picker paths). Updating `public/data/full-database.json` is a separate dump task.
+**These pictures are not the live board.** Live times are read from the cache edge, then the GitHub dump. A painted timetable is not downloaded again from Firebase when the edge misses. Filing a JPG only updates the human-readable archive (and future Alerts picker paths). Updating `public/data/full-database.json` is a separate dump task.
 
 Naming: `{region}-{corridor}-{day}-{direction}[-{effective}][-{part}].jpg`.
 

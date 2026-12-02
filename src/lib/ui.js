@@ -3025,8 +3025,8 @@ async function confirmBrowserOffline() {
     if (document.visibilityState !== 'visible' || navigator.onLine) return false;
     const stamp = Date.now();
     const probes = [
-        `https://cache.nexttrain.co.za/config/maintenance.json?offlineChrome=${stamp}`,
-        `https://nexttrain-cache.enock.workers.dev/config/maintenance.json?offlineChrome=${stamp}`,
+        `https://cache.nexttrain.co.za/schedules/easterncape.json?offlineChrome=${stamp}`,
+        `https://nexttrain-cache.enock.workers.dev/schedules/easterncape.json?offlineChrome=${stamp}`,
         `https://metrorail-next-train-default-rtdb.firebaseio.com/.json?shallow=true&offlineChrome=${stamp}`,
         `https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/app-version.json?offlineChrome=${stamp}`,
     ];

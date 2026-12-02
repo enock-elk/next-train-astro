@@ -144,11 +144,14 @@ let unreadPollTimer = null;
 let quotaHintTimer = null;
 const UNREAD_SEEN_PREFIX = 'communityLastSeen_';
 const LAST_ROOM_PREFIX = 'communityLastRoom_';
-const UNREAD_POLL_MS = 45 * 1000;
-/** Home, planner, and map have no live room. This is the only new-message signal. */
-const UNREAD_AWAY_MS = 20 * 1000;
+const UNREAD_POLL_MS = 3 * 60 * 1000;
+/**
+ * Home, planner, and map have no live room. Ten minutes is the cap.
+ * A 20 second poll of every room was the November 2026 download bill.
+ */
+const UNREAD_AWAY_MS = 10 * 60 * 1000;
 const UNREAD_RETRY_MS = 2500;
-const UNREAD_RESUME_MS = 12 * 1000;
+const UNREAD_RESUME_MS = 10 * 60 * 1000;
 let unreadPolledAt = 0;
 let unreadCountedAt = 0;
 let unreadRetryTimer = 0;
@@ -4241,7 +4244,7 @@ function paintCommunityUnreadBadge(count, rooms = []) {
 async function fetchPostsNewerThan(routeId, lastSeen) {
     const q = await authQuery();
     const joiner = q ? `${q}&` : '?';
-    const url = `${DYNAMIC_BASE_URL}route_community/${encodeURIComponent(routeId)}/posts.json${joiner}orderBy=%22timestamp%22&startAt=${Number(lastSeen) + 1}&limitToLast=20`;
+    const url = `${DYNAMIC_BASE_URL}route_community/${encodeURIComponent(routeId)}/posts.json${joiner}orderBy=%22timestamp%22&startAt=${Number(lastSeen) + 1}&limitToLast=8`;
     const res = await fetch(url);
     if (!res.ok) return null;
     const data = await res.json();
@@ -4268,7 +4271,7 @@ export function mergeUnreadCounts(prev, routeIds, counted, viewingId = '') {
     return next;
 }
 
-/** How long to wait before the next badge read. Other tabs wait less: nothing else is listening. */
+/** How long to wait before the next badge read. Other tabs wait longer. */
 export function communityUnreadPollWait(onCommunity) {
     return onCommunity ? UNREAD_POLL_MS : UNREAD_AWAY_MS;
 }
@@ -4281,9 +4284,11 @@ async function countUnreadOnRoute(routeId, viewingId, accountSeen) {
             safeStorage.getItem(unreadSeenKey(routeId)),
             accountSeen ? accountSeen[routeId] : null
         );
-        const lastSeen = cursor.established ? cursor.lastSeen : 0;
-        let posts = await fetchPostsNewerThan(routeId, lastSeen);
-        if (posts == null) posts = await fetchRoutePosts(routeId, { strict: true });
+        // A missing cursor means this phone has never opened the room.
+        // Downloading it for a badge is what ran the database bill up.
+        if (!cursor.established) return 0;
+        const lastSeen = cursor.lastSeen;
+        const posts = await fetchPostsNewerThan(routeId, lastSeen);
         if (posts == null) return null;
         const acct = $account.get();
         const myUid = acct?.status === 'signed-in' ? (acct.uid || '') : '';
@@ -4408,7 +4413,7 @@ export function startCommunityUnreadWatch() {
     unreadPollTimer = setInterval(() => {
         if (document.hidden || !unreadPollDue()) return;
         refreshCommunityUnreadBadge();
-    }, UNREAD_AWAY_MS);
+    }, 60 * 1000);
     window.addEventListener('focus', resumeUnread);
     document.addEventListener('visibilitychange', resumeUnread);
     window.addEventListener('nt-tab-changed', () => {
@@ -5259,7 +5264,7 @@ export function leaveCommunityRoom() {
     }
 }
 
-/** Stop the room listener when the app is backgrounded. Leaving the tab keeps the preloaded room. */
+/** Stop the room listener when the app is backgrounded. Coming back does not preload the room. */
 function bindCommunityVisibilityTeardown() {
     if (typeof document === 'undefined' || window.__ntCommunityVisBound) return;
     window.__ntCommunityVisBound = true;
@@ -5278,8 +5283,6 @@ function bindCommunityVisibilityTeardown() {
                 startRealtimeReactions(rid);
                 joinCommunityPresence(rid);
             }
-        } else {
-            preloadCommunityRoom();
         }
     });
     if (!window.__ntCommunityNetBound) {
@@ -6313,16 +6316,6 @@ export function bindCommunityUi() {
 }
 
 if (typeof window !== 'undefined') {
-    if (!window.__ntCommunityPreloadRoute) {
-        window.__ntCommunityPreloadRoute = true;
-        let communityPreloadTimer = 0;
-        $currentRouteId.subscribe((id) => {
-            if (!window._appStabilized) return;
-            if (safeStorage.getItem('activeTab') === 'community') return;
-            clearTimeout(communityPreloadTimer);
-            communityPreloadTimer = setTimeout(() => preloadCommunityRoom(id), 400);
-        });
-    }
     window.addEventListener('nt-features-updated', () => {
         if (safeStorage.getItem('activeTab') !== 'community') return;
         const routeId = document.getElementById('community-route-select')?.value || '';

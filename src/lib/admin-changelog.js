@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.02.1': [
+        'Community unread no longer reads every room every 20 seconds. A room this phone has not opened is not downloaded. Other tabs check at most every 10 minutes, and only rooms already opened. Community itself checks about every 3 minutes. The home board does not preload the room. A route page loads the room once. A cache-edge miss still tries the edge, then the GitHub dump, and does not download the timetable from Firebase when one is already painted. The probe reads the cached Eastern Cape file, which the live edge already stores, instead of an uncached Firebase config path. One phone left on the home board stays under a few hundred kilobytes an hour. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_11.30.1': [
         'Community and feedback drafts use one greeting, the time of day now, and do not copy Morning or Afternoon from the message. A station reopening is not answered with Saturday or weekday sheet facts the message did not ask. Community drafts stay short. The independence line changes with the message. An admin tap on a profile photo opens the full picture. New accounts start with profile photo visibility on. Existing accounts stay as they are. No commuter What\'s New. forceShow stays false.',
     ],

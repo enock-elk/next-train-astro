@@ -69,9 +69,9 @@ Firebase Realtime Database bills the bytes downloaded. The stored size is not th
 
 Any feature that reads or writes a database, worker KV, or R2 must be costed before it is written. Do not build a read that runs on a short timer, or that repeats for every open phone, every route, or every public page. Stop and ask the owner when one phone left open for an hour would download more than a few hundred kilobytes. Do not proceed with that design.
 
-- A badge is not a feed. Do not download message bodies to count unread. A room this phone has never opened is not fetched.
-- Do not poll a list of rooms. The community badge waits 10 minutes on other tabs, and 3 minutes while Community is open, and only for rooms this phone has already opened.
-- Do not preload every community room from the home board, and do not attach the live listener until Community is open. Once per launch, after the board is up, the last room this phone already opened may refresh its saved window once. A room this phone has never opened is not fetched. The live listener still starts only when Community is open.
+- A badge is not a feed. Do not download message bodies to count unread. The badge reads `community_index` timestamps for every room in the current region, once at startup and about every 5 minutes. A deleted or hidden message is not in that index.
+- Do not poll message text. One index read is a few hundred bytes per room. Message text is fetched when that room is opened.
+- Do not preload every community room from the home board, and do not attach the live listener until Community is open. Opening a room paints the saved messages first. The first fetch is the newest screenful. Older messages load when the reader scrolls up. The live listener still starts only when Community is open.
 - A public route page loads the live room once. It does not refresh on an interval.
 - The timetable is read from the cache edge, then the GitHub dump. A phone that already painted a timetable does not download that region file from Firebase when the edge misses. Firebase stays the home for small dynamic reads: bans, alerts, maintenance, killswitch, exclusions.
 - Do not probe the cache edge through an uncached Firebase path such as `config/maintenance.json`. That probe made a slow Firebase read look like a dead edge, and the phone then downloaded the timetable from Firebase.

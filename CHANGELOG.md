@@ -1,5 +1,7 @@
 # Changelog
 
+## V10_12.04.2 — no release notes
+
 ## V10_12.04.1 — no release notes
 
 ## V10_12.02.3 — no release notes

@@ -6,7 +6,7 @@
  *   Body: { routeId, body, displayName?, photoURL?, deviceId?, category?, replyTo?, postId? }
  *
  * Cron (every 5 minutes): publish due scheduled alerts.
- * The phone listens to the newest 80 messages. Community Monitor pages the full log, so the hourly job does not delete messages.
+ * The phone opens the newest 20 messages. Community Monitor pages the full log. The badge reads community_index timestamps.
  * POST /community/message  { op:'delete', routeId, postId, replyId?, mode:'tombstone'|'purge', as?:'author'|'admin' }
  *
  * Secrets: FIREBASE_PRIVATE_KEY (PEM; \n escaped OK)
@@ -23,7 +23,9 @@ import {
     COMMUNITY_ADMIN_BODY_MAX,
     COMMUNITY_BODY_MAX,
     COMMUNITY_BUCKET_DEPTH,
+    COMMUNITY_INDEX_LIMIT,
     communityDeletedArchive,
+    communityIndexRow,
     communityTombstonePatch,
     sanitizeCommunityAttachments,
     sanitizeCommunityBucketImageUrl,
@@ -2267,15 +2269,23 @@ async function handlePost(request, env) {
             timestamp: payload.timestamp,
         };
         if (hasFirebaseAdminEnv(env)) {
+            const indexRow = communityIndexRow(payload);
             await rtdbUpdate(env, {
                 [`route_community/${routeId}/posts/${postId}`]: payload,
                 [`community_activity/${routeId}/${postId}`]: activity,
+                ...(indexRow ? { [`community_index/${routeId}/${postId}`]: indexRow } : {}),
             });
         } else {
             await rtdbWriteWithUserToken(env, `route_community/${routeId}/posts/${postId}`, payload, idToken);
             try {
                 await rtdbWriteWithUserToken(env, `community_activity/${routeId}/${postId}`, activity, idToken);
             } catch { /* index is optional when Admin is unset */ }
+            const indexRow = communityIndexRow(payload);
+            if (indexRow) {
+                try {
+                    await rtdbWriteWithUserToken(env, `community_index/${routeId}/${postId}`, indexRow, idToken);
+                } catch { /* the phone writes the same row if this misses */ }
+            }
         }
         let publicPoints = null;
         try {
@@ -2345,8 +2355,11 @@ async function trimRouteBuckets(env) {
                 updates[`route_community/${routeId}/posts/${postId}`] = null;
                 updates[`route_community/${routeId}/post_reactions/${postId}`] = null;
                 updates[`community_activity/${routeId}/${postId}`] = null;
+                updates[`community_index/${routeId}/${postId}`] = null;
                 Object.keys(post?.replies || {}).forEach((replyId) => {
-                    if (isSafeRtdbKey(replyId)) updates[`community_activity/${routeId}/${replyId}`] = null;
+                    if (!isSafeRtdbKey(replyId)) return;
+                    updates[`community_activity/${routeId}/${replyId}`] = null;
+                    updates[`community_index/${routeId}/${replyId}`] = null;
                 });
             });
             await rtdbUpdate(env, updates);
@@ -2461,13 +2474,15 @@ async function handleCommunityDelete(request, env) {
                     throw new Error(`RTDB delete failed (${removed.status}): ${t.slice(0, 200)}`);
                 }
                 const extras = replyId
-                    ? [`community_activity/${routeId}/${replyId}`, archivePath]
+                    ? [`community_activity/${routeId}/${replyId}`, `community_index/${routeId}/${replyId}`, archivePath]
                     : [
                         `route_community/${routeId}/post_reactions/${postId}`,
                         `community_activity/${routeId}/${postId}`,
+                        `community_index/${routeId}/${postId}`,
                         archivePath,
                         ...Object.keys(current.replies || {}).filter((id) => isSafeRtdbKey(id)).flatMap((id) => [
                             `community_activity/${routeId}/${id}`,
+                            `community_index/${routeId}/${id}`,
                             `community_deleted/${routeId}/${id}`,
                         ]),
                     ];
@@ -2487,6 +2502,9 @@ async function handleCommunityDelete(request, env) {
                 const t = await patched.text();
                 throw new Error(`RTDB update failed (${patched.status}): ${t.slice(0, 200)}`);
             }
+            if (hasFirebaseAdminEnv(env)) {
+                await rtdbUpdate(env, { [`community_index/${routeId}/${archiveKey}`]: null }).catch(() => {});
+            }
             return json(env, request, 200, { ok: true, mode: 'tombstone', deletedBy: actor, body: patch.body });
         }
         if (mode === 'purge') {
@@ -2495,6 +2513,7 @@ async function handleCommunityDelete(request, env) {
         const patch = communityTombstonePatch(actor);
         const updates = {};
         if (archive) updates[archivePath] = archive;
+        updates[`community_index/${routeId}/${archiveKey}`] = null;
         Object.entries(patch).forEach(([key, value]) => {
             updates[`${path}/${key}`] = value;
         });
@@ -2525,6 +2544,48 @@ async function handlePublicJoined(request, env) {
         await rtdbUpdate(env, { [`public_profile/${uid}/createdAt`]: ms }).catch(() => {});
     }
     return json(env, request, 200, { createdAt: ms || 0 });
+}
+
+async function seedCommunityIndex(env) {
+    if (!hasFirebaseAdminEnv(env)) return;
+    const rooms = await rtdbQuery(env, 'route_community', { shallow: 'true' });
+    if (!rooms || typeof rooms !== 'object') return;
+    for (const routeId of Object.keys(rooms)) {
+        if (!isSafeRtdbKey(routeId)) continue;
+        let existing = null;
+        try {
+            existing = await rtdbQuery(env, `community_index/${routeId}`, { shallow: 'true' });
+        } catch {
+            continue;
+        }
+        if (existing && typeof existing === 'object' && Object.keys(existing).length) continue;
+        let posts = null;
+        try {
+            posts = await rtdbQuery(env, `route_community/${routeId}/posts`, {
+                orderBy: '"timestamp"',
+                limitToLast: String(COMMUNITY_INDEX_LIMIT),
+            });
+        } catch {
+            continue;
+        }
+        const stamps = [];
+        Object.entries(posts || {}).forEach(([postId, post]) => {
+            if (!isSafeRtdbKey(postId) || !post || typeof post !== 'object') return;
+            const postRow = communityIndexRow(post);
+            if (postRow) stamps.push([postId, postRow]);
+            Object.entries(post.replies || {}).forEach(([replyId, reply]) => {
+                if (!isSafeRtdbKey(replyId)) return;
+                const replyRow = communityIndexRow(reply, { replyToPostId: postId });
+                if (replyRow) stamps.push([replyId, replyRow]);
+            });
+        });
+        stamps.sort((a, b) => b[1].t - a[1].t);
+        const updates = {};
+        stamps.slice(0, COMMUNITY_INDEX_LIMIT).forEach(([id, row]) => {
+            updates[`community_index/${routeId}/${id}`] = row;
+        });
+        if (Object.keys(updates).length) await rtdbUpdate(env, updates);
+    }
 }
 
 export default {
@@ -2645,5 +2706,6 @@ export default {
             return;
         }
         await runScheduledAlerts(env).catch((e) => console.error('Scheduled alert run failed', e));
+        await seedCommunityIndex(env).catch((e) => console.error('Community index seed failed', e));
     },
 };

@@ -976,6 +976,10 @@ async function ntAdminTombstoneCommunityMessage(routeId, postId, replyId) {
         }),
     });
     if (!patch.ok) throw new Error(`Delete failed (${patch.status})`);
+    const indexId = replyId || postId;
+    await fetch(`${dynamicEndpoint}community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(indexId)}.json?${authQ}`, {
+        method: 'DELETE',
+    }).catch(() => {});
 }
 
 async function ntAdminDeletePublishedCommunityMessage(routeId, postId, replyId) {
@@ -993,6 +997,7 @@ async function ntAdminDeletePublishedCommunityMessage(routeId, postId, replyId) 
     if (replyId) {
         await deleteJson(`${postPath}/replies/${encodeURIComponent(replyId)}`);
         await deleteJson(`community_activity/${encodeURIComponent(routeId)}/${encodeURIComponent(replyId)}`).catch(() => {});
+        await deleteJson(`community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(replyId)}`).catch(() => {});
         await deleteJson(`community_deleted/${encodeURIComponent(routeId)}/${encodeURIComponent(replyId)}`).catch(() => {});
         return;
     }
@@ -1006,9 +1011,11 @@ async function ntAdminDeletePublishedCommunityMessage(routeId, postId, replyId) 
     }
     await deleteJson(postPath);
     await deleteJson(`community_activity/${encodeURIComponent(routeId)}/${encodeURIComponent(postId)}`).catch(() => {});
+    await deleteJson(`community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(postId)}`).catch(() => {});
     await deleteJson(`community_deleted/${encodeURIComponent(routeId)}/${encodeURIComponent(postId)}`).catch(() => {});
     await Promise.all(replyIds.flatMap((id) => [
         deleteJson(`community_activity/${encodeURIComponent(routeId)}/${encodeURIComponent(id)}`).catch(() => {}),
+        deleteJson(`community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(id)}`).catch(() => {}),
         deleteJson(`community_deleted/${encodeURIComponent(routeId)}/${encodeURIComponent(id)}`).catch(() => {}),
     ]));
 }
@@ -15266,6 +15273,8 @@ const Admin = {
                         const path = `route_community/${encodeURIComponent(routeId)}/posts/${encodeURIComponent(postId)}${replyId ? `/replies/${encodeURIComponent(replyId)}` : ''}/hidden.json`;
                         const put = await fetch(`${dynamicEndpoint}${path}${hideAuthQ}`, { method: 'PUT', body: 'true' });
                         if (put.ok) {
+                            const indexId = replyId || postId;
+                            await fetch(`${dynamicEndpoint}community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(indexId)}.json${hideAuthQ}`, { method: 'DELETE' }).catch(() => {});
                             messageCard(hide)?.classList.add('opacity-50', 'ring-1', 'ring-red-400');
                             if (typeof showToast === 'function') showToast('Message hidden', 'success');
                         }
@@ -15509,6 +15518,7 @@ const Admin = {
                                 method: 'PUT', body: JSON.stringify(true)
                             });
                             if (!put.ok) throw new Error('fail');
+                            await fetch(`${dynamicEndpoint}community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(postId)}.json?auth=${s}`, { method: 'DELETE' }).catch(() => {});
                             if (typeof showToast === 'function') showToast('Post hidden', 'success');
                         } catch (e) {
                             if (typeof showToast === 'function') showToast('Hide failed', 'error');

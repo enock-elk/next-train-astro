@@ -7,6 +7,7 @@
  *   route_community/{routeId}/post_reactions/{postId}/{uid} = { emoji, at }
  *   reaction_inbox/{authorUid}/{postId} = { emoji, at, from, routeId, name }
  *   community_deleted/{routeId}/{messageId}  admin-only copy of a removed message
+ *   community_index/{routeId}/{messageId} = { t, u, p? }  public timestamps, no message text
  *   moderation_queue/{reportId}
  *
  * Shadow-ban policy: rules reject writes; client still shows the author's
@@ -62,7 +63,11 @@ import {
     COMMUNITY_ADMIN_IMAGE_MAX,
     COMMUNITY_BODY_MAX,
     COMMUNITY_BUCKET_DEPTH,
+    COMMUNITY_INDEX_LIMIT,
+    COMMUNITY_OPEN_DEPTH,
     COMMUNITY_SEE_MORE_WINDOW,
+    communityIndexRow,
+    countCommunityIndexUnread,
     clipCommunityText,
     communityTextLength,
     DELETED_BY_ADMIN,
@@ -80,8 +85,8 @@ const COMPOSER_HOLD_MAX = 8000;
 function communityTooLongMessage() {
     return 'That message is too long for one post. Shorten it a little. Your text is still in the box.';
 }
-/** Phone listeners share this count. The database keeps older messages for Community Monitor. */
-const FEED_LIMIT = COMMUNITY_BUCKET_DEPTH;
+/** First window when a room opens. Older messages load on scroll up. Monitor still pages the full log. */
+const FEED_LIMIT = COMMUNITY_OPEN_DEPTH;
 const RATE_KEY = 'communityPostRateV1';
 const AUTH_GLOBAL_MS = 30 * 60 * 1000;
 const AUTH_GLOBAL_MAX = 8;
@@ -150,14 +155,14 @@ let unreadPollTimer = null;
 let quotaHintTimer = null;
 const UNREAD_SEEN_PREFIX = 'communityLastSeen_';
 const LAST_ROOM_PREFIX = 'communityLastRoom_';
-const UNREAD_POLL_MS = 3 * 60 * 1000;
 /**
- * Home, planner, and map have no live room. Ten minutes is the cap.
- * A 20 second poll of every room was the November 2026 download bill.
+ * Timestamps only, for every room in the region. Five minutes is the cap.
+ * A 20 second poll of message text was the November 2026 download bill.
  */
-const UNREAD_AWAY_MS = 10 * 60 * 1000;
+const UNREAD_POLL_MS = 5 * 60 * 1000;
+const UNREAD_AWAY_MS = 5 * 60 * 1000;
 const UNREAD_RETRY_MS = 2500;
-const UNREAD_RESUME_MS = 10 * 60 * 1000;
+const UNREAD_RESUME_MS = 5 * 60 * 1000;
 let unreadPolledAt = 0;
 let unreadCountedAt = 0;
 let unreadRetryTimer = 0;
@@ -301,6 +306,16 @@ async function writeCommunityActivity(routeId, messageId, payload, kind, q) {
         }
     );
     if (!res.ok) throw new Error(`Activity index failed (${res.status})`);
+    const row = communityIndexRow(payload, { replyToPostId: kind === 'reply' ? payload.postId : '' });
+    if (!row) return;
+    await fetch(
+        `${DYNAMIC_BASE_URL}community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(messageId)}.json${q}`,
+        {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(row),
+        }
+    ).catch(() => {});
 }
 
 export { isShadowBanned };
@@ -857,9 +872,23 @@ function flushLivePosts(routeId) {
         const now = merged.find((row) => String(row?.postId) === String(old?.postId));
         if (old && now && !isCommunityTombstone(old) && isCommunityTombstone(now)) noteDeletedOwnPost(old);
     });
-    cachedFeedPosts = merged;
+    const liveIds = new Set(merged.map((row) => String(row?.postId || '')));
+    let oldestLive = Infinity;
+    merged.forEach((row) => {
+        const t = Number(row?.timestamp) || 0;
+        if (t > 0 && t < oldestLive) oldestLive = t;
+    });
+    const olderKept = merged.length
+        ? cachedFeedPosts.filter((row) => {
+            const id = String(row?.postId || '');
+            const t = Number(row?.timestamp) || 0;
+            return id && !liveIds.has(id) && t > 0 && t < oldestLive;
+        })
+        : [];
+    cachedFeedPosts = olderKept.length ? [...olderKept, ...merged].sort(compareCommunityPosts) : merged;
     writeRoomCache(routeId, cachedFeedPosts);
     communityRoomSynced = routeId;
+    clearCommunityFetchToast();
     postsSnapSeen = true;
     postsSawLive = true;
     if (reactionsListenRouteId === routeId) syncVisibleReactionListeners(routeId);
@@ -985,6 +1014,78 @@ async function startRealtimePosts(routeId) {
         console.warn('Community realtime start failed', e);
         stopRealtimePosts();
         return false;
+    }
+}
+
+function clearCommunityFetchToast() {
+    if (!communityFetchToastTimer) return;
+    clearTimeout(communityFetchToastTimer);
+    communityFetchToastTimer = 0;
+}
+
+function armCommunityFetchToast(routeId) {
+    clearCommunityFetchToast();
+    if (!routeId) return;
+    communityFetchToastTimer = setTimeout(() => {
+        communityFetchToastTimer = 0;
+        if (postsSnapSeen && postsListenRouteId === routeId) return;
+        if (communityRoomSynced === routeId) return;
+        if (safeStorage.getItem('activeTab') !== 'community') return;
+        if (communityOpenAnchor?.routeId && communityOpenAnchor.routeId !== routeId) return;
+        showToast('Still fetching new messages.', 'info', 3500, '', { dismissible: true });
+    }, 1200);
+}
+
+async function loadOlderCommunityPosts(routeId) {
+    if (!routeId || communityOlderDone.has(routeId) || communityOlderFlight || communityIsOffline()) return;
+    const oldest = (cachedFeedPosts || []).reduce((min, row) => {
+        const t = Number(row?.timestamp) || 0;
+        return t > 0 && t < min ? t : min;
+    }, Infinity);
+    if (!Number.isFinite(oldest)) return;
+    communityOlderFlight = routeId;
+    try {
+        const q = await authQuery();
+        const endAt = oldest - 1;
+        if (!(endAt > 0)) {
+            communityOlderDone.add(routeId);
+            return;
+        }
+        const res = await fetch(
+            `${DYNAMIC_BASE_URL}route_community/${encodeURIComponent(routeId)}/posts.json${q ? `${q}&` : '?'}orderBy="timestamp"&endAt=${endAt}&limitToLast=${FEED_LIMIT}`
+        );
+        if (!res.ok || paintedCommunityRouteId !== routeId) return;
+        const data = await res.json();
+        const rows = data && typeof data === 'object' ? Object.values(data) : [];
+        if (rows.length < FEED_LIMIT) communityOlderDone.add(routeId);
+        if (!rows.length) {
+            communityOlderDone.add(routeId);
+            return;
+        }
+        const acct = $account.get();
+        const myUid = acct.status === 'signed-in' ? acct.uid : null;
+        const known = new Set((cachedFeedPosts || []).map((row) => String(row?.postId || '')));
+        const older = mergeOverlayPosts(routeId, postsVisibleFilter(rows, myUid))
+            .filter((row) => row?.postId && !known.has(String(row.postId)));
+        if (!older.length) {
+            communityOlderDone.add(routeId);
+            return;
+        }
+        const scroller = communityFeedScroller();
+        const hold = scroller ? captureFeedViewport(scroller) : communityHoldPost;
+        communityScrollGuardUntil = Date.now() + 500;
+        communityHoldPost = hold;
+        communityFeedPinned = false;
+        cachedFeedPosts = [...older, ...cachedFeedPosts].sort(compareCommunityPosts);
+        writeRoomCache(routeId, cachedFeedPosts);
+        feedSilentRepaint = true;
+        applyFeedFilter(routeId);
+        feedSilentRepaint = false;
+        if (hold && scroller) restoreFeedViewport(scroller, hold);
+    } catch {
+        /* another scroll up can try again */
+    } finally {
+        if (communityOlderFlight === routeId) communityOlderFlight = '';
     }
 }
 
@@ -2902,6 +3003,9 @@ let communityTailGap = 0;
 let communityEasePostId = '';
 let communitySendHoldId = '';
 let communityScrollGuardUntil = 0;
+let communityOlderFlight = '';
+const communityOlderDone = new Set();
+let communityFetchToastTimer = 0;
 let communityScrollGeneration = 0;
 let communityLastScrollTop = -1;
 /** The message under the reader's eye after they leave the tail. */
@@ -3025,7 +3129,7 @@ let lastRoomCacheSig = '';
 
 function writeRoomCache(routeId, posts) {
     if (!routeId) return;
-    const slim = (posts || []).map(slimCachedPost).filter(Boolean).slice(-FEED_LIMIT);
+    const slim = (posts || []).map(slimCachedPost).filter(Boolean).slice(-COMMUNITY_BUCKET_DEPTH);
     if (!slim.length && communityIsOffline()) return;
     const confirmedEmpty = slim.length === 0 && !communityIsOffline() && communityRoomSynced === routeId;
     const sig = `${routeId}:${confirmedEmpty ? 'empty' : ''}:${slim.map((post) => `${post.postId}|${post.timestamp}|${post.deleted ? 1 : 0}|${String(post.body || '').length}`).join(';')}`;
@@ -3620,6 +3724,9 @@ function bindCommunityFeedPin() {
         communityTailGap = gap;
         communityFeedPinned = gap < 160;
         communityHoldPost = communityFeedPinned ? null : captureFeedViewport(scroller);
+        if (!communityFeedPinned && top < 48 && paintedCommunityRouteId && !scroller.classList.contains('is-parking')) {
+            loadOlderCommunityPosts(paintedCommunityRouteId);
+        }
     }, { passive: true });
     if (scroller.dataset.sizeBound === '1' || typeof ResizeObserver === 'undefined') return;
     scroller.dataset.sizeBound = '1';
@@ -4359,10 +4466,12 @@ function paintCommunityUnreadBadge(count, rooms = []) {
     }
 }
 
-async function fetchPostsNewerThan(routeId, lastSeen) {
+async function fetchIndexNewerThan(routeId, lastSeen) {
     const q = await authQuery();
     const joiner = q ? `${q}&` : '?';
-    const url = `${DYNAMIC_BASE_URL}route_community/${encodeURIComponent(routeId)}/posts.json${joiner}orderBy=%22timestamp%22&startAt=${Number(lastSeen) + 1}&limitToLast=8`;
+    const seen = Number(lastSeen) || 0;
+    const start = seen > 0 ? `&startAt=${seen + 1}` : '';
+    const url = `${DYNAMIC_BASE_URL}community_index/${encodeURIComponent(routeId)}.json${joiner}orderBy=%22t%22${start}&limitToLast=${COMMUNITY_INDEX_LIMIT}`;
     const res = await fetch(url);
     if (!res.ok) return null;
     const data = await res.json();
@@ -4402,15 +4511,12 @@ async function countUnreadOnRoute(routeId, viewingId, accountSeen) {
             safeStorage.getItem(unreadSeenKey(routeId)),
             accountSeen ? accountSeen[routeId] : null
         );
-        // A missing cursor means this phone has never opened the room.
-        // Downloading it for a badge is what ran the database bill up.
-        if (!cursor.established) return 0;
-        const lastSeen = cursor.lastSeen;
-        const posts = await fetchPostsNewerThan(routeId, lastSeen);
-        if (posts == null) return null;
+        const lastSeen = cursor.established ? cursor.lastSeen : 0;
+        const rows = await fetchIndexNewerThan(routeId, lastSeen);
+        if (rows == null) return null;
         const acct = $account.get();
         const myUid = acct?.status === 'signed-in' ? (acct.uid || '') : '';
-        return countCommunityUnreadPosts(posts, myUid, lastSeen);
+        return countCommunityIndexUnread(rows, myUid, lastSeen);
     } catch {
         return null;
     }
@@ -4593,31 +4699,13 @@ function prepareCommunityOpen(routeId) {
 
 let lastCommunityWarmAt = 0;
 
-/** One saved room, once per launch, after the board is up. No live listener. */
+/**
+ * Kept so startup does not download a room. The badge reads community_index.
+ * Message text waits until that room is opened.
+ */
 function warmLastCommunityRoom() {
-    if (lastCommunityWarmAt || typeof window === 'undefined') return;
-    const run = async () => {
-        if (lastCommunityWarmAt) return;
-        if (safeStorage.getItem('activeTab') === 'community') return;
-        if (communityIsOffline()) return;
-        try { await fetchFeatures(); } catch { /* defaults */ }
-        const id = getLastCommunityRoom();
-        if (!id || !communityRoomAllowed(id)) return;
-        const seenRaw = safeStorage.getItem(unreadSeenKey(id));
-        const cursor = communityUnreadCursor(seenRaw, null);
-        if (!cursor.established && !readRoomCache(id).length) return;
-        if (postsListenRouteId === id && typeof postsUnsub === 'function') return;
-        lastCommunityWarmAt = Date.now();
-        const posts = await fetchRoutePosts(id);
-        if (!Array.isArray(posts) || !posts.length) return;
-        if (safeStorage.getItem('activeTab') === 'community' && paintedCommunityRouteId === id) return;
-        writeRoomCache(id, posts);
-    };
-    if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(() => { run().catch(() => {}); }, { timeout: 4000 });
-    } else {
-        setTimeout(() => { run().catch(() => {}); }, 2500);
-    }
+    if (lastCommunityWarmAt) return;
+    lastCommunityWarmAt = 0;
 }
 
 export function preloadCommunityRoom(routeId) {
@@ -4724,6 +4812,7 @@ async function renderCommunityFeedNow(routeId, opts, els) {
         if (!cachedFeedPosts.length) applyFeedFilter(routeId);
         return;
     }
+    if (stored.length) armCommunityFetchToast(routeId);
 
     // Prefer the live window. A second REST download of the same posts is skipped
     // once that snapshot has arrived.
@@ -4732,6 +4821,7 @@ async function renderCommunityFeedNow(routeId, opts, els) {
         if (live) {
             const saw = await postsReady;
             if (saw && postsSnapSeen && postsListenRouteId === routeId) {
+                clearCommunityFetchToast();
                 startRealtimeReactions(routeId);
                 return;
             }
@@ -4749,6 +4839,7 @@ async function renderCommunityFeedNow(routeId, opts, els) {
     const reactionsMap = await fetchPostReactions(routeId, posts.map((p) => p.postId));
     cachedReactionsByPost = reactionsMap && typeof reactionsMap === 'object' ? reactionsMap : {};
     communityRoomSynced = routeId;
+    clearCommunityFetchToast();
     applyFeedFilter(routeId);
 }
 

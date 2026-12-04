@@ -241,9 +241,19 @@ this.may = communityUnreadMayCount;
     assert.equal(unread.may('guest', { authSettled: true }), true, 'a settled guest uses this phone cursor');
     assert.equal(unread.may('signed-in', { seenLoaded: true }), true, 'a loaded account cursor can count');
 }
-assert.match(community, /UNREAD_AWAY_MS = 10 \* 60 \* 1000/, 'other tabs check for new community messages at most every 10 minutes');
+assert.match(community, /UNREAD_AWAY_MS = 5 \* 60 \* 1000/, 'other tabs check community timestamps about every 5 minutes');
 assert.doesNotMatch(community, /UNREAD_AWAY_MS = 20 \* 1000/, 'the away unread check is not a 20 second poll');
-assert.match(community, /!cursor\.established\) return 0/, 'a room this phone has not opened is not downloaded');
+assert.match(community, /community_index\//, 'the badge reads the timestamp index');
+assert.match(community, /Still fetching new messages\./, 'a slow room refresh says it is still fetching');
+assert.match(community, /function loadOlderCommunityPosts/, 'older messages load when the reader scrolls up');
+{
+    const countAt = community.indexOf('async function fetchIndexNewerThan');
+    const countEnd = community.indexOf('let unreadRefreshToken');
+    const countSrc = community.slice(countAt, countEnd);
+    assert.match(countSrc, /community_index/, 'the unread count reads timestamps');
+    assert.doesNotMatch(countSrc, /posts\.json/, 'the unread count does not download message text');
+    assert.doesNotMatch(countSrc, /!cursor\.established\) return 0/, 'a room this phone has not opened is still counted from the index');
+}
 assert.match(community, /scheduleUnreadRetry\(\)/, 'a skipped unread count tries again');
 assert.doesNotMatch(community, /Date\.now\(\) - unreadPolledAt < 45000/, 'returning to the app does not wait 45 seconds to count');
 {
@@ -273,13 +283,17 @@ this.wait = null;
     const waitEnd = community.indexOf('async function countUnreadOnRoute');
     const waits = {};
     new Function(`${community.slice(waitStart, waitEnd).replace(/^export /gm, '')}
-const UNREAD_POLL_MS = 3 * 60 * 1000;
-const UNREAD_AWAY_MS = 10 * 60 * 1000;
+const UNREAD_POLL_MS = 5 * 60 * 1000;
+const UNREAD_AWAY_MS = 5 * 60 * 1000;
 this.wait = communityUnreadPollWait;
 `).call(waits);
-    assert.equal(waits.wait(false), 10 * 60 * 1000, 'another tab waits 10 minutes');
-    assert.equal(waits.wait(true), 3 * 60 * 1000, 'the open tab checks about every 3 minutes');
+    assert.equal(waits.wait(false), 5 * 60 * 1000, 'another tab waits 5 minutes');
+    assert.equal(waits.wait(true), 5 * 60 * 1000, 'the open tab checks about every 5 minutes');
 }
+assert.equal(rules.rules.community_index['.read'], true, 'community timestamps are readable without the message text');
+assert.deepEqual(rules.rules.community_index.$routeId['.indexOn'], ['t'], 'the badge orders the timestamp index');
+assert.match(worker, /function seedCommunityIndex/, 'the worker seeds an empty timestamp index');
+assert.match(worker, /community_index\/\$\{routeId\}\/\$\{postId\}/, 'a new post writes its timestamp');
 assert.match(rules.rules.users.$uid.community_seen.$routeId['.validate'], /newData\.isNumber/, 'account seen cursors are timestamps');
 assert.match(community, /\.\.\.replyToPayload/, 'quote-reply top-level posts keep their quote when held or published');
 assert.match(worker, /rtdbUpdate\(env, \{/);
@@ -341,7 +355,12 @@ assert.match(community, /data-community-unread-divider/, 'unread messages start 
 assert.match(community, /unreadSpan > height \+ 8/, 'a tall unread block opens on the divider');
 assert.match(community, /mode: 'both'/, 'a short unread block opens with the latest messages');
 assert.match(community, /mode: 'short'/, 'a room that does not fill the screen stays at the top');
-assert.match(community, /function warmLastCommunityRoom/, 'the last opened room can refresh once after startup');
+assert.match(community, /function warmLastCommunityRoom/, 'startup still has a named warm step');
+{
+    const warmAt = community.indexOf('function warmLastCommunityRoom');
+    const warmEnd = community.indexOf('export function preloadCommunityRoom');
+    assert.doesNotMatch(community.slice(warmAt, warmEnd), /fetchRoutePosts/, 'startup does not download a room of messages');
+}
 assert.match(community, /function preloadCommunityRoom/, 'an explicit preload helper still exists');
 assert.doesNotMatch(community, /preloadCommunityRoom\(id\)/, 'a route change does not preload the community room');
 assert.doesNotMatch(community, /else \{\s*preloadCommunityRoom\(\)/, 'returning to the app does not preload the community room');

@@ -426,6 +426,17 @@
       }
     },
 
+    "community_index": {
+      ".read": true,
+      "$routeId": {
+        ".indexOn": ["t"],
+        "$messageId": {
+          ".write": "auth != null && ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') || (auth.token.firebase.sign_in_provider != 'anonymous' && !data.exists() && newData.child('u').val() === auth.uid && ((!newData.hasChild('p') && root.child('route_community').child($routeId).child('posts').child($messageId).child('uid').val() === auth.uid && root.child('route_community').child($routeId).child('posts').child($messageId).child('timestamp').val() === newData.child('t').val() && root.child('route_community').child($routeId).child('posts').child($messageId).child('hidden').val() !== true) || (newData.child('p').isString() && root.child('route_community').child($routeId).child('posts').child(newData.child('p').val()).child('replies').child($messageId).child('uid').val() === auth.uid && root.child('route_community').child($routeId).child('posts').child(newData.child('p').val()).child('replies').child($messageId).child('timestamp').val() === newData.child('t').val() && root.child('route_community').child($routeId).child('posts').child(newData.child('p').val()).child('replies').child($messageId).child('hidden').val() !== true))))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['t', 'u']) && newData.child('t').isNumber() && newData.child('t').val() > 0 && newData.child('u').isString() && newData.child('u').val().length > 0 && newData.child('u').val().length <= 128 && (!newData.hasChild('p') || (newData.child('p').isString() && newData.child('p').val().length > 0 && newData.child('p').val().length <= 80)))"
+        }
+      }
+    },
+
     "moderation_queue": {
       ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
       ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",

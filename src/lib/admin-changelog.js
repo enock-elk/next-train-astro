@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.04.2': [
+        'The community badge reads a timestamp index for every room in the region, once when the app opens and about every 5 minutes. It does not download message text. Opening a room paints the saved messages, and if the new copy is slow a toast says it is still fetching. The first fetch is the newest screenful. Older messages load when you scroll up. A deleted or hidden message is not in the index. One phone on the home board reads a few hundred bytes per room every 5 minutes, and the message window only when a room is opened. Deploy firebase-database.rules.json and the community worker or older rooms stay at 0 until a new message is posted. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.04.1': [
         'A deleted community message does not light the unread badge on its own. Changing region clears the trip planner stations from the previous region. Read aloud sends the words without asterisks, bold marks, or bullet marks. After the board is up, the last community room this phone already opened refreshes once, so opening Community paints that copy. The live listener still starts only when Community is open, and a room this phone has never opened is not downloaded. One phone on the home board still stays under a few hundred kilobytes an hour, plus that one window when a room was opened before. No commuter What\'s New. forceShow stays false.',
     ],

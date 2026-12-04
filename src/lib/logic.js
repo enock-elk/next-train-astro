@@ -2444,6 +2444,9 @@ export function executeRegionSwap(newRegion, isFromWelcomeScreen = false) {
             plannerToSelect.value = '';
         }
 
+        if (typeof window !== 'undefined' && typeof window.clearPlannerStationMemory === 'function') {
+            window.clearPlannerStationMemory();
+        }
         if (typeof window !== 'undefined' && typeof window.hidePlannerResults === 'function') {
             window.hidePlannerResults();
         }

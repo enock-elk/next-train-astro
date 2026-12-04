@@ -4205,6 +4205,9 @@ export function communityUnreadMayCount(status, opts = {}) {
 function communityMessageCountsAsUnread(message, myUid, lastSeen) {
     const ts = Number(message?.timestamp) || 0;
     if (ts <= lastSeen) return false;
+    if (message?.deleted === true) return false;
+    const body = String(message?.body || '');
+    if (body === 'Deleted message' || body === 'Deleted by an Admin') return false;
     if (message?.pendingReview || message?.shadowOnly) return false;
     if (message?.hidden && message.uid !== myUid) return false;
     if (myUid && message.uid === myUid) return false;
@@ -4586,6 +4589,35 @@ function prepareCommunityOpen(routeId) {
     communityUnreadBanner = null;
     communityHoldPost = null;
     communityFeedPinned = false;
+}
+
+let lastCommunityWarmAt = 0;
+
+/** One saved room, once per launch, after the board is up. No live listener. */
+function warmLastCommunityRoom() {
+    if (lastCommunityWarmAt || typeof window === 'undefined') return;
+    const run = async () => {
+        if (lastCommunityWarmAt) return;
+        if (safeStorage.getItem('activeTab') === 'community') return;
+        if (communityIsOffline()) return;
+        try { await fetchFeatures(); } catch { /* defaults */ }
+        const id = getLastCommunityRoom();
+        if (!id || !communityRoomAllowed(id)) return;
+        const seenRaw = safeStorage.getItem(unreadSeenKey(id));
+        const cursor = communityUnreadCursor(seenRaw, null);
+        if (!cursor.established && !readRoomCache(id).length) return;
+        if (postsListenRouteId === id && typeof postsUnsub === 'function') return;
+        lastCommunityWarmAt = Date.now();
+        const posts = await fetchRoutePosts(id);
+        if (!Array.isArray(posts) || !posts.length) return;
+        if (safeStorage.getItem('activeTab') === 'community' && paintedCommunityRouteId === id) return;
+        writeRoomCache(id, posts);
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(() => { run().catch(() => {}); }, { timeout: 4000 });
+    } else {
+        setTimeout(() => { run().catch(() => {}); }, 2500);
+    }
 }
 
 export function preloadCommunityRoom(routeId) {
@@ -5770,6 +5802,7 @@ export function bindCommunityUi() {
     startCommunityUnreadWatch();
     if (window.__ntCommunityBound) return;
     window.__ntCommunityBound = true;
+    warmLastCommunityRoom();
     bindCommunityVisibilityTeardown();
     import('./rider-marks.js').then((m) => m.paintCommunityMarksChip?.()).catch(() => {});
     $account.subscribe(() => {

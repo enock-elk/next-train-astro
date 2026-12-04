@@ -230,9 +230,12 @@ this.may = communityUnreadMayCount;
             replies: { r1: { timestamp: 40, body: 'reply', uid: 'c' } },
         },
         { timestamp: 50, body: 'mine', uid: 'me' },
+        { timestamp: 80, body: 'Deleted message', deleted: true, uid: 'b' },
     ];
     assert.equal(unread.count(posts, '', 0), 4, 'an unseen room counts posts and nested replies');
     assert.equal(unread.count(posts, 'me', 20), 2, 'messages after the cursor stay unread, including a reply');
+    assert.equal(unread.count([{ timestamp: 90, body: 'Deleted message', deleted: true, uid: 'b' }], '', 20), 0, 'a deleted message does not raise the badge');
+    assert.equal(unread.count([{ timestamp: 90, body: 'Deleted by an Admin', uid: 'b' }], '', 20), 0, 'an admin deletion does not raise the badge');
     assert.equal(unread.may('signed-in', { seenLoaded: false }), false, 'a signed-in badge waits for the account seen cursors');
     assert.equal(unread.may('guest', { authSettled: false }), false, 'a restoring session does not count every message as unread');
     assert.equal(unread.may('guest', { authSettled: true }), true, 'a settled guest uses this phone cursor');
@@ -338,6 +341,7 @@ assert.match(community, /data-community-unread-divider/, 'unread messages start 
 assert.match(community, /unreadSpan > height \+ 8/, 'a tall unread block opens on the divider');
 assert.match(community, /mode: 'both'/, 'a short unread block opens with the latest messages');
 assert.match(community, /mode: 'short'/, 'a room that does not fill the screen stays at the top');
+assert.match(community, /function warmLastCommunityRoom/, 'the last opened room can refresh once after startup');
 assert.match(community, /function preloadCommunityRoom/, 'an explicit preload helper still exists');
 assert.doesNotMatch(community, /preloadCommunityRoom\(id\)/, 'a route change does not preload the community room');
 assert.doesNotMatch(community, /else \{\s*preloadCommunityRoom\(\)/, 'returning to the app does not preload the community room');

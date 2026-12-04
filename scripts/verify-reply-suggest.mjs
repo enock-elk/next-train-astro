@@ -698,6 +698,9 @@ ok(pieces.join(' ').replace(/\s+/g, ' ').trim() === longPaste.replace(/\s+/g, ' 
 const shortCut = speechPieces('Admin sign-in is a real gate. The browser check opens the login box.');
 ok(shortCut.length === 1 && shortCut[0].includes('login box'), 'a short note stays one piece');
 ok(readFileSync(join(ROOT, 'src/lib/operator-speech.js'), 'utf8').includes('const SPEAK_MAX = 24000'), 'the phone sends the whole paste');
+const { plainSpeech } = await import('../src/lib/operator-speech.js');
+const spoken = plainSpeech('**Bottom line:** treat *your* email. `FRUEZC`\n- Do not share');
+ok(!spoken.includes('*') && !spoken.includes('`') && spoken.includes('Bottom line') && spoken.includes('your') && spoken.includes('FRUEZC') && spoken.includes('Do not share'), 'read aloud drops asterisks, ticks, and bullet marks');
 ok(adminJs.includes('id="alert-speech-dock"') && adminJs.includes('id="alert-speech-tab-archive"'), 'read aloud keeps the controls under the text and has an archive');
 ok(adminJs.includes('archive: true'), 'playing from read aloud keeps the audio');
 

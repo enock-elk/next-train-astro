@@ -2027,6 +2027,17 @@ function writePlannerStationField(inputId, selectId, station) {
     }
 }
 
+/** Drop the last search when the region changes, so those stations are not written back. */
+export function clearPlannerStationMemory() {
+    plannerOrigin = null;
+    plannerDest = null;
+    lastPlannerSnapshot = null;
+    currentTripOptions = [];
+    currentPlannerStatus = 'NO_PATH';
+    currentPlannerErrorPayload = null;
+    try { sessionStorage.removeItem('nt_planner_snap'); } catch { /* ignore */ }
+}
+
 /** Put the stations from the search just run back on the form. */
 function restoreLastPlannerStations() {
     if (!plannerOrigin || !plannerDest) return;
@@ -5523,6 +5534,7 @@ if (typeof window !== 'undefined') {
     window.openPlannerTrainSheet = openPlannerTrainSheet;
     window.extractTripCoordinates = extractTripCoordinates;
     window.hidePlannerResults = hidePlannerResults;
+    window.clearPlannerStationMemory = clearPlannerStationMemory;
     window.openPlannerNetworkMap = openPlannerNetworkMap;
     window.restorePlannerResultsView = restorePlannerResultsView;
     window.planFromAlternateOrigin = planFromAlternateOrigin;

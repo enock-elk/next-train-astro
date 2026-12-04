@@ -137,10 +137,28 @@ function paintClock() {
     setSpeechStatus(playing.paused ? `Paused ${clock(now)}` : (total ? `${clock(now)} / ${clock(total)}` : `Playing ${clock(now)}`));
 }
 
-function plainSpeech(value) {
+/** Words for the voice. Markup, bullets, and emphasis marks are not spoken. */
+export function plainSpeech(value) {
     return String(value || '')
         .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, ' and ')
+        .replace(/&quot;|&#34;/gi, ' ')
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&lt;/gi, ' ')
+        .replace(/&gt;/gi, ' ')
         .replace(/&(?:#x[0-9a-f]+|#\d+|[a-z]+);/gi, ' ')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/```[\s\S]*?```/g, (block) => block.replace(/```/g, ' '))
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/^#{1,6}\s+/gm, '')
+        .replace(/\*\*([^*]+)\*\*/g, '$1')
+        .replace(/__([^_]+)__/g, '$1')
+        .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1$2')
+        .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g, '$1$2')
+        .replace(/\*/g, '')
+        .replace(/^\s*[-*•]\s+/gm, '')
+        .replace(/^\s*\d+[.)]\s+/gm, '')
         .replace(/\s+/g, ' ')
         .trim();
 }

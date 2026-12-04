@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.04.1': [
+        'A deleted community message does not light the unread badge on its own. Changing region clears the trip planner stations from the previous region. Read aloud sends the words without asterisks, bold marks, or bullet marks. After the board is up, the last community room this phone already opened refreshes once, so opening Community paints that copy. The live listener still starts only when Community is open, and a room this phone has never opened is not downloaded. One phone on the home board still stays under a few hundred kilobytes an hour, plus that one window when a room was opened before. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.02.3': [
         'Community opens from the messages already on this phone, then the live room updates behind that. It scrolls once, onto new messages when those were already detected, and stays still while the reader is looking. A picture, a reaction, or a fresh copy of the same messages does not move the list. The open room listens for one changed post at a time instead of downloading the window again. Leaving the tab drops that listener. Presence writes once a minute and downloads that one session. A cache-edge answer cancels the Firebase reachability read. One phone on the home board stays under a few hundred kilobytes an hour. One phone sitting in a room reads the first window, then one post per new message. No commuter What\'s New. forceShow stays false.',
     ],

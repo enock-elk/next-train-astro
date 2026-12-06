@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.06.5': [
+        'The selected bottom-nav tab draws the filled icon. Idle tabs stay the outline. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.06.4': [
         'On an iPad, sheets sit in a wider centred card and a short train list hugs its rows instead of filling the screen. A quick double tap on a picture zooms that picture and stays zoomed. The frosted band under the status bar was this app: a bottom toolbar gap was treated as a top inset, and the sheet blur smeared into that strip. Phones keep the same sheets and the same top inset. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

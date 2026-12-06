@@ -661,6 +661,7 @@ assert(layout.includes('body.modal-active #dev-modal > div'), 'admin canvas grow
 assert(layout.includes('background-color: #f9fafb'), 'admin overlay canvas is gray-50, not black');
 assert(layout.includes('classList.toggle(\'nt-keyboard\''), 'keyboard class is stamped on html');
 assert(layout.includes('var keyboard = !embedded && gap > 140'), 'Android keyboard test is still the gap');
+assert(layout.includes('if (pinch && !editing) keyboard = false'), 'pinch zoom does not hide the bottom bar');
 assert(layout.includes('function isIOS()'), 'iPhone keyboard pan has its own check');
 assert(layout.includes("iosKbMode = 'pan'"), 'an iPhone pan docks from offsetTop only');
 assert(layout.includes("iosKbMode = 'flush'"), 'an already-shrunk iPhone layout does not add a second inset');

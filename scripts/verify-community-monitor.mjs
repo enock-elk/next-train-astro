@@ -257,6 +257,15 @@ assert.match(community, /function loadOlderCommunityPosts/, 'older messages load
     assert.doesNotMatch(countSrc, /orderBy=%22/, 'the badge does not hand-encode the orderBy quotes');
     assert.match(countSrc, /ntTrace/, 'a denied index read is traced');
 }
+{
+    const pinAt = community.indexOf('function sheetViewport');
+    const pinEnd = community.indexOf('function openReactionChooser');
+    const pinSrc = community.slice(pinAt, pinEnd);
+    assert.match(pinSrc, /vv\.scale > 1\.01/, 'a pinch-zoomed reactions sheet uses the visual viewport scale');
+    assert.match(pinSrc, /offsetLeft/, 'a pinch-zoomed scrim adds the visual viewport left offset');
+    assert.match(pinSrc, /zoomed \? vv\.left : 0/, 'an unzoomed sheet does not add a viewport offset');
+    assert.match(pinSrc, /vv\.height - rect\.top/, 'an unzoomed sheet still sits on the visible nav');
+}
 assert.match(community, /scheduleUnreadRetry\(\)/, 'a skipped unread count tries again');
 assert.doesNotMatch(community, /Date\.now\(\) - unreadPolledAt < 45000/, 'returning to the app does not wait 45 seconds to count');
 {

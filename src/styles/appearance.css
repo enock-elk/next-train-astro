@@ -4120,8 +4120,9 @@ select.text-base {
 }
 
 /* Phone width scale. Design 390. Floor 320 (SE). Do not raise rem on
-   tablets/desktop — #main-content stays max-w-md (28rem). Do not transform
-   #nt-shell (ads / fixed overlays). Planner toolbar stays 2rem / text-xs. */
+   tablets or desktop. From 640px the in-app shell fills the window
+   (Layout.astro). Do not transform #nt-shell (ads / fixed overlays).
+   Planner toolbar stays 2rem / text-xs. */
 @media (max-width: 639px) {
   html {
     font-size: clamp(13.12px, calc(100vw * 16 / 390), 16px);

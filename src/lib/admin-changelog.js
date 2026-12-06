@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.06.2': [
+        'On a tablet and a desktop the home board, Community, and the bottom bar fill the window, the same way Account and Alerts already do. The phone frame stays the 28rem column. Pinch zoom keeps the bottom bar on screen. Opening reactions keeps the dimmed sheet on that column: the sheet adds the visual viewport offset only while the page is zoomed. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.06.1': [
         'The community badge orders community_index by the timestamp field through URLSearchParams, so the quotes are encoded once. A denied index read is traced once in the black box. The badge still reads timestamps only, once when the app opens and about every 5 minutes, a few hundred bytes per room. One phone on the home board stays under a few hundred kilobytes an hour. Deploy firebase-database.rules.json or that read stays permission denied and the badge stays at 0. The guide, About, and homepage name Best Township Solution at the FNB App of the Year Awards 2026, with the Hypertext and Stokvel Talk listings. No commuter What\'s New. forceShow stays false.',
     ],

@@ -956,7 +956,7 @@ function toastAllowsShow(message, type, options = {}) {
 export function showToast(message, type = 'info', duration = 2500, actionHTML = '', options = {}) { 
     const plainToast = String(message || '').replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
     if (type === 'error' && plainToast) console.error('Toast:', plainToast);
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined') return false;
     const toastEl = document.getElementById('toast');
     const errorToast = type === 'error';
     const center = options.center === true;
@@ -969,9 +969,9 @@ export function showToast(message, type = 'info', duration = 2500, actionHTML = 
     // Debounce spamming. Ignore if the exact same message is already visible.
     // A new tap or send (options.action) may show that line again.
     if (!options.refresh && !options.action && toastEl && toastEl.classList.contains('show') && toastEl.innerText.includes(message.replace(/<[^>]*>?/gm, '').trim())) {
-        return;
+        return true;
     }
-    if (!toastAllowsShow(message, type, options)) return;
+    if (!toastAllowsShow(message, type, options)) return false;
 
     if (toastTimeout) clearTimeout(toastTimeout);
     toastTimeout = null;
@@ -1003,7 +1003,7 @@ export function showToast(message, type = 'info', duration = 2500, actionHTML = 
         document.head.appendChild(style);
     }
 
-    if (!toastEl) return;
+    if (!toastEl) return false;
 
     let bgClass = "bg-gray-900/90 dark:bg-gray-800/95";
     let textClass = "text-white";
@@ -1115,6 +1115,7 @@ export function showToast(message, type = 'info', duration = 2500, actionHTML = 
     if (safeDuration > 0) {
         toastTimeout = setTimeout(() => { toastEl.classList.remove('show'); }, safeDuration);
     }
+    return true;
 }
 
 /** Short "Copied" confirmation. Shows again if the same line is already up. */

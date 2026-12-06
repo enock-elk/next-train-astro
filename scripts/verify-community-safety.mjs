@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { partitionReactionInbox, readReactionInboxAck, rememberReactionInboxAck, reactionNoticeLine } from '../src/lib/community.js';
 import { checkContentSafety } from '../src/lib/content-safety.js';
 import { routeBlockedByCommunity } from '../src/lib/features.js';
 import { sanitizeBody, hasFirebaseAdminEnv, communityPublicPointsNext } from '../workers/nexttrain-community/worker.js';
@@ -234,5 +235,40 @@ assert.equal(routeBlockedByCommunity({ blockedRegionIds: ['KZN'] }, kzn), true, 
 assert.equal(routeBlockedByCommunity({ blockedRegionIds: ['KZN'] }, gp), false, 'a blocked region leaves the other regions open');
 assert.equal(routeBlockedByCommunity({ blockedRouteIds: ['pta-kempton'] }, gp), true, 'a blocked route closes that room');
 assert.equal(routeBlockedByCommunity({ blockedRouteIds: ['pta-kempton'] }, { id: 'pta-pien', region: 'GP' }), false, 'a blocked route leaves the rest of the region open');
+
+const reactionUid = 'reaction-ack-test';
+const firstVisit = partitionReactionInbox({
+    postA: { at: 100, from: 'someone', routeId: 'pta-kempton', name: 'Thandeka' },
+}, { uid: reactionUid, viewingRouteId: '', acked: {} });
+assert.equal(firstVisit.fresh.length, 1, 'a new reaction toasts');
+assert.equal(reactionNoticeLine(firstVisit.fresh.map(([, row]) => row)), 'Thandeka reacted to your message');
+rememberReactionInboxAck(reactionUid, { postA: 100 });
+const nextEntry = partitionReactionInbox({
+    postA: { at: 100, from: 'someone', routeId: 'pta-kempton', name: 'Thandeka' },
+    postB: { at: 250, from: 'someone', routeId: 'pta-leralla', name: 'Thandeka' },
+}, { uid: reactionUid, viewingRouteId: '', acked: readReactionInboxAck(reactionUid) });
+assert.deepEqual(nextEntry.stale, ['postA'], 'the same reaction does not toast on the next entry');
+assert.equal(nextEntry.fresh.length, 1, 'a later reaction still toasts once');
+assert.equal(nextEntry.fresh[0][0], 'postB');
+const openRoom = partitionReactionInbox({
+    postA: { at: 300, from: 'someone', routeId: 'pta-kempton', name: 'Thandeka' },
+}, { uid: reactionUid, viewingRouteId: 'pta-kempton', acked: {} });
+assert.deepEqual(openRoom.here, ['postA'], 'the open room clears a reaction without a toast');
+assert.equal(openRoom.fresh.length, 0);
+const own = partitionReactionInbox({
+    postA: { at: 1, from: reactionUid, routeId: 'pta-kempton' },
+}, { uid: reactionUid, acked: {} });
+assert.equal(own.fresh.length, 0, 'your own reaction does not toast');
+const many = {};
+for (let i = 0; i < 41; i += 1) many[`p${i}`] = i + 1;
+rememberReactionInboxAck('reaction-ack-cap', many);
+const capped = readReactionInboxAck('reaction-ack-cap');
+assert.equal(capped.p0, undefined, 'an old reaction ack can drop off this phone');
+assert.equal(capped.p40, 41);
+assert.equal(Object.keys(capped).length, 40);
+assert.match(communityJs, /if \(shown !== true\) return;/, 'a reaction toast is stored only after it is shown');
+assert.match(communityJs, /rememberReactionInboxAck\(uid, updates\)/, 'a shown reaction is remembered on this phone');
+assert.match(communityJs, /clearReactionInboxRows\(uid, fresh\.map/, 'a shown reaction is deleted from the inbox');
+assert.doesNotMatch(communityJs, /reactionInboxSeen/, 'a reaction toast does not rely on a memory-only seen flag');
 
 console.log(`Community safety verified: ${cases.length} language cases, client/worker parity, held publishing paths.`);

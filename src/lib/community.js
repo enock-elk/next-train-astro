@@ -1841,6 +1841,79 @@ export function reactionSpeakerName(raw) {
     return name.split(' ').slice(0, 2).join(' ');
 }
 
+const REACTION_INBOX_ACK_PREFIX = 'ntReactionInboxAck:';
+const REACTION_INBOX_ACK_CAP = 40;
+
+export function reactionRowAt(row) {
+    const at = Number(row?.at);
+    return Number.isFinite(at) ? at : 0;
+}
+
+function reactionInboxAckKey(uid) {
+    return `${REACTION_INBOX_ACK_PREFIX}${uid}`;
+}
+
+/** Reactions this phone has already toasted, or seen by opening that room. */
+export function readReactionInboxAck(uid) {
+    if (!uid) return {};
+    try {
+        const raw = safeStorage.getItem(reactionInboxAckKey(uid));
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+        const out = {};
+        Object.entries(parsed).forEach(([id, at]) => {
+            const n = Number(at);
+            if (id && Number.isFinite(n)) out[id] = n;
+        });
+        return out;
+    } catch {
+        return {};
+    }
+}
+
+export function rememberReactionInboxAck(uid, updates) {
+    if (!uid || !updates) return readReactionInboxAck(uid);
+    const next = { ...readReactionInboxAck(uid) };
+    Object.entries(updates).forEach(([id, at]) => {
+        const n = Number(at);
+        if (!id || !Number.isFinite(n)) return;
+        next[id] = n;
+    });
+    const entries = Object.entries(next);
+    const trimmed = entries.length > REACTION_INBOX_ACK_CAP
+        ? entries.slice(entries.length - REACTION_INBOX_ACK_CAP)
+        : entries;
+    try {
+        safeStorage.setItem(reactionInboxAckKey(uid), JSON.stringify(Object.fromEntries(trimmed)));
+    } catch { /* the inbox delete is the other stop */ }
+    return Object.fromEntries(trimmed);
+}
+
+/**
+ * Rows on the open room are cleared quietly. An acknowledged `at` is stale.
+ * Anything else still needs one toast.
+ */
+export function partitionReactionInbox(data, { uid = '', viewingRouteId = '', acked = {} } = {}) {
+    const here = [];
+    const fresh = [];
+    const stale = [];
+    Object.entries(data && typeof data === 'object' ? data : {}).forEach(([postId, row]) => {
+        if (!postId || !row || typeof row !== 'object' || Array.isArray(row)) return;
+        if (row.from && uid && row.from === uid) return;
+        const at = reactionRowAt(row);
+        if (viewingRouteId && row.routeId === viewingRouteId) {
+            here.push(postId);
+            return;
+        }
+        if (acked[postId] === at) {
+            stale.push(postId);
+            return;
+        }
+        fresh.push([postId, row]);
+    });
+    return { here, fresh, stale };
+}
+
 /** Toast copy for reactions on the signed-in person's own messages. */
 export function reactionNoticeLine(rows) {
     const names = [];
@@ -1918,15 +1991,26 @@ async function clearReactionInboxForRoute(routeId) {
         const res = await fetch(`${DYNAMIC_BASE_URL}reaction_inbox/${encodeURIComponent(acct.uid)}.json${q}`);
         if (!res.ok) return;
         const data = await res.json();
-        const ids = Object.entries(data && typeof data === 'object' ? data : [])
-            .filter(([, row]) => row && row.routeId === routeId)
-            .map(([id]) => id);
-        ids.forEach((id) => reactionInboxSeen.delete(id));
-        await clearReactionInboxRows(acct.uid, ids);
+        const entries = Object.entries(data && typeof data === 'object' ? data : {})
+            .filter(([, row]) => row && row.routeId === routeId);
+        const updates = {};
+        entries.forEach(([id, row]) => { updates[id] = reactionRowAt(row); });
+        rememberReactionInboxAck(acct.uid, updates);
+        await clearReactionInboxRows(acct.uid, entries.map(([id]) => id));
     } catch { /* the next unread pass can try again */ }
 }
 
+let reactionInboxFlight = null;
+
 async function pullOwnReactionInbox() {
+    if (reactionInboxFlight) return reactionInboxFlight;
+    reactionInboxFlight = pullOwnReactionInboxNow().finally(() => {
+        reactionInboxFlight = null;
+    });
+    return reactionInboxFlight;
+}
+
+async function pullOwnReactionInboxNow() {
     const acct = $account.get();
     if (acct?.status !== 'signed-in' || !acct.uid) return;
     const q = await authQuery();
@@ -1938,27 +2022,33 @@ async function pullOwnReactionInbox() {
         data = await res.json();
     } catch { return; }
     if (!data || typeof data !== 'object') return;
-    const viewing = viewingCommunityRouteId();
-    const here = [];
-    const away = [];
-    Object.entries(data).forEach(([postId, row]) => {
-        if (!row || typeof row !== 'object') return;
-        if (row.from && row.from === acct.uid) return;
-        if (viewing && row.routeId === viewing) here.push(postId);
-        else away.push([postId, row]);
+    const uid = acct.uid;
+    const { here, fresh, stale } = partitionReactionInbox(data, {
+        uid,
+        viewingRouteId: viewingCommunityRouteId(),
+        acked: readReactionInboxAck(uid),
     });
-    if (here.length) void clearReactionInboxRows(acct.uid, here);
-    const fresh = away.filter(([id, row]) => reactionInboxSeen.get(id) !== Number(row.at));
+    const quiet = [...here, ...stale];
+    if (quiet.length) {
+        const updates = {};
+        quiet.forEach((id) => { updates[id] = reactionRowAt(data[id]); });
+        rememberReactionInboxAck(uid, updates);
+        void clearReactionInboxRows(uid, quiet);
+    }
     if (!fresh.length) return;
-    fresh.forEach(([id, row]) => reactionInboxSeen.set(id, Number(row.at)));
-    const newest = fresh.slice().sort((a, b) => Number(b[1].at) - Number(a[1].at))[0];
-    showToast(reactionNoticeLine(fresh.map(([, row]) => row)), 'info', 5000, '', {
+    const newest = fresh.slice().sort((a, b) => reactionRowAt(b[1]) - reactionRowAt(a[1]))[0];
+    const shown = showToast(reactionNoticeLine(fresh.map(([, row]) => row)), 'info', 5000, '', {
         action: true,
         onClick: () => {
             queueCommunityFocus(newest[1].routeId, newest[0]);
             if (typeof window.switchTab === 'function') window.switchTab('community');
         },
     });
+    if (shown !== true) return;
+    const updates = {};
+    fresh.forEach(([id, row]) => { updates[id] = reactionRowAt(row); });
+    rememberReactionInboxAck(uid, updates);
+    void clearReactionInboxRows(uid, fresh.map(([id]) => id));
 }
 
 function summarizeReactions(postId) {
@@ -3025,7 +3115,6 @@ let feedAuthorMeta = new Map();
 let communityFeedPinned = true;
 /** Last post id we already followed to the bottom. Image growth must not count. */
 let communityFollowedTailId = '';
-const reactionInboxSeen = new Map();
 let reactionInboxClearedRoute = '';
 /** Gap above the bottom at the last scroll, before a later resize. */
 let communityTailGap = 0;

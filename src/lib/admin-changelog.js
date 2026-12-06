@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.06.3': [
+        'A reaction on your own community message toasts once. The inbox row used to stay until that room was opened, and the seen flag lived only in memory, so every new visit showed the same notice again. The toast now stores that reaction on this phone and deletes the inbox row. A newer reaction on the same message can toast once. The read is still the badge poll, about every 5 minutes, a few hundred bytes until the row is gone, then an empty inbox. One phone on the home board stays under a few hundred kilobytes an hour. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.06.2': [
         'On a tablet and a desktop the home board, Community, and the bottom bar fill the window, the same way Account and Alerts already do. The phone frame stays the 28rem column. Pinch zoom keeps the bottom bar on screen. Opening reactions keeps the dimmed sheet on that column: the sheet adds the visual viewport offset only while the page is zoomed. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

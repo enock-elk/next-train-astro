@@ -19,7 +19,7 @@ import { orderGridTrainIds, getRuntimeGridOrderRecord } from './grid-order.js';
 import { 
     normalizeStationName, timeToSeconds, formatTimeDisplay, isRealTime, isExpressSkip,
     isVariantStationName, mergeVariantLabels, viaCodesFromGridOrderRecord, escapeHTML, safeStorage,
-    formatRouteLabelHtml, formatRouteLabelPlain, expandJhbLabel, fitRouteNameNodes, fitJhbNodes, routePrimaryGridDirection, shortSharedSourceLabel, lineSwatchClass,
+    formatRouteLabelHtml, formatRouteLabelPlain, expandJhbLabel, fitRouteNameNodes, fitJhbNodes, routePrimaryGridDirection, shortSharedSourceLabel, lineSwatchClass, routeInkClass, trainEndLabelHtml,
     scheduleCacheSlot, routeSheetKeyForDay, warningTriangleSvg, gridNoticeShowsOnDay,
     resolveOperatingDayType, simUsesSpecificDate, sheetStationTitle, timetableStationName
 } from './utils.js';
@@ -748,12 +748,28 @@ export const Renderer = {
         let sharedTag = "";
         if (journey.isShared && journey.sourceRoute) {
              const routeName = shortSharedSourceLabel(journey.sourceRoute);
+             const ink = routeInkClass(ROUTES, journey.sourceRoute);
+             const listedEnd = Renderer._applyUIIntercepts(normalizeStationName(destination || ''));
 
              if (journey.isDivergent) {
                  const divDest = Renderer._applyUIIntercepts(journey.actualDestName);
-                 sharedTag = `<span class="inline-flex items-center justify-center text-[9px] uppercase font-bold text-red-600 dark:text-red-400 mt-0.5 bg-red-100 dark:bg-red-900 px-1 rounded w-fit mx-auto border border-red-200 dark:border-red-700">${warningTriangleSvg()} To ${divDest}</span>`;
+                 sharedTag = `<div class="mt-0.5 w-full flex justify-center">${trainEndLabelHtml({
+                     kind: 'caution',
+                     name: divDest,
+                     colorClass: ink,
+                     spoken: `Does not continue to ${listedEnd}. Goes to ${divDest}.`,
+                     size: 'text-[9px]',
+                     align: 'center',
+                 })}</div>`;
              } else {
-                 sharedTag = `<span class="block text-[9px] uppercase font-bold text-purple-600 dark:text-purple-400 mt-0.5 bg-purple-100 dark:bg-purple-900 px-1 rounded w-fit mx-auto">From ${routeName}</span>`;
+                 sharedTag = `<div class="mt-0.5 w-full flex justify-center">${trainEndLabelHtml({
+                     kind: 'from',
+                     name: routeName,
+                     colorClass: ink,
+                     spoken: `From ${routeName}`,
+                     size: 'text-[9px]',
+                     align: 'center',
+                 })}</div>`;
              }
         }
 

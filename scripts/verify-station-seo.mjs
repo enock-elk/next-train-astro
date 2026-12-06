@@ -114,8 +114,10 @@ ok(westSat[0].saturday.towardA.trains.some((t) => t.sourceRouteId === 'pta-dewil
 ok(westSat[0].saturday.towardA.trains.some((t) => t.badge === 'from' && /Mabopane/i.test(t.badgeLabel)), 'Saturday list includes From Mabopane');
 ok(westSat[0].saturday.towardA.trains.some((t) => t.badge === 'from' && /Saulsville/i.test(t.badgeLabel)), 'Saturday list includes From Saulsville');
 const departuresSrc = readFileSync(new URL('../src/components/SeoStationDepartures.astro', import.meta.url), 'utf8');
-ok(departuresSrc.includes("t.badge === 'from'"), 'station pages paint the purple From pill');
-ok(departuresSrc.includes("t.badge === 'divergent'"), 'station pages paint the red warning pill');
+ok(departuresSrc.includes("t.badge === 'from'"), 'station pages label a joining train From');
+ok(departuresSrc.includes("t.badge === 'divergent'"), 'station pages keep the warning for a train that peels off');
+ok(departuresSrc.includes('trainEndLabelHtml'), 'station pages use the unshaded end label');
+ok(departuresSrc.includes('routeColorClass'), 'station pages paint the route line colour');
 
 const pretoria = getSeoStationBySlug('pretoria');
 ok((pretoria?.routeIds?.length || 0) >= 5, 'Pretoria hub lists multiple routes');
@@ -295,7 +297,8 @@ ok(allowlistSrc.includes('Phase 2'), 'allowlist still names historical phase 2')
   const seoStationsSrc = readFileSync(new URL('../src/lib/seo-stations.js', import.meta.url), 'utf8');
   ok(seoStationsSrc.includes('badgeLabel: `To ${dep.actualDestination}`'), 'direct trains use To {terminus} badgeLabel');
   const liveUi = readFileSync(new URL('../src/lib/live-board-ui.js', import.meta.url), 'utf8');
-  ok(liveUi.includes('To ${escapeHTML(terminusLabel)}'), 'upcoming modal labels the terminus');
+  ok(liveUi.includes('spoken: `To ${terminusLabel}`'), 'upcoming modal labels the terminus');
+  ok(liveUi.includes('trainEndLabelHtml'), 'upcoming modal uses the unshaded end label');
   ok(!liveUi.includes('>Direct</span>'), 'upcoming modal no longer paints a Direct pill');
 }
 

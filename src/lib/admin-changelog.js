@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.06.6': [
+        'Upcoming trains and station pages label a destination with an arrow, a joining train with From, and a train that peels off with the warning triangle. The station name is the route line colour, with no filled pill. The upcoming list puts the time on the left and the train number with that label on the right. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.06.5': [
         'The selected bottom-nav tab draws the filled icon. Idle tabs stay the outline. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

@@ -3,7 +3,7 @@
  * Thin controller bridging DOM ↔ live-board.js engine ↔ Renderer
  */
 import { ROUTES, FARE_CONFIG, fareMultiplierForListedTicket, getCorridorLabel } from './config.js';
-import { normalizeStationName, timeToSeconds, safeStorage, escapeHTML, formatTimeDisplay, formatRouteLabelPlain, formatRouteLabelHtml, expandJhbLabel, applyFittedLabel, fitRouteNameNodes, fitJhbNodes, isRealTime, shortSharedSourceLabel, routeInkClass, trainEndLabelHtml, schedulesBelongToRoute, commuterStationName, sheetStationTitle } from './utils.js';
+import { normalizeStationName, timeToSeconds, safeStorage, escapeHTML, formatTimeDisplay, formatRouteLabelPlain, formatRouteLabelHtml, expandJhbLabel, applyFittedLabel, fitRouteNameNodes, fitJhbNodes, isRealTime, shortSharedSourceLabel, routeInkClass, routeHexFromClass, routeStripeStyle, trainEndLabelHtml, schedulesBelongToRoute, commuterStationName, sheetStationTitle } from './utils.js';
 import { $currentRouteId, $userRegion, $userProfile, $fullDatabase, $schedules } from '../store.js';
 import { currentTime, loadAllSchedules, processRouteDataFromDBAsync } from './logic.js';
 import { showToast, triggerHaptic, openSmoothModal, closeSmoothModal, yieldToPaint } from './ui.js';
@@ -818,8 +818,15 @@ export function openScheduleModal(destination, dayOverride = null) {
                 : ' bg-white dark:bg-gray-700';
         }
 
+        const isForeignLine = !!j.sourceRoute
+            && String(j.sourceRoute).trim().toLowerCase() !== String(route.name || '').trim().toLowerCase();
+        const lineInk = routeInkClass(ROUTES, j.sourceRoute);
+        const stripeStyle = isForeignLine ? routeStripeStyle(lineInk) : '';
+        if (stripeStyle) divClass += ' nt-row-stripe';
+
         const div = document.createElement('div');
         div.className = divClass;
+        if (stripeStyle) div.style.setProperty('--nt-route', routeHexFromClass(lineInk));
         if ((!exclusionType || exclusionType === 'special') && !isPassed && !firstNextTrainFound && !dayOverride) {
             div.id = 'next-train-marker';
             firstNextTrainFound = true;
@@ -864,7 +871,7 @@ export function openScheduleModal(destination, dayOverride = null) {
         }
 
         if (exclusionType && exclusionType !== 'special') {
-            rightPillHTML = '<span class="text-[13px] font-semibold text-red-600 dark:text-red-400">No service</span>';
+            rightPillHTML = '<span class="text-sm font-semibold text-red-600 dark:text-red-400">No service</span>';
         } else if (sharedTag) {
             rightPillHTML = sharedTag;
         } else if (type === 'Direct') {
@@ -898,18 +905,15 @@ export function openScheduleModal(destination, dayOverride = null) {
                 });
             } else if (j.train1?.terminationStation) {
                 transferName = toTitleCase(String(j.train1.terminationStation).replace(/ STATION/gi, ''));
-                rightPillHTML = `<span class="text-[13px] font-semibold text-gray-500 dark:text-gray-400">Transfer at ${escapeHTML(transferName)}</span>`;
+                rightPillHTML = `<span class="text-sm font-semibold text-gray-500 dark:text-gray-400">Transfer at ${escapeHTML(transferName)}</span>`;
             } else {
-                rightPillHTML = '<span class="text-[13px] font-semibold text-gray-500 dark:text-gray-400">Transfer</span>';
+                rightPillHTML = '<span class="text-sm font-semibold text-gray-500 dark:text-gray-400">Transfer</span>';
             }
         }
 
-        if (exclusionType === 'special') {
-            rightPillHTML += '<span class="block text-[11px] font-semibold text-gray-500 dark:text-gray-400">Special</span>';
-        }
-        if (!exclusionType && j.isLastTrain) {
-            rightPillHTML += '<span class="block text-[11px] font-semibold text-gray-500 dark:text-gray-400">Last train</span>';
-        }
+        let metaNote = '';
+        if (exclusionType === 'special') metaNote = ' \u00b7 Special';
+        if (!exclusionType && j.isLastTrain) metaNote = ' \u00b7 Last train';
 
         const trainLabelClass = exclusionType && exclusionType !== 'special'
             ? 'text-xs text-red-600 dark:text-red-400'
@@ -923,8 +927,8 @@ export function openScheduleModal(destination, dayOverride = null) {
                 <span class="${depClass} tabular-nums">${escapeHTML(formattedDep)}</span>
             </div>
             <div class="flex flex-col items-end gap-0.5 text-right min-w-0">
-                <div class="${trainLabelClass}">Train ${escapeHTML(String(trainName || ''))}</div>
                 ${rightPillHTML}
+                <div class="${trainLabelClass}">Train ${escapeHTML(String(trainName || ''))}${metaNote}</div>
             </div>
         `;
         if (exclusionType && exclusionType !== 'special') {

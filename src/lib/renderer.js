@@ -535,7 +535,7 @@ export const Renderer = {
             <div class="flex flex-col justify-center items-center w-full py-3 px-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700${weekendAnim}">
                 <div class="text-sm font-bold text-red-600 dark:text-red-400 text-center px-2 leading-snug">${headline}</div>
                 <p class="text-[10px] text-gray-500 dark:text-gray-400 mt-1 text-center px-2 leading-snug">${closedCopy}</p>
-                <div class="text-center p-2 bg-gray-50 dark:bg-gray-900/50 rounded-md transition-all mt-1 w-3/4 shadow-sm border border-gray-100 dark:border-gray-800">
+                <div class="nt-time-well text-center p-2 bg-gray-50 dark:bg-gray-900/50 rounded-md transition-all mt-1 w-3/4 shadow-sm border border-gray-100 dark:border-gray-800">
                     ${timeHTML}
                 </div>
                 ${buttonHTML}
@@ -625,7 +625,7 @@ export const Renderer = {
             <div class="flex flex-col justify-center items-center w-full py-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700${nosvcAnim}">
                 <div class="text-sm font-bold text-gray-600 dark:text-gray-400 text-center px-2 leading-snug">${headline}</div>
                 ${disruptionHtml}
-                <div class="text-center p-2 bg-gray-50 dark:bg-gray-900/50 rounded-md transition-all mt-1 w-3/4 shadow-sm border border-gray-100 dark:border-gray-800">
+                <div class="nt-time-well text-center p-2 bg-gray-50 dark:bg-gray-900/50 rounded-md transition-all mt-1 w-3/4 shadow-sm border border-gray-100 dark:border-gray-800">
                     ${timeHTML}
                 </div>
                 ${buttonHTML}
@@ -699,7 +699,7 @@ export const Renderer = {
         element.innerHTML = `
             <div class="flex flex-col justify-center items-center w-full py-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
                 <div class="text-sm font-bold text-gray-600 dark:text-gray-400 text-center px-2 leading-snug">${headline}</div>
-                <div class="text-center p-2 bg-gray-50 dark:bg-gray-900/50 rounded-md transition-all mt-1 w-3/4 shadow-sm border border-gray-100 dark:border-gray-800">
+                <div class="nt-time-well text-center p-2 bg-gray-50 dark:bg-gray-900/50 rounded-md transition-all mt-1 w-3/4 shadow-sm border border-gray-100 dark:border-gray-800">
                     <div class="text-xl font-bold text-gray-900 dark:text-white" data-nt-deptime>${departureTime}</div>
                     <div class="text-xs text-gray-700 dark:text-gray-300 font-medium" data-nt-countdown>${timeDiffStr}</div>
                 </div>
@@ -758,7 +758,7 @@ export const Renderer = {
                      name: divDest,
                      colorClass: ink,
                      spoken: `Does not continue to ${listedEnd}. Goes to ${divDest}.`,
-                     size: 'text-[9px]',
+                     size: 'sm',
                      align: 'center',
                  })}</div>`;
              } else {
@@ -767,7 +767,7 @@ export const Renderer = {
                      name: routeName,
                      colorClass: ink,
                      spoken: `From ${routeName}`,
-                     size: 'text-[9px]',
+                     size: 'sm',
                      align: 'center',
                  })}</div>`;
              }

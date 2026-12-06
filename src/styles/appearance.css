@@ -70,6 +70,18 @@
   --nt-blue-700: 29 78 216;
   --nt-blue-800: 30 64 175;
   --nt-blue-900: 30 58 138;
+
+  /* Status ink. Danger means the train does not do what the header promises. */
+  --nt-danger: #dc2626;
+  --nt-warn: #b45309;
+  --nt-ok: #15803d;
+  --nt-surface-raised: #ffffff;
+}
+
+html.dark {
+  --nt-danger: #f87171;
+  --nt-warn: #fbbf24;
+  --nt-ok: #4ade80;
 }
 
 /* Classic dark — only when pack is classic (or unset) */
@@ -84,6 +96,7 @@ html[data-colour-pack="classic"].dark {
   /* Near-black canvas; navy cards sit above it. Header/nav stay Classic blue. */
   --nt-canvas: #07090d;
   --nt-surface: #1a2d4a;
+  --nt-surface-raised: #22385a;
   --nt-surface-muted: #101827;
   --nt-chrome-header: #0b1f3a;
   --nt-chrome-header-border: #163258;
@@ -4439,4 +4452,69 @@ html.dark #nt-pull-refresh {
   width: 1.15rem;
   height: 1.15rem;
   margin-left: 0.12rem;
+}
+
+/* Train end labels and route stripe.
+   Red is only the caution line. Route colour is a mark (dot, stripe), never text. */
+.nt-end {
+  display: inline-flex;
+  max-width: 100%;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--nt-text);
+}
+.nt-end-right { justify-content: flex-end; }
+.nt-end-center { justify-content: center; }
+.nt-end-sm { font-size: 0.625rem; }
+.nt-end-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.nt-end-line > svg { flex: none; color: var(--nt-text-faint); }
+.nt-end-name { min-width: 0; overflow-wrap: anywhere; }
+.nt-end-from {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.12rem 0.55rem;
+  border: 1px solid var(--nt-border);
+  border-radius: 999px;
+}
+.nt-end-sm .nt-end-from { padding: 0.05rem 0.4rem; gap: 0.25rem; }
+.nt-end-word { font-weight: 500; color: var(--nt-text-muted); }
+.nt-end-dot {
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--nt-route, var(--nt-text-faint));
+}
+.nt-end-caution,
+.nt-end-caution .nt-end-line > svg { color: var(--nt-danger); }
+.nt-row-stripe { box-shadow: inset 3px 0 0 var(--nt-route, transparent); }
+
+/* Classic dark: the board's time wells sit on a raised navy step with a hairline,
+   not on the near-black canvas. First and last train tiles keep their own tint. */
+html.dark:not([data-colour-pack]) [data-nt-time-tile].dark\:bg-gray-900,
+html.dark[data-colour-pack="classic"] [data-nt-time-tile].dark\:bg-gray-900,
+html.dark:not([data-colour-pack]) .nt-time-well,
+html.dark[data-colour-pack="classic"] .nt-time-well {
+  background-color: var(--nt-surface-raised) !important;
+  border: 1px solid var(--nt-border);
+  box-shadow: none;
+}
+html.dark:not([data-colour-pack]) [data-header-dest],
+html.dark[data-colour-pack="classic"] [data-header-dest] {
+  color: var(--nt-text) !important;
+}
+html.dark:not([data-colour-pack]) #modal-list > .flex + .flex,
+html.dark[data-colour-pack="classic"] #modal-list > .flex + .flex {
+  border-top: 1px solid var(--nt-border);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }

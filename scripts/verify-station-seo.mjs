@@ -292,13 +292,20 @@ ok(allowlistSrc.includes('Phase 2'), 'allowlist still names historical phase 2')
 
 {
   const depSrc = readFileSync(new URL('../src/components/SeoStationDepartures.astro', import.meta.url), 'utf8');
-  ok(depSrc.includes('{t.badgeLabel}'), 'station departures render badgeLabel');
+  ok(depSrc.includes('t.badgeLabel'), 'station departures render badgeLabel');
+  ok(depSrc.includes('nt-row-stripe') && depSrc.includes('mixesRoutes'), 'station departures stripe a list that mixes routes');
+  ok(depSrc.indexOf('trainEndLabelHtml') < depSrc.indexOf('Train {t.trainId}'), 'station departures put the end before the train number');
   ok(!depSrc.includes('>\n              Direct\n            <'), 'station departures no longer hardcode Direct');
   const seoStationsSrc = readFileSync(new URL('../src/lib/seo-stations.js', import.meta.url), 'utf8');
   ok(seoStationsSrc.includes('badgeLabel: `To ${dep.actualDestination}`'), 'direct trains use To {terminus} badgeLabel');
   const liveUi = readFileSync(new URL('../src/lib/live-board-ui.js', import.meta.url), 'utf8');
   ok(liveUi.includes('spoken: `To ${terminusLabel}`'), 'upcoming modal labels the terminus');
   ok(liveUi.includes('trainEndLabelHtml'), 'upcoming modal uses the unshaded end label');
+  ok(liveUi.includes('nt-row-stripe') && liveUi.includes('isForeignLine'), 'upcoming modal stripes only a train from another line');
+  ok(liveUi.indexOf('${rightPillHTML}') < liveUi.indexOf('Train ${escapeHTML(String(trainName'), 'upcoming modal puts the end before the train number');
+  const utilsSrc = readFileSync(new URL('../src/lib/utils.js', import.meta.url), 'utf8');
+  ok(utilsSrc.includes('nt-end-from') && utilsSrc.includes('nt-end-caution'), 'end label has an outline From chip and a red caution');
+  ok(!/nt-end-from[^`]*bg-/.test(utilsSrc), 'From chip has no fill');
   ok(!liveUi.includes('>Direct</span>'), 'upcoming modal no longer paints a Direct pill');
 }
 

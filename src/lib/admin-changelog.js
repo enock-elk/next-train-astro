@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.06.7': [
+        'Train rows lead with the destination and put the train number under it. A train that reaches the listed end shows an arrow. A joining train shows an outline chip with a dot in its line colour. A train that does not reach the listed end shows the warning triangle and the real last stop in red, and nothing else on the row is red. Line colour is a 3px stripe on a train from another line, never the text. Classic dark: the board time wells sit on a raised navy step with a hairline instead of the near-black canvas, the direction names use the body ink, and danger, warn, and ok status tokens exist. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.06.6': [
         'Upcoming trains and station pages label a destination with an arrow, a joining train with From, and a train that peels off with the warning triangle. The station name is the route line colour, with no filled pill. The upcoming list puts the time on the left and the train number with that label on the right. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

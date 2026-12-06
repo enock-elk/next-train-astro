@@ -1,9 +1,10 @@
 ---
 /**
  * Static full-day departure list for a station direction.
- * Same row as the upcoming list: time on the left, train number and end on the right.
+ * Same row as the upcoming list: time on the left, the end then the train number on the right.
+ * A list that mixes routes marks each row with a 3px stripe in its line colour.
  */
-import { trainEndLabelHtml } from '../lib/utils.js';
+import { trainEndLabelHtml, routeHexFromClass } from '../lib/utils.js';
 
 interface Props {
   title: string;
@@ -18,6 +19,8 @@ interface Props {
 }
 
 const { title, trains, emptyLabel = 'No trains on this sheet.' } = Astro.props;
+
+const mixesRoutes = new Set(trains.map((t) => t.routeColorClass).filter(Boolean)).size > 1;
 
 function endName(label: string) {
   return String(label || '').replace(/^(To|From)\s+/i, '');
@@ -38,24 +41,24 @@ function listedEnd(heading: string) {
   ) : (
     <ul class="divide-y divide-slate-100 dark:divide-slate-800">
       {trains.map((t) => (
-        <li class="px-4 py-3 flex justify-between items-center gap-3">
+        <li
+          class:list={['px-4 py-3 flex justify-between items-center gap-3', mixesRoutes && routeHexFromClass(t.routeColorClass || '') && 'nt-row-stripe']}
+          style={mixesRoutes && routeHexFromClass(t.routeColorClass || '') ? `--nt-route:${routeHexFromClass(t.routeColorClass || '')}` : undefined}
+        >
           <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">{t.departureTime}</p>
-          <div class="text-right min-w-0">
-            <p class="text-xs text-slate-500 dark:text-slate-400">Train {t.trainId}</p>
-            {t.badge === 'divergent' || t.badge === 'short' ? (
-              <span class="sr-only">Does not continue to {listedEnd(title)}. Goes to {endName(t.badgeLabel)}.</span>
-            ) : (
-              <span class="sr-only">{t.badgeLabel}</span>
-            )}
+          <div class="text-right min-w-0 flex flex-col items-end gap-0.5">
             <span
               class="block"
-              aria-hidden="true"
               set:html={trainEndLabelHtml({
                 kind: t.badge === 'from' ? 'from' : (t.badge === 'divergent' || t.badge === 'short' ? 'caution' : 'to'),
                 name: endName(t.badgeLabel),
                 colorClass: t.routeColorClass || '',
+                spoken: t.badge === 'divergent' || t.badge === 'short'
+                  ? `Does not continue to ${listedEnd(title)}. Goes to ${endName(t.badgeLabel)}.`
+                  : t.badgeLabel,
               })}
             />
+            <p class="text-xs text-slate-500 dark:text-slate-400">Train {t.trainId}</p>
           </div>
         </li>
       ))}

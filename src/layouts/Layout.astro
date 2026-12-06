@@ -267,7 +267,12 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
             // Extending the shell under that bar hid the bottom nav and
             // left the reserved strip empty on the Next Train tab.
             if (!embedded) {
-              if (shellTop < 1 && layoutH > shellH + 8) {
+              // iPad's shorter visual viewport is the bottom toolbar, not a
+              // top overlay. Treating that gap as shellTop pushed the app
+              // down and left a frosted band under the status bar. Phones
+              // still use the missing strip when Chrome reports offsetTop 0.
+              var tabletWide = (window.innerWidth || 0) >= 768;
+              if (!tabletWide && shellTop < 1 && layoutH > shellH + 8) {
                 var missing = Math.round(layoutH - shellH);
                 if (missing < 180) shellTop = missing;
               }
@@ -1278,6 +1283,91 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
         html.nt-in-app body #bottom-nav.bottom-nav-bar #bottom-nav-grid {
           max-width: none;
           width: 100%;
+        }
+      }
+      /* A quick double tap on a photo must not zoom the page. iPad then
+         leaves a blurred strip above the visual viewport. The open preview
+         owns the gesture itself. */
+      [data-alert-lightbox] {
+        touch-action: manipulation;
+      }
+      #alert-image-lightbox,
+      #alert-image-lightbox-stage,
+      #alert-image-lightbox img {
+        touch-action: none;
+      }
+      @media (min-width: 768px) {
+        /* iPad sheets were a 28rem column in a wide blur, and a flex-1 card
+           turned a two-stop sheet into an empty tower. WebKit also smears
+           backdrop-filter into a frosted band under the status bar. Center a
+           wider card, let a short list hug its rows, and dim with a flat
+           scrim. Phones stay on the rules above. */
+        html.nt-in-app [id$="-modal"].fixed,
+        html.nt-in-app [id$="-sheet"].fixed {
+          -webkit-backdrop-filter: none !important;
+          backdrop-filter: none !important;
+        }
+        html.nt-in-app #schedule-modal,
+        html.nt-in-app #planner-train-sheet-modal,
+        html.nt-in-app #route-modal,
+        html.nt-in-app #planner-fare-breakdown-sheet,
+        html.nt-in-app #account-points-sheet,
+        html.nt-in-app #account-badge-how-sheet,
+        html.nt-in-app #account-contrib-sheet {
+          align-items: center;
+          justify-content: center;
+          padding: 1.5rem;
+        }
+        html.nt-in-app #schedule-modal > div,
+        html.nt-in-app #planner-train-sheet-modal > div {
+          flex: 0 1 auto;
+          width: min(42rem, 100%);
+          max-width: 42rem;
+          height: auto;
+          max-height: min(88dvh, calc(var(--nt-app-h, 100dvh) - 3rem));
+        }
+        html.nt-in-app #schedule-modal > div > .relative,
+        html.nt-in-app #planner-train-sheet-modal > div > .relative {
+          flex: 0 1 auto;
+          min-height: 0;
+          height: auto;
+        }
+        html.nt-in-app #modal-list,
+        html.nt-in-app #planner-train-sheet-stops {
+          position: relative;
+          inset: auto;
+          max-height: min(62dvh, 36rem);
+        }
+        html.nt-in-app #modal-list > .flex {
+          display: grid;
+          grid-template-columns: auto minmax(0, max-content);
+          justify-content: start;
+          align-items: center;
+          column-gap: 1.5rem;
+        }
+        html.nt-in-app #route-modal > div {
+          width: min(36rem, 100%);
+          max-width: 36rem;
+          max-height: min(86dvh, 44rem);
+        }
+        html.nt-in-app #route-modal .pb-24 {
+          padding-bottom: 1rem;
+        }
+        html.nt-in-app #planner-fare-breakdown-sheet > div,
+        html.nt-in-app #account-badge-how-sheet > div,
+        html.nt-in-app #account-contrib-sheet > div {
+          width: min(36rem, 100%);
+          max-width: 36rem;
+          height: auto;
+          max-height: min(86dvh, 44rem);
+          border-radius: 1rem;
+        }
+        html.nt-in-app #account-points-sheet > div {
+          width: min(40rem, 100%);
+          max-width: 40rem;
+          height: min(86dvh, 48rem);
+          max-height: min(86dvh, 48rem);
+          border-radius: 1rem;
         }
       }
       @media (max-width: 639px) {

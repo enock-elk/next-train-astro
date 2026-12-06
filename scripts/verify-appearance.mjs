@@ -641,6 +641,8 @@ assert(/<body[^>]*>\s*<RecoveryLifeline \/>/.test(layout), 'lifeline stays the f
 assert(layout.includes('--nt-shell-top'), 'shell is pinned below overlay chrome');
 assert(layout.includes('--nt-shell-h'), 'shell height follows the visible hole');
 assert(layout.includes('missing < 180'), 'URL-bar overlay uses the missing layout strip, not an invented tray');
+assert(layout.includes('var tabletWide = (window.innerWidth || 0) >= 768'), 'iPad does not treat a bottom toolbar gap as a top inset');
+assert(layout.includes('if (!tabletWide && shellTop < 1 && layoutH > shellH + 8)'), 'phones still lift the shell under a top URL bar');
 assert(layout.includes('Pin #nt-shell to the LIVE visual hole'), 'keyboard sizes the shell to the live visual hole');
 assert(layout.includes('#app-scroll:has(#view-map.active)'), 'Map still locks #app-scroll');
 assert(layout.includes('#view-community.view-section.active'), 'Community composer sits above the IME');

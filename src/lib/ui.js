@@ -1217,6 +1217,8 @@ let lbTracking = false;
 let lbLastTap = 0;
 let lbTapX = 0;
 let lbTapY = 0;
+/* iPad fires a click after the touch double tap. That second call toggles the zoom straight back off. */
+let lbTouchZoomUntil = 0;
 let lbSlides = [];
 let lbSlide = 0;
 let lbDragX = 0;
@@ -1244,6 +1246,7 @@ function resetAlertLightboxTransform() {
     lbMoved = false;
     lbTracking = false;
     lbLastTap = 0;
+    lbTouchZoomUntil = 0;
     const { img, overlay } = lightboxEls();
     if (img) {
         img.style.transition = '';
@@ -1272,6 +1275,15 @@ function lightboxState() {
     return { scale: lbScale, x: lbX, y: lbY };
 }
 
+/** Clamp to the picture. The stage is much larger than a letterboxed photo on iPad. */
+function lightboxFrameSize() {
+    const { img, stage } = lightboxEls();
+    return {
+        w: img?.offsetWidth || stage?.clientWidth || 0,
+        h: img?.offsetHeight || stage?.clientHeight || 0,
+    };
+}
+
 function applyLightboxState(next, animate) {
     lbScale = next.scale;
     lbX = next.x;
@@ -1292,14 +1304,15 @@ function zoomLightboxAt(clientX, clientY, nextScale = LB_ZOOM) {
         return;
     }
     const rect = img.getBoundingClientRect();
+    const frame = lightboxFrameSize();
     applyLightboxState(zoomAboutPoint(
         lightboxState(),
         clientX,
         clientY,
         rect,
         nextScale,
-        stage?.clientWidth || img.clientWidth,
-        stage?.clientHeight || img.clientHeight,
+        frame.w,
+        frame.h,
     ), true);
 }
 
@@ -1316,10 +1329,10 @@ function snapLightboxDismiss() {
 }
 
 function clampAlertLightboxPan() {
-    const { stage } = lightboxEls();
-    if (!stage) return;
-    const limitX = Math.max(0, (stage.offsetWidth * lbScale - stage.offsetWidth) / 2);
-    const limitY = Math.max(0, (stage.offsetHeight * lbScale - stage.offsetHeight) / 2);
+    const frame = lightboxFrameSize();
+    if (!(frame.w > 0) || !(frame.h > 0)) return;
+    const limitX = Math.max(0, (frame.w * lbScale - frame.w) / 2);
+    const limitY = Math.max(0, (frame.h * lbScale - frame.h) / 2);
     if (lbX > limitX) lbX = limitX;
     if (lbX < -limitX) lbX = -limitX;
     if (lbY > limitY) lbY = limitY;
@@ -1759,14 +1772,15 @@ function bindAlertImageLightbox() {
         const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
         const { img } = lightboxEls();
         const rect = (img || stage).getBoundingClientRect();
+        const frame = lightboxFrameSize();
         applyLightboxState(zoomAboutPoint(
             lightboxState(),
             e.clientX,
             e.clientY,
             rect,
             lbScale * Math.exp(-delta * 0.0016),
-            stage.clientWidth,
-            stage.clientHeight,
+            frame.w,
+            frame.h,
         ), false);
     }, { passive: false });
     stage.addEventListener('mousedown', (e) => {
@@ -1813,6 +1827,7 @@ function bindAlertImageLightbox() {
     });
     stage.addEventListener('dblclick', (e) => {
         e.preventDefault();
+        if (Date.now() < lbTouchZoomUntil) return;
         zoomLightboxAt(e.clientX, e.clientY);
     });
     stage.addEventListener('touchstart', (e) => {
@@ -1834,6 +1849,9 @@ function bindAlertImageLightbox() {
             if (lbStepping) return;
             lbRawX = e.touches[0].clientX;
             lbRawY = e.touches[0].clientY;
+            if (Date.now() - lbLastTap < 420 && Math.hypot(lbRawX - lbTapX, lbRawY - lbTapY) < 56) {
+                e.preventDefault();
+            }
             lbStartX = lbRawX - lbX;
             lbStartY = lbRawY - lbY;
             lbPanning = lbScale > 1;
@@ -1849,12 +1867,13 @@ function bindAlertImageLightbox() {
             e.preventDefault();
             lbMoved = true;
             const { img } = lightboxEls();
+            const frame = lightboxFrameSize();
             const next = pinchGestureMove(
                 lbPinch,
                 e.touches[0],
                 e.touches[1],
-                stage.clientWidth,
-                stage.clientHeight,
+                frame.w,
+                frame.h,
             );
             lbScale = next.scale;
             lbX = next.x;
@@ -1937,9 +1956,13 @@ function bindAlertImageLightbox() {
         const tx = t ? t.clientX : lbRawX;
         const ty = t ? t.clientY : lbRawY;
         const now = Date.now();
-        if (now - lbLastTap < 280 && Math.hypot(tx - lbTapX, ty - lbTapY) < 36) {
+        const coarse = window.matchMedia('(pointer: coarse)').matches;
+        const windowMs = coarse ? 420 : 280;
+        const slop = coarse ? 56 : 36;
+        if (now - lbLastTap < windowMs && Math.hypot(tx - lbTapX, ty - lbTapY) < slop) {
             e.preventDefault();
             lbLastTap = 0;
+            lbTouchZoomUntil = Date.now() + 700;
             zoomLightboxAt(tx, ty);
             return;
         }

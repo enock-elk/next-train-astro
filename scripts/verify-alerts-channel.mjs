@@ -557,6 +557,8 @@ const now = 1_700_000_000_000;
     assert(js.includes("!e.target.closest?.('[data-alert-video-play-chip]')"), 'tapping the preview still opens full view');
     assert(js.includes('window.openLightbox(\'\', host)'), 'the preview still opens without starting playback');
     assert(ui.includes('zoomLightboxAt') && ui.includes('LB_ZOOM'), 'a double tap zooms the image preview');
+    assert(ui.includes('lbTouchZoomUntil'), 'a touch double tap is not undone by the following click');
+    assert(ui.includes('function lightboxFrameSize'), 'image zoom clamps to the picture, not the empty stage');
     assert(ui.includes("new CustomEvent('nt-alert-lightbox'"), 'opening the preview names the notice');
     assert(js.includes('alert-image-lightbox-react'), 'the image preview has a reaction row');
     assert(js.includes("const LIGHTBOX_BAR_REACTIONS = ['love', 'pray', 'laugh']"), 'the image preview shows a few reactions');

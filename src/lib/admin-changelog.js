@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.06.4': [
+        'On an iPad, sheets sit in a wider centred card and a short train list hugs its rows instead of filling the screen. A quick double tap on a picture zooms that picture and stays zoomed. The frosted band under the status bar was this app: a bottom toolbar gap was treated as a top inset, and the sheet blur smeared into that strip. Phones keep the same sheets and the same top inset. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.06.3': [
         'A reaction on your own community message toasts once. The inbox row used to stay until that room was opened, and the seen flag lived only in memory, so every new visit showed the same notice again. The toast now stores that reaction on this phone and deletes the inbox row. A newer reaction on the same message can toast once. The read is still the badge poll, about every 5 minutes, a few hundred bytes until the row is gone, then an empty inbox. One phone on the home board stays under a few hundred kilobytes an hour. No commuter What\'s New. forceShow stays false.',
     ],

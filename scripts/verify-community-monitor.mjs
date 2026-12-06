@@ -253,6 +253,9 @@ assert.match(community, /function loadOlderCommunityPosts/, 'older messages load
     assert.match(countSrc, /community_index/, 'the unread count reads timestamps');
     assert.doesNotMatch(countSrc, /posts\.json/, 'the unread count does not download message text');
     assert.doesNotMatch(countSrc, /!cursor\.established\) return 0/, 'a room this phone has not opened is still counted from the index');
+    assert.match(countSrc, /params\.set\('orderBy', '"t"'\)/, 'the badge orders the timestamp field once');
+    assert.doesNotMatch(countSrc, /orderBy=%22/, 'the badge does not hand-encode the orderBy quotes');
+    assert.match(countSrc, /ntTrace/, 'a denied index read is traced');
 }
 assert.match(community, /scheduleUnreadRetry\(\)/, 'a skipped unread count tries again');
 assert.doesNotMatch(community, /Date\.now\(\) - unreadPolledAt < 45000/, 'returning to the app does not wait 45 seconds to count');

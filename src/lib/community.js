@@ -4466,14 +4466,27 @@ function paintCommunityUnreadBadge(count, rooms = []) {
     }
 }
 
+let indexUnreadTraceStatus = 0;
+
 async function fetchIndexNewerThan(routeId, lastSeen) {
-    const q = await authQuery();
-    const joiner = q ? `${q}&` : '?';
+    const token = await ensureAuthToken();
+    const params = new URLSearchParams();
+    if (token) params.set('auth', token);
+    params.set('orderBy', '"t"');
     const seen = Number(lastSeen) || 0;
-    const start = seen > 0 ? `&startAt=${seen + 1}` : '';
-    const url = `${DYNAMIC_BASE_URL}community_index/${encodeURIComponent(routeId)}.json${joiner}orderBy=%22t%22${start}&limitToLast=${COMMUNITY_INDEX_LIMIT}`;
+    if (seen > 0) params.set('startAt', String(seen + 1));
+    params.set('limitToLast', String(COMMUNITY_INDEX_LIMIT));
+    const url = `${DYNAMIC_BASE_URL}community_index/${encodeURIComponent(routeId)}.json?${params.toString()}`;
     const res = await fetch(url);
-    if (!res.ok) return null;
+    if (!res.ok) {
+        const code = Number(res.status) || 0;
+        if (code && code !== indexUnreadTraceStatus && typeof window !== 'undefined' && typeof window.ntTrace === 'function') {
+            indexUnreadTraceStatus = code;
+            window.ntTrace('warn', `NT Waterfall: community index unread HTTP ${code}`);
+        }
+        return null;
+    }
+    if (indexUnreadTraceStatus) indexUnreadTraceStatus = 0;
     const data = await res.json();
     if (!data || typeof data !== 'object') return [];
     return Object.values(data);

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.07.3': [
+        'The home time box is one step lighter than the card in every dark theme. Departing now is a green dot and green words. The countdown and the arrival line are lighter so they hold up in sunlight. See upcoming trains is a sentence-case row with a chevron. The warning triangle on a train that ends short stays, on the card and in the list. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.07.2': [
         'The selected Next Train tab fills the same house, and Community fills the same two bubbles. The header no longer asks for a frosted blur. On an iPad in Safari the strip above the blue bar is Safari\'s own toolbar. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

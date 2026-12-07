@@ -75,6 +75,8 @@
   --nt-danger: #dc2626;
   --nt-warn: #b45309;
   --nt-ok: #15803d;
+  /* Departing now. Darker than --nt-ok so it clears 4.5:1 on the gray time tile. */
+  --nt-now: #166534;
   --nt-surface-raised: #ffffff;
 }
 
@@ -82,6 +84,10 @@ html.dark {
   --nt-danger: #f87171;
   --nt-warn: #fbbf24;
   --nt-ok: #4ade80;
+  /* Light mint clears 4.5:1 on every dark pack's raised tile, including Signal and Earthy. */
+  --nt-now: #86efac;
+  /* One step above the card. Packs that set their own raised colour override this. */
+  --nt-surface-raised: color-mix(in srgb, var(--nt-surface) 78%, var(--nt-text));
 }
 
 /* Classic dark — only when pack is classic (or unset) */
@@ -96,7 +102,7 @@ html[data-colour-pack="classic"].dark {
   /* Near-black canvas; navy cards sit above it. Header/nav stay Classic blue. */
   --nt-canvas: #07090d;
   --nt-surface: #1a2d4a;
-  --nt-surface-raised: #22385a;
+  --nt-surface-raised: #2c4474;
   --nt-surface-muted: #101827;
   --nt-chrome-header: #0b1f3a;
   --nt-chrome-header-border: #163258;
@@ -4498,15 +4504,65 @@ html.dark #nt-pull-refresh {
 .nt-end-caution .nt-end-line > svg { color: var(--nt-danger); }
 .nt-row-stripe { box-shadow: inset 3px 0 0 var(--nt-route, transparent); }
 
-/* Classic dark: the board's time wells sit on a raised navy step with a hairline,
-   not on the near-black canvas. First and last train tiles keep their own tint. */
-html.dark:not([data-colour-pack]) [data-nt-time-tile].dark\:bg-gray-900,
-html.dark[data-colour-pack="classic"] [data-nt-time-tile].dark\:bg-gray-900,
-html.dark:not([data-colour-pack]) .nt-time-well,
-html.dark[data-colour-pack="classic"] .nt-time-well {
+/* Every dark pack: the time well is one step above the card, with a hairline.
+   First and last train tiles keep their own tint (they are not gray-900). */
+html.dark [data-nt-time-tile].dark\:bg-gray-900,
+html.dark .nt-time-well {
   background-color: var(--nt-surface-raised) !important;
   border: 1px solid var(--nt-border);
   box-shadow: none;
+}
+.nt-time-sub {
+  color: color-mix(in srgb, var(--nt-text) 72%, var(--nt-surface)) !important;
+}
+html.dark .nt-time-sub,
+html.dark .nt-card-meta {
+  color: color-mix(in srgb, var(--nt-text) 84%, transparent) !important;
+}
+.nt-time-now {
+  color: var(--nt-now) !important;
+  font-weight: 700;
+}
+.nt-time-now::before {
+  content: "";
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-right: 0.3rem;
+  border-radius: 999px;
+  background: currentColor;
+  vertical-align: 0.05em;
+}
+[data-nt-time-tile] { padding-bottom: 2.35rem !important; }
+.nt-upcoming-link {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  margin: 0;
+  padding: 0.3rem 0.55rem;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--nt-text) 16%, transparent);
+  border-radius: 0 0 0.5rem 0.5rem;
+  background: color-mix(in srgb, var(--nt-text) 7%, transparent);
+  color: var(--nt-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  cursor: pointer;
+}
+.nt-upcoming-link svg { width: 0.9rem; height: 0.9rem; flex: none; }
+.nt-upcoming-link:hover,
+.nt-upcoming-link:focus-visible {
+  background: color-mix(in srgb, var(--nt-text) 12%, transparent);
 }
 html.dark:not([data-colour-pack]) [data-header-dest],
 html.dark[data-colour-pack="classic"] [data-header-dest] {

@@ -50,6 +50,14 @@ export function isQuietBoardPaint() {
     return !!(w && w.__ntQuietBoardPaint);
 }
 
+export function countdownHtml(text, extraClass = '') {
+    const raw = String(text || '');
+    const now = /departing now/i.test(raw);
+    const tone = now ? 'nt-time-now' : 'nt-time-sub';
+    const extra = extraClass ? ` ${extraClass}` : '';
+    return `<div class="${tone} text-xs${extra}" data-nt-countdown>${raw}</div>`;
+}
+
 export function tryPatchLiveBoardCountdown(element, key, countdownText, extras = {}) {
     if (!element || !isQuietBoardPaint() || !key) return false;
     const stamped = element.getAttribute('data-nt-board-key') || '';
@@ -58,6 +66,9 @@ export function tryPatchLiveBoardCountdown(element, key, countdownText, extras =
     const node = element.querySelector('[data-nt-countdown]');
     if (!node) return false;
     if (countdownText != null && node.textContent !== countdownText) node.textContent = countdownText;
+    const now = /departing now/i.test(String(node.textContent || ''));
+    node.classList.toggle('nt-time-now', now);
+    node.classList.toggle('nt-time-sub', !now);
     const clockText = extras.clockTime;
     if (clockText != null) {
         const clock = element.querySelector('[data-nt-deptime]');

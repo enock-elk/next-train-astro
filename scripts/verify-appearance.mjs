@@ -50,9 +50,11 @@ assert(css.includes('#0a1426'), 'Classic dark nav is the darker navy bar');
 assert(css.includes('--nt-canvas: #07090d'), 'Classic dark canvas is near-black, not the same navy as cards');
 assert(!css.includes('--nt-canvas: #071526'), 'Classic dark no longer uses #071526 canvas');
 assert(css.includes('--nt-surface: #1a2d4a'), 'Classic dark cards are lifted navy, distinct from canvas');
-assert(css.includes('--nt-surface-raised: #22385a'), 'Classic dark has a raised navy step above the card');
-assert(/--nt-danger:[^;]+;[\s\S]{0,200}--nt-warn:[^;]+;[\s\S]{0,80}--nt-ok:/.test(css), 'status tokens danger, warn, and ok exist');
-assert(/\[data-nt-time-tile\]\.dark\\:bg-gray-900[\s\S]{0,400}var\(--nt-surface-raised\)/.test(css), 'Classic dark time tiles use the raised step, not the black canvas');
+assert(css.includes('--nt-surface-raised: #2c4474'), 'Classic dark has a raised navy step above the card');
+assert(/--nt-danger:[^;]+;[\s\S]{0,400}--nt-warn:[^;]+;[\s\S]{0,80}--nt-ok:/.test(css), 'status tokens danger, warn, and ok exist');
+assert(css.includes('--nt-now: #166534') && css.includes('--nt-now: #86efac'), 'departing now is a darker green in light and a light mint in dark');
+assert(/html\.dark \[data-nt-time-tile\]\.dark\\:bg-gray-900[\s\S]{0,200}var\(--nt-surface-raised\)/.test(css), 'every dark pack lifts the time tile off the canvas');
+assert(css.includes('.nt-upcoming-link') && css.includes('.nt-time-now'), 'the time tile has a departing-now state and a tappable upcoming row');
 assert(/\.nt-end-caution[\s\S]{0,120}var\(--nt-danger\)/.test(css), 'only the caution end label paints danger red');
 assert(!/\.nt-end-from\s*\{[^}]*background/.test(css), 'the From chip is an outline with no fill');
 assert(css.includes('#modal-list > .flex') && css.includes('color-mix(in srgb, var(--nt-text) 14%, transparent)'), 'upcoming rows have a faint outline around the whole entry');
@@ -712,6 +714,8 @@ assert(!plannerModals.includes('Germiston or Koedoespoort'), 'planner instructio
 assert(!css.includes('th.nt-excl-head'), 'NO SVC header does not shift the train number with extra padding');
 
 const rendererGrid = readFileSync(new URL('../src/lib/renderer.js', import.meta.url), 'utf8');
+assert(rendererGrid.includes('See upcoming trains') && rendererGrid.includes('class="nt-upcoming-link"'), 'See upcoming trains is sentence case with a chevron row');
+assert(!rendererGrid.includes('See Upcoming Trains'), 'the old all-caps upcoming strip is gone');
 assert(rendererGrid.includes("isExport ? '' : 'border-gray-300 dark:border-gray-700'"), 'export grid skips pack border classes; in-app borders stay');
 assert(rendererGrid.includes("const borderColor = '#e5e7eb'"), 'export grid lines stay light grey');
 assert(rendererGrid.includes('isExport ? " font-mono font-bold" : " font-mono font-medium"'), 'export times are bold; in-app grid times stay medium');

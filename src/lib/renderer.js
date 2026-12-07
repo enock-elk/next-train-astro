@@ -47,6 +47,7 @@ import {
     liveBoardNextAvailKey,
     liveBoardStaticKey,
     normalizeCountdownLabel,
+    countdownHtml,
     tryPatchLiveBoardCountdown,
     stampLiveBoardCard,
     isQuietBoardPaint,
@@ -509,7 +510,7 @@ export const Renderer = {
                 ? window.calculateTimeDiffString(rawTime, dayOffset)
                 : "";
             if (timeDiffStr) timeDiffStr = normalizeCountdownLabel(timeDiffStr);
-            timeHTML = `<div class="text-xl font-bold text-gray-900 dark:text-white">${departureTime}</div><div class="text-xs text-gray-700 dark:text-gray-300 font-medium" data-nt-countdown>${timeDiffStr}</div>`;
+            timeHTML = `<div class="text-xl font-bold text-gray-900 dark:text-white">${departureTime}</div>${countdownHtml(timeDiffStr, 'font-medium')}`;
         } else {
             timeHTML = `<div class="text-lg font-bold text-gray-500">No Data</div>`;
         }
@@ -561,7 +562,7 @@ export const Renderer = {
             
             if (timeDiffStr) timeDiffStr = normalizeCountdownLabel(timeDiffStr);
             
-            timeHTML = `<div class="text-xl font-bold text-gray-900 dark:text-white">${departureTime}</div><div class="text-xs text-gray-700 dark:text-gray-300 font-medium" data-nt-countdown>${timeDiffStr}</div>`;
+            timeHTML = `<div class="text-xl font-bold text-gray-900 dark:text-white">${departureTime}</div>${countdownHtml(timeDiffStr, 'font-medium')}`;
         } else {
             timeHTML = `<div class="text-lg font-bold text-gray-500">No Data</div>`;
         }
@@ -701,7 +702,7 @@ export const Renderer = {
                 <div class="text-sm font-bold text-gray-600 dark:text-gray-400 text-center px-2 leading-snug">${headline}</div>
                 <div class="nt-time-well text-center p-2 bg-gray-50 dark:bg-gray-900/50 rounded-md transition-all mt-1 w-3/4 shadow-sm border border-gray-100 dark:border-gray-800">
                     <div class="text-xl font-bold text-gray-900 dark:text-white" data-nt-deptime>${departureTime}</div>
-                    <div class="text-xs text-gray-700 dark:text-gray-300 font-medium" data-nt-countdown>${timeDiffStr}</div>
+                    ${countdownHtml(timeDiffStr, 'font-medium')}
                 </div>
                 ${actionsRow}
             </div>
@@ -743,7 +744,7 @@ export const Renderer = {
         element.innerHTML = "";
         
         const safeDestForClick = safeDest.replace(/&#39;/g, "\\'"); 
-        const buttonHtml = `<button onclick="window.openScheduleModal('${safeDestForClick}')" class="absolute bottom-0 left-0 w-full text-[9px] uppercase tracking-tight font-bold py-1.5 px-0.5 bg-black bg-opacity-10 hover:bg-opacity-20 dark:bg-white dark:bg-opacity-10 dark:hover:bg-opacity-20 rounded-b-lg transition-colors leading-tight focus:outline-none">See Upcoming Trains</button>`;
+        const buttonHtml = `<button type="button" onclick="window.openScheduleModal('${safeDestForClick}')" class="nt-upcoming-link">See upcoming trains<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
 
         let sharedTag = "";
         if (journey.isShared && journey.sourceRoute) {
@@ -888,7 +889,7 @@ export const Renderer = {
 
             const shownArr = liveDeco.useLive && liveDeco.liveArrival ? liveDeco.liveArrival : journey.arrivalTime;
             let detailLine = shownArr ? `Arrives ${escapeHTML(formatTimeDisplay(shownArr))}` : "Arrival time n/a.";
-            let detailColor = "text-gray-700 dark:text-gray-300";
+            let detailColor = "nt-card-meta";
 
             if (actualDest && normDest && actualDest !== normDest) {
                 detailLine = `Terminates at ${actualDest}`;
@@ -906,7 +907,7 @@ export const Renderer = {
                     <!-- TIME BOX -->
                     <div data-nt-time-tile data-route="${escapeHTML(reportRouteId)}" data-train="${escapeHTML(String(reportTrainId))}" data-dep="${escapeHTML(String(rawTime || ''))}" data-station="${escapeHTML(reportStation)}" class="relative w-[42%] min-w-[7.75rem] max-w-[10.5rem] h-auto min-h-[96px] flex flex-col justify-center items-center text-center p-1 pb-7 ${timeClass} rounded-lg shadow-sm flex-shrink-0 self-stretch">
                         <div class="text-2xl font-black text-gray-900 dark:text-white leading-tight" data-nt-deptime>${safeDepTime}</div>
-                        <div class="text-xs text-gray-700 dark:text-gray-300 font-bold" data-nt-countdown>${timeDiffStr}</div>
+                        ${countdownHtml(timeDiffStr, 'font-bold')}
                         <div data-nt-time-status class="hidden"></div>
                         ${liveHintHtml}
                         ${schedNote}
@@ -978,7 +979,7 @@ export const Renderer = {
                     <!-- TIME BOX -->
                     <div data-nt-time-tile data-route="${escapeHTML(reportRouteId)}" data-train="${escapeHTML(String(reportTrainId))}" data-dep="${escapeHTML(String(rawTime || ''))}" data-station="${escapeHTML(reportStation)}" class="relative w-[38%] min-w-[6.75rem] max-w-[10.5rem] h-auto min-h-[110px] flex flex-col justify-center items-center text-center p-1 pb-7 ${timeClass} rounded-lg shadow-sm flex-shrink-0 self-stretch">
                         <div class="text-2xl font-black text-gray-900 dark:text-white leading-tight" data-nt-deptime>${safeDepTime}</div>
-                        <div class="text-xs text-gray-700 dark:text-gray-300 font-bold" data-nt-countdown>${timeDiffStr}</div>
+                        ${countdownHtml(timeDiffStr, 'font-bold')}
                         <div data-nt-time-status class="hidden"></div>
                         ${liveHintHtml}
                         ${schedNote}

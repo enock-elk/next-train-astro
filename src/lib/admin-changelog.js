@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.07.2': [
+        'The selected Next Train tab fills the same house, and Community fills the same two bubbles. The header no longer asks for a frosted blur. On an iPad in Safari the strip above the blue bar is Safari\'s own toolbar. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.07.1': [
         'The upcoming list no longer paints a line-colour stripe on a train from another line. Each row has a faint outline around the whole entry, so one train is easy to tell from the next. Station pages that mix routes still use the stripe. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

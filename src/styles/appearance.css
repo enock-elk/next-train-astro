@@ -730,6 +730,50 @@ html[data-colour-pack="contrast"] .bottom-nav-item.is-active {
 /* Pack-tinted CTAs. A large soft shadow reads as a blurred bottom edge,
    especially on Earthy's pale fill. A solid fill and a 1px edge stay crisp
    in Classic and Earthy. */
+/* Close sat in a p-4 pad around a py-3 button, so the bar was mostly empty.
+   The control stays a full-width tap. The pad around it does not. */
+div:has(> :is(
+  #close-modal-btn-2,
+  #fare-modal-close-btn,
+  #close-timetable-footer-btn,
+  #close-map-btn-2,
+  #close-trip-map-btn-2,
+  #close-help-btn-2,
+  #close-legal-btn-2,
+  #planner-train-sheet-close,
+  #alerts-channel-footer-close,
+  [data-seo-map-close].w-full,
+  [data-seo-station-map-close]
+)) {
+  padding: 0.5rem 0.75rem !important;
+}
+#alerts-channel-footer {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px)) !important;
+}
+:is(
+  #close-modal-btn-2,
+  #fare-modal-close-btn,
+  #close-timetable-footer-btn,
+  #close-map-btn-2,
+  #close-trip-map-btn-2,
+  #close-help-btn-2,
+  #close-legal-btn-2,
+  #planner-train-sheet-close,
+  #alerts-channel-footer-close,
+  [data-seo-map-close].w-full,
+  [data-seo-station-map-close]
+) {
+  padding-top: 0.55rem !important;
+  padding-bottom: 0.55rem !important;
+}
+#community-composer,
+#community-guide-text,
+#community-suggest-context {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 #locate-btn,
 #planner-locate-btn,
 #planner-search-btn,

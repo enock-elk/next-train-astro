@@ -42,7 +42,7 @@
   .community-composer-plus.hidden { display: none; }
   html.dark .community-composer-plus { background: #f3f4f6; color: #111827; }
   #community-composer {
-    touch-action: pan-y;
+    touch-action: auto;
     -webkit-overflow-scrolling: touch;
   }
   #community-reply-bar-snippet {
@@ -209,6 +209,7 @@
                     </div>
                 </div>
                 <div class="flex shrink-0 flex-col justify-end gap-1">
+                    <button type="button" id="community-composer-write" class="hidden h-8 rounded-xl border border-violet-300 bg-violet-50 px-2.5 text-xs font-bold text-violet-800 shadow-sm focus:outline-none dark:border-violet-700 dark:bg-violet-950/40 dark:text-violet-100">Write</button>
                     <button type="button" id="community-composer-speak" data-speech="toggle" class="hidden h-8 w-8 rounded-xl border border-gray-300 bg-white text-gray-800 shadow-sm focus:outline-none dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100" aria-label="Play">
                         <svg data-speech-icon class="mx-auto h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
                     </button>

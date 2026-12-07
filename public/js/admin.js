@@ -19930,6 +19930,37 @@ const Admin = {
         }
     },
 
+    syncAlertWeeklyLiveLabel: () => {
+        const el = document.getElementById('alert-weekly-live');
+        const display = document.getElementById('alert-weekly-live-display');
+        if (!el || !display) return;
+        const opt = [...el.options].find((item) => item.value === el.value);
+        display.textContent = opt?.textContent || 'Until the end of that day';
+    },
+
+    toggleAlertWeeklyLive: () => {
+        const list = document.getElementById('alert-weekly-live-list');
+        const chev = document.getElementById('alert-weekly-live-chevron');
+        const trigger = document.getElementById('alert-weekly-live-trigger');
+        if (!list) return;
+        const willOpen = list.classList.contains('hidden');
+        list.classList.toggle('hidden');
+        chev?.classList.toggle('rotate-180', willOpen);
+        trigger?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    },
+
+    pickAlertWeeklyLive: (value) => {
+        const el = document.getElementById('alert-weekly-live');
+        if (el) {
+            el.value = value;
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        document.getElementById('alert-weekly-live-list')?.classList.add('hidden');
+        document.getElementById('alert-weekly-live-chevron')?.classList.remove('rotate-180');
+        document.getElementById('alert-weekly-live-trigger')?.setAttribute('aria-expanded', 'false');
+        Admin.syncAlertWeeklyLiveLabel();
+    },
+
     writeAssistButtonHtml: (targetId) => {
         const id = String(targetId || '').replace(/[^a-z0-9_-]/gi, '');
         if (!id) return '';
@@ -22266,6 +22297,7 @@ const Admin = {
                 };
                 checkClose('alert-target-container', 'alert-target-panel', 'alert-target-chevron');
                 checkClose('alert-severity-container', 'alert-severity-list', 'alert-severity-chevron');
+                checkClose('alert-weekly-live-container', 'alert-weekly-live-list', 'alert-weekly-live-chevron');
                 checkClose('alert-poster-container', 'alert-poster-list', 'alert-poster-chevron');
                 checkClose('alert-source-saved-container', 'alert-source-saved-list', 'alert-source-saved-chevron');
                 document.querySelectorAll('[data-nt-font-select]').forEach((wrap) => {
@@ -22662,12 +22694,24 @@ const Admin = {
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Each post stays live</label>
-                            <select id="alert-weekly-live" class="w-full h-10 px-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-blue-500 outline-none">
-                                <option value="end_of_day" selected>Until the end of that day</option>
-                                <option value="6">6 hours</option>
-                                <option value="12">12 hours</option>
-                                <option value="24">24 hours</option>
-                            </select>
+                            <div class="relative" id="alert-weekly-live-container">
+                                <select id="alert-weekly-live" class="hidden" tabindex="-1" aria-hidden="true">
+                                    <option value="end_of_day" selected>Until the end of that day</option>
+                                    <option value="6">6 hours</option>
+                                    <option value="12">12 hours</option>
+                                    <option value="24">24 hours</option>
+                                </select>
+                                <button type="button" id="alert-weekly-live-trigger" onclick="Admin.toggleAlertWeeklyLive()" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-xs font-bold text-gray-900 dark:text-white flex items-center justify-between gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500" aria-haspopup="listbox" aria-expanded="false">
+                                    <span id="alert-weekly-live-display" class="truncate">Until the end of that day</span>
+                                    <svg id="alert-weekly-live-chevron" class="w-4 h-4 text-gray-500 dark:text-gray-400 transform transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <ul id="alert-weekly-live-list" role="listbox" class="absolute z-[200] left-0 right-0 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl hidden mt-1 flex-col overflow-hidden text-left">
+                                    <li role="option" onclick="Admin.pickAlertWeeklyLive('end_of_day')" class="px-3 py-2.5 text-xs font-bold hover:bg-blue-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border-b border-gray-100 dark:border-gray-700 cursor-pointer">Until the end of that day</li>
+                                    <li role="option" onclick="Admin.pickAlertWeeklyLive('6')" class="px-3 py-2.5 text-xs font-bold hover:bg-blue-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border-b border-gray-100 dark:border-gray-700 cursor-pointer">6 hours</li>
+                                    <li role="option" onclick="Admin.pickAlertWeeklyLive('12')" class="px-3 py-2.5 text-xs font-bold hover:bg-blue-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border-b border-gray-100 dark:border-gray-700 cursor-pointer">12 hours</li>
+                                    <li role="option" onclick="Admin.pickAlertWeeklyLive('24')" class="px-3 py-2.5 text-xs font-bold hover:bg-blue-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 cursor-pointer">24 hours</li>
+                                </ul>
+                            </div>
                         </div>
                     </div>
 
@@ -23400,6 +23444,7 @@ const Admin = {
                 const liveEl = document.getElementById('alert-weekly-live');
                 if (liveEl) {
                     liveEl.value = job.expireMode === 'end_of_day' ? 'end_of_day' : String((job.notice?.expiresInMs || 0) / 3600000 || '2');
+                    Admin.syncAlertWeeklyLiveLabel();
                 }
             }
             if (mode === 'monthly') {

@@ -5191,6 +5191,7 @@ function syncComposerChrome() {
     const operator = isAdminAuthed();
     composer.maxLength = COMPOSER_HOLD_MAX;
     document.getElementById('community-attach-btn')?.classList.toggle('hidden', !operator);
+    document.getElementById('community-composer-write')?.classList.toggle('hidden', !operator);
     composer.classList.toggle('community-composer-with-clip', operator);
     syncCommunityCopilot();
     restoreComposerDraft(composer);
@@ -6057,6 +6058,20 @@ export function bindCommunityUi() {
     });
     document.getElementById('community-deleted-sheet')?.addEventListener('click', (e) => {
         if (e.target?.id === 'community-deleted-sheet') closeDeletedCommunitySheet();
+    });
+    document.getElementById('community-composer-write')?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!isAdminAuthed()) return;
+        try {
+            if (typeof window.Admin?.openWriteAssist !== 'function') {
+                const { ensureAdminLoaded } = await import('./admin-bridge.js');
+                await ensureAdminLoaded();
+            }
+            window.Admin?.openWriteAssist?.('community-composer');
+        } catch {
+            showToast('Write could not open.', 'error');
+        }
     });
     document.getElementById('community-composer-speak')?.addEventListener('click', (e) => {
         e.preventDefault();

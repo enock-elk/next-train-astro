@@ -4533,7 +4533,7 @@ html.dark .nt-card-meta {
   background: currentColor;
   vertical-align: 0.05em;
 }
-[data-nt-time-tile] { padding-bottom: 2.15rem !important; }
+[data-nt-time-tile] { container-type: inline-size; }
 .nt-upcoming-link {
   position: absolute;
   left: 0;
@@ -4541,26 +4541,26 @@ html.dark .nt-card-meta {
   bottom: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 0.2rem;
-  min-height: 2.15rem;
+  min-height: 0;
   margin: 0;
-  padding: 0.35rem 0.4rem;
+  padding: 0.28rem 0.35rem;
   border: 0;
   border-top: 1px solid color-mix(in srgb, var(--nt-text) 16%, transparent);
   border-radius: 0 0 0.5rem 0.5rem;
   background: color-mix(in srgb, var(--nt-text) 7%, transparent);
   color: var(--nt-text);
-  font-size: 0.6875rem;
+  font-size: clamp(0.64rem, 8.8cqi, 0.92rem);
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.05;
   letter-spacing: 0;
-  text-align: left;
+  text-align: center;
   text-transform: none;
   white-space: nowrap;
   cursor: pointer;
 }
-.nt-upcoming-link svg { width: 0.75rem; height: 0.75rem; flex: none; }
+.nt-upcoming-link svg { width: 0.7rem; height: 0.7rem; flex: none; }
 .nt-upcoming-link:hover,
 .nt-upcoming-link:focus-visible {
   background: color-mix(in srgb, var(--nt-text) 12%, transparent);

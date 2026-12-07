@@ -1309,6 +1309,7 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
         }
         html.nt-in-app #schedule-modal,
         html.nt-in-app #planner-train-sheet-modal,
+        html.nt-in-app #fare-modal,
         html.nt-in-app #route-modal,
         html.nt-in-app #planner-fare-breakdown-sheet,
         html.nt-in-app #account-points-sheet,
@@ -1319,12 +1320,18 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
           padding: 1.5rem;
         }
         html.nt-in-app #schedule-modal > div,
-        html.nt-in-app #planner-train-sheet-modal > div {
+        html.nt-in-app #planner-train-sheet-modal > div,
+        html.nt-in-app #fare-modal > div {
           flex: 0 1 auto;
           width: min(42rem, 100%);
           max-width: 42rem;
           height: auto;
           max-height: min(88dvh, calc(var(--nt-app-h, 100dvh) - 3rem));
+        }
+        /* First-run route pick uses the same column as these sheets. */
+        #welcome-modal > div {
+          max-width: 42rem;
+          padding-top: 2.75rem;
         }
         html.nt-in-app #schedule-modal > div > .relative,
         html.nt-in-app #planner-train-sheet-modal > div > .relative {

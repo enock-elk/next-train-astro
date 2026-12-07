@@ -905,7 +905,7 @@ export const Renderer = {
             element.innerHTML = `
                 <div class="flex flex-row items-stretch w-full gap-2.5 sm:gap-3">
                     <!-- TIME BOX -->
-                    <div data-nt-time-tile data-route="${escapeHTML(reportRouteId)}" data-train="${escapeHTML(String(reportTrainId))}" data-dep="${escapeHTML(String(rawTime || ''))}" data-station="${escapeHTML(reportStation)}" class="relative w-[46%] min-w-[10.75rem] max-w-[12.5rem] h-auto min-h-[96px] flex flex-col justify-center items-center text-center p-1 pb-7 ${timeClass} rounded-lg shadow-sm flex-shrink-0 self-stretch">
+                    <div data-nt-time-tile data-route="${escapeHTML(reportRouteId)}" data-train="${escapeHTML(String(reportTrainId))}" data-dep="${escapeHTML(String(rawTime || ''))}" data-station="${escapeHTML(reportStation)}" class="relative w-[42%] min-w-[9.25rem] max-w-[11.25rem] h-auto min-h-[96px] flex flex-col justify-center items-center text-center p-1 pb-7 ${timeClass} rounded-lg shadow-sm flex-shrink-0 self-stretch">
                         <div class="text-2xl font-black text-gray-900 dark:text-white leading-tight" data-nt-deptime>${safeDepTime}</div>
                         ${countdownHtml(timeDiffStr, 'font-bold')}
                         <div data-nt-time-status class="hidden"></div>
@@ -977,7 +977,7 @@ export const Renderer = {
             element.innerHTML = `
                 <div class="flex flex-row items-stretch w-full gap-1.5">
                     <!-- TIME BOX -->
-                    <div data-nt-time-tile data-route="${escapeHTML(reportRouteId)}" data-train="${escapeHTML(String(reportTrainId))}" data-dep="${escapeHTML(String(rawTime || ''))}" data-station="${escapeHTML(reportStation)}" class="relative w-[46%] min-w-[10.75rem] max-w-[12.5rem] h-auto min-h-[110px] flex flex-col justify-center items-center text-center p-1 pb-7 ${timeClass} rounded-lg shadow-sm flex-shrink-0 self-stretch">
+                    <div data-nt-time-tile data-route="${escapeHTML(reportRouteId)}" data-train="${escapeHTML(String(reportTrainId))}" data-dep="${escapeHTML(String(rawTime || ''))}" data-station="${escapeHTML(reportStation)}" class="relative w-[42%] min-w-[9.25rem] max-w-[11.25rem] h-auto min-h-[110px] flex flex-col justify-center items-center text-center p-1 pb-7 ${timeClass} rounded-lg shadow-sm flex-shrink-0 self-stretch">
                         <div class="text-2xl font-black text-gray-900 dark:text-white leading-tight" data-nt-deptime>${safeDepTime}</div>
                         ${countdownHtml(timeDiffStr, 'font-bold')}
                         <div data-nt-time-status class="hidden"></div>

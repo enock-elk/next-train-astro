@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.07.5': [
+        'On a tablet the welcome route list uses the same 42rem column as the train sheets. Phones stay the narrow column. Ticket Prices uses that same sheet width as See upcoming trains, on a phone and on a tablet. See upcoming trains stays on one line, scales with the time box, and sits in a shorter strip. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.07.4': [
         'See upcoming trains stays on one line inside the time box, on a narrow phone and on a tablet. The time box is a little wider so the words and the chevron fit. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

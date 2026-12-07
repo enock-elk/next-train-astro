@@ -55,6 +55,7 @@ assert(/--nt-danger:[^;]+;[\s\S]{0,200}--nt-warn:[^;]+;[\s\S]{0,80}--nt-ok:/.tes
 assert(/\[data-nt-time-tile\]\.dark\\:bg-gray-900[\s\S]{0,400}var\(--nt-surface-raised\)/.test(css), 'Classic dark time tiles use the raised step, not the black canvas');
 assert(/\.nt-end-caution[\s\S]{0,120}var\(--nt-danger\)/.test(css), 'only the caution end label paints danger red');
 assert(!/\.nt-end-from\s*\{[^}]*background/.test(css), 'the From chip is an outline with no fill');
+assert(css.includes('#modal-list > .flex') && css.includes('color-mix(in srgb, var(--nt-text) 14%, transparent)'), 'upcoming rows have a faint outline around the whole entry');
 assert(css.includes('--nt-chrome-header: #1d4ed8'), 'Classic light header is blue #1d4ed8');
 assert(css.includes('--nt-chrome-nav: #1e3a8a'), 'Classic light nav is the navy bar');
 assert(!css.includes('--nt-chrome-nav: #ffffff'), 'Classic light nav is not the white bar');

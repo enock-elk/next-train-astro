@@ -3,7 +3,7 @@
  * Thin controller bridging DOM ↔ live-board.js engine ↔ Renderer
  */
 import { ROUTES, FARE_CONFIG, fareMultiplierForListedTicket, getCorridorLabel } from './config.js';
-import { normalizeStationName, timeToSeconds, safeStorage, escapeHTML, formatTimeDisplay, formatRouteLabelPlain, formatRouteLabelHtml, expandJhbLabel, applyFittedLabel, fitRouteNameNodes, fitJhbNodes, isRealTime, shortSharedSourceLabel, routeInkClass, routeHexFromClass, routeStripeStyle, trainEndLabelHtml, schedulesBelongToRoute, commuterStationName, sheetStationTitle } from './utils.js';
+import { normalizeStationName, timeToSeconds, safeStorage, escapeHTML, formatTimeDisplay, formatRouteLabelPlain, formatRouteLabelHtml, expandJhbLabel, applyFittedLabel, fitRouteNameNodes, fitJhbNodes, isRealTime, shortSharedSourceLabel, routeInkClass, trainEndLabelHtml, schedulesBelongToRoute, commuterStationName, sheetStationTitle } from './utils.js';
 import { $currentRouteId, $userRegion, $userProfile, $fullDatabase, $schedules } from '../store.js';
 import { currentTime, loadAllSchedules, processRouteDataFromDBAsync } from './logic.js';
 import { showToast, triggerHaptic, openSmoothModal, closeSmoothModal, yieldToPaint } from './ui.js';
@@ -818,15 +818,8 @@ export function openScheduleModal(destination, dayOverride = null) {
                 : ' bg-white dark:bg-gray-700';
         }
 
-        const isForeignLine = !!j.sourceRoute
-            && String(j.sourceRoute).trim().toLowerCase() !== String(route.name || '').trim().toLowerCase();
-        const lineInk = routeInkClass(ROUTES, j.sourceRoute);
-        const stripeStyle = isForeignLine ? routeStripeStyle(lineInk) : '';
-        if (stripeStyle) divClass += ' nt-row-stripe';
-
         const div = document.createElement('div');
         div.className = divClass;
-        if (stripeStyle) div.style.setProperty('--nt-route', routeHexFromClass(lineInk));
         if ((!exclusionType || exclusionType === 'special') && !isPassed && !firstNextTrainFound && !dayOverride) {
             div.id = 'next-train-marker';
             firstNextTrainFound = true;

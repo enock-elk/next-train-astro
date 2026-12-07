@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.07.1': [
+        'The upcoming list no longer paints a line-colour stripe on a train from another line. Each row has a faint outline around the whole entry, so one train is easy to tell from the next. Station pages that mix routes still use the stripe. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.06.7': [
         'Train rows lead with the destination and put the train number under it. A train that reaches the listed end shows an arrow. A joining train shows an outline chip with a dot in its line colour. A train that does not reach the listed end shows the warning triangle and the real last stop in red, and nothing else on the row is red. Line colour is a 3px stripe on a train from another line, never the text. Classic dark: the board time wells sit on a raised navy step with a hairline instead of the near-black canvas, the direction names use the body ink, and danger, warn, and ok status tokens exist. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

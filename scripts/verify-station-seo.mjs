@@ -301,7 +301,7 @@ ok(allowlistSrc.includes('Phase 2'), 'allowlist still names historical phase 2')
   const liveUi = readFileSync(new URL('../src/lib/live-board-ui.js', import.meta.url), 'utf8');
   ok(liveUi.includes('spoken: `To ${terminusLabel}`'), 'upcoming modal labels the terminus');
   ok(liveUi.includes('trainEndLabelHtml'), 'upcoming modal uses the unshaded end label');
-  ok(liveUi.includes('nt-row-stripe') && liveUi.includes('isForeignLine'), 'upcoming modal stripes only a train from another line');
+  ok(!liveUi.includes('nt-row-stripe'), 'upcoming modal does not stripe a row');
   ok(liveUi.indexOf('${rightPillHTML}') < liveUi.indexOf('Train ${escapeHTML(String(trainName'), 'upcoming modal puts the end before the train number');
   const utilsSrc = readFileSync(new URL('../src/lib/utils.js', import.meta.url), 'utf8');
   ok(utilsSrc.includes('nt-end-from') && utilsSrc.includes('nt-end-caution'), 'end label has an outline From chip and a red caution');

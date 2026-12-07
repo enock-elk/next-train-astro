@@ -4512,9 +4512,6 @@ html.dark:not([data-colour-pack]) [data-header-dest],
 html.dark[data-colour-pack="classic"] [data-header-dest] {
   color: var(--nt-text) !important;
 }
-html.dark:not([data-colour-pack]) #modal-list > .flex + .flex,
-html.dark[data-colour-pack="classic"] #modal-list > .flex + .flex {
-  border-top: 1px solid var(--nt-border);
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+#modal-list > .flex {
+  border: 1px solid color-mix(in srgb, var(--nt-text) 14%, transparent);
 }

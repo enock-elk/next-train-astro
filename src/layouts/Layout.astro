@@ -1640,18 +1640,16 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
           max-width: none;
         }
       }
-      /* Tablet and desktop use the SEO routes column (max-w-2xl, 42rem).
-         The header and the bottom bar stay full width. A phone never gets
-         data-nt-form=tablet or desktop, including in landscape.
+      /* Desktop uses the SEO routes column (max-w-2xl, 42rem) for the home
+         board, Trip Planner, and Community. A tablet narrows only the Next
+         Train board. The header and the bottom bar stay full width. A phone
+         never gets data-nt-form=tablet or desktop, including in landscape.
          The full timetable, the map tab, leaflet maps, and image preview
-         stay edge to edge. The map rules below stay desktop-only because
-         a tablet map is already full width and must not pick up the column. */
+         stay edge to edge. */
       html[data-nt-form="desktop"] #view-next-train.view-section,
       html[data-nt-form="tablet"] #view-next-train.view-section,
       html[data-nt-form="desktop"] #view-trip-planner.view-section,
-      html[data-nt-form="tablet"] #view-trip-planner.view-section,
-      html[data-nt-form="desktop"] #view-community.view-section,
-      html[data-nt-form="tablet"] #view-community.view-section {
+      html[data-nt-form="desktop"] #view-community.view-section {
         width: min(42rem, 100%);
         max-width: 42rem;
         margin-left: auto;
@@ -1674,17 +1672,14 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
       html[data-nt-form="desktop"] #map-tracking-restore {
         left: max(0.75rem, calc((100% - 42rem) / 2));
       }
-      html[data-nt-form="desktop"] #alerts-channel,
-      html[data-nt-form="tablet"] #alerts-channel {
+      html[data-nt-form="desktop"] #alerts-channel {
         align-items: center;
         background-color: rgba(15, 23, 42, 0.55);
       }
-      html.dark[data-nt-form="desktop"] #alerts-channel,
-      html.dark[data-nt-form="tablet"] #alerts-channel {
+      html.dark[data-nt-form="desktop"] #alerts-channel {
         background-color: rgba(0, 0, 0, 0.62);
       }
-      html[data-nt-form="desktop"] #alerts-channel-card,
-      html[data-nt-form="tablet"] #alerts-channel-card {
+      html[data-nt-form="desktop"] #alerts-channel-card {
         width: min(42rem, 100%);
         max-width: 42rem;
         height: 100%;
@@ -1713,8 +1708,7 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
         width: 16rem;
         max-width: 16rem;
       }
-      html[data-nt-form="desktop"].nt-keyboard.nt-in-app body.nav-bottom:not(.nt-immersive) #community-composer-dock,
-      html[data-nt-form="tablet"].nt-keyboard.nt-in-app body.nav-bottom:not(.nt-immersive) #community-composer-dock {
+      html[data-nt-form="desktop"].nt-keyboard.nt-in-app body.nav-bottom:not(.nt-immersive) #community-composer-dock {
         width: min(42rem, 100%);
         max-width: 42rem;
         left: 50%;

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.07.10': [
+        'On a tablet only the Next Train board uses the 42rem column. Trip Planner, Community, and Alerts stay full width, as they were before V10_12.07.9. The header and the bottom bar stay full width. A phone and a desktop are unchanged. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.07.9': [
         'On a tablet the home board, Trip Planner, Community, and Alerts use the same 42rem column as a desktop. The header and the bottom bar stay full width. The time sits with the train name. A phone stays full width, including in landscape. The full timetable, maps, and image preview stay full width. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.07.4': [
+        'See upcoming trains stays on one line inside the time box, on a narrow phone and on a tablet. The time box is a little wider so the words and the chevron fit. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.07.3': [
         'The home time box is one step lighter than the card in every dark theme. Departing now is a green dot and green words. The countdown and the arrival line are lighter so they hold up in sunlight. See upcoming trains is a sentence-case row with a chevron. The warning triangle on a train that ends short stays, on the card and in the list. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

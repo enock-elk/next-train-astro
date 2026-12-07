@@ -55,6 +55,7 @@ assert(/--nt-danger:[^;]+;[\s\S]{0,400}--nt-warn:[^;]+;[\s\S]{0,80}--nt-ok:/.tes
 assert(css.includes('--nt-now: #166534') && css.includes('--nt-now: #86efac'), 'departing now is a darker green in light and a light mint in dark');
 assert(/html\.dark \[data-nt-time-tile\]\.dark\\:bg-gray-900[\s\S]{0,200}var\(--nt-surface-raised\)/.test(css), 'every dark pack lifts the time tile off the canvas');
 assert(css.includes('.nt-upcoming-link') && css.includes('.nt-time-now'), 'the time tile has a departing-now state and a tappable upcoming row');
+assert(/\.nt-upcoming-link\s*\{[^}]*white-space:\s*nowrap/.test(css), 'See upcoming trains stays on one line');
 assert(/\.nt-end-caution[\s\S]{0,120}var\(--nt-danger\)/.test(css), 'only the caution end label paints danger red');
 assert(!/\.nt-end-from\s*\{[^}]*background/.test(css), 'the From chip is an outline with no fill');
 assert(css.includes('#modal-list > .flex') && css.includes('color-mix(in srgb, var(--nt-text) 14%, transparent)'), 'upcoming rows have a faint outline around the whole entry');

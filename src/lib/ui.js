@@ -3354,7 +3354,7 @@ function maintenanceToneClass(raw) {
     if (key === 'green') return 'nt-maint-tone-green';
     if (key === 'blue') return 'nt-maint-tone-blue';
     if (key === 'red') return 'nt-maint-tone-red';
-    return '';
+    return 'nt-maint-tone-amber';
 }
 
 function maintenanceIconHtml(iconKey) {

@@ -59,6 +59,22 @@
  * * GUARDIAN PHASE 15 [10 Jul 2026]: Appended standard route-status cues directly to the drop-down selectors by cross-referencing live Firebase payloads.
 */
 
+/** Today 23:59 on a Johannesburg wall clock, for a datetime-local field. */
+function ntAdminJohannesburgEndOfTodayValue(now) {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Johannesburg',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(now instanceof Date ? now : new Date());
+    const pick = (type) => parts.find((part) => part.type === type)?.value || '';
+    const year = pick('year');
+    const month = pick('month');
+    const day = pick('day');
+    if (!year || !month || !day) return ntAdminEndOfTodayLocalValue(now);
+    return `${year}-${month}-${day}T23:59`;
+}
+
 /** Local datetime-local value for that calendar day at 23:59 (admin expiry default). */
 function ntAdminEndOfTodayLocalValue(now) {
     const d = now instanceof Date ? now : new Date();
@@ -1416,13 +1432,10 @@ const Admin = {
         `<span class="admin-tile-icon mb-2 inline-flex items-center justify-center ${colorClass}">${Admin.icon(name, 'w-7 h-7')}</span>`,
 
     _severityLabelHtml: (severity) => {
-        if (severity === 'warning') {
-            return `<span class="inline-flex items-center gap-1.5"><span class="inline-flex text-amber-500">${Admin.icon('alert', 'w-3 h-3')}</span> Warning (Delays)</span>`;
-        }
-        if (severity === 'critical') {
-            return `<span class="inline-flex items-center gap-1.5"><span class="inline-flex text-red-500">${Admin.icon('siren', 'w-3 h-3')}</span> Critical (Suspended)</span>`;
-        }
-        return `<span class="inline-flex items-center gap-1.5"><span class="inline-flex text-blue-500">${Admin.icon('circle', 'w-3 h-3')}</span> Info (General)</span>`;
+        const row = (tone, icon, label) => `<span class="inline-flex min-w-0 items-center gap-2 whitespace-nowrap"><span class="inline-flex h-4 w-4 shrink-0 items-center justify-center ${tone}">${Admin.icon(icon, 'w-3.5 h-3.5')}</span><span class="truncate">${label}</span></span>`;
+        if (severity === 'warning') return row('text-amber-500', 'alert', 'Warning (Delays)');
+        if (severity === 'critical') return row('text-red-500', 'siren', 'Critical (Suspended)');
+        return row('text-blue-500', 'circle', 'Info (General)');
     },
 
     formatRouteLabelHtml: (raw) => {
@@ -10940,7 +10953,7 @@ const Admin = {
                     const pendingItems = entries.filter((item) => item.agree === false && item.review !== 'refuted' && !fareIsHandled(item));
                     const paintFareVoteCard = (item, host) => {
                         const card = document.createElement('div');
-                        card.className = "de-fare-card bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden cursor-pointer transition-colors hover:border-amber-300";
+                        card.className = "de-fare-card bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-visible cursor-pointer transition-colors hover:border-amber-300";
                         const quoted = item.quotedPrice != null ? `R${item.quotedPrice}` : '-';
                         const reported = item.reportedPrice != null ? `R${item.reportedPrice}` : '-';
                         const peakLabel = item.isOffPeak ? 'Off-peak' : 'Peak';
@@ -10976,33 +10989,39 @@ const Admin = {
                         const typeWarn = item.agree === false && ticketTypeKey !== 'single'
                             ? `<p class="mt-1 text-[10px] leading-snug text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-md px-2 py-1">Collect-only for now. Do not Approve weekly/monthly into Single live fares. Peak/off-peak on this card is the board they viewed, not the ticket period.</p>`
                             : '';
+                        const fareMenu = (cls, value, options) => {
+                            const current = options.find(([key]) => key === value) || options[0];
+                            const opts = options.map(([key, label]) => `<option value="${key}" ${key === current[0] ? 'selected' : ''}>${secureEscape(label)}</option>`).join('');
+                            const rows = options.map(([key, label], index) => `<li role="option" data-value="${key}" class="de-fare-option px-3 py-2 text-xs font-semibold text-gray-800 dark:text-gray-100 hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer whitespace-nowrap ${index < options.length - 1 ? 'border-b border-gray-100 dark:border-gray-700' : ''}">${secureEscape(label)}</li>`).join('');
+                            return `<div class="de-fare-menu relative min-w-0" data-fare-menu>
+                                <select class="${cls} hidden" tabindex="-1" aria-hidden="true">${opts}</select>
+                                <button type="button" class="de-fare-menu-btn h-9 w-full px-2.5 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 text-[11px] font-bold text-gray-900 dark:text-white flex items-center justify-between gap-2 focus:outline-none" aria-haspopup="listbox">
+                                    <span class="de-fare-menu-label truncate">${secureEscape(current[1])}</span>
+                                    <svg class="w-3.5 h-3.5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <ul class="de-fare-menu-list hidden absolute z-[80] left-0 right-0 mt-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl overflow-hidden" role="listbox">${rows}</ul>
+                            </div>`;
+                        };
                         const reclassHtml = item.review !== 'refuted' ? `
-                            <div class="de-fare-reclass mt-1.5 pt-1.5 border-t border-gray-100 dark:border-gray-800 space-y-1" onclick="event.stopPropagation()">
-                                <p class="text-[9px] font-black uppercase tracking-wider text-gray-400 leading-none">Reclassify correction</p>
-                                <div class="flex flex-wrap gap-1 items-center">
-                                    <select class="de-fare-type h-7 px-1.5 rounded-md bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[10px] text-gray-900 dark:text-white outline-none">
-                                        <option value="single" ${ticketTypeKey === 'single' ? 'selected' : ''}>Single</option>
-                                        <option value="return" ${ticketTypeKey === 'return' ? 'selected' : ''}>Return</option>
-                                        <option value="weekly_mon_fri" ${ticketTypeKey === 'weekly_mon_fri' ? 'selected' : ''}>Weekly Mon-Fri</option>
-                                        <option value="weekly_mon_sat" ${ticketTypeKey === 'weekly_mon_sat' ? 'selected' : ''}>Weekly Mon-Sat</option>
-                                        <option value="monthly" ${ticketTypeKey === 'monthly' ? 'selected' : ''}>Monthly</option>
-                                    </select>
-                                    <select class="de-fare-peak h-7 px-1.5 rounded-md bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[10px] text-gray-900 dark:text-white outline-none">
-                                        <option value="peak" ${item.isOffPeak ? '' : 'selected'}>Peak</option>
-                                        <option value="off" ${item.isOffPeak ? 'selected' : ''}>Off-peak</option>
-                                    </select>
-                                    <label class="inline-flex items-center gap-1 text-[10px] text-gray-600 dark:text-gray-300">
+                            <div class="de-fare-reclass mt-2 pt-2 border-t border-gray-100 dark:border-gray-800 space-y-2" onclick="event.stopPropagation()">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400 leading-none">Reclassify correction</p>
+                                <div class="grid grid-cols-2 gap-2">
+                                    ${fareMenu('de-fare-type', ticketTypeKey, [['single', 'Single'], ['return', 'Return'], ['weekly_mon_fri', 'Weekly Mon-Fri'], ['weekly_mon_sat', 'Weekly Mon-Sat'], ['monthly', 'Monthly']])}
+                                    ${fareMenu('de-fare-peak', item.isOffPeak ? 'off' : 'peak', [['peak', 'Peak'], ['off', 'Off-peak']])}
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="inline-flex items-center gap-1.5 text-[11px] text-gray-600 dark:text-gray-300">
                                         <input type="checkbox" class="de-fare-agree rounded border-gray-300 text-emerald-600 focus:ring-emerald-500" ${item.agree ? 'checked' : ''}>
                                         Quote correct
                                     </label>
-                                    <button type="button" class="de-fare-reclass-save text-[9px] font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-800 px-2 py-1 rounded focus:outline-none">Save</button>
+                                    <button type="button" class="de-fare-reclass-save shrink-0 text-[11px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-lg focus:outline-none">Save</button>
                                 </div>
                             </div>
                         ` : '';
                         card.innerHTML = `
-                            <div class="de-fare-card-btn p-2 flex items-start justify-between gap-2">
+                            <div class="de-fare-card-btn p-3 flex items-start justify-between gap-2">
                                 <div class="min-w-0 flex-1">
-                                    <div class="text-xs font-bold text-gray-900 dark:text-white whitespace-normal break-words leading-snug">${secureEscape(item.origin)} ${Admin.routeArrowSvg('inline-block w-3.5 h-3.5 mx-1 align-middle text-gray-400 shrink-0')} ${secureEscape(item.destination)}</div>
+                                    <div class="text-sm font-bold text-gray-900 dark:text-white whitespace-normal break-words leading-snug">${secureEscape(item.origin)} ${Admin.routeArrowSvg('inline-block w-3.5 h-3.5 mx-1 align-middle text-gray-400 shrink-0')} ${secureEscape(item.destination)}</div>
                                     <div class="flex flex-wrap items-center mt-1 gap-1">
                                         <span class="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded ${item.agree ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200'}">${secureEscape(vsLabel)}</span>
                                         <span class="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 uppercase">${secureEscape(peakLabel)}</span>
@@ -11025,6 +11044,35 @@ const Admin = {
                             </div>
                             <div class="de-fare-contributors hidden px-2 pb-2 border-t border-gray-100 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-950/40"></div>
                         `;
+                        if (!Admin._fareMenuDocBound) {
+                            Admin._fareMenuDocBound = true;
+                            document.addEventListener('click', (event) => {
+                                if (event.target?.closest?.('[data-fare-menu]')) return;
+                                document.querySelectorAll('.de-fare-menu-list').forEach((el) => el.classList.add('hidden'));
+                            });
+                        }
+                        card.querySelectorAll('[data-fare-menu]').forEach((menu) => {
+                            const menuBtn = menu.querySelector('.de-fare-menu-btn');
+                            const menuList = menu.querySelector('.de-fare-menu-list');
+                            const menuSelect = menu.querySelector('select');
+                            const menuLabel = menu.querySelector('.de-fare-menu-label');
+                            menuBtn?.addEventListener('click', (ev) => {
+                                ev.stopPropagation();
+                                const opening = menuList?.classList.contains('hidden');
+                                document.querySelectorAll('.de-fare-menu-list').forEach((el) => el.classList.add('hidden'));
+                                if (opening) menuList?.classList.remove('hidden');
+                            });
+                            menuList?.querySelectorAll('.de-fare-option').forEach((li) => {
+                                li.addEventListener('click', (ev) => {
+                                    ev.stopPropagation();
+                                    const value = li.getAttribute('data-value') || '';
+                                    if (menuSelect) menuSelect.value = value;
+                                    if (menuLabel) menuLabel.textContent = li.textContent || '';
+                                    menuList.classList.add('hidden');
+                                    menuSelect?.dispatchEvent(new Event('change', { bubbles: true }));
+                                });
+                            });
+                        });
                         card.querySelector('.de-fare-approve')?.addEventListener('click', async (ev) => {
                             ev.stopPropagation();
                             try {
@@ -19961,6 +20009,83 @@ const Admin = {
         Admin.syncAlertWeeklyLiveLabel();
     },
 
+    syncAlertSeverityLabel: () => {
+        const el = document.getElementById('alert-severity');
+        const display = document.getElementById('alert-severity-display');
+        if (!el || !display) return;
+        display.innerHTML = Admin._severityLabelHtml(el.value || 'info');
+    },
+
+    toggleAlertSeverity: () => {
+        const list = document.getElementById('alert-severity-list');
+        const chev = document.getElementById('alert-severity-chevron');
+        const trigger = document.getElementById('alert-severity-trigger');
+        if (!list) return;
+        const willOpen = list.classList.contains('hidden');
+        list.classList.toggle('hidden');
+        chev?.classList.toggle('rotate-180', willOpen);
+        trigger?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    },
+
+    pickAlertSeverity: (value) => {
+        const el = document.getElementById('alert-severity');
+        if (el) {
+            el.value = value;
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        document.getElementById('alert-severity-list')?.classList.add('hidden');
+        document.getElementById('alert-severity-chevron')?.classList.remove('rotate-180');
+        document.getElementById('alert-severity-trigger')?.setAttribute('aria-expanded', 'false');
+        Admin.syncAlertSeverityLabel();
+    },
+
+    syncMaintComposerLabels: () => {
+        const tones = { amber: ['Amber', '#f5c400'], green: ['Green', '#16a34a'], blue: ['Blue', '#2563eb'], red: ['Red', '#dc2626'] };
+        const icons = { wrench: 'Wrench', info: 'Info', bell: 'Bell', alert: 'Alert', check: 'Check', none: 'No icon' };
+        const tone = document.getElementById('maint-tone')?.value || 'amber';
+        const icon = document.getElementById('maint-icon')?.value || 'wrench';
+        const toneLabel = document.getElementById('maint-tone-display');
+        const toneChip = document.getElementById('maint-tone-chip');
+        const iconLabel = document.getElementById('maint-icon-display');
+        const pair = tones[tone] || tones.amber;
+        if (toneLabel) toneLabel.textContent = pair[0];
+        if (toneChip) toneChip.style.background = pair[1];
+        if (iconLabel) iconLabel.textContent = icons[icon] || 'Wrench';
+    },
+
+    toggleMaintMenu: (which) => {
+        const list = document.getElementById(`maint-${which}-list`);
+        const chev = document.getElementById(`maint-${which}-chevron`);
+        const trigger = document.getElementById(`maint-${which}-trigger`);
+        if (!list) return;
+        const other = which === 'tone' ? 'icon' : 'tone';
+        document.getElementById(`maint-${other}-list`)?.classList.add('hidden');
+        document.getElementById(`maint-${other}-chevron`)?.classList.remove('rotate-180');
+        document.getElementById(`maint-${other}-trigger`)?.setAttribute('aria-expanded', 'false');
+        const willOpen = list.classList.contains('hidden');
+        list.classList.toggle('hidden');
+        chev?.classList.toggle('rotate-180', willOpen);
+        trigger?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    },
+
+    pickMaintIcon: (value) => {
+        const el = document.getElementById('maint-icon');
+        if (el) el.value = value;
+        document.getElementById('maint-icon-list')?.classList.add('hidden');
+        document.getElementById('maint-icon-chevron')?.classList.remove('rotate-180');
+        document.getElementById('maint-icon-trigger')?.setAttribute('aria-expanded', 'false');
+        Admin.syncMaintComposerLabels();
+    },
+
+    pickMaintTone: (value) => {
+        const el = document.getElementById('maint-tone');
+        if (el) el.value = value;
+        document.getElementById('maint-tone-list')?.classList.add('hidden');
+        document.getElementById('maint-tone-chevron')?.classList.remove('rotate-180');
+        document.getElementById('maint-tone-trigger')?.setAttribute('aria-expanded', 'false');
+        Admin.syncMaintComposerLabels();
+    },
+
     writeAssistButtonHtml: (targetId) => {
         const id = String(targetId || '').replace(/[^a-z0-9_-]/gi, '');
         if (!id) return '';
@@ -22293,11 +22418,14 @@ const Admin = {
                     if (list && !list.classList.contains('hidden') && (!container || !container.contains(e.target))) {
                         list.classList.add('hidden');
                         if (chev) chev.classList.remove('rotate-180');
+                        container?.querySelector('[aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
                     }
                 };
                 checkClose('alert-target-container', 'alert-target-panel', 'alert-target-chevron');
                 checkClose('alert-severity-container', 'alert-severity-list', 'alert-severity-chevron');
                 checkClose('alert-weekly-live-container', 'alert-weekly-live-list', 'alert-weekly-live-chevron');
+                checkClose('maint-icon-container', 'maint-icon-list', 'maint-icon-chevron');
+                checkClose('maint-tone-container', 'maint-tone-list', 'maint-tone-chevron');
                 checkClose('alert-poster-container', 'alert-poster-list', 'alert-poster-chevron');
                 checkClose('alert-source-saved-container', 'alert-source-saved-list', 'alert-source-saved-chevron');
                 document.querySelectorAll('[data-nt-font-select]').forEach((wrap) => {
@@ -22422,19 +22550,19 @@ const Admin = {
                     <div>
                         <label class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Severity</label>
                         <div class="relative" id="alert-severity-container">
-                            <select id="alert-severity" class="hidden">
+                            <select id="alert-severity" class="hidden" tabindex="-1" aria-hidden="true">
                                 <option value="info" selected>Info (General)</option>
                                 <option value="warning">Warning (Delays)</option>
                                 <option value="critical">Critical (Suspended)</option>
                             </select>
-                            <div onclick="document.getElementById('alert-severity-list').classList.toggle('hidden'); document.getElementById('alert-severity-chevron').classList.toggle('rotate-180');" class="w-full h-10 px-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-xs font-bold text-gray-900 dark:text-white transition-colors shadow-sm hover:border-blue-400 dark:hover:border-blue-500 flex items-center justify-between cursor-pointer select-none">
-                                <span id="alert-severity-display" class="truncate inline-flex items-center gap-1.5"><span class="inline-flex text-blue-500">${Admin.icon('circle', 'w-3 h-3')}</span> Info (General)</span>
-                                <svg id="alert-severity-chevron" class="w-4 h-4 text-gray-500 dark:text-gray-400 transform transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                            </div>
-                            <ul id="alert-severity-list" class="absolute z-[200] w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl hidden mt-1 flex-col overflow-hidden text-left">
-                                <li onclick="document.getElementById('alert-severity').value='info'; document.getElementById('alert-severity-display').innerHTML=Admin._severityLabelHtml('info'); document.getElementById('alert-severity-list').classList.add('hidden'); document.getElementById('alert-severity-chevron').classList.remove('rotate-180');" class="px-3 py-2.5 text-xs font-bold hover:bg-blue-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 transition-colors border-b border-gray-100 dark:border-gray-700 cursor-pointer flex items-center gap-1.5 w-full"><span class="inline-flex text-blue-500">${Admin.icon('circle', 'w-3 h-3')}</span> Info (General)</li>
-                                <li onclick="document.getElementById('alert-severity').value='warning'; document.getElementById('alert-severity-display').innerHTML=Admin._severityLabelHtml('warning'); document.getElementById('alert-severity-list').classList.add('hidden'); document.getElementById('alert-severity-chevron').classList.remove('rotate-180');" class="px-3 py-2.5 text-xs font-bold hover:bg-yellow-50 dark:hover:bg-gray-700 text-yellow-700 dark:text-yellow-400 transition-colors border-b border-gray-100 dark:border-gray-700 cursor-pointer flex items-center gap-1.5 w-full"><span class="inline-flex text-amber-500">${Admin.icon('alert', 'w-3 h-3')}</span> Warning (Delays)</li>
-                                <li onclick="document.getElementById('alert-severity').value='critical'; document.getElementById('alert-severity-display').innerHTML=Admin._severityLabelHtml('critical'); document.getElementById('alert-severity-list').classList.add('hidden'); document.getElementById('alert-severity-chevron').classList.remove('rotate-180');" class="px-3 py-2.5 text-xs font-bold hover:bg-red-50 dark:hover:bg-gray-700 text-red-700 dark:text-red-400 transition-colors cursor-pointer flex items-center gap-1.5 w-full"><span class="inline-flex text-red-500">${Admin.icon('siren', 'w-3 h-3')}</span> Critical (Suspended)</li>
+                            <button type="button" id="alert-severity-trigger" onclick="Admin.toggleAlertSeverity()" class="w-full h-10 px-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-xs font-semibold text-gray-900 dark:text-white transition-colors shadow-sm hover:border-blue-400 dark:hover:border-blue-500 flex items-center justify-between gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500" aria-haspopup="listbox" aria-expanded="false">
+                                <span id="alert-severity-display" class="min-w-0">${Admin._severityLabelHtml('info')}</span>
+                                <svg id="alert-severity-chevron" class="w-4 h-4 text-gray-500 dark:text-gray-400 transform transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                            <ul id="alert-severity-list" role="listbox" class="absolute z-[220] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl hidden mt-1 flex-col overflow-hidden text-left">
+                                <li role="option" onclick="Admin.pickAlertSeverity('info')" class="px-3 py-2.5 text-xs font-semibold hover:bg-blue-50 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 border-b border-gray-100 dark:border-gray-700 cursor-pointer whitespace-nowrap">${Admin._severityLabelHtml('info')}</li>
+                                <li role="option" onclick="Admin.pickAlertSeverity('warning')" class="px-3 py-2.5 text-xs font-semibold hover:bg-amber-50 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 border-b border-gray-100 dark:border-gray-700 cursor-pointer whitespace-nowrap">${Admin._severityLabelHtml('warning')}</li>
+                                <li role="option" onclick="Admin.pickAlertSeverity('critical')" class="px-3 py-2.5 text-xs font-semibold hover:bg-red-50 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 cursor-pointer whitespace-nowrap">${Admin._severityLabelHtml('critical')}</li>
                             </ul>
                         </div>
                     </div>
@@ -26710,6 +26838,7 @@ const Admin = {
                     if (list && !list.classList.contains('hidden') && (!container || !container.contains(e.target))) {
                         list.classList.add('hidden');
                         if (chev) chev.classList.remove('rotate-180');
+                        container?.querySelector('[aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
                     }
                 };
                 checkClose('excl-schedule-type-container', 'excl-schedule-type-list', 'excl-schedule-type-chevron');
@@ -31075,26 +31204,52 @@ const Admin = {
                         </div>
                         <input type="text" id="maint-message" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none shadow-sm" placeholder="Banner text (e.g. Cape Town Northern Line update...)">
                         <div class="grid grid-cols-2 gap-2">
-                            <label class="block">
+                            <div class="block">
                                 <span class="text-[9px] font-black uppercase tracking-widest text-orange-700 dark:text-orange-300 mb-1.5 block">Icon</span>
-                                <select id="maint-icon" class="w-full h-10 px-2 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none">
-                                    <option value="wrench" data-icon="wrench">Wrench</option>
-                                    <option value="info" data-icon="info">Info</option>
-                                    <option value="bell" data-icon="bell">Bell</option>
-                                    <option value="alert" data-icon="alert">Alert</option>
-                                    <option value="check" data-icon="check">Check</option>
-                                    <option value="none" data-icon="none">No icon</option>
-                                </select>
-                            </label>
-                            <label class="block">
+                                <div class="relative" id="maint-icon-container">
+                                    <select id="maint-icon" class="hidden" tabindex="-1" aria-hidden="true">
+                                        <option value="wrench" selected>Wrench</option>
+                                        <option value="info">Info</option>
+                                        <option value="bell">Bell</option>
+                                        <option value="alert">Alert</option>
+                                        <option value="check">Check</option>
+                                        <option value="none">No icon</option>
+                                    </select>
+                                    <button type="button" id="maint-icon-trigger" onclick="Admin.toggleMaintMenu('icon')" class="w-full h-10 px-2.5 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs font-bold flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-orange-500" aria-haspopup="listbox" aria-expanded="false">
+                                        <span id="maint-icon-display" class="truncate">Wrench</span>
+                                        <svg id="maint-icon-chevron" class="w-4 h-4 text-orange-500 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                    </button>
+                                    <ul id="maint-icon-list" role="listbox" class="absolute z-[220] left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700 rounded-lg shadow-xl hidden overflow-hidden text-left">
+                                        <li role="option" onclick="Admin.pickMaintIcon('wrench')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700">Wrench</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('info')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700">Info</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('bell')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700">Bell</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('alert')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700">Alert</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('check')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700">Check</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('none')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer">No icon</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="block">
                                 <span class="text-[9px] font-black uppercase tracking-widest text-orange-700 dark:text-orange-300 mb-1.5 block">Colour</span>
-                                <select id="maint-tone" class="w-full h-10 px-2 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none">
-                                    <option value="amber">Amber</option>
-                                    <option value="green">Green</option>
-                                    <option value="blue">Blue</option>
-                                    <option value="red">Red</option>
-                                </select>
-                            </label>
+                                <div class="relative" id="maint-tone-container">
+                                    <select id="maint-tone" class="hidden" tabindex="-1" aria-hidden="true">
+                                        <option value="amber" selected>Amber</option>
+                                        <option value="green">Green</option>
+                                        <option value="blue">Blue</option>
+                                        <option value="red">Red</option>
+                                    </select>
+                                    <button type="button" id="maint-tone-trigger" onclick="Admin.toggleMaintMenu('tone')" class="w-full h-10 px-2.5 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs font-bold flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-orange-500" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="inline-flex min-w-0 items-center gap-2"><span id="maint-tone-chip" class="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-black/10" style="background:#f5c400"></span><span id="maint-tone-display" class="truncate">Amber</span></span>
+                                        <svg id="maint-tone-chevron" class="w-4 h-4 text-orange-500 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                    </button>
+                                    <ul id="maint-tone-list" role="listbox" class="absolute z-[220] left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700 rounded-lg shadow-xl hidden overflow-hidden text-left">
+                                        <li role="option" onclick="Admin.pickMaintTone('amber')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2"><span class="inline-block h-3.5 w-3.5 rounded-full border border-black/10" style="background:#f5c400"></span>Amber</li>
+                                        <li role="option" onclick="Admin.pickMaintTone('green')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2"><span class="inline-block h-3.5 w-3.5 rounded-full border border-black/10" style="background:#16a34a"></span>Green</li>
+                                        <li role="option" onclick="Admin.pickMaintTone('blue')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2"><span class="inline-block h-3.5 w-3.5 rounded-full border border-black/10" style="background:#2563eb"></span>Blue</li>
+                                        <li role="option" onclick="Admin.pickMaintTone('red')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer flex items-center gap-2"><span class="inline-block h-3.5 w-3.5 rounded-full border border-black/10" style="background:#dc2626"></span>Red</li>
+                                    </ul>
+                                </div>
+                            </div>
                         </div>
                         <div>
                             <p class="text-[9px] font-black uppercase tracking-widest text-orange-700 dark:text-orange-300 mb-1.5">Regions (optional)</p>
@@ -31435,6 +31590,7 @@ const Admin = {
             renderMaintRouteChecks();
             if (maintAddBtn) maintAddBtn.textContent = 'Add banner';
             maintCancelEdit?.classList.add('hidden');
+            Admin.syncMaintComposerLabels();
         };
 
         const listMaintItemsLocal = () => {
@@ -31471,8 +31627,8 @@ const Admin = {
                 if (Array.isArray(it.regions) && it.regions.length) entry.regions = it.regions;
                 if (Array.isArray(it.routes) && it.routes.length) entry.routes = it.routes;
                 if (it.expiresAt) entry.expiresAt = Number(it.expiresAt);
-                if (it.icon) entry.icon = it.icon;
-                if (it.tone) entry.tone = it.tone;
+                entry.icon = it.icon || 'wrench';
+                entry.tone = it.tone || 'amber';
                 items[id] = entry;
             });
 
@@ -31496,6 +31652,8 @@ const Admin = {
             };
             if (primary) {
                 payload.message = primary.message || 'MAINTENANCE IN PROGRESS';
+                payload.icon = primary.icon || 'wrench';
+                payload.tone = primary.tone || 'amber';
                 if (primary.regions?.length) payload.regions = primary.regions;
                 if (primary.routes?.length) payload.routes = primary.routes;
                 if (primary.expiresAt) payload.expiresAt = primary.expiresAt;
@@ -31548,9 +31706,11 @@ const Admin = {
                     : 'No expiry';
                 const msg = esc(String(it.message || 'MAINTENANCE IN PROGRESS'));
                 const idSafe = esc(String(it.id));
+                const toneKey = ['green', 'blue', 'red'].includes(String(it.tone || '').toLowerCase()) ? String(it.tone).toLowerCase() : 'amber';
+                const toneSwatch = { amber: '#f5c400', green: '#16a34a', blue: '#2563eb', red: '#dc2626' }[toneKey];
                 return `<div class="flex flex-col gap-1.5 p-2.5 rounded-lg border ${inactive ? 'border-gray-200 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-900/40 opacity-70' : 'border-orange-200 dark:border-orange-800/60 bg-white/80 dark:bg-gray-900/40'}">
                     <div class="flex items-start justify-between gap-2">
-                        <p class="text-[11px] font-bold text-orange-950 dark:text-orange-100 leading-snug break-words">${msg}</p>
+                        <p class="text-[11px] font-bold text-orange-950 dark:text-orange-100 leading-snug break-words inline-flex items-start gap-1.5"><span class="mt-0.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-black/10" style="background:${toneSwatch}" title="${esc(toneKey)}"></span><span>${msg}</span></p>
                         <span class="text-[8px] font-black uppercase tracking-wider shrink-0 ${inactive ? 'text-gray-400' : 'text-orange-600 dark:text-orange-400'}">${inactive ? (expired ? 'Expired' : (!_maintRootActive ? 'Paused' : 'Off')) : 'Live'}</span>
                     </div>
                     <p class="text-[9px] text-orange-700/80 dark:text-orange-300/80">${escapeHTML(scopeBits.join(' · '))} · ${escapeHTML(expStr)}</p>
@@ -31584,7 +31744,13 @@ const Admin = {
             if (maintMsg) maintMsg.value = it.message || '';
             if (maintIcon) maintIcon.value = it.icon || 'wrench';
             if (maintTone) maintTone.value = it.tone || 'amber';
-            if (maintExpires) maintExpires.value = it.expiresAt ? toLocalDatetimeValue(it.expiresAt) : '';
+            const expiredAt = Number(it.expiresAt) || 0;
+            if (maintExpires) {
+                maintExpires.value = expiredAt > 0 && expiredAt <= Date.now()
+                    ? ntAdminJohannesburgEndOfTodayValue()
+                    : (expiredAt > 0 ? toLocalDatetimeValue(expiredAt) : '');
+            }
+            Admin.syncMaintComposerLabels();
             const regions = Array.isArray(it.regions) ? it.regions : [];
             maintRegionBox?.querySelectorAll('.maint-region-cb').forEach((cb) => {
                 cb.checked = regions.includes(cb.value);
@@ -32183,6 +32349,8 @@ const Admin = {
                             createdAt: maintData.createdAt || Date.now(),
                             updatedAt: maintData.updatedAt || Date.now(),
                             updatedBy: maintData.updatedBy || null,
+                            icon: maintData.icon || '',
+                            tone: maintData.tone || '',
                         };
                     }
                 } else {

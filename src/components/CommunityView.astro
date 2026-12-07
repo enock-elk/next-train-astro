@@ -45,6 +45,112 @@
     touch-action: auto;
     -webkit-overflow-scrolling: touch;
   }
+  #community-post-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    padding: 0;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #community-post-btn.is-save {
+    width: auto;
+    padding: 0 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  #community-post-btn svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+  .community-composer-notice:not(:empty) {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    margin-bottom: 0.45rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: 0.8rem;
+    background: color-mix(in srgb, #dc2626 12%, #fff);
+    color: #991b1b;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  html.dark .community-composer-notice:not(:empty) {
+    background: color-mix(in srgb, #f87171 16%, #111827);
+    color: #fecaca;
+  }
+  .community-composer-notice[data-tone="edit"]:not(:empty) {
+    background: color-mix(in srgb, #2563eb 12%, #fff);
+    color: #1e3a8a;
+  }
+  html.dark .community-composer-notice[data-tone="edit"]:not(:empty) {
+    background: color-mix(in srgb, #60a5fa 16%, #111827);
+    color: #dbeafe;
+  }
+  .community-composer-notice:not(:empty)::before {
+    content: "";
+    width: 0.85rem;
+    height: 0.85rem;
+    margin-top: 0.12rem;
+    flex-shrink: 0;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='2'/><path d='M12 8h.01M11 12h1v5h1' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/></svg>") center / contain no-repeat;
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='2'/><path d='M12 8h.01M11 12h1v5h1' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/></svg>") center / contain no-repeat;
+  }
+  .community-older-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.82);
+    color: #4b5563;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .community-older-loading[hidden] { display: none; }
+  html.dark .community-older-loading {
+    background: rgba(17, 24, 39, 0.82);
+    color: #d1d5db;
+  }
+  .community-older-spin {
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 999px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: community-older-spin 0.7s linear infinite;
+  }
+  @keyframes community-older-spin { to { transform: rotate(360deg); } }
+  .community-jump-latest {
+    position: absolute;
+    right: 0.85rem;
+    bottom: 0.85rem;
+    z-index: 3;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    color: #1f2937;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+  }
+  .community-jump-latest[hidden] { display: none; }
+  html.dark .community-jump-latest {
+    background: #1f2937;
+    color: #f9fafb;
+  }
+  .community-jump-latest svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
   #community-reply-bar-snippet {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -160,9 +266,16 @@
         <!-- Wallpaper lives on the pane so IME / composer resize does not retile it -->
         <div class="community-feed-slot relative z-[1] flex flex-1 basis-0 min-h-[8rem] min-h-0 flex-col">
             <div class="community-feed-scroll relative z-[1] flex-1 basis-0 min-h-0 overflow-y-auto px-3 sm:px-4 pt-3 pb-4 custom-scrollbar bg-transparent is-parking">
+                <div id="community-older-loading" class="community-older-loading" role="status" aria-live="polite" hidden>
+                    <span class="community-older-spin" aria-hidden="true"></span>
+                    Loading earlier messages
+                </div>
                 <div id="community-feed-empty" class="hidden py-10 px-2 text-center"></div>
                 <div id="community-feed-list" class="pb-2 space-y-2.5"></div>
             </div>
+            <button type="button" id="community-jump-latest" class="community-jump-latest" hidden aria-label="Latest messages">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l5 5 5-5"/><path d="M7 13l5 5 5-5"/></svg>
+            </button>
             <div id="community-feed-loading" class="community-feed-loading hidden absolute inset-0 z-[2] px-6 text-center pointer-events-none" role="status" aria-live="polite">
                 <svg class="w-10 h-10 animate-spin mx-auto text-blue-500 mb-4" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                 <p class="text-sm font-bold text-gray-600 dark:text-gray-400 animate-pulse">Opening this room...</p>
@@ -172,7 +285,7 @@
         <div id="community-composer-dock" class="relative z-[1] shrink-0 px-3 pt-2 pb-2 bg-transparent">
             <div id="community-attach-preview" class="mb-1.5 flex flex-wrap gap-1.5 empty:hidden"></div>
             <div id="community-link-preview" class="mb-1.5 empty:hidden"></div>
-            <p id="community-error" class="text-xs font-bold text-red-600 dark:text-red-400 mb-1 empty:hidden empty:mb-0"></p>
+            <p id="community-error" class="community-composer-notice mb-1 empty:hidden empty:mb-0" role="status"></p>
             <p id="community-char-hint" hidden class="mb-1 text-left text-[11px] leading-snug text-gray-500 dark:text-gray-400"></p>
             <button type="button" id="community-quota-hint" hidden class="mb-1 bg-transparent p-0 text-left text-[11px] leading-snug text-gray-500 underline decoration-dotted underline-offset-2 focus:outline-none dark:text-gray-400"></button>
             <p id="community-quota-note" hidden class="mb-2 text-[13px] font-normal leading-snug text-gray-600 dark:text-gray-300"></p>
@@ -214,7 +327,7 @@
                         <svg data-speech-icon class="mx-auto h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
                     </button>
                     <button type="button" id="community-guide-open" class="hidden h-8 rounded-xl border border-gray-300 bg-white px-3 text-xs font-bold text-gray-800 shadow-sm focus:outline-none dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">Guide</button>
-                    <button type="button" id="community-post-btn" class="h-[2.75rem] px-3.5 min-w-[3.25rem] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm focus:outline-none disabled:opacity-50">Post</button>
+                    <button type="button" id="community-post-btn" class="bg-blue-600 hover:bg-blue-700 text-white shadow-sm focus:outline-none disabled:opacity-50" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg></button>
                 </div>
             </div>
         </div>

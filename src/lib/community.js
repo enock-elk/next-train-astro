@@ -1044,6 +1044,7 @@ async function loadOlderCommunityPosts(routeId) {
     }, Infinity);
     if (!Number.isFinite(oldest)) return;
     communityOlderFlight = routeId;
+    setCommunityOlderLoading(true);
     try {
         const q = await authQuery();
         const endAt = oldest - 1;
@@ -1086,7 +1087,39 @@ async function loadOlderCommunityPosts(routeId) {
         /* another scroll up can try again */
     } finally {
         if (communityOlderFlight === routeId) communityOlderFlight = '';
+        setCommunityOlderLoading(false);
+        syncCommunityJump();
     }
+}
+
+function setCommunityOlderLoading(on) {
+    const el = document.getElementById('community-older-loading');
+    if (el) el.hidden = !on;
+}
+
+function syncCommunityJump() {
+    const btn = document.getElementById('community-jump-latest');
+    const scroller = communityFeedScroller();
+    if (!btn) return;
+    if (!scroller) {
+        btn.hidden = true;
+        return;
+    }
+    const gap = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+    btn.hidden = !(gap >= 160 && !scroller.classList.contains('is-parking'));
+}
+
+function jumpCommunityToLatest() {
+    const scroller = communityFeedScroller();
+    if (!scroller) return;
+    communityFeedPinned = true;
+    communityHoldPost = null;
+    communityScrollGuardUntil = Date.now() + 450;
+    communityLastScrollTop = scroller.scrollHeight;
+    scroller.scrollTop = scroller.scrollHeight;
+    if (communityOpenAnchor) communityOpenAnchor.scrollTop = scroller.scrollTop;
+    communityTailGap = 0;
+    syncCommunityJump();
 }
 
 export async function fetchRoutePosts(routeId) {
@@ -1294,6 +1327,87 @@ export async function editCommunityMessage({ routeId, postId, body } = {}) {
     return { ok: true, body: next };
 }
 
+const blockedHoldKeys = new Set();
+const HELD_BLOCK_REASONS = new Set(['url', 'scam', 'commerce', 'profanity']);
+
+function heldQuote(raw) {
+    const quote = raw?.replyTo;
+    if (!quote || typeof quote !== 'object') return null;
+    const quoteId = String(quote.postId || '').slice(0, 80);
+    const displayName = String(quote.displayName || '').slice(0, 80);
+    const snippet = String(quote.body || '').slice(0, 120);
+    if (!quoteId && !displayName && !snippet) return null;
+    return {
+        ...(quoteId ? { postId: quoteId } : {}),
+        ...(displayName ? { displayName } : {}),
+        ...(snippet ? { body: snippet } : {}),
+    };
+}
+
+/** One moderation write for a refused send. The room stays empty until an admin approves it. */
+async function holdBlockedCommunityDraft({ kind, reason, body, routeId, postId, replyToPayload }) {
+    const key = `${kind}|${routeId || ''}|${postId || ''}|${body}`;
+    if (blockedHoldKeys.has(key)) return;
+    blockedHoldKeys.add(key);
+    try {
+        const acct = $account.get();
+        if (acct.status !== 'signed-in' || !acct.uid) {
+            blockedHoldKeys.delete(key);
+            return;
+        }
+        const isReply = kind === 'community_reply';
+        const name = String(communityNameFor(acct) || 'Commuter').slice(0, 80);
+        const photo = isReply ? '' : await publicCommuterPhoto(acct);
+        const quote = heldQuote(replyToPayload);
+        const payload = isReply
+            ? {
+                replyId: newId('cr'),
+                postId,
+                routeId,
+                body,
+                uid: acct.uid,
+                displayName: name,
+                deviceId: getDeviceId(),
+                timestamp: Date.now(),
+                hidden: false,
+                appVersion: APP_VERSION,
+            }
+            : {
+                postId: newId('cp'),
+                routeId,
+                region: String($userRegion.get() || 'GP').slice(0, 8),
+                body,
+                category: 'general',
+                uid: acct.uid,
+                displayName: name,
+                photoURL: typeof photo === 'string' && photo.length <= 500 ? photo : null,
+                email: acct.email ? String(acct.email).slice(0, 120) : null,
+                deviceId: getDeviceId(),
+                timestamp: Date.now(),
+                hidden: false,
+                replyCount: 0,
+                appVersion: APP_VERSION,
+                ...(quote ? { replyTo: quote } : {}),
+            };
+        const held = await queueAutoModeration({
+            source: kind,
+            reason: reason || 'block',
+            body,
+            routeId,
+            targetUid: acct.uid,
+            publish: {
+                kind,
+                routeId,
+                ...(isReply ? { postId } : {}),
+                payload,
+            },
+        });
+        if (!held?.ok) blockedHoldKeys.delete(key);
+    } catch {
+        blockedHoldKeys.delete(key);
+    }
+}
+
 export async function submitCommunityPost(body, routeId = $currentRouteId.get(), options = {}) {
     const text = (body || '').trim();
     const acct = $account.get();
@@ -1334,7 +1448,18 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
         },
     } : {};
     const safety = text ? checkContentSafety(text) : { verdict: 'allow' };
-    if (!operator && safety.verdict === 'block') return { ok: false, message: safety.message, reason: safety.reason };
+    if (!operator && safety.verdict === 'block') {
+        if (HELD_BLOCK_REASONS.has(safety.reason)) {
+            await holdBlockedCommunityDraft({
+                kind: 'community_post',
+                reason: safety.reason,
+                body: text,
+                routeId,
+                replyToPayload,
+            });
+        }
+        return { ok: false, message: safety.message, reason: safety.reason };
+    }
     if (operator && safety.verdict === 'block' && safety.reason !== 'url') {
         return { ok: false, message: safety.message, reason: safety.reason };
     }
@@ -1563,7 +1688,19 @@ export async function submitCommunityReply(postId, body, routeId = $currentRoute
         ? { station: place.station, stationAutoLocated: place.stationAutoLocated === true }
         : {};
     const safety = checkContentSafety(text);
-    if (safety.verdict === 'block') return { ok: false, message: safety.message, reason: safety.reason };
+    if (safety.verdict === 'block') {
+        if (!isAdminAuthed() && HELD_BLOCK_REASONS.has(safety.reason)) {
+            await holdBlockedCommunityDraft({
+                kind: 'community_reply',
+                reason: safety.reason,
+                body: text,
+                routeId,
+                postId,
+                placeFields,
+            });
+        }
+        return { ok: false, message: safety.message, reason: safety.reason };
+    }
     if (safety.verdict === 'review') {
         const held = await queueAutoModeration({
             source: 'community_reply',
@@ -3775,6 +3912,7 @@ function revealCommunityOpen(routeId) {
     communityRevealTries = 0;
     scroller.classList.remove('is-parking');
     setCommunityRoomLoading(false);
+    syncCommunityJump();
 }
 
 /** Paint the saved room and drop the cover. A live sync still follows. */
@@ -3841,6 +3979,7 @@ function bindCommunityFeedPin() {
         const gap = scroller.scrollHeight - top - scroller.clientHeight;
         communityTailGap = gap;
         communityFeedPinned = gap < 160;
+        syncCommunityJump();
         communityHoldPost = communityFeedPinned ? null : captureFeedViewport(scroller);
         if (!communityFeedPinned && top < 48 && paintedCommunityRouteId && !scroller.classList.contains('is-parking')) {
             loadOlderCommunityPosts(paintedCommunityRouteId);
@@ -5758,6 +5897,7 @@ function liveModerateComposer() {
     if (!composer || !errEl) return;
     const safety = checkContentSafety(composer.value, { live: true });
     if (safety.verdict === 'block' && safety.reason !== 'url') {
+        delete errEl.dataset.tone;
         errEl.textContent = safety.message;
         if (btn) btn.disabled = true;
         return;
@@ -5771,17 +5911,34 @@ function liveModerateComposer() {
 let communityPostBusy = false;
 let communityEditTarget = null;
 
+const COMMUNITY_SEND_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>';
+
+function setCommunitySendMode(mode) {
+    const btn = document.getElementById('community-post-btn');
+    if (!btn) return;
+    const save = mode === 'save';
+    btn.classList.toggle('is-save', save);
+    btn.setAttribute('aria-label', save ? 'Save' : 'Send');
+    if (save) {
+        btn.textContent = 'Save';
+        return;
+    }
+    if (btn.querySelector('svg')) return;
+    btn.innerHTML = COMMUNITY_SEND_SVG;
+}
+
 function clearCommunityEdit() {
     communityEditTarget = null;
-    const btn = document.getElementById('community-post-btn');
-    if (btn && btn.textContent !== 'Post') btn.textContent = 'Post';
+    setCommunitySendMode('post');
     const errEl = document.getElementById('community-error');
-    if (errEl && errEl.textContent === 'Editing your message') errEl.textContent = '';
+    if (errEl && errEl.textContent === 'Editing your message') {
+        errEl.textContent = '';
+        delete errEl.dataset.tone;
+    }
 }
 
 function armCommunityEdit(post) {
     const composer = document.getElementById('community-composer');
-    const btn = document.getElementById('community-post-btn');
     const errEl = document.getElementById('community-error');
     if (!composer || !post?.postId || !isAdminAuthed()) return;
     const acct = $account.get();
@@ -5790,8 +5947,11 @@ function armCommunityEdit(post) {
     composer.value = communityCaptionText(post);
     fitCommunityComposer(composer);
     rememberComposerDraft(composer.value);
-    if (btn) btn.textContent = 'Save';
-    if (errEl) errEl.textContent = 'Editing your message';
+    setCommunitySendMode('save');
+    if (errEl) {
+        errEl.dataset.tone = 'edit';
+        errEl.textContent = 'Editing your message';
+    }
     composer.focus();
 }
 
@@ -5806,7 +5966,10 @@ async function handlePostSubmit() {
     const routeId = routeSel?.value || $currentRouteId.get();
     const body = composer?.value || '';
 
-    if (errEl) errEl.textContent = '';
+    if (errEl) {
+        errEl.textContent = '';
+        delete errEl.dataset.tone;
+    }
     if ($account.get().status !== 'signed-in') {
         if (btn) btn.disabled = false;
         const restore = keepComposerText(composer);
@@ -5828,7 +5991,7 @@ async function handlePostSubmit() {
             }
             rememberComposerDraft('');
             if (btn) {
-                btn.textContent = 'Post';
+                setCommunitySendMode('post');
                 btn.disabled = false;
             }
             return;
@@ -5840,7 +6003,7 @@ async function handlePostSubmit() {
                 clearCommunityEdit();
                 if (errEl) errEl.textContent = '';
                 if (btn) {
-                    btn.textContent = 'Post';
+                    setCommunitySendMode('post');
                     btn.disabled = false;
                 }
                 showToast('That message was removed. Post sends a new one.', 'info');
@@ -5857,7 +6020,7 @@ async function handlePostSubmit() {
         }
         rememberComposerDraft('');
         if (btn) {
-            btn.textContent = 'Post';
+            setCommunitySendMode('post');
             btn.disabled = false;
         }
         showToast('Message saved.', 'success');
@@ -6158,6 +6321,7 @@ export function bindCommunityUi() {
     });
 
     document.getElementById('community-post-btn')?.addEventListener('click', () => handlePostSubmit());
+    document.getElementById('community-jump-latest')?.addEventListener('click', () => jumpCommunityToLatest());
     document.getElementById('community-suggest-again')?.addEventListener('click', () => { suggestCommunityReply(); });
     document.getElementById('community-composer')?.addEventListener('input', () => {
         paintCommunityCharHint();

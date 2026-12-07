@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.07.8': [
+        'Maintenance colours are flat and match the colour that was saved. Amber stays yellow. Editing an expired banner sets the expiry to today at 23:59 Johannesburg time. Alert severity is a one-line menu. A PDF is a document tile, not a storage address. Community shows Loading earlier messages while older posts arrive, and a down chevron jumps to the latest message. Composer notices sit in a small chip. Send is a round up arrow. A refused community message, including a link or a priced electricity sale, is held for an admin and is not posted. Sell, electricity, and city power on their own still post. One small moderation write per refused send, and no extra read. Fare corrections use the in-app menus, and Save sits at the bottom right. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.07.7': [
         'On a desktop the home board, Trip Planner, Community, and Alerts use the same 42rem column as the route pages. The header and the bottom bar stay full width. The full timetable, maps, and image preview stay full width. A phone and a tablet keep the layout they already had. The next-train time and the train name sit together. What\'s New matches the ticket sheet, and Got it uses the shorter bar. The December monthly-fare line is gone from Ticket Prices. Image zoom sits clear of the reactions. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

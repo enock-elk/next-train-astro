@@ -1282,9 +1282,12 @@ html.dark .nt-offline-strip {
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
 }
 
-/* In-flow yellow bar above #app-header — scrolls with the name. */
+/* In-flow bar above #app-header — scrolls with the name.
+   Each tone is a flat fill. Amber stays yellow so it cannot read as red. */
 #maintenance-banner,
-.nt-maint-strip {
+.nt-maint-strip,
+#maintenance-banner.nt-maint-tone-amber,
+.nt-maint-strip.nt-maint-tone-amber {
   flex-shrink: 0;
   width: 100%;
   position: relative;
@@ -1293,24 +1296,24 @@ html.dark .nt-offline-strip {
   align-items: center;
   justify-content: center;
   padding: 0.45rem 0.85rem;
-  background: linear-gradient(90deg, #fecb4c 0%, #f4b45c 52%, #ee9366 100%);
-  color: #4a3728;
+  background: #f5c400;
+  color: #3f2a00;
   pointer-events: none;
   box-shadow: none;
 }
 #maintenance-banner.nt-maint-tone-green,
 .nt-maint-strip.nt-maint-tone-green {
-  background: linear-gradient(90deg, #bbf7d0 0%, #4ade80 52%, #16a34a 100%);
-  color: #14532d;
+  background: #16a34a;
+  color: #f0fdf4;
 }
 #maintenance-banner.nt-maint-tone-blue,
 .nt-maint-strip.nt-maint-tone-blue {
-  background: linear-gradient(90deg, #bfdbfe 0%, #60a5fa 52%, #2563eb 100%);
-  color: #1e3a8a;
+  background: #2563eb;
+  color: #eff6ff;
 }
 #maintenance-banner.nt-maint-tone-red,
 .nt-maint-strip.nt-maint-tone-red {
-  background: linear-gradient(90deg, #f87171 0%, #ef4444 52%, #b91c1c 100%);
+  background: #dc2626;
   color: #fff7f7;
 }
 .nt-maint-inner {
@@ -2123,6 +2126,70 @@ html.dark .nt-link-preview-desc { color: #aebac1; }
   text-transform: uppercase;
   color: #8696a0;
 }
+.nt-pdf-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.85rem;
+  text-decoration: none;
+  background: #f4f7fb;
+  border: 1px solid #d7e0ea;
+  color: #1e293b;
+}
+html.dark .nt-pdf-tile {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+.nt-pdf-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  width: 3.1rem;
+  height: 3.4rem;
+  flex-shrink: 0;
+  border-radius: 0.55rem;
+  background: #fff;
+  color: #b91c1c;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+html.dark .nt-pdf-badge {
+  background: #0f172a;
+  border-color: #334155;
+  color: #fca5a5;
+}
+.nt-pdf-badge svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.nt-pdf-badge span {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.nt-pdf-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.nt-pdf-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.nt-pdf-kind {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+}
+html.dark .nt-pdf-kind { color: #94a3b8; }
 .nt-link-preview-line {
   height: 0.72rem;
   border-radius: 0.3rem;

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.07.7': [
+        'On a desktop the home board, Trip Planner, Community, and Alerts use the same 42rem column as the route pages. The header and the bottom bar stay full width. The full timetable, maps, and image preview stay full width. A phone and a tablet keep the layout they already had. The next-train time and the train name sit together. What\'s New matches the ticket sheet, and Got it uses the shorter bar. The December monthly-fare line is gone from Ticket Prices. Image zoom sits clear of the reactions. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.07.6': [
         'Close, Close Map, and Close Timetable sit in a shorter bar. The button stays full width. Each post stays live uses the same in-app menu as the alert severity picker. Operators get Write on the community composer, and that field can take a caret. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

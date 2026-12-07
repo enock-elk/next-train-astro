@@ -1493,7 +1493,7 @@ export const Renderer = {
             modal.id = 'changelog-modal';
             modal.className = 'fixed inset-0 bg-black bg-opacity-70 z-[140] hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300';
             modal.innerHTML = `
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm p-0 overflow-hidden transform transition-all scale-95 flex flex-col max-h-[min(85dvh,calc(100dvh-2rem))]">
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl p-0 overflow-hidden transform transition-all scale-95 flex flex-col max-h-[min(85dvh,calc(100dvh-2rem))]">
                     <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900 shrink-0">
                         <div>
                             <h3 class="font-bold text-lg text-gray-900 dark:text-white">What's New</h3>

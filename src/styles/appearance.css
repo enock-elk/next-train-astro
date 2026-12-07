@@ -742,6 +742,7 @@ div:has(> :is(
   #close-legal-btn-2,
   #planner-train-sheet-close,
   #alerts-channel-footer-close,
+  #changelog-got-it,
   [data-seo-map-close].w-full,
   [data-seo-station-map-close]
 )) {
@@ -760,6 +761,7 @@ div:has(> :is(
   #close-legal-btn-2,
   #planner-train-sheet-close,
   #alerts-channel-footer-close,
+  #changelog-got-it,
   [data-seo-map-close].w-full,
   [data-seo-station-map-close]
 ) {

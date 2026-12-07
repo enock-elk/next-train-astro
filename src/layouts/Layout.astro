@@ -166,7 +166,42 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
             return 0;
           }
         }
+        /* Phone, tablet, and desktop are different. A wide window with a
+           fine pointer is a desktop. An iPad, including iPadOS reporting as
+           a Mac, stays a tablet even in landscape. A phone stays a phone
+           in landscape. Width still decides: under 640px everyone uses the
+           phone frame. */
+        function syncForm() {
+          var w = window.innerWidth || root.clientWidth || 0;
+          var fine = false;
+          try {
+            fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+          } catch (e) {}
+          var ua = (window.navigator && window.navigator.userAgent) || '';
+          var touchMac = false;
+          try {
+            touchMac = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+          } catch (e2) {}
+          var android = /Android/i.test(ua);
+          var tabletDevice = /iPad/i.test(ua) || touchMac || (android && !/Mobile/i.test(ua));
+          var phoneDevice = /iPhone|iPod/i.test(ua) || (android && /Mobile/i.test(ua));
+          /* A touchscreen laptop can report a coarse pointer. The OS in the
+             user agent is what makes it a desktop. Android's "Linux" token
+             must not count. */
+          var desktopOS = !android && !tabletDevice && !phoneDevice
+            && /Windows NT|Win64|Macintosh|Mac OS X|X11|Linux|CrOS/i.test(ua);
+          var form = 'phone';
+          if (w >= 640 && !phoneDevice && !tabletDevice && (fine || desktopOS)) form = 'desktop';
+          else if (w >= 640 && !phoneDevice) form = 'tablet';
+          if (root.getAttribute('data-nt-form') !== form) root.setAttribute('data-nt-form', form);
+        }
+        syncForm();
+        try {
+          var fineQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+          if (fineQuery.addEventListener) fineQuery.addEventListener('change', syncForm);
+        } catch (e3) {}
         function apply() {
+          syncForm();
           var vv = window.visualViewport;
           var inner = window.innerHeight || 0;
           var client = document.documentElement.clientHeight || inner;
@@ -1602,6 +1637,75 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
         html.nt-keyboard.nt-in-app body.nav-bottom:not(.nt-immersive) #community-composer-dock {
           max-width: none;
         }
+      }
+      /* Desktop uses the SEO routes column (max-w-2xl, 42rem). The header
+         and the bottom bar stay full width. Phones and tablets never get
+         data-nt-form=desktop, so this does not change those layouts.
+         The full timetable, the map tab, leaflet maps, and image preview
+         stay edge to edge. */
+      html[data-nt-form="desktop"] #view-next-train.view-section,
+      html[data-nt-form="desktop"] #view-trip-planner.view-section,
+      html[data-nt-form="desktop"] #view-community.view-section {
+        width: min(42rem, 100%);
+        max-width: 42rem;
+        margin-left: auto;
+        margin-right: auto;
+        align-self: center;
+        box-sizing: border-box;
+      }
+      html[data-nt-form="desktop"] #view-map.view-section {
+        width: 100%;
+        max-width: none;
+        margin-left: 0;
+        margin-right: 0;
+        align-self: stretch;
+      }
+      html[data-nt-form="desktop"] #view-map .map-tab-pane > .shrink-0 {
+        padding-left: max(0.75rem, calc((100% - 42rem) / 2));
+        padding-right: max(0.75rem, calc((100% - 42rem) / 2));
+      }
+      html[data-nt-form="desktop"] #map-tracking-card,
+      html[data-nt-form="desktop"] #map-tracking-restore {
+        left: max(0.75rem, calc((100% - 42rem) / 2));
+      }
+      html[data-nt-form="desktop"] #alerts-channel {
+        align-items: center;
+        background-color: rgba(15, 23, 42, 0.55);
+      }
+      html.dark[data-nt-form="desktop"] #alerts-channel {
+        background-color: rgba(0, 0, 0, 0.62);
+      }
+      html[data-nt-form="desktop"] #alerts-channel-card {
+        width: min(42rem, 100%);
+        max-width: 42rem;
+        height: 100%;
+        max-height: 100%;
+      }
+      /* The time and the train line stay one pair. A full-bleed card was
+         parking the time on the left and the train name in the middle. */
+      html[data-nt-form="desktop"] #pretoria-time > .flex-row,
+      html[data-nt-form="desktop"] #pienaarspoort-time > .flex-row {
+        justify-content: center;
+      }
+      html[data-nt-form="desktop"] #pretoria-time [data-nt-time-tile],
+      html[data-nt-form="desktop"] #pienaarspoort-time [data-nt-time-tile] {
+        width: 11.25rem;
+        max-width: 11.25rem;
+      }
+      html[data-nt-form="desktop"] #pretoria-time [data-nt-time-tile] + div,
+      html[data-nt-form="desktop"] #pienaarspoort-time [data-nt-time-tile] + div {
+        flex: 0 1 16rem;
+        width: 16rem;
+        max-width: 16rem;
+      }
+      html[data-nt-form="desktop"].nt-keyboard.nt-in-app body.nav-bottom:not(.nt-immersive) #community-composer-dock {
+        width: min(42rem, 100%);
+        max-width: 42rem;
+        left: 50%;
+        right: auto;
+        margin-left: 0;
+        margin-right: 0;
+        transform: translateX(-50%);
       }
       /* The dock leaves the flow and sits over the feed. Pad by the keys plus
          the dock, with a little extra, so the last bubble stays full size

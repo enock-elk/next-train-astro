@@ -2873,6 +2873,65 @@ const Admin = {
         return String(Admin.formatDate(ts)).replace(/,.*$/, '');
     },
 
+    johannesburgWhen: (ts) => {
+        const n = Number(ts);
+        if (!Number.isFinite(n) || n <= 0) return null;
+        const d = new Date(n);
+        if (Number.isNaN(d.getTime())) return null;
+        let parts;
+        try {
+            parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Africa/Johannesburg',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                hourCycle: 'h23',
+            }).formatToParts(d);
+        } catch {
+            return null;
+        }
+        const bag = {};
+        parts.forEach((part) => {
+            if (part.type !== 'literal') bag[part.type] = part.value;
+        });
+        if (!bag.year || !bag.month || !bag.day) return null;
+        let hour = String(bag.hour || '00');
+        if (hour === '24') hour = '00';
+        hour = hour.padStart(2, '0');
+        const minute = String(bag.minute || '00').padStart(2, '0');
+        return { iso: `${bag.year}-${bag.month}-${bag.day}`, time: `${hour}:${minute}:00` };
+    },
+
+    replayFailTrip: (item) => {
+        const origin = String(item?.origin || '').trim();
+        const destination = String(item?.destination || item?.dest || '').trim();
+        if (!origin || !destination) {
+            if (typeof showToast === 'function') showToast('This fail has no stations to replay.', 'error');
+            return;
+        }
+        if (typeof window.replayPlannerSearch !== 'function') {
+            if (typeof showToast === 'function') showToast('Trip Planner is not ready.', 'error');
+            return;
+        }
+        const when = Admin.johannesburgWhen(item?.at || item?.lastSeen || item?.timestamp);
+        let clock = String(item?.timeOfDay || '').trim();
+        if (/^\d{1,2}:\d{2}$/.test(clock)) clock = `${clock}:00`;
+        if (!clock && when) clock = when.time;
+        Admin.isGridMode = true;
+        try {
+            if (typeof closeSmoothModal === 'function') closeSmoothModal('dev-modal');
+        } catch { /* ignore */ }
+        window.replayPlannerSearch({
+            origin,
+            destination,
+            dayType: item?.dayType,
+            time: clock,
+            isoDate: when?.iso || '',
+        });
+    },
+
     /** Dev Mode date fields show 01 Nov 2026. The input value stays YYYY-MM-DD. */
     formatDevDate: (value) => {
         const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
@@ -4058,11 +4117,12 @@ const Admin = {
         return '';
     },
 
-    stackedContributorRowHtml: (userId, meta) => {
+    stackedContributorRowHtml: (userId, meta, metaHtml = '') => {
         const esc = Admin.secureDeEscape || Admin.commuterEsc;
+        const extra = metaHtml ? String(metaHtml) : '';
         return `<div class="flex flex-col gap-0.5 py-1.5 border-b border-gray-100 dark:border-gray-800 last:border-0 text-[10px]">
             <span class="min-w-0">${Admin.commuterLabelHtml(userId)}</span>
-            ${meta ? `<span class="font-mono text-gray-500 dark:text-gray-400 break-words">${esc(meta)}</span>` : ''}
+            ${(meta || extra) ? `<span class="font-mono text-gray-500 dark:text-gray-400 break-words">${meta ? esc(meta) : ''}${extra}</span>` : ''}
         </div>`;
     },
 
@@ -10706,6 +10766,76 @@ const Admin = {
             await Admin.fetchDeadEnds();
         };
 
+        Admin.fareVoteDevice = (item) => String(item?.deviceId || item?.userId || item?.authUid || '').trim();
+
+        Admin.fareAgreementIndex = (entries) => {
+            const slotDevices = new Map();
+            const slotSample = new Map();
+            const singlePrices = new Map();
+            (Array.isArray(entries) ? entries : []).forEach((item) => {
+                if (!item || item.agree !== false || item.review === 'refuted') return;
+                const device = Admin.fareVoteDevice(item);
+                if (!device) return;
+                const ticket = String(item.ticketType || 'single').toLowerCase();
+                const price = Number(item.reportedPrice);
+                if (!Number.isFinite(price)) return;
+                const liveKey = typeof window.plannerFareOverrideKey === 'function' ? (window.plannerFareOverrideKey(item) || '') : '';
+                if (!liveKey) return;
+                const slot = `${liveKey}|${ticket}|${price}`;
+                if (!slotDevices.has(slot)) slotDevices.set(slot, new Set());
+                slotDevices.get(slot).add(device);
+                const prev = slotSample.get(slot);
+                if (!prev || (Number(item.at) || 0) >= (Number(prev.at) || 0)) slotSample.set(slot, item);
+                if (ticket !== 'single') return;
+                if (!singlePrices.has(liveKey)) singlePrices.set(liveKey, new Map());
+                const prices = singlePrices.get(liveKey);
+                const priceKey = String(price);
+                if (!prices.has(priceKey)) prices.set(priceKey, new Set());
+                prices.get(priceKey).add(device);
+            });
+            return { slotDevices, slotSample, singlePrices };
+        };
+
+        Admin.maybeAutoApproveFares = async (entries, liveData) => {
+            if (Admin._fareAutoBusy) return false;
+            const index = Admin.fareAgreementIndex(entries);
+            const winners = [];
+            index.singlePrices.forEach((prices, liveKey) => {
+                if (prices.size !== 1) return;
+                const pair = [...prices.entries()][0];
+                if (!pair || pair[1].size < 3) return;
+                const sample = index.slotSample.get(`${liveKey}|single|${pair[0]}`);
+                if (!sample) return;
+                const reported = Number(sample.reportedPrice);
+                if (!Number.isFinite(reported) || reported < 1 || reported > 500) return;
+                const liveRow = liveData && liveKey ? liveData[liveKey] : null;
+                const livePrice = liveRow ? Number(liveRow.price) : NaN;
+                if (Number.isFinite(livePrice) && livePrice === reported) return;
+                winners.push({ sample, count: pair[1].size });
+            });
+            if (!winners.length) return false;
+            Admin._fareAutoBusy = true;
+            try {
+                for (const row of winners) {
+                    await Admin.approvePlannerFare({
+                        ...row.sample,
+                        ticketType: 'single',
+                        agree: false,
+                    }, { skipReload: true, quiet: true });
+                }
+                if (typeof showToast === 'function') {
+                    const first = winners[0];
+                    const msg = winners.length === 1
+                        ? `${first.count} people agreed. Planner will quote R${first.sample.reportedPrice}.`
+                        : `${winners.length} fares published from matching corrections.`;
+                    showToast(msg, 'success');
+                }
+                return true;
+            } finally {
+                Admin._fareAutoBusy = false;
+            }
+        };
+
         Admin.saveRouteFare = async (routeId, { confirmed, zone } = {}) => {
             const secret = await Admin.getAuthKey();
             if (!secret) throw new Error('Not signed in');
@@ -10881,6 +11011,22 @@ const Admin = {
                     Admin._cachedPlannerFares = liveData;
                     Admin._cachedRouteFares = liveRouteFares;
                     Admin._cachedFareTicketPhotos = ticketPhotos;
+                    if (Admin._fareAutoSkip) {
+                        Admin._fareAutoSkip = false;
+                    } else if (!Admin._fareAutoBusy) {
+                        const allFareEntries = Object.entries(Admin._cachedFareVotes || {}).map(([id, v]) => ({ id, ...(v || {}) }));
+                        try {
+                            const published = await Admin.maybeAutoApproveFares(allFareEntries, liveData);
+                            if (published) {
+                                Admin._fareAutoSkip = true;
+                                await Admin.fetchDeadEnds();
+                                return;
+                            }
+                        } catch (autoErr) {
+                            console.error('Auto-approve planner fare failed', autoErr);
+                            if (typeof showToast === 'function') showToast(autoErr.message || 'Auto-approve failed', 'error');
+                        }
+                    }
                     if (typeof window.setPlannerFareOverridesCache === 'function') {
                         window.setPlannerFareOverridesCache(liveData);
                     }
@@ -10951,6 +11097,9 @@ const Admin = {
                     const savedItems = entries.filter((item) => item.review !== 'refuted' && (item.agree === true || fareIsHandled(item)));
                     const refutedItems = entries.filter((item) => item.review === 'refuted');
                     const pendingItems = entries.filter((item) => item.agree === false && item.review !== 'refuted' && !fareIsHandled(item));
+                    Admin._fareAgreeIndex = Admin.fareAgreementIndex(
+                        Object.entries(Admin._cachedFareVotes || {}).map(([id, v]) => ({ id, ...(v || {}) })),
+                    );
                     const paintFareVoteCard = (item, host) => {
                         const card = document.createElement('div');
                         card.className = "de-fare-card bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-visible cursor-pointer transition-colors hover:border-amber-300";
@@ -10994,7 +11143,7 @@ const Admin = {
                             const opts = options.map(([key, label]) => `<option value="${key}" ${key === current[0] ? 'selected' : ''}>${secureEscape(label)}</option>`).join('');
                             const rows = options.map(([key, label], index) => `<li role="option" data-value="${key}" class="de-fare-option px-3 py-2 text-xs font-semibold text-gray-800 dark:text-gray-100 hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer whitespace-nowrap ${index < options.length - 1 ? 'border-b border-gray-100 dark:border-gray-700' : ''}">${secureEscape(label)}</li>`).join('');
                             return `<div class="de-fare-menu relative min-w-0" data-fare-menu>
-                                <select class="${cls} hidden" tabindex="-1" aria-hidden="true">${opts}</select>
+                                <select class="${cls} nt-native-select" hidden tabindex="-1" aria-hidden="true">${opts}</select>
                                 <button type="button" class="de-fare-menu-btn h-9 w-full px-2.5 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 text-[11px] font-bold text-gray-900 dark:text-white flex items-center justify-between gap-2 focus:outline-none" aria-haspopup="listbox">
                                     <span class="de-fare-menu-label truncate">${secureEscape(current[1])}</span>
                                     <svg class="w-3.5 h-3.5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -11002,20 +11151,37 @@ const Admin = {
                                 <ul class="de-fare-menu-list hidden absolute z-[80] left-0 right-0 mt-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl overflow-hidden" role="listbox">${rows}</ul>
                             </div>`;
                         };
+                        const fareLiveKey = typeof window.plannerFareOverrideKey === 'function' ? (window.plannerFareOverrideKey(item) || '') : '';
+                        const fareAgreeIndex = Admin._fareAgreeIndex;
+                        const fareSlot = `${fareLiveKey}|${ticketTypeKey}|${Number(item.reportedPrice)}`;
+                        const farePeople = item.agree === false ? (fareAgreeIndex?.slotDevices?.get(fareSlot)?.size || 0) : 0;
+                        const farePriceMap = ticketTypeKey === 'single' ? fareAgreeIndex?.singlePrices?.get(fareLiveKey) : null;
+                        const fareSplit = farePriceMap && farePriceMap.size > 1
+                            ? [...farePriceMap.entries()]
+                                .sort((a, b) => b[1].size - a[1].size || Number(a[0]) - Number(b[0]))
+                                .map(([price, devices]) => `${devices.size} at R${price}`)
+                                .join(', ')
+                            : '';
+                        const fareCountHtml = farePeople > 0
+                            ? `<p class="de-fare-count mt-1.5 text-[10px] font-bold text-gray-500 dark:text-gray-400">${farePeople} ${farePeople === 1 ? 'person' : 'people'} sent this correction.</p>`
+                            : '';
+                        const fareSplitHtml = fareSplit
+                            ? `<p class="de-fare-split mt-1 text-[10px] leading-snug text-amber-800 dark:text-amber-200">Split: ${secureEscape(fareSplit)}.</p>`
+                            : '';
                         const reclassHtml = item.review !== 'refuted' ? `
                             <div class="de-fare-reclass mt-2 pt-2 border-t border-gray-100 dark:border-gray-800 space-y-2" onclick="event.stopPropagation()">
                                 <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400 leading-none">Reclassify correction</p>
-                                <div class="grid grid-cols-2 gap-2">
-                                    ${fareMenu('de-fare-type', ticketTypeKey, [['single', 'Single'], ['return', 'Return'], ['weekly_mon_fri', 'Weekly Mon-Fri'], ['weekly_mon_sat', 'Weekly Mon-Sat'], ['monthly', 'Monthly']])}
-                                    ${fareMenu('de-fare-peak', item.isOffPeak ? 'off' : 'peak', [['peak', 'Peak'], ['off', 'Off-peak']])}
+                                <div class="flex items-center gap-2">
+                                    <div class="grid grid-cols-2 gap-2 flex-1 min-w-0">
+                                        ${fareMenu('de-fare-type', ticketTypeKey, [['single', 'Single'], ['return', 'Return'], ['weekly_mon_fri', 'Weekly Mon-Fri'], ['weekly_mon_sat', 'Weekly Mon-Sat'], ['monthly', 'Monthly']])}
+                                        ${fareMenu('de-fare-peak', item.isOffPeak ? 'off' : 'peak', [['peak', 'Peak'], ['off', 'Off-peak']])}
+                                    </div>
+                                    <button type="button" class="de-fare-reclass-save h-9 shrink-0 text-[11px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3 rounded-lg focus:outline-none">Save</button>
                                 </div>
-                                <div class="flex items-center justify-between gap-2">
-                                    <label class="inline-flex items-center gap-1.5 text-[11px] text-gray-600 dark:text-gray-300">
-                                        <input type="checkbox" class="de-fare-agree rounded border-gray-300 text-emerald-600 focus:ring-emerald-500" ${item.agree ? 'checked' : ''}>
-                                        Quote correct
-                                    </label>
-                                    <button type="button" class="de-fare-reclass-save shrink-0 text-[11px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-lg focus:outline-none">Save</button>
-                                </div>
+                                <label class="inline-flex items-center gap-1.5 text-[11px] text-gray-600 dark:text-gray-300">
+                                    <input type="checkbox" class="de-fare-agree rounded border-gray-300 text-emerald-600 focus:ring-emerald-500" ${item.agree ? 'checked' : ''}>
+                                    Quote correct
+                                </label>
                             </div>
                         ` : '';
                         card.innerHTML = `
@@ -11034,12 +11200,14 @@ const Admin = {
                                     </div>
                                     ${peakHint}
                                     ${typeWarn}
+                                    ${fareCountHtml}
+                                    ${fareSplitHtml}
                                     ${ticketHtml}
                                     ${reclassHtml}
                                 </div>
-                                ${(canApprove && !isLive) || canRefute ? `<div class="shrink-0 flex flex-col gap-1">
-                                    ${canApprove && !isLive ? `<button type="button" class="de-fare-approve text-emerald-700 dark:text-emerald-400 hover:text-white hover:bg-emerald-600 text-[9px] font-black bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm">Approve ${secureEscape(reported)}</button>` : ''}
-                                    ${canRefute ? `<button type="button" class="de-fare-refute text-rose-700 dark:text-rose-300 hover:text-white hover:bg-rose-600 text-[9px] font-black bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 px-2.5 py-1 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm">Refute</button>` : ''}
+                                ${(canApprove && !isLive) || canRefute ? `<div class="shrink-0 flex flex-col items-stretch gap-1 min-w-[6.75rem]">
+                                    ${canApprove && !isLive ? `<button type="button" class="de-fare-approve w-full text-center text-emerald-700 dark:text-emerald-400 hover:text-white hover:bg-emerald-600 text-[9px] font-black bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm whitespace-nowrap">Approve ${secureEscape(reported)}</button>` : ''}
+                                    ${canRefute ? `<button type="button" class="de-fare-refute w-full text-center text-rose-700 dark:text-rose-300 hover:text-white hover:bg-rose-600 text-[9px] font-black bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 px-2.5 py-1 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm whitespace-nowrap">Refute</button>` : ''}
                                 </div>` : ''}
                             </div>
                             <div class="de-fare-contributors hidden px-2 pb-2 border-t border-gray-100 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-950/40"></div>
@@ -11352,18 +11520,29 @@ const Admin = {
                                     ${versionChips}
                                 </div>
                             </div>
-                            <div class="flex flex-col items-end shrink-0 gap-1.5 ml-2">
-                                <div class="flex items-center justify-center bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg px-2.5 py-1.5 shadow-sm min-w-[4.5rem]">
+                            <div class="flex flex-col items-stretch shrink-0 gap-1.5 ml-2 min-w-[4.5rem]">
+                                <div class="flex items-center justify-center bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg px-2.5 py-1.5 shadow-sm">
                                     <span class="text-[9px] text-gray-400 uppercase font-bold mr-1.5">${countLabel}</span>
                                     <span class="text-sm font-black text-gray-700 dark:text-gray-300 leading-none">${item.displayCount}</span>
                                 </div>
+                                <button type="button" class="de-fail-replay text-blue-700 dark:text-blue-300 hover:text-white hover:bg-blue-600 text-[9px] font-bold bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 px-3 py-1.5 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm w-full text-center">Replay</button>
                                 <button type="button" class="text-orange-600 dark:text-orange-400 hover:text-white hover:bg-orange-600 text-[9px] font-bold bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 px-3 py-1.5 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm w-full text-center" onclick="event.stopPropagation(); Admin.escalateFromEl(this)" data-escalate="${escalateAttr}">Ticket</button>
                             </div>
                         </div>
                         <div class="de-fail-contributors hidden px-3 pb-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-950/40"></div>
                     `;
+                    card.querySelector('.de-fail-replay')?.addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        Admin.replayFailTrip({
+                            origin: item.origin,
+                            destination: item.dest,
+                            dayType: item.dayType,
+                            timeOfDay: item.timeOfDay,
+                            at: item.lastSeen,
+                        });
+                    });
                     card.addEventListener('click', (ev) => {
-                        if (ev.target.closest('[data-escalate]')) return;
+                        if (ev.target.closest('[data-escalate], .de-fail-replay, [data-fail-replay]')) return;
                         const panel = card.querySelector('.de-fail-contributors');
                         if (!panel) return;
                         const open = panel.classList.toggle('hidden') === false;
@@ -11465,28 +11644,49 @@ const Admin = {
             if (!panel) return;
             const cap = Admin._deHitPreviewCap || 25;
             const byUser = {};
+            let sample = null;
             Object.values(Admin._cachedRoutingFails || {}).forEach((entry) => {
                 if (!entry || Admin.failCorridorKey(entry) !== corridorKey) return;
+                if (!sample) sample = entry;
                 const uid = String(entry.userId || entry.deviceId || '').trim();
                 if (!uid) return;
                 const ts = Number(entry.timestamp) || 0;
                 const appVersion = String(entry.appVersion || '').split(' - ')[0].trim();
+                const timeOfDay = String(entry.timeOfDay || '').trim();
                 const prev = byUser[uid];
-                if (!prev) byUser[uid] = { userId: uid, lastSeen: ts, hitCount: 1, appVersion };
+                if (!prev) byUser[uid] = { userId: uid, lastSeen: ts, hitCount: 1, appVersion, timeOfDay };
                 else {
                     prev.hitCount += 1;
                     if (ts >= prev.lastSeen) {
                         prev.lastSeen = ts;
                         if (appVersion) prev.appVersion = appVersion;
+                        if (timeOfDay) prev.timeOfDay = timeOfDay;
                     }
                 }
             });
             const hits = Object.values(byUser).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
             const slice = hits.slice(0, cap);
+            const esc = Admin.secureDeEscape;
             panel.innerHTML = `
                 <p class="text-[9px] font-black uppercase tracking-wider text-gray-400 pt-2 mb-1">Contributors${hits.length > cap ? ` (latest ${cap} of ${hits.length})` : ''}</p>
-                ${slice.map((h) => Admin.stackedContributorRowHtml(h.userId, `${Admin.formatDate(h.lastSeen)} · ${h.hitCount}${h.appVersion ? ` · ${h.appVersion}` : ' · no version'}`)).join('') || '<p class="text-[10px] text-gray-400 italic">No user ids on these fails.</p>'}
+                ${slice.map((h) => Admin.stackedContributorRowHtml(
+                    h.userId,
+                    `${Admin.formatDate(h.lastSeen)} · ${h.hitCount}${h.appVersion ? ` · ${h.appVersion}` : ' · no version'}`,
+                    `<button type="button" class="de-fail-row-replay ml-2 text-[9px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-300 underline" data-fail-replay="1" data-at="${Number(h.lastSeen) || 0}" data-time="${esc(h.timeOfDay || '')}">Replay</button>`,
+                )).join('') || '<p class="text-[10px] text-gray-400 italic">No user ids on these fails.</p>'}
             `;
+            panel.querySelectorAll('[data-fail-replay]').forEach((btn) => {
+                btn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    Admin.replayFailTrip({
+                        origin: sample?.origin,
+                        destination: sample?.destination,
+                        dayType: sample?.dayType,
+                        timeOfDay: btn.getAttribute('data-time') || '',
+                        at: Number(btn.getAttribute('data-at')) || 0,
+                    });
+                });
+            });
         };
 
         Admin.expandFareContributor = (panel, item) => {
@@ -11527,16 +11727,18 @@ const Admin = {
                     const auto = h.stationAutoLocated === true || h.stationAutoLocated === '1' || h.stationAutoLocated === 1;
                     const verBtn = /^V\d+_/i.test(ver)
                         ? ` · <button type="button" class="fb-version-chip font-mono underline decoration-dotted underline-offset-2 focus:outline-none" data-admin-changelog="${esc(ver)}" data-cl-route="" data-cl-station="${esc(station)}" data-cl-auto="${auto ? '1' : '0'}">${esc(ver)}</button>`
-                        : (ver ? ` · ${esc(ver)}` : '');
+                        : '';
                     const stationBit = (typeof window.stationChoiceLabel === 'function')
                         ? (() => {
                             const label = window.stationChoiceLabel(station, auto);
-                            return label ? ` · ${esc(label)}` : '';
+                            return label ? ` · ${label}` : '';
                         })()
-                        : (station ? ` · ${esc(station)} (${auto ? 'Auto' : 'man'})` : '');
+                        : (station ? ` · ${station} (${auto ? 'Auto' : 'man'})` : '');
+                    const plainVer = verBtn ? '' : (ver ? ` · ${ver}` : '');
                     return Admin.stackedContributorRowHtml(
                         h.userId,
-                        `${Admin.formatDate(h.timestamp)} · dep ${esc(h.depTime || '-')}${stationBit}${verBtn}`,
+                        `${Admin.formatDate(h.timestamp)} · dep ${h.depTime || '-'}${stationBit}${plainVer}`,
+                        verBtn,
                     );
                 }).join('') || '<p class="text-[10px] text-gray-400 italic">No hit details.</p>'}
             `;
@@ -20047,10 +20249,12 @@ const Admin = {
         const toneLabel = document.getElementById('maint-tone-display');
         const toneChip = document.getElementById('maint-tone-chip');
         const iconLabel = document.getElementById('maint-icon-display');
+        const iconGlyph = document.getElementById('maint-icon-glyph');
         const pair = tones[tone] || tones.amber;
         if (toneLabel) toneLabel.textContent = pair[0];
         if (toneChip) toneChip.style.background = pair[1];
         if (iconLabel) iconLabel.textContent = icons[icon] || 'Wrench';
+        if (iconGlyph) iconGlyph.innerHTML = (icon && icon !== 'none') ? (Admin.icon(icon, 'w-4 h-4 shrink-0') || '') : '';
     },
 
     toggleMaintMenu: (which) => {
@@ -22608,8 +22812,12 @@ const Admin = {
                 </div>
                 </div>
 
-                <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 p-3 space-y-3">
-                    <p class="text-[10px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">3. Options</p>
+                <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 p-3">
+                    <button type="button" id="alert-options-toggle" class="w-full text-left text-[10px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center justify-between focus:outline-none">
+                        <span>3. Options</span>
+                        <svg id="alert-options-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="alert-options-body" class="hidden space-y-3 pt-3">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div class="flex items-center justify-between bg-blue-50 dark:bg-blue-900/20 p-3 rounded-xl border border-blue-200 dark:border-blue-800">
                             <div>
@@ -22742,14 +22950,15 @@ const Admin = {
                     </div>
                     </div>
                 </div>
+                    </div>
                 </div>
 
                 <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 p-3 space-y-3">
                     <button type="button" id="alert-source-toggle-btn" class="w-full text-left text-[10px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center justify-between focus:outline-none">
                         <span class="inline-flex items-center gap-1.5">${Admin.icon('note', 'w-3.5 h-3.5')} 4. Add Data Source (Advanced)</span>
-                        <svg id="alert-source-chevron" class="w-4 h-4 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        <svg id="alert-source-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                     </button>
-                    <div id="alert-source-body" class="space-y-3">
+                    <div id="alert-source-body" class="hidden space-y-3 pt-3">
                         <p class="text-[10px] text-gray-500 dark:text-gray-400 leading-snug">Pick a saved name and link, or type a new one and tap Save source. Sources are shared for both operators on Firebase.</p>
                         <div>
                             <label class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Saved sources</label>
@@ -22988,6 +23197,14 @@ const Admin = {
         const srcToggleBtn = document.getElementById('alert-source-toggle-btn');
         const srcBody = document.getElementById('alert-source-body');
         const srcChevron = document.getElementById('alert-source-chevron');
+        const optionsToggleBtn = document.getElementById('alert-options-toggle');
+        const optionsBody = document.getElementById('alert-options-body');
+        const optionsChevron = document.getElementById('alert-options-chevron');
+        const setAlertAccordion = (body, chevron, open) => {
+            if (!body) return;
+            body.classList.toggle('hidden', !open);
+            chevron?.classList.toggle('-rotate-90', !open);
+        };
         const sourceNameInput = document.getElementById('alert-source-name');
         const sourceUrlInput = document.getElementById('alert-source-url');
         const sourceSavedSelect = document.getElementById('alert-source-saved');
@@ -23459,6 +23676,8 @@ const Admin = {
         const fillAlertComposeFromItem = (item, opts = {}) => {
             if (!item) return;
             const mode = opts.mode || 'repost'; // 'repost' | 'review'
+            setAlertAccordion(optionsBody, optionsChevron, false);
+            setAlertAccordion(srcBody, srcChevron, false);
             Admin._skipAlertFetchOnce = true;
             Admin._reviewPostedAt = mode === 'review' ? (item.postedAt || item.timestamp || null) : null;
             setAlertTab('compose');
@@ -23488,9 +23707,8 @@ const Admin = {
             if (sourceNameInput) sourceNameInput.value = item.sourceName || '';
             if (sourceUrlInput) sourceUrlInput.value = item.sourceUrl || '';
             syncSourceDropdownFromFields();
-            if ((item.sourceName || item.sourceUrl) && srcBody) {
-                srcBody.classList.remove('hidden');
-                srcChevron?.classList.remove('-rotate-90');
+            if (item.sourceName || item.sourceUrl) {
+                setAlertAccordion(srcBody, srcChevron, true);
             }
 
             Admin.adoptAlertImageMeta(item.imageMeta);
@@ -23781,11 +23999,14 @@ const Admin = {
             else Admin.stopAdminSpeech();
         });
 
+        if (optionsToggleBtn) {
+            optionsToggleBtn.onclick = () => {
+                setAlertAccordion(optionsBody, optionsChevron, optionsBody?.classList.contains('hidden'));
+            };
+        }
         if (srcToggleBtn) {
             srcToggleBtn.onclick = () => {
-                srcBody.classList.toggle('hidden');
-                if (srcBody.classList.contains('hidden')) srcChevron.classList.add('-rotate-90');
-                else srcChevron.classList.remove('-rotate-90');
+                setAlertAccordion(srcBody, srcChevron, srcBody?.classList.contains('hidden'));
             };
         }
 
@@ -24235,6 +24456,8 @@ const Admin = {
 
                 existingAlertId = null;
                 Admin.clearAlertComposeSlots();
+                setAlertAccordion(optionsBody, optionsChevron, false);
+                setAlertAccordion(srcBody, srcChevron, false);
                 signoffInput.value = "Next Train Ops";
                 if (sourceNameInput) sourceNameInput.value = '';
                 if (sourceUrlInput) sourceUrlInput.value = '';
@@ -31207,7 +31430,7 @@ const Admin = {
                             <div class="block">
                                 <span class="text-[9px] font-black uppercase tracking-widest text-orange-700 dark:text-orange-300 mb-1.5 block">Icon</span>
                                 <div class="relative" id="maint-icon-container">
-                                    <select id="maint-icon" class="hidden" tabindex="-1" aria-hidden="true">
+                                    <select id="maint-icon" class="nt-native-select" hidden tabindex="-1" aria-hidden="true">
                                         <option value="wrench" selected>Wrench</option>
                                         <option value="info">Info</option>
                                         <option value="bell">Bell</option>
@@ -31216,15 +31439,15 @@ const Admin = {
                                         <option value="none">No icon</option>
                                     </select>
                                     <button type="button" id="maint-icon-trigger" onclick="Admin.toggleMaintMenu('icon')" class="w-full h-10 px-2.5 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs font-bold flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-orange-500" aria-haspopup="listbox" aria-expanded="false">
-                                        <span id="maint-icon-display" class="truncate">Wrench</span>
+                                        <span class="inline-flex min-w-0 items-center gap-2"><span id="maint-icon-glyph" class="inline-flex shrink-0 text-orange-700 dark:text-orange-300">${Admin.icon('wrench', 'w-4 h-4 shrink-0')}</span><span id="maint-icon-display" class="truncate">Wrench</span></span>
                                         <svg id="maint-icon-chevron" class="w-4 h-4 text-orange-500 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                                     </button>
                                     <ul id="maint-icon-list" role="listbox" class="absolute z-[220] left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700 rounded-lg shadow-xl hidden overflow-hidden text-left">
-                                        <li role="option" onclick="Admin.pickMaintIcon('wrench')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700">Wrench</li>
-                                        <li role="option" onclick="Admin.pickMaintIcon('info')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700">Info</li>
-                                        <li role="option" onclick="Admin.pickMaintIcon('bell')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700">Bell</li>
-                                        <li role="option" onclick="Admin.pickMaintIcon('alert')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700">Alert</li>
-                                        <li role="option" onclick="Admin.pickMaintIcon('check')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700">Check</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('wrench')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2">${Admin.icon('wrench', 'w-4 h-4 shrink-0')}Wrench</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('info')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2">${Admin.icon('info', 'w-4 h-4 shrink-0')}Info</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('bell')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2">${Admin.icon('bell', 'w-4 h-4 shrink-0')}Bell</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('alert')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2">${Admin.icon('alert', 'w-4 h-4 shrink-0')}Alert</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('check')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2">${Admin.icon('check', 'w-4 h-4 shrink-0')}Check</li>
                                         <li role="option" onclick="Admin.pickMaintIcon('none')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer">No icon</li>
                                     </ul>
                                 </div>
@@ -31232,7 +31455,7 @@ const Admin = {
                             <div class="block">
                                 <span class="text-[9px] font-black uppercase tracking-widest text-orange-700 dark:text-orange-300 mb-1.5 block">Colour</span>
                                 <div class="relative" id="maint-tone-container">
-                                    <select id="maint-tone" class="hidden" tabindex="-1" aria-hidden="true">
+                                    <select id="maint-tone" class="nt-native-select" hidden tabindex="-1" aria-hidden="true">
                                         <option value="amber" selected>Amber</option>
                                         <option value="green">Green</option>
                                         <option value="blue">Blue</option>

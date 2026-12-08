@@ -1872,6 +1872,63 @@ export function selectMainDay(e, value, text) {
     }
 }
 
+function replayDayType(raw) {
+    const day = String(raw || '').toLowerCase();
+    if (day === 'weekday' || day === 'saturday' || day === 'sunday' || day === 'public_holiday') return day;
+    if (day.includes('sat')) return 'saturday';
+    if (day.includes('sun')) return 'sunday';
+    if (day.includes('holiday')) return 'public_holiday';
+    return '';
+}
+
+/** Open Trip Planner on a recorded fail: that calendar day in Johannesburg, and that clock. */
+export function replayPlannerSearch({ origin, destination, dayType, time, isoDate } = {}) {
+    const from = canonicalPlannerStation(origin);
+    const to = canonicalPlannerStation(destination);
+    if (!from || !to) {
+        if (typeof showToast === 'function') showToast('Could not resolve those stations.', 'error');
+        return false;
+    }
+    writePlannerStationField('planner-from-search', 'planner-from', from);
+    writePlannerStationField('planner-to-search', 'planner-to', to);
+    const dated = String(isoDate || '').trim();
+    const resolved = /^\d{4}-\d{2}-\d{2}$/.test(dated) ? resolveDayTypeFromIso(dated) : null;
+    if (resolved) {
+        selectedPlannerDate = dated;
+        rememberedPlannerDate = dated;
+        selectedPlannerDay = resolved.dayType;
+        if (typeof window !== 'undefined') {
+            window.selectedPlannerDay = selectedPlannerDay;
+            window.selectedPlannerDate = dated;
+        }
+        const display = document.getElementById('main-day-display');
+        if (display) display.textContent = plannerDayDisplayText('specific', dated);
+        const list = document.getElementById('main-day-list');
+        if (list) {
+            list.querySelectorAll('li[data-day]').forEach((li) => {
+                li.classList.remove('bg-blue-50', 'dark:bg-gray-700', 'text-blue-600', 'dark:text-blue-400');
+                if (li.getAttribute('data-day') === 'specific') {
+                    li.classList.add('bg-blue-50', 'dark:bg-gray-700', 'text-blue-600', 'dark:text-blue-400');
+                }
+            });
+        }
+    } else {
+        const day = replayDayType(dayType);
+        if (day) selectMainDay(null, day, plannerDayDisplayText(day));
+    }
+    let clock = String(time || '').trim();
+    if (/^\d{1,2}:\d{2}$/.test(clock)) clock = `${clock}:00`;
+    if (clock && /^\d{1,2}:\d{2}:\d{2}$/.test(clock)) {
+        const [h, m, s] = clock.split(':');
+        clock = `${String(h).padStart(2, '0')}:${m}:${s}`;
+    } else {
+        clock = null;
+    }
+    switchTab('trip-planner');
+    executeTripPlan(from, to, clock);
+    return true;
+}
+
 export function applyPlannerSpecificDate(isoDate) {
     const resolved = resolveDayTypeFromIso(isoDate);
     if (!resolved) {
@@ -5542,6 +5599,7 @@ if (typeof window !== 'undefined') {
     window._selectCustomTrip = selectCustomTrip;
     window._toggleMainDayDropdown = toggleMainDayDropdown;
     window._selectMainDay = selectMainDay;
+    window.replayPlannerSearch = replayPlannerSearch;
     window._applyPlannerSpecificDate = applyPlannerSpecificDate;
     window._toggleHeaderDayDropdown = toggleHeaderDayDropdown;
     window._selectHeaderDay = selectHeaderDay;

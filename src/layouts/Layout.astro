@@ -1763,8 +1763,10 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
          The scrim stays inset:0 — raising overlay bottom left a full-width
          undimmed strip behind the oval (white on Classic light). Nav is z-110. */
       body.nav-bottom:not(.nt-immersive) #sidenav {
+        top: env(safe-area-inset-top, 0px);
         bottom: calc(var(--nt-nav-h, 4rem) + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)));
         height: auto;
+        border-top-left-radius: 1.25rem;
         border-bottom-left-radius: 1.25rem;
       }
       body.nav-bottom:not(.nt-immersive) #sidenav-overlay {

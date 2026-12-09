@@ -10,6 +10,7 @@ import {
     getLatestChangelog,
     getChangelogVersionId,
     normalizeChangelogId,
+    changelogDotVisible,
 } from './config.js';
 import {
     safeStorage, escapeHTML, repairMojibake, restoreDeviceIdentity, formatAppDate,
@@ -1049,8 +1050,8 @@ function syncChangelogBadge() {
     if (verLabel) verLabel.textContent = APP_VERSION;
     const latest = getLatestChangelog();
     const cardId = getChangelogVersionId(latest);
-    const seenNorm = normalizeChangelogId(safeStorage.getItem('seen_changelog_version'));
-    if (badge) badge.classList.toggle('hidden', !cardId || seenNorm === normalizeChangelogId(cardId));
+    const seen = safeStorage.getItem('seen_changelog_version');
+    if (badge) badge.classList.toggle('hidden', !changelogDotVisible(seen, APP_VERSION) || !cardId);
 }
 
 /** Opens the public What's New modal. Copy comes from CHANGELOG_DATA (commuter-only). */

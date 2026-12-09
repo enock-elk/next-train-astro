@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { warningTriangleSvg, expandJhbLabel, applyFittedLabel, lineSwatchClass } from '../src/lib/utils.js';
-import { APP_VERSION, CHANGELOG_DATA, FARE_CONFIG, FORCE_UPDATE_REQUIRED, ROUTES } from '../src/lib/config.js';
+import { APP_VERSION, CHANGELOG_DATA, FARE_CONFIG, FORCE_UPDATE_REQUIRED, ROUTES, changelogDotVisible } from '../src/lib/config.js';
 import {
     collectHubOnwardOptions,
     fitStationLabel,
@@ -217,6 +217,11 @@ assert(hub.includes("welcomeSeen") && hub.includes('maybeForceShowChangelog'), '
 assert(hub.includes("if (!latest?.forceShow) return"), 'What’s New auto-open is opt-in via forceShow');
 assert(hub.includes('verLabel.textContent = APP_VERSION'), 'sidenav version always paints APP_VERSION');
 assert(hub.includes('getChangelogVersionId(latest)'), 'unread What’s New badge still uses the latest public card id');
+assert(hub.includes('changelogDotVisible'), 'What’s New dot follows a detailed listing, not the version chip');
+assert(changelogDotVisible('', 'V10_11.20.3') === true, 'an unseen detailed listing for this build shows the dot');
+assert(changelogDotVisible('V10_11.20.3', 'V10_11.20.3') === false, 'opening that listing clears the dot');
+assert(changelogDotVisible('', APP_VERSION) === false, 'a version bump with no new listing hides the dot');
+assert(changelogDotVisible('', 'V10_12.09.2', [{ id: 'V10_12.09.2', features: ['no release notes.'] }]) === false, 'a no-release-notes card does not light the dot');
 assert(hub.includes("from './feedback-contact.js'"), 'hub validates optional contact');
 assert(hub.includes('paintContactField'), 'hub paints contact validity on input and submit');
 {

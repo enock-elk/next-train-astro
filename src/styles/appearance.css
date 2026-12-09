@@ -1955,6 +1955,7 @@ html.nt-full-overlay #sidenav-overlay {
   transition: none !important;
 }
 body.nav-bottom:not(.nt-immersive) #sidenav {
+  border-top-left-radius: 1.25rem;
   border-bottom-left-radius: 1.25rem;
   overflow: hidden;
 }

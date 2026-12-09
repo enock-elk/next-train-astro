@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.09.2': [
+        'The What\'s New dot stays off when this build has no new public listing. It lights only when this version\'s card has notes and this phone has not opened them. The Options menu curves at the top the same way it curves above the bottom bar, on a phone, a tablet, and a desktop. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.09.1': [
         'A quoted community message sits inside the composer, above the words being typed. On Edit profile the avatar choices grey out while Show my photo is on and a photo is saved, because that photo is what Community shows. Turning the photo off brings the avatar choice back. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

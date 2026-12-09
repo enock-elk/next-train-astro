@@ -685,6 +685,9 @@ assert(css.includes('#bottom-nav .bottom-nav-item.is-active'), 'active tab has a
 assert(css.includes('--nt-chrome-nav-active'), 'active tab highlight uses the pack token');
 assert(!css.includes("color-mix(in srgb, #fff 16%, var(--nt-chrome-nav))"), 'active tab dropped the loud 16% mix');
 assert(css.includes('border-bottom-left-radius: 1.25rem'), 'sidenav bottom-left is rounded above the oval');
+assert(css.includes('border-top-left-radius: 1.25rem'), 'sidenav top-left matches the bottom curve');
+assert(layout.includes('border-top-left-radius: 1.25rem'), 'sidenav top curve is in the shell rule');
+assert(layout.includes('top: env(safe-area-inset-top, 0px)'), 'sidenav top curve clears the status bar');
 assert(layout.includes('body.nav-bottom:not(.nt-immersive) #sidenav-overlay'), 'Options overlay has a dedicated rule');
 assert(/#sidenav-overlay \{\s*inset:\s*0;/.test(layout), 'Options scrim covers the full viewport including under the oval');
 

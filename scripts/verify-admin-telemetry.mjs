@@ -317,7 +317,10 @@ ok(adminJs.includes('stackedContributorRowHtml'), 'planner contributor rows stac
 ok(adminJs.includes('metaHtml'), 'contributor rows can append a control without escaping it');
 ok(adminJs.includes('verBtn,'), 'trip hit history passes the version chip as html');
 ok(!/stackedContributorRowHtml\(\s*\n\s*h\.userId,\s*`\$\{Admin\.formatDate\(h\.timestamp\)\}[^`]*verBtn/.test(adminJs), 'trip hit history does not escape the version button');
-ok(adminJs.includes('id="maint-icon" class="nt-native-select"'), 'maintenance icon select cannot paint a second control');
+ok(adminJs.includes('type="hidden" id="maint-icon"'), 'maintenance icon value is a hidden field');
+ok(adminJs.includes('type="hidden" id="maint-tone"'), 'maintenance colour value is a hidden field');
+ok(!adminJs.includes('bindPremiumSelect(maintIcon)'), 'maintenance icon is not wrapped in a second menu');
+ok(!adminJs.includes('bindPremiumSelect(maintTone)'), 'maintenance colour is not wrapped in a second menu');
 ok(adminJs.includes('id="maint-icon-glyph"'), 'maintenance icon trigger shows the svg');
 ok(adminJs.includes("Admin.icon('wrench'"), 'maintenance icon list uses the wrench svg');
 ok(adminJs.includes('de-fare-reclass-save h-9'), 'fare Save matches the menu height');

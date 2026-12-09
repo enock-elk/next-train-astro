@@ -2387,24 +2387,31 @@ export function bindAccountUi() {
     });
 
     const askSignOutConfirm = () => new Promise((resolve) => {
-        const sheet = document.getElementById('account-signout-confirm');
-        if (!sheet) {
+        const modal = document.getElementById('account-signout-modal');
+        const yes = document.getElementById('account-signout-confirm-btn');
+        const no = document.getElementById('account-signout-cancel-btn');
+        if (!modal || !yes || !no) {
             resolve(typeof window.confirm === 'function' ? window.confirm('Sign out?') : true);
             return;
         }
-        sheet.classList.remove('hidden');
-        const yes = document.getElementById('account-signout-confirm-btn');
-        const no = document.getElementById('account-signout-cancel-btn');
         const finish = (ok) => {
-            sheet.classList.add('hidden');
-            yes?.removeEventListener('click', onYes);
-            no?.removeEventListener('click', onNo);
+            yes.removeEventListener('click', onYes);
+            no.removeEventListener('click', onNo);
+            modal.removeEventListener('click', onScrim);
+            if (typeof window.closeSmoothModal === 'function') window.closeSmoothModal('account-signout-modal');
+            else modal.classList.add('hidden');
             resolve(ok);
         };
         const onYes = () => finish(true);
         const onNo = () => finish(false);
-        yes?.addEventListener('click', onYes);
-        no?.addEventListener('click', onNo);
+        const onScrim = (event) => {
+            if (event.target === modal) finish(false);
+        };
+        yes.addEventListener('click', onYes);
+        no.addEventListener('click', onNo);
+        modal.addEventListener('click', onScrim);
+        if (typeof window.openSmoothModal === 'function') window.openSmoothModal('account-signout-modal');
+        else modal.classList.remove('hidden');
     });
 
     document.getElementById('account-signout-btn')?.addEventListener('click', async () => {

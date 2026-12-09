@@ -481,25 +481,25 @@ const faqLd = {
     document.getElementById('tab-community')?.addEventListener('click', () => switchTab('community'));
 
     document.getElementById('bottom-nav-home')?.addEventListener('click', () => {
-        window.triggerHaptic?.();
+        window.triggerNavTick?.();
         switchTab('next-train');
     });
     document.getElementById('bottom-nav-plan')?.addEventListener('click', () => {
-        window.triggerHaptic?.();
+        window.triggerNavTick?.();
         switchTab('trip-planner');
     });
     document.getElementById('bottom-nav-map')?.addEventListener('click', () => {
         if (!canAccessPilotSurface('map')) return;
-        window.triggerHaptic?.();
+        window.triggerNavTick?.();
         switchTab('map');
     });
     document.getElementById('bottom-nav-community')?.addEventListener('click', () => {
         if (!canAccessPilotSurface('community')) return;
-        window.triggerHaptic?.();
+        window.triggerNavTick?.();
         switchTab('community');
     });
     document.getElementById('bottom-nav-options')?.addEventListener('click', () => {
-        window.triggerHaptic?.();
+        window.triggerNavTick?.();
         if (document.body.classList.contains('sidenav-open')) {
             window.closeAppHub?.();
             return;

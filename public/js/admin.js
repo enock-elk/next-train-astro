@@ -31430,14 +31430,7 @@ const Admin = {
                             <div class="block">
                                 <span class="text-[9px] font-black uppercase tracking-widest text-orange-700 dark:text-orange-300 mb-1.5 block">Icon</span>
                                 <div class="relative" id="maint-icon-container">
-                                    <select id="maint-icon" class="nt-native-select" hidden tabindex="-1" aria-hidden="true">
-                                        <option value="wrench" selected>Wrench</option>
-                                        <option value="info">Info</option>
-                                        <option value="bell">Bell</option>
-                                        <option value="alert">Alert</option>
-                                        <option value="check">Check</option>
-                                        <option value="none">No icon</option>
-                                    </select>
+                                    <input type="hidden" id="maint-icon" value="wrench">
                                     <button type="button" id="maint-icon-trigger" onclick="Admin.toggleMaintMenu('icon')" class="w-full h-10 px-2.5 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs font-bold flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-orange-500" aria-haspopup="listbox" aria-expanded="false">
                                         <span class="inline-flex min-w-0 items-center gap-2"><span id="maint-icon-glyph" class="inline-flex shrink-0 text-orange-700 dark:text-orange-300">${Admin.icon('wrench', 'w-4 h-4 shrink-0')}</span><span id="maint-icon-display" class="truncate">Wrench</span></span>
                                         <svg id="maint-icon-chevron" class="w-4 h-4 text-orange-500 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -31455,12 +31448,7 @@ const Admin = {
                             <div class="block">
                                 <span class="text-[9px] font-black uppercase tracking-widest text-orange-700 dark:text-orange-300 mb-1.5 block">Colour</span>
                                 <div class="relative" id="maint-tone-container">
-                                    <select id="maint-tone" class="nt-native-select" hidden tabindex="-1" aria-hidden="true">
-                                        <option value="amber" selected>Amber</option>
-                                        <option value="green">Green</option>
-                                        <option value="blue">Blue</option>
-                                        <option value="red">Red</option>
-                                    </select>
+                                    <input type="hidden" id="maint-tone" value="amber">
                                     <button type="button" id="maint-tone-trigger" onclick="Admin.toggleMaintMenu('tone')" class="w-full h-10 px-2.5 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs font-bold flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-orange-500" aria-haspopup="listbox" aria-expanded="false">
                                         <span class="inline-flex min-w-0 items-center gap-2"><span id="maint-tone-chip" class="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-black/10" style="background:#f5c400"></span><span id="maint-tone-display" class="truncate">Amber</span></span>
                                         <svg id="maint-tone-chevron" class="w-4 h-4 text-orange-500 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -31770,10 +31758,6 @@ const Admin = {
         const maintMsg = document.getElementById('maint-message');
         const maintIcon = document.getElementById('maint-icon');
         const maintTone = document.getElementById('maint-tone');
-        Admin.bindPremiumSelect(maintIcon);
-        Admin.liftPremiumSelect(maintIcon);
-        Admin.bindPremiumSelect(maintTone);
-        Admin.liftPremiumSelect(maintTone);
         const maintExpires = document.getElementById('maint-expires');
         const maintEditId = document.getElementById('maint-edit-id');
         const maintRegionBox = document.getElementById('maint-region-checks');

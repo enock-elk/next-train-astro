@@ -477,6 +477,11 @@ assert(/#messages-thread-modal \{\s*align-items: stretch;/.test(hubModals), 'Fee
 assert(/#messages-thread-modal \{\s*align-items: stretch;\s*justify-content: center;/.test(hubModals), 'Feedback Hub CSS centers the sheet horizontally');
 assert(!/#messages-thread-modal \{\s*align-items: flex-end;/.test(hubModals), 'Feedback Hub CSS no longer docks with flex-end');
 assert(hubModals.includes('id="cache-clear-modal"'), 'Check for Updates has a confirm modal');
+assert(hubModals.includes('id="phone-reset-modal"') && hubModals.indexOf('phone-reset-modal') < hubModals.indexOf('M19 7l-.867 12.142A2'), 'Reset this App uses the same icon sheet as Check for Updates');
+assert(hubModals.includes('id="account-signout-modal"'), 'Sign out opens a confirm sheet');
+assert(!hubModals.includes('id="account-signout-confirm"'), 'Sign out no longer expands inside Account');
+assert(css.includes('html[data-colour-pack="earthy"].dark .planner-trip-fare'), 'Earthy dark Trip Fare chip stays readable');
+assert(css.includes('html[data-colour-pack="earthy"].dark .planner-trip-fare .dark\\:text-blue-300'), 'Earthy dark Trip Fare label is cream');
 assert(hubModals.includes('id="cache-clear-confirm-btn"'), 'Check for Updates confirm has Update');
 assert(hubModals.includes('This downloads the latest app onto this phone, then restarts Next Train.'), 'Check for Updates confirm explains the restart');
 assert(hubModals.includes('Your pinned route stays.'), 'Check for Updates confirm says the pinned route stays');
@@ -550,6 +555,17 @@ assert(!sidenavShare.includes('Earthy is cream paper'), 'Earthy blurb removed fr
 assert(sidenavShare.includes('setPrefsOpen(false, false)'), 'Theme accordion starts collapsed');
 
 const uiJs = readFileSync(new URL('../src/lib/ui.js', import.meta.url), 'utf8');
+assert(uiJs.includes('export function triggerNavTick'), 'bottom-nav tap has its own short tick');
+assert(uiJs.includes('navigator.vibrate(10)'), 'the tab tick is a 10ms vibration');
+assert(indexPage.includes('window.triggerNavTick?.()'), 'bottom-nav taps use the short tick');
+assert(!indexPage.includes('window.triggerHaptic?.()'), 'bottom-nav taps do not use the longer haptic');
+{
+    const finishAt = uiJs.indexOf('const finish = (e) =>');
+    const endAt = uiJs.indexOf("contentArea.addEventListener('touchend', finish");
+    const swipeFinish = finishAt >= 0 && endAt > finishAt ? uiJs.slice(finishAt, endAt) : '';
+    assert(swipeFinish.includes('switchTab(nextTab)') && !swipeFinish.includes('triggerNavTick') && !swipeFinish.includes('triggerHaptic'), 'a horizontal swipe does not vibrate');
+}
+assert(layout.includes('#view-community.view-section.active {\n        padding-bottom: calc(var(--nt-nav-h, 4rem) + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)));'), 'Community padding meets the bottom bar without a canvas strip');
 assert(uiJs.includes('safeCur === lastTab'), 'last content tab swipe-left opens Options');
 assert(uiJs.includes('canAccessPilotSurface'), 'swipe and hash restore respect pin-gated Map/Community');
 assert(uiJs.includes("m.openAppHub"), 'planner swipe-left calls openAppHub');

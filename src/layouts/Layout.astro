@@ -1597,10 +1597,20 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
         padding-bottom: calc(var(--nt-nav-h, 4rem) + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)) + 0.75rem);
         box-sizing: border-box;
       }
-      html.nt-in-app body.nav-bottom:not(.nt-immersive) #view-map.view-section.active,
-      html.nt-in-app body.nav-bottom:not(.nt-immersive) #view-community.view-section.active {
+      html.nt-in-app body.nav-bottom:not(.nt-immersive) #view-map.view-section.active {
         padding-bottom: calc(var(--nt-nav-h, 4rem) + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)) + 0.75rem);
         box-sizing: border-box;
+      }
+      /* The extra 0.75rem on other tabs is canvas. On Community that canvas
+         paints a white line between the composer and the navy bar. The pane
+         wallpaper should meet the bar. The nav height still clears the bar. */
+      html.nt-in-app body.nav-bottom:not(.nt-immersive) #view-community.view-section.active {
+        padding-bottom: calc(var(--nt-nav-h, 4rem) + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)));
+        background-color: color-mix(in srgb, #111827 6%, color-mix(in srgb, var(--nt-chrome-header) 16%, var(--nt-canvas)));
+        box-sizing: border-box;
+      }
+      html.dark.nt-in-app body.nav-bottom:not(.nt-immersive) #view-community.view-section.active {
+        background-color: color-mix(in srgb, #000 8%, color-mix(in srgb, var(--nt-chrome-header) 16%, var(--nt-canvas)));
       }
       /* Keyboard: keep Community filling leftover height (no gray slab)
          without shrinking the room chrome to fit Next Train. The composer

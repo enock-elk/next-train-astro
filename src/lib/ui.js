@@ -46,6 +46,15 @@ export function triggerHaptic() {
     } catch(e) {}
 }
 
+/** Bottom-nav tap only. Shorter than a button haptic. A horizontal swipe does not call this. */
+export function triggerNavTick() {
+    try {
+        if (hapticsAreEnabled() && navigator.vibrate) {
+            navigator.vibrate(10);
+        }
+    } catch (e) {}
+}
+
 /** Let the next frame paint before heavy DOM work (INP). */
 export function yieldToPaint() {
     const sched = typeof globalThis !== 'undefined' ? globalThis.scheduler : undefined;
@@ -3950,6 +3959,7 @@ function bindBottomSheetPullDismiss() {
 // --- ATTACH EXPORTS TO WINDOW FOR GLOBAL HTML ACCESS ---
 if (typeof window !== 'undefined') {
     window.triggerHaptic = triggerHaptic;
+    window.triggerNavTick = triggerNavTick;
     window.hapticsAreEnabled = hapticsAreEnabled;
     window.bindPasswordReveal = bindPasswordReveal;
     window.openSmoothModal = openSmoothModal;

@@ -1552,6 +1552,15 @@ html.dark .nt-brief-fact dd {
 .planner-trip-fare {
   line-height: 1.2;
 }
+/* Earthy dark remaps dark:text-blue-300 to olive. That ink disappears on the fare chip. */
+html[data-colour-pack="earthy"].dark .planner-trip-fare {
+  background-color: #3a342c !important;
+  border-color: #6a6458 !important;
+}
+html[data-colour-pack="earthy"].dark .planner-trip-fare .text-blue-700,
+html[data-colour-pack="earthy"].dark .planner-trip-fare .dark\:text-blue-300 {
+  color: #f5f1e9 !important;
+}
 #planner-input-section,
 #planner-from-search,
 #planner-to-search {

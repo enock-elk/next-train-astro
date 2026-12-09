@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.09.3': [
+        'Reset this App uses the same icon sheet as Check for Updates, from Options and from Account. Sign out opens that same kind of sheet instead of expanding inside Account. Maintenance icon and colour keep one menu: the extra premium menu is no longer wrapped around them, and the value is a hidden field so a phone cannot paint a native menu beside it. Community no longer leaves a canvas strip between the composer and the bottom bar. A bottom-bar tap uses a 10ms tick when Haptic feedback is on. A horizontal swipe does not. Earthy dark Trip Fare stays cream on the fare chip. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.09.2': [
         'The What\'s New dot stays off when this build has no new public listing. It lights only when this version\'s card has notes and this phone has not opened them. The Options menu curves at the top the same way it curves above the bottom bar, on a phone, a tablet, and a desktop. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

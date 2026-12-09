@@ -529,9 +529,12 @@ export function hydrateAlertPosterImages(root = typeof document !== 'undefined' 
                 img.setAttribute('fetchpriority', 'high');
                 if (obj) {
                     img.src = obj;
+                    // Only this poster may replace the open picture. Any other
+                    // download that finishes first was painting the wrong notice.
                     if (window._isLightboxMode && typeof window.ntPaintAlertLightbox === 'function') {
                         const full = document.getElementById('alert-image-lightbox-img');
-                        if (full && !String(full.getAttribute('src') || '').startsWith('blob:')) {
+                        const showing = String(full?.getAttribute('src') || '');
+                        if (full && (showing === originalSrc || showing === obj)) {
                             window.ntPaintAlertLightbox(obj);
                         }
                     }

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.09.8': [
+        'Tapping a community notice opens that notice\'s picture in full view. A different poster that finished downloading first was replacing it, so the Randfontein notice could show the network stoning poster. The saved picture is still used when it is the one already on screen. No new read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.09.7': [
         'An older app can still send a community message that includes an email or a phone id. The message is kept. The email and phone id are removed from the public message on that write. If the phone still writes its own community_activity row, that row is left in place and only filled in. If it does not, the operator row and the unread mark are written once, about eight seconds later. That is one read of the operator row for that message, not a timer. A clean message does not write again. Opening a person still reads users/{uid}/email, then one community_activity row when the message has one. That row supplies the email if the account has none, and the phone id used to reply in Feedback. users/ and account_directory are unchanged. A live share from an older app that still includes an email is refused, so that email is not saved on the public ping. No commuter What\'s New. forceShow stays false.',
     ],

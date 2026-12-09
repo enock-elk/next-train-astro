@@ -421,6 +421,7 @@ const now = 1_700_000_000_000;
     assert(js.includes('if (img.naturalWidth > 0) reveal()'), 'poster reveals once the picture has pixels');
     assert(js.includes("data-alert-ready"), 'poster click waits until the image is ready');
     assert(js.includes('data-alert-object-url'), 'decoded poster keeps an object URL for full view');
+    assert(js.includes('showing === originalSrc'), 'a different poster cannot replace the open full view');
     assert(js.includes('window.openLightbox(src, lightbox)'), 'feed tap passes the loaded poster into full view');
     assert(!js.includes('setTimeout(resolve, 2500)'), 'poster decode is not raced against a timeout');
     assert(js.includes("setAttribute('fetchpriority', 'high')"), 'poster img asks for high fetch priority');

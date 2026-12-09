@@ -2625,6 +2625,7 @@ async function flushPersonalNulls(env, updates) {
  */
 async function collectPublicPersonalUpdates(env) {
     const updates = {};
+    const failed = [];
     let posts = 0;
     let replies = 0;
     let reports = 0;
@@ -2633,20 +2634,15 @@ async function collectPublicPersonalUpdates(env) {
     let profiles = 0;
     let presence = 0;
 
-    const rooms = await rtdbGet(env, 'route_community').catch(() => null);
+    const rooms = await rtdbGet(env, 'route_community').catch(() => { failed.push('route_community'); return null; });
     if (rooms && typeof rooms === 'object') {
         for (const [routeId, room] of Object.entries(rooms)) {
             if (!personalKey(routeId) || !room || typeof room !== 'object') continue;
             for (const bucket of ['presence', 'typing']) {
                 const rows = room[bucket];
-                if (!rows || typeof rows !== 'object') continue;
-                for (const [sid, row] of Object.entries(rows)) {
-                    if (!personalKey(sid) || !row || typeof row !== 'object') continue;
-                    if (row.deviceId || row.email || row.contact || row.phone || row.diagnostics) {
-                        updates[`route_community/${routeId}/${bucket}/${sid}`] = null;
-                        presence += 1;
-                    }
-                }
+                if (!rows || typeof rows !== 'object' || !Object.keys(rows).length) continue;
+                updates[`route_community/${routeId}/${bucket}`] = null;
+                presence += Object.keys(rows).length;
             }
             if (!room.posts || typeof room.posts !== 'object') continue;
             for (const [postId, post] of Object.entries(room.posts)) {
@@ -2672,7 +2668,7 @@ async function collectPublicPersonalUpdates(env) {
         }
     }
 
-    const delays = await rtdbGet(env, 'delay_reports').catch(() => null);
+    const delays = await rtdbGet(env, 'delay_reports').catch(() => { failed.push('delay_reports'); return null; });
     if (delays && typeof delays === 'object') {
         for (const [reportId, report] of Object.entries(delays)) {
             if (!personalKey(reportId)) continue;
@@ -2682,7 +2678,7 @@ async function collectPublicPersonalUpdates(env) {
         }
     }
 
-    const rides = await rtdbGet(env, 'ride_pings').catch(() => null);
+    const rides = await rtdbGet(env, 'ride_pings').catch(() => { failed.push('ride_pings'); return null; });
     if (rides && typeof rides === 'object') {
         for (const [routeId, routePings] of Object.entries(rides)) {
             if (!personalKey(routeId) || !routePings || typeof routePings !== 'object') continue;
@@ -2695,7 +2691,7 @@ async function collectPublicPersonalUpdates(env) {
         }
     }
 
-    const rideVotes = await rtdbGet(env, 'ride_votes').catch(() => null);
+    const rideVotes = await rtdbGet(env, 'ride_votes').catch(() => { failed.push('ride_votes'); return null; });
     if (rideVotes && typeof rideVotes === 'object') {
         for (const [routeId, sharers] of Object.entries(rideVotes)) {
             if (!personalKey(routeId) || !sharers || typeof sharers !== 'object') continue;
@@ -2709,7 +2705,7 @@ async function collectPublicPersonalUpdates(env) {
         }
     }
 
-    const polls = await rtdbGet(env, 'polls').catch(() => null);
+    const polls = await rtdbGet(env, 'polls').catch(() => { failed.push('polls'); return null; });
     if (polls && typeof polls === 'object') {
         for (const [pollId, poll] of Object.entries(polls)) {
             if (!personalKey(pollId) || !poll || typeof poll !== 'object') continue;
@@ -2722,7 +2718,7 @@ async function collectPublicPersonalUpdates(env) {
         }
     }
 
-    const profileMap = await rtdbGet(env, 'public_profile').catch(() => null);
+    const profileMap = await rtdbGet(env, 'public_profile').catch(() => { failed.push('public_profile'); return null; });
     if (profileMap && typeof profileMap === 'object') {
         for (const [uid, profile] of Object.entries(profileMap)) {
             if (!personalKey(uid)) continue;
@@ -2732,7 +2728,7 @@ async function collectPublicPersonalUpdates(env) {
         }
     }
 
-    const index = await rtdbGet(env, 'community_index').catch(() => null);
+    const index = await rtdbGet(env, 'community_index').catch(() => { failed.push('community_index'); return null; });
     if (index && typeof index === 'object') {
         for (const [routeId, rows] of Object.entries(index)) {
             if (!personalKey(routeId) || !rows || typeof rows !== 'object') continue;
@@ -2753,18 +2749,24 @@ async function collectPublicPersonalUpdates(env) {
         profiles,
         presence,
         fields: Object.keys(updates).length,
+        failed,
     };
 }
 
 async function stripPublicPersonalData(env) {
-    const marker = await rtdbGet(env, 'config/public_identity_stripped_at').catch(() => null);
+    const marker = await rtdbGet(env, 'config/public_identity_stripped_v2').catch(() => null);
     if (Number(marker) > 0) return { skipped: true };
     let last = null;
     for (let pass = 0; pass < 2; pass += 1) {
         const found = await collectPublicPersonalUpdates(env);
         last = found;
+        if (found.failed.length) {
+            if (found.fields) await flushPersonalNulls(env, found.updates);
+            console.log(JSON.stringify({ event: 'public_identity_strip_read_failed', pass, failed: found.failed, fields: found.fields }));
+            return { clean: false, pass, failed: found.failed };
+        }
         if (!found.fields) {
-            await rtdbWrite(env, 'config/public_identity_stripped_at', Date.now());
+            await rtdbWrite(env, 'config/public_identity_stripped_v2', Date.now());
             return { clean: true, pass };
         }
         await flushPersonalNulls(env, found.updates);

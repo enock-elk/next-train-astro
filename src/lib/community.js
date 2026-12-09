@@ -6910,16 +6910,28 @@ export function bindCommunityUi() {
             const target = communityActionTarget();
             const uid = target.uid || '';
             let email = target.email || '';
-            if (!email && uid) {
-                try {
-                    const q = await authQuery();
+            let replyDeviceId = '';
+            try {
+                const q = await authQuery();
+                if (!email && uid) {
                     const res = await fetch(`${DYNAMIC_BASE_URL}users/${encodeURIComponent(uid)}/email.json${q}`);
                     if (res.ok) {
                         const value = await res.json();
                         if (typeof value === 'string') email = value;
                     }
-                } catch { /* the lookup still has the account id */ }
-            }
+                }
+                const messageId = target.post?.replyId || target.postId;
+                if (target.routeId && messageId) {
+                    const actRes = await fetch(`${DYNAMIC_BASE_URL}community_activity/${encodeURIComponent(target.routeId)}/${encodeURIComponent(messageId)}.json${q}`);
+                    if (actRes.ok) {
+                        const activity = await actRes.json();
+                        if (activity && typeof activity === 'object') {
+                            if (!email && typeof activity.email === 'string') email = activity.email;
+                            if (typeof activity.deviceId === 'string') replyDeviceId = activity.deviceId;
+                        }
+                    }
+                }
+            } catch { /* the lookup still has the account id */ }
             closeReactionSheet();
             document.getElementById('community-select-menu')?.classList.add('hidden');
             const { ensureAdminLoaded, openDevHubUi } = await import('./admin-bridge.js');
@@ -6931,7 +6943,7 @@ export function bindCommunityUi() {
             openDevHubUi();
             try { Admin.setupUserTrustManager?.(); } catch { /* ignore */ }
             setTimeout(() => {
-                Admin.openUserTrustLookup?.({ uid, email });
+                Admin.openUserTrustLookup?.({ uid: uid || replyDeviceId, email, deviceId: replyDeviceId });
             }, 80);
             return;
         }

@@ -3,9 +3,13 @@
  * Run: node scripts/verify-rtdb-security.mjs
  */
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import { corsOriginAllowed } from '../workers/nexttrain-community/worker.js';
 import { sanitizeCommunityPhotoUrl } from '../src/lib/community-photo.js';
+
+const require = createRequire(import.meta.url);
+const { publicPersonalUpdates, activityMerge, activityCreate } = require('../functions/sanitize.js');
 
 const rulesText = await readFile(new URL('../firebase-database.rules.json', import.meta.url), 'utf8');
 const rules = JSON.parse(rulesText).rules;
@@ -45,11 +49,42 @@ assert.deepEqual(rules.account_directory['.indexOn'], ['createdAt'], 'account di
 assert.match(rules.account_directory.$uid['.write'], /sign_in_provider != 'anonymous'/, 'guests cannot write the account directory');
 assert.equal(rules.inbox.$deviceId['.read'], true, 'inbox stays readable without a new auth gate so Messages on older shells still load');
 assert.match(rules.inbox.$deviceId.$messageId['.write'], /newData\.child\('from'\)\.val\(\) === data\.child\('from'\)\.val\(\)/, 'a feedback edit cannot change who sent it');
-assert.match(rules.route_community.$routeId.posts.$postId['.validate'], /!newData\.hasChild\('email'\)/, 'a new community message cannot store an email');
-assert.match(rules.route_community.$routeId.posts.$postId['.validate'], /!newData\.hasChild\('deviceId'\)/, 'a new community message cannot store a phone id');
-assert.match(rules.route_community.$routeId.posts.$postId['.validate'], /!newData\.hasChild\('diagnostics'\)/);
-assert.match(rules.route_community.$routeId.posts.$postId.replies.$replyId['.validate'], /!newData\.hasChild\('email'\)/);
-assert.match(rules.route_community.$routeId.posts.$postId.replies.$replyId['.validate'], /!newData\.hasChild\('deviceId'\)/);
+assert.match(rules.reply_inbox.$authorUid['.read'], /auth\.uid === \$authorUid/, 'a reply notice is readable only by the post author');
+assert.match(rules.reply_inbox.$authorUid.$replyId['.validate'], /replies'\)\.child\(\$replyId\)/, 'a reply notice can be written only for a reply that exists');
+assert.match(rules.reply_inbox.$authorUid.$replyId['.validate'], /!newData\.hasChild\('email'\)/, 'a reply notice cannot store an email');
+assert.match(rules.reply_inbox.$authorUid.$replyId['.validate'], /!newData\.hasChild\('deviceId'\)/, 'a reply notice cannot store a phone id');
+assert.match(
+    rules.route_community.$routeId.posts.$postId['.validate'],
+    /\(!newData\.hasChild\('email'\) \|\| \(newData\.child\('email'\)\.isString\(\) && newData\.child\('email'\)\.val\(\)\.length <= 120\)\)/,
+    'an older app may send an email, and it cannot be longer than 120 characters',
+);
+assert.match(rules.route_community.$routeId.posts.$postId['.validate'], /deviceId'\)\.val\(\)\.length <= 120/);
+assert.match(rules.route_community.$routeId.posts.$postId.replies.$replyId['.validate'], /email'\)\.val\(\)\.length <= 120/);
+const dirty = publicPersonalUpdates('pta-pien', 'cp_1', {
+    email: 'rider@example.com',
+    deviceId: 'usr_old',
+    diagnostics: { phone: 'model' },
+    uid: 'abc',
+    timestamp: 5,
+    replies: { cr_1: { deviceId: 'usr_reply', uid: 'def', timestamp: 6 } },
+});
+assert.equal(dirty.updates['route_community/pta-pien/posts/cp_1/email'], null);
+assert.equal(dirty.updates['route_community/pta-pien/posts/cp_1/deviceId'], null);
+assert.equal(dirty.updates['route_community/pta-pien/posts/cp_1/diagnostics'], null);
+assert.equal(dirty.updates['route_community/pta-pien/posts/cp_1/replies/cr_1/deviceId'], null);
+assert.equal(dirty.contacts[0].email, 'rider@example.com');
+assert.equal(dirty.contacts[0].deviceId, 'usr_old');
+assert.equal(dirty.contacts[1].kind, 'reply');
+assert.equal(dirty.contacts[1].deviceId, 'usr_reply');
+assert.equal(Object.keys(activityMerge('pta-pien', dirty.contacts[0], null)).length, 0, 'a missing operator row is left for the phone to create');
+assert.equal(activityCreate('pta-pien', dirty.contacts[0])['community_activity/pta-pien/cp_1/email'], 'rider@example.com');
+assert.equal(activityCreate('pta-pien', dirty.contacts[0])['community_activity/pta-pien/cp_1/deviceId'], 'usr_old');
+assert.equal(activityCreate('pta-pien', dirty.contacts[0])['community_index/pta-pien/cp_1/u'], 'abc');
+assert.equal(activityCreate('pta-pien', { ...dirty.contacts[1], hidden: true })['community_index/pta-pien/cr_1/u'], undefined);
+assert.equal(Object.keys(activityMerge('pta-pien', dirty.contacts[0], { email: 'rider@example.com', deviceId: 'usr_old' })).length, 0);
+assert.equal(Object.keys(publicPersonalUpdates('pta-pien', 'cp_1', { uid: 'abc', body: 'hi' }).updates).length, 0);
+assert.match(community, /community_activity\/\$\{encodeURIComponent\(target\.routeId\)\}/, 'opening a person can read the private activity row');
+assert.match(community, /deviceId: replyDeviceId/, 'opening a person keeps the phone id used to reply');
 assert.match(rules.delay_reports.$reportId['.validate'], /!newData\.hasChild\('deviceId'\)/, 'a delay report cannot store a phone id');
 assert.match(rules.ride_pings.$routeId.$deviceId['.validate'], /!newData\.hasChild\('email'\)/, 'a public train share cannot store an email');
 assert.match(worker, /stripPublicPersonalData/, 'the community worker can delete personal fields already stored on public rows');

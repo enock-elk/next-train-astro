@@ -14621,17 +14621,25 @@ const Admin = {
                     ? routePath
                     : `${routePath}/replies/${replyId}`,
             };
+            const published = { ...payload };
+            ['email', 'deviceId', 'diagnostics', 'contact', 'phone', 'accountUid', 'reportedByEmail'].forEach((field) => {
+                delete published[field];
+            });
+            const keptEmail = String(report.contact || payload.email || '').trim().slice(0, 120);
+            const keptDevice = String(report.deviceId || report.reportedByDeviceId || payload.deviceId || '').trim().slice(0, 120);
             const activity = {
                 kind: kind === 'community_post' ? 'post' : 'reply',
                 postId,
                 ...(kind === 'community_reply' ? { replyId } : {}),
                 uid: payload.uid,
                 timestamp: payload.timestamp,
+                ...(keptEmail ? { email: keptEmail } : {}),
+                ...(keptDevice ? { deviceId: keptDevice } : {}),
             };
             const queueRecord = { ...report, ...approvedPatch };
             delete queueRecord._key;
             const updates = {
-                [kind === 'community_post' ? routePath : `${routePath}/replies/${replyId}`]: payload,
+                [kind === 'community_post' ? routePath : `${routePath}/replies/${replyId}`]: published,
                 [`community_activity/${routeId}/${kind === 'community_post' ? postId : replyId}`]: activity,
                 [`moderation_queue/${reportId}`]: queueRecord,
             };
@@ -16923,8 +16931,10 @@ const Admin = {
             ignoreTarget: (target) => !!target?.closest?.('input, textarea, select'),
         });
         Admin.setUtTab = setUtTab;
-        Admin.openUserTrustLookup = ({ uid, email } = {}) => {
-            const needle = String(uid || email || '').trim();
+        Admin.openUserTrustLookup = ({ uid, email, deviceId } = {}) => {
+            const needle = String(uid || deviceId || email || '').trim();
+            Admin._lookupEmailHint = String(email || '').trim();
+            Admin._lookupDeviceHint = /^usr_/i.test(String(deviceId || '')) ? String(deviceId).trim() : '';
             if (!needle) {
                 if (typeof showToast === 'function') showToast('No rider id on that post', 'warning');
                 return;
@@ -17622,6 +17632,10 @@ const Admin = {
         };
 
         Admin.lookupUserTrust = async () => {
+            const hintedMail = String(Admin._lookupEmailHint || '').trim();
+            const hintedDevice = /^usr_/i.test(String(Admin._lookupDeviceHint || '')) ? String(Admin._lookupDeviceHint).trim() : '';
+            Admin._lookupEmailHint = '';
+            Admin._lookupDeviceHint = '';
             const query = (document.getElementById('ut-uid-input')?.value || '').trim();
             const out = document.getElementById('ut-result');
             if (!query || !out) return;
@@ -17660,6 +17674,8 @@ const Admin = {
                 const linkedIds = user.deviceIds && typeof user.deviceIds === 'object'
                     ? Object.keys(user.deviceIds).filter(Boolean)
                     : (deviceId ? [deviceId] : []);
+                if (hintedMail && !String(user.email || '').trim()) user.email = hintedMail;
+                if (hintedDevice && !linkedIds.includes(hintedDevice)) linkedIds.unshift(hintedDevice);
                 let keptNames = [];
                 try {
                     const secret = await Admin.getAuthKey();
@@ -17677,7 +17693,7 @@ const Admin = {
                 } catch { keptNames = []; }
                 const profile = await Admin.collectCommuterProfile({
                     uid,
-                    deviceId: linkedIds.find((item) => /^usr_/i.test(item)) || deviceId,
+                    deviceId: hintedDevice || linkedIds.find((item) => /^usr_/i.test(item)) || deviceId,
                     extraIds: linkedIds,
                     accountEmail: user.email || '',
                 });
@@ -17753,7 +17769,7 @@ const Admin = {
                 const knownGender = String(user.gender || '').trim();
                 const knownAge = Number(user.age);
                 const knownBirthYear = Number(user.birthYear);
-                const chatDid = profile.chatDevice || deviceId || (/^usr_/i.test(uid) ? uid : '');
+                const chatDid = profile.chatDevice || hintedDevice || deviceId || (/^usr_/i.test(uid) ? uid : '');
                 const defaultRouteLabel = Admin.inboxRouteLabel(profile.defaultRoute) || profile.defaultRoute;
                 const accountEmailHtml = accountEmailRaw.includes('@')
                     ? `<a href="mailto:${Admin.commuterEsc(accountEmailRaw)}" class="font-bold text-blue-600 dark:text-blue-400 underline break-all">${Admin.commuterEsc(accountEmailRaw)}</a>`
@@ -17852,7 +17868,7 @@ const Admin = {
                                 ${user._isDeviceStub ? '' : stat('Profile photo', Admin.commuterEsc(photoSettingLabel))}
                                 ${stat('Joined', Admin.commuterEsc(joinedLabel))}
                                 ${accountCreatedMs && joinedMs && Math.abs(accountCreatedMs - joinedMs) > 60000 ? stat('Account created', Admin.formatDate(accountCreatedMs)) : ''}
-                                ${deviceId && deviceId !== uid ? stat('Device', `<span class="ut-mono">${Admin.commuterEsc(deviceId)}</span>`) : ''}
+                                ${(hintedDevice || deviceId) && (hintedDevice || deviceId) !== uid ? stat('Device', `<span class="ut-mono">${Admin.commuterEsc(hintedDevice || deviceId)}</span>`) : ''}
                                 ${contactHtml ? stat('Contacts', contactHtml) : ''}
                                 ${legalValue ? stat(Admin.commuterEsc(legalLabel), Admin.commuterEsc(legalValue)) : ''}
                                 ${knownGender ? stat('Gender', Admin.commuterEsc(knownGender)) : ''}

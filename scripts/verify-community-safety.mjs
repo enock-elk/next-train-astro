@@ -96,7 +96,9 @@ const workerSource = await readFile(new URL('../workers/nexttrain-community/work
 
 assert.match(admin, /Admin\.approveHeldCommunity\s*=\s*async/);
 assert.match(admin, /Admin\.rejectHeldCommunity\s*=\s*async/);
-assert.match(admin, /\[kind === 'community_post' \? routePath : `\$\{routePath\}\/replies\/\$\{replyId\}`\]: payload/, 'approval writes the validated payload unchanged');
+assert.match(admin, /\[kind === 'community_post' \? routePath : `\$\{routePath\}\/replies\/\$\{replyId\}`\]: published/, 'approval writes the held message after the email and phone id are removed');
+assert.match(admin, /delete published\[field\]/, 'approval does not publish an email or a phone id');
+assert.match(admin, /keptEmail/, 'approval keeps the email on the operator activity row');
 assert.match(admin, /community_activity\/\$\{routeId\}/);
 assert.match(admin, /moderation_queue\/\$\{reportId\}/);
 assert.match(admin, /method:\s*'PATCH'/);

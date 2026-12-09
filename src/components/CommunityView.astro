@@ -406,6 +406,7 @@
 
 <div id="community-deleted-sheet" class="fixed inset-0 z-[160] hidden flex items-end justify-center bg-black/50 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="community-deleted-sheet-title">
     <div class="flex max-h-[min(70vh,32rem)] w-full max-w-md flex-col rounded-t-2xl bg-white shadow-2xl dark:bg-gray-900 sm:rounded-2xl">
+        <div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
         <div class="flex items-center gap-2 border-b border-gray-100 px-4 py-3 dark:border-gray-800">
             <h3 id="community-deleted-sheet-title" class="flex-1 text-sm font-black text-gray-900 dark:text-white">Deleted message</h3>
             <button type="button" id="community-deleted-sheet-close" class="rounded-full p-2 text-gray-500 hover:bg-gray-100 focus:outline-none dark:hover:bg-gray-800" aria-label="Close">
@@ -687,6 +688,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
+    min-width: min(100%, max-content);
     padding: 0.3rem 0.65rem;
     font-size: 0.75rem;
     font-weight: 700;
@@ -697,7 +699,6 @@
   .community-bubble-name {
     min-width: 0;
     flex: 0 1 auto;
-    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

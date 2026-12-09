@@ -1760,7 +1760,8 @@ function openPlannerDateSheet() {
         modal.id = 'planner-date-sheet';
         modal.className = 'fixed inset-0 bg-black/70 z-[210] hidden flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-sm';
         modal.innerHTML = `
-            <div class="bg-white dark:bg-gray-800 w-full sm:max-w-sm sm:rounded-2xl rounded-t-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-5 pb-8">
+            <div class="bg-white dark:bg-gray-800 w-full sm:max-w-sm sm:rounded-2xl rounded-t-2xl shadow-2xl border border-gray-200 dark:border-gray-700 px-5 pb-8 pt-2">
+                <div data-sheet-grab class="flex justify-center pb-2" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
                 <div class="flex items-center justify-between mb-3">
                     <div>
                         <p class="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">Travel Day</p>

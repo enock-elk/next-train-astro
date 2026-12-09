@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.09.4': [
+        'An operator Community name shows the build on other people\'s messages when that message stored one, or when that account has one. A missing message build is one read of users/{uid}/appVersion, and if that leaf is empty one read of account_directory/{uid}/appVersion. A refused read is tried again, up to five times, while that room stays open. It is not a timer. A pull-down sheet shows the same grab line as reactions. Feedback Hub reactions sit on the bottom edge, over the composer. One toast covers every waiting reaction, including two messages and an admin reaction on Feedback. A tap opens the newest of those messages, then the toast offers the next. Feedback notices are one small read of inbox_react_notice/{deviceId} on the same pass as the community reaction inbox, about every 5 minutes, a few hundred bytes until the row is deleted. Deploy firebase-database.rules.json so an admin reaction can write that notice. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.09.3': [
         'Reset this App uses the same icon sheet as Check for Updates, from Options and from Account. Sign out opens that same kind of sheet instead of expanding inside Account. Maintenance icon and colour keep one menu: the extra premium menu is no longer wrapped around them, and the value is a hidden field so a phone cannot paint a native menu beside it. Community no longer leaves a canvas strip between the composer and the bottom bar. A bottom-bar tap uses a 10ms tick when Haptic feedback is on. A horizontal swipe does not. Earthy dark Trip Fare stays cream on the fare chip. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

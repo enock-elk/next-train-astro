@@ -168,6 +168,7 @@ assert.match(community, /function communityVersionChip/, 'an operator sees the b
 assert.match(community, /openAdminChangelogLookup/, 'the community build opens the feedback version card');
 assert.match(community, /if \(!isAdminAuthed\(\)\) return ''/, 'commuters do not see the community version chip');
 assert.match(community, /users\/\$\{encodeURIComponent\(uid\)\}\/appVersion\.json/, 'a post with no build falls back to the account version');
+assert.match(community, /account_directory\/\$\{encodeURIComponent\(uid\)\}\/appVersion\.json/, 'an empty account build falls back to the directory');
 assert.match(community, /easeCommunityScroll/, 'a quoted message eases into view');
 assert.match(community, /showToast\('Sending', 'info', 1800, '', \{ action: true \}\)/, 'posting shows a Sending toast on every send');
 assert.match(community, /defaultRouteId/, 'a community message stores the default route');
@@ -222,6 +223,7 @@ assert.match(readFileSync(new URL('../src/lib/alerts-channel.js', import.meta.ur
 assert.match(readFileSync(new URL('../src/lib/alerts-channel.js', import.meta.url), 'utf8'), /openUserTrustLookup/, 'reaction lookup opens the user sheet');
 assert.match(communityJs, /community-select-share/, 'a selected message can be shared from the header');
 assert.match(communityJs, /queueCommunityFocus/, 'a community link can open that post');
+assert.match(communityView, /min-width: min\(100%, max-content\)/, 'a community name row keeps the version chip on a short bubble');
 assert.match(communityView, /id="community-select-report"/, 'report sits on the community header');
 assert.match(communityView, /id="community-select-delete"/, 'delete sits on the community header');
 assert.match(communityView, /id="community-select-menu-btn"[^>]*\bhidden\b/, 'the community menu starts hidden');
@@ -247,6 +249,14 @@ const firstVisit = partitionReactionInbox({
 }, { uid: reactionUid, viewingRouteId: '', acked: {} });
 assert.equal(firstVisit.fresh.length, 1, 'a new reaction toasts');
 assert.equal(reactionNoticeLine(firstVisit.fresh.map(([, row]) => row)), 'Thandeka reacted to your message');
+assert.equal(reactionNoticeLine([
+    { name: 'Thandeka' },
+    { name: 'Sindisiwe' },
+]), 'Thandeka and Sindisiwe reacted to 2 of your messages');
+assert.equal(reactionNoticeLine([
+    { name: 'Thandeka' },
+    { name: 'Thandeka' },
+]), 'Thandeka reacted to 2 of your messages');
 rememberReactionInboxAck(reactionUid, { postA: 100 });
 const nextEntry = partitionReactionInbox({
     postA: { at: 100, from: 'someone', routeId: 'pta-kempton', name: 'Thandeka' },
@@ -260,6 +270,14 @@ const openRoom = partitionReactionInbox({
 }, { uid: reactionUid, viewingRouteId: 'pta-kempton', acked: {} });
 assert.deepEqual(openRoom.here, ['postA'], 'the open room clears a reaction without a toast');
 assert.equal(openRoom.fresh.length, 0);
+const feedbackOpen = partitionReactionInbox({
+    msgA: { at: 400, from: 'admin', kind: 'feedback', name: 'Enock' },
+}, { uid: reactionUid, feedbackOpen: true, acked: {} });
+assert.deepEqual(feedbackOpen.here, ['msgA'], 'an open Feedback Hub clears a reaction without a toast');
+const feedbackClosed = partitionReactionInbox({
+    msgA: { at: 400, from: 'admin', kind: 'feedback', name: 'Enock' },
+}, { uid: reactionUid, feedbackOpen: false, acked: {} });
+assert.equal(feedbackClosed.fresh.length, 1, 'a feedback reaction toasts when Feedback Hub is closed');
 const own = partitionReactionInbox({
     postA: { at: 1, from: reactionUid, routeId: 'pta-kempton' },
 }, { uid: reactionUid, acked: {} });
@@ -273,7 +291,10 @@ assert.equal(capped.p40, 41);
 assert.equal(Object.keys(capped).length, 40);
 assert.match(communityJs, /if \(shown !== true\) return;/, 'a reaction toast is stored only after it is shown');
 assert.match(communityJs, /rememberReactionInboxAck\(uid, updates\)/, 'a shown reaction is remembered on this phone');
-assert.match(communityJs, /clearReactionInboxRows\(uid, fresh\.map/, 'a shown reaction is deleted from the inbox');
+assert.match(communityJs, /clearReactionInboxRows\(uid, communityFresh\)/, 'a shown reaction is deleted from the inbox');
+assert.match(communityJs, /inbox_react_notice/, 'an admin feedback reaction joins the same toast');
+assert.match(communityJs, /focusFeedbackReaction/, 'a reaction toast opens that feedback message');
+assert.match(communityJs, /if \(rest\.length\) presentReactionToasts\(rest\)/, 'a second reacted message waits for the next tap');
 assert.doesNotMatch(communityJs, /reactionInboxSeen/, 'a reaction toast does not rely on a memory-only seen flag');
 
 console.log(`Community safety verified: ${cases.length} language cases, client/worker parity, held publishing paths.`);

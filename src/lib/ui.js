@@ -444,6 +444,7 @@ export function openSmoothModal(modalId, customOrigin = null, opts = null) {
         }
         lockBackgroundScroll();
         syncFullOverlayChrome();
+        ensureSheetGrab(modal);
     }
 
     if (modalId === 'route-modal') {
@@ -3856,9 +3857,47 @@ function sheetCardFromHost(host) {
     return host.querySelector(':scope > div:not([aria-hidden]):not([data-breakdown-scrim])') || host.firstElementChild;
 }
 
+const SHEET_GRAB_HTML = '<div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>';
+
+function cardHasSheetGrab(card) {
+    if (!card) return true;
+    if (card.querySelector('[data-sheet-grab]')) return true;
+    return /h-1 w-10 rounded-full|w-10 h-1 rounded-full/.test(card.innerHTML.slice(0, 700));
+}
+
+function ensureSheetGrab(host) {
+    if (!host || host.nodeType !== 1 || host.classList.contains('hidden')) return;
+    if (!isBottomSheetHost(host)) return;
+    const card = sheetCardFromHost(host);
+    if (!card || card === host || cardHasSheetGrab(card)) return;
+    card.insertAdjacentHTML('afterbegin', SHEET_GRAB_HTML);
+}
+
+function watchBottomSheetGrabs() {
+    if (typeof document === 'undefined' || window.__ntSheetGrabWatch || typeof MutationObserver === 'undefined') return;
+    window.__ntSheetGrabWatch = true;
+    const paint = (el) => {
+        if (!el || el.nodeType !== 1 || !el.id || el.classList.contains('hidden')) return;
+        ensureSheetGrab(el);
+    };
+    const obs = new MutationObserver((records) => {
+        records.forEach((rec) => {
+            if (rec.type === 'attributes') paint(rec.target);
+            rec.addedNodes?.forEach((node) => paint(node));
+        });
+    });
+    obs.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class'],
+        childList: true,
+        subtree: true,
+    });
+}
+
 function bindBottomSheetPullDismiss() {
     if (typeof document === 'undefined' || window.__ntSheetPullBound) return;
     window.__ntSheetPullBound = true;
+    watchBottomSheetGrabs();
     let drag = null;
 
     const resolveHost = (target) => {

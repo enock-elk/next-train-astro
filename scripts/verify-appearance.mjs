@@ -574,6 +574,12 @@ assert(uiJs.includes("modalId === 'route-modal' && !$currentRouteId.get()"), 'Se
 const hubJs = readFileSync(new URL('../src/lib/hub.js', import.meta.url), 'utf8');
 assert(hubJs.includes('openInboxReactionsModal(row, listOf())'), 'a Feedback Hub reaction chip opens who reacted');
 assert(hubJs.includes('inbox-reactions-modal'), 'Feedback Hub who-reacted sheet is a modal');
+assert(hubJs.includes('mt-auto flex max-h-[78vh]'), 'Feedback Hub reactions sit on the bottom edge');
+assert(css.includes(':not(#inbox-reactions-modal)'), 'Feedback Hub reactions are not lifted by the bottom-nav clearance');
+assert(css.includes('#inbox-reactions-modal {\n  padding: 0 !important;'), 'Feedback Hub reactions have no padding under the card');
+assert(uiJs.includes('function ensureSheetGrab'), 'a pull-down sheet grows the grab line');
+assert(uiJs.includes('ensureSheetGrab(modal)'), 'opening a sheet adds the grab line');
+assert(readFileSync(new URL('../src/components/PlannerModals.astro', import.meta.url), 'utf8').includes('data-sheet-grab'), 'Trip fare shows the pull-down line');
 assert(uiJs.includes("'inbox-reactions-modal': '#inbox-reactions'"), 'Feedback Hub reactions close on Back');
 assert(hubJs.includes('collapsePrefsAccordion'), 'opening Options collapses Theme & Preferences');
 assert(hubJs.includes('autosizeMessagesThreadInput'), 'Feedback Hub composer grows before scrolling');

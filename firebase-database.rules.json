@@ -355,6 +355,16 @@
       }
     },
 
+    "inbox_react_notice": {
+      "$deviceId": {
+        ".read": true,
+        "$messageId": {
+          ".write": "auth != null && ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') || !newData.exists())",
+          ".validate": "!newData.exists() || (newData.hasChildren(['kind', 'emoji', 'at', 'deviceId', 'from']) && newData.child('kind').val() === 'feedback' && newData.child('deviceId').val() === $deviceId && newData.child('emoji').isString() && newData.child('emoji').val().matches(/^(like|love|laugh|wow|sad|pray)$/) && newData.child('at').isNumber() && newData.child('from').isString() && newData.child('from').val().length > 0 && newData.child('from').val().length <= 128 && (!newData.hasChild('name') || (newData.child('name').isString() && newData.child('name').val().length <= 80)))"
+        }
+      }
+    },
+
     "community_deleted": {
       ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
       "$routeId": {

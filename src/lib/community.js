@@ -24,7 +24,7 @@ import { fetchLinkPreview, hydrateLinkPreviews, isOwnSiteUrl, storedLinkPreviewM
 import { $currentRouteId, $schedules, $userRegion, $deviceId } from '../store.js';
 import { captureSenderStation } from './auto-locate.js';
 import { formatFeedbackDiagLine } from './feedback-diag-line.js';
-import { feedbackDiagnostics } from './hub.js';
+import { feedbackDiagnostics, focusFeedbackReaction } from './hub.js';
 import { $account, offerNextTrainAccount } from './account.js';
 import { isAdminAuthed } from './admin-chrome.js';
 import { speakOperatorCopy } from './operator-speech.js';
@@ -2033,7 +2033,7 @@ export function rememberReactionInboxAck(uid, updates) {
  * Rows on the open room are cleared quietly. An acknowledged `at` is stale.
  * Anything else still needs one toast.
  */
-export function partitionReactionInbox(data, { uid = '', viewingRouteId = '', acked = {} } = {}) {
+export function partitionReactionInbox(data, { uid = '', viewingRouteId = '', acked = {}, feedbackOpen = false } = {}) {
     const here = [];
     const fresh = [];
     const stale = [];
@@ -2041,7 +2041,12 @@ export function partitionReactionInbox(data, { uid = '', viewingRouteId = '', ac
         if (!postId || !row || typeof row !== 'object' || Array.isArray(row)) return;
         if (row.from && uid && row.from === uid) return;
         const at = reactionRowAt(row);
-        if (viewingRouteId && row.routeId === viewingRouteId) {
+        const feedback = row.kind === 'feedback';
+        if (feedback && feedbackOpen) {
+            here.push(postId);
+            return;
+        }
+        if (!feedback && viewingRouteId && row.routeId === viewingRouteId) {
             here.push(postId);
             return;
         }
@@ -2056,16 +2061,19 @@ export function partitionReactionInbox(data, { uid = '', viewingRouteId = '', ac
 
 /** Toast copy for reactions on the signed-in person's own messages. */
 export function reactionNoticeLine(rows) {
+    const list = Array.isArray(rows) ? rows : [];
     const names = [];
-    (rows || []).forEach((row) => {
+    list.forEach((row) => {
         const name = reactionSpeakerName(row?.name);
         if (name && !names.includes(name)) names.push(name);
     });
-    if (!names.length) return 'Someone reacted to your message';
-    if (names.length === 1) return `${names[0]} reacted to your message`;
-    if (names.length === 2) return `${names[0]} and ${names[1]} reacted to your messages`;
+    const count = list.length;
+    const target = count > 1 ? `${count} of your messages` : 'your message';
+    if (!names.length) return count > 1 ? `Someone reacted to ${target}` : 'Someone reacted to your message';
+    if (names.length === 1) return `${names[0]} reacted to ${target}`;
+    if (names.length === 2) return `${names[0]} and ${names[1]} reacted to ${target}`;
     const extra = names.length - 1;
-    return `${names[0]} and ${extra} others reacted to your messages`;
+    return `${names[0]} and ${extra} others reacted to ${target}`;
 }
 
 function ownPostReactionAdded(routeId, postId, prev, next) {
@@ -2150,45 +2158,116 @@ async function pullOwnReactionInbox() {
     return reactionInboxFlight;
 }
 
+function feedbackThreadIsOpen() {
+    const el = typeof document !== 'undefined' ? document.getElementById('messages-thread-modal') : null;
+    return !!(el && !el.classList.contains('hidden'));
+}
+
+async function readFeedbackReactionNotices(deviceId) {
+    if (!deviceId || deviceId === 'unknown') return {};
+    try {
+        const res = await fetch(`${DYNAMIC_BASE_URL}inbox_react_notice/${encodeURIComponent(deviceId)}.json`);
+        if (!res.ok) return {};
+        const data = await res.json();
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+        const out = {};
+        Object.entries(data).forEach(([id, row]) => {
+            if (!id || !row || typeof row !== 'object' || Array.isArray(row)) return;
+            out[id] = { ...row, kind: 'feedback', messageId: row.messageId || id, deviceId };
+        });
+        return out;
+    } catch {
+        return {};
+    }
+}
+
+async function clearFeedbackReactionRows(deviceId, ids) {
+    if (!deviceId || deviceId === 'unknown' || !ids?.length) return;
+    const q = await authQuery();
+    await Promise.all(ids.map((id) => fetch(
+        `${DYNAMIC_BASE_URL}inbox_react_notice/${encodeURIComponent(deviceId)}/${encodeURIComponent(id)}.json${q}`,
+        { method: 'DELETE' }
+    ).catch(() => {})));
+}
+
+function openReactionTarget(id, row) {
+    if (row?.kind === 'feedback') {
+        focusFeedbackReaction(row.messageId || id).catch(() => {});
+        return;
+    }
+    queueCommunityFocus(row?.routeId, id);
+    if (typeof window.switchTab === 'function') window.switchTab('community');
+}
+
+/** One toast. A tap opens the newest message, then the toast offers the next. */
+function presentReactionToasts(rows) {
+    const ordered = rows.slice().sort((a, b) => reactionRowAt(b[1]) - reactionRowAt(a[1]));
+    if (!ordered.length) return false;
+    return showToast(reactionNoticeLine(ordered.map(([, row]) => row)), 'info', 7000, '', {
+        action: true,
+        onClick: () => {
+            const [first, ...rest] = ordered;
+            openReactionTarget(first[0], first[1]);
+            if (rest.length) presentReactionToasts(rest);
+        },
+    }) === true;
+}
+
 async function pullOwnReactionInboxNow() {
     const acct = $account.get();
-    if (acct?.status !== 'signed-in' || !acct.uid) return;
-    const q = await authQuery();
-    if (!q) return;
-    let data = null;
-    try {
-        const res = await fetch(`${DYNAMIC_BASE_URL}reaction_inbox/${encodeURIComponent(acct.uid)}.json${q}`);
-        if (!res.ok) return;
-        data = await res.json();
-    } catch { return; }
-    if (!data || typeof data !== 'object') return;
-    const uid = acct.uid;
+    const uid = acct?.status === 'signed-in' && acct.uid ? acct.uid : '';
+    const deviceId = getDeviceId();
+    const ackKey = uid || (deviceId && deviceId !== 'unknown' ? deviceId : '');
+    if (!ackKey) return;
+    const data = {};
+    if (uid) {
+        const q = await authQuery();
+        if (q) {
+            try {
+                const res = await fetch(`${DYNAMIC_BASE_URL}reaction_inbox/${encodeURIComponent(uid)}.json${q}`);
+                if (res.ok) {
+                    const community = await res.json();
+                    if (community && typeof community === 'object' && !Array.isArray(community)) {
+                        Object.assign(data, community);
+                    }
+                }
+            } catch { /* a feedback notice can still toast */ }
+        }
+    }
+    const feedback = await readFeedbackReactionNotices(deviceId);
+    Object.entries(feedback).forEach(([id, row]) => {
+        if (!data[id]) data[id] = row;
+    });
+    if (!Object.keys(data).length) return;
     const { here, fresh, stale } = partitionReactionInbox(data, {
         uid,
         viewingRouteId: viewingCommunityRouteId(),
-        acked: readReactionInboxAck(uid),
+        acked: readReactionInboxAck(ackKey),
+        feedbackOpen: feedbackThreadIsOpen(),
     });
     const quiet = [...here, ...stale];
+    const clearQuiet = (ids) => {
+        const communityIds = ids.filter((id) => data[id]?.kind !== 'feedback');
+        const feedbackIds = ids.filter((id) => data[id]?.kind === 'feedback');
+        if (uid && communityIds.length) void clearReactionInboxRows(uid, communityIds);
+        if (feedbackIds.length) void clearFeedbackReactionRows(deviceId, feedbackIds);
+    };
     if (quiet.length) {
         const updates = {};
         quiet.forEach((id) => { updates[id] = reactionRowAt(data[id]); });
-        rememberReactionInboxAck(uid, updates);
-        void clearReactionInboxRows(uid, quiet);
+        rememberReactionInboxAck(ackKey, updates);
+        clearQuiet(quiet);
     }
     if (!fresh.length) return;
-    const newest = fresh.slice().sort((a, b) => reactionRowAt(b[1]) - reactionRowAt(a[1]))[0];
-    const shown = showToast(reactionNoticeLine(fresh.map(([, row]) => row)), 'info', 5000, '', {
-        action: true,
-        onClick: () => {
-            queueCommunityFocus(newest[1].routeId, newest[0]);
-            if (typeof window.switchTab === 'function') window.switchTab('community');
-        },
-    });
+    const shown = presentReactionToasts(fresh);
     if (shown !== true) return;
     const updates = {};
     fresh.forEach(([id, row]) => { updates[id] = reactionRowAt(row); });
-    rememberReactionInboxAck(uid, updates);
-    void clearReactionInboxRows(uid, fresh.map(([id]) => id));
+    rememberReactionInboxAck(ackKey, updates);
+    const communityFresh = fresh.filter(([, row]) => row?.kind !== 'feedback').map(([id]) => id);
+    const feedbackFresh = fresh.filter(([, row]) => row?.kind === 'feedback').map(([id]) => id);
+    if (uid && communityFresh.length) void clearReactionInboxRows(uid, communityFresh);
+    if (feedbackFresh.length) void clearFeedbackReactionRows(deviceId, feedbackFresh);
 }
 
 function summarizeReactions(postId) {
@@ -3149,9 +3228,36 @@ function cleanAppVersion(raw) {
 
 const accountVersionByUid = new Map();
 const accountVersionPending = new Set();
+let accountVersionRetries = 0;
 
 function versionForPost(post) {
     return cleanAppVersion(post?.appVersion) || accountVersionByUid.get(post?.uid) || '';
+}
+
+function versionFromJson(raw) {
+    return cleanAppVersion(typeof raw === 'string' ? raw : '');
+}
+
+/** Leaf read. null means the sign-in was not ready, so try again. */
+async function fetchAccountVersion(uid, q) {
+    const userRes = await fetch(`${DYNAMIC_BASE_URL}users/${encodeURIComponent(uid)}/appVersion.json${q}`);
+    if (userRes.status === 401 || userRes.status === 403) return null;
+    let version = '';
+    if (userRes.ok) version = versionFromJson(await userRes.json());
+    if (version) return version;
+    const dirRes = await fetch(`${DYNAMIC_BASE_URL}account_directory/${encodeURIComponent(uid)}/appVersion.json${q}`);
+    if (dirRes.status === 401 || dirRes.status === 403) return null;
+    if (!dirRes.ok) return '';
+    return versionFromJson(await dirRes.json());
+}
+
+function retryAccountVersions(routeId) {
+    if (accountVersionRetries >= 5) return;
+    accountVersionRetries += 1;
+    setTimeout(() => {
+        const openId = document.getElementById('community-route-select')?.value || '';
+        if (openId === routeId) queueAccountVersions(routeId, cachedFeedPosts);
+    }, 800);
 }
 
 /** One lookup per person when the post itself has no build. Operators only. */
@@ -3171,21 +3277,30 @@ function queueAccountVersions(routeId, posts) {
         const q = await authQuery();
         if (!q) {
             unique.forEach((uid) => accountVersionPending.delete(uid));
+            retryAccountVersions(routeId);
             return;
         }
+        let retry = false;
+        let found = false;
         await Promise.all(unique.map(async (uid) => {
             try {
-                const res = await fetch(`${DYNAMIC_BASE_URL}users/${encodeURIComponent(uid)}/appVersion.json${q}`);
-                const raw = res.ok ? await res.json() : '';
-                accountVersionByUid.set(uid, cleanAppVersion(typeof raw === 'string' ? raw : ''));
+                const version = await fetchAccountVersion(uid, q);
+                if (version == null) {
+                    retry = true;
+                    return;
+                }
+                accountVersionByUid.set(uid, version);
+                if (version) found = true;
             } catch {
                 accountVersionByUid.set(uid, '');
             } finally {
                 accountVersionPending.delete(uid);
             }
         }));
+        if (retry) retryAccountVersions(routeId);
+        else accountVersionRetries = 0;
         const openId = document.getElementById('community-route-select')?.value || '';
-        if (openId === routeId) applyFeedFilter(routeId);
+        if (found && openId === routeId) applyFeedFilter(routeId);
     })();
 }
 

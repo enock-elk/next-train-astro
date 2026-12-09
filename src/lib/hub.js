@@ -2172,10 +2172,10 @@ function ensureInboxReactionsModal() {
     if (sheet) return sheet;
     sheet = document.createElement('div');
     sheet.id = 'inbox-reactions-modal';
-    sheet.className = 'fixed inset-0 z-[160] hidden flex flex-col justify-end bg-black/50';
+    sheet.className = 'fixed inset-0 z-[160] hidden flex flex-col justify-end bg-black/50 p-0';
     sheet.innerHTML = `
-        <div data-sheet-card class="mx-auto flex max-h-[78vh] w-full max-w-md flex-col rounded-t-2xl border-t border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800">
-            <div class="flex justify-center pt-2" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
+        <div data-sheet-card class="mx-auto mt-auto flex max-h-[78vh] w-full max-w-md flex-col rounded-t-2xl border-t border-gray-200 bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-gray-700 dark:bg-gray-800">
+            <div data-sheet-grab class="flex justify-center pt-2" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
             <p class="px-4 pb-2 pt-3 text-base font-black text-gray-900 dark:text-white" data-inbox-react-title>Reactions</p>
             <div class="flex gap-2 overflow-x-auto px-4 pb-2" data-inbox-react-totals></div>
             <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-3" data-inbox-react-list></div>
@@ -2513,6 +2513,21 @@ export async function openMessagesThread(replyToAcknowledge = latestPendingAdmin
     } catch {
         renderMessagesThread(readLocalInbox());
     }
+}
+
+/** Open Feedback Hub on the message an admin reacted to. */
+export async function focusFeedbackReaction(messageId) {
+    const id = String(messageId || '').trim();
+    if (!id) return;
+    try {
+        await openMessagesThread();
+    } catch { /* the local thread can still scroll */ }
+    const host = document.getElementById('messages-thread-list');
+    const row = host?.querySelector(`[data-inbox-msg-id="${CSS.escape(id)}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    row.classList.add('is-selected');
+    window.setTimeout(() => row.classList.remove('is-selected'), 1800);
 }
 
 /**

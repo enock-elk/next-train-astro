@@ -1469,7 +1469,6 @@ export async function submitPollVote(pollId, optionKey, optionText, pollMeta = n
             optionKeys: stored,
             optionText: optionText || texts.join(', ') || primary,
             timestamp: Date.now(),
-            deviceId: $deviceId.get() || safeStorage.getItem('next_train_device_id') || 'unknown',
         };
         const res = await fetch(
             `${DYNAMIC_BASE_URL}polls/${encodeURIComponent(pollId)}/${encodeURIComponent(uid)}.json?auth=${encodeURIComponent(token)}`,

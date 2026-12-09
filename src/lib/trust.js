@@ -375,6 +375,11 @@ export async function queueAutoModeration(opts = {}) {
         const published = { ...payload.publish.payload };
         delete published.email;
         delete published.deviceId;
+        delete published.diagnostics;
+        delete published.contact;
+        delete published.phone;
+        delete published.accountUid;
+        delete published.reportedByEmail;
         payload.publish = { ...payload.publish, payload: published };
     }
     try {

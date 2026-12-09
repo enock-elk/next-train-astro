@@ -1571,6 +1571,7 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
                     ...payload,
                     email: acct.email ? String(acct.email).slice(0, 120) : null,
                     deviceId: getDeviceId(),
+                    diagnostics: feedbackDiagnostics(),
                     region: $userRegion.get() || 'GP',
                     ...communityPointsSnapshot(),
                 }),
@@ -3226,7 +3227,6 @@ function communitySenderContext(roomRouteId) {
     const defaultRouteId = communityDefaultRouteId(roomRouteId);
     return {
         ...(defaultRouteId ? { defaultRouteId } : {}),
-        diagnostics: feedbackDiagnostics(),
     };
 }
 

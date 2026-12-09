@@ -46,7 +46,14 @@ assert.match(rules.account_directory.$uid['.write'], /sign_in_provider != 'anony
 assert.equal(rules.inbox.$deviceId['.read'], true, 'inbox stays readable without a new auth gate so Messages on older shells still load');
 assert.match(rules.inbox.$deviceId.$messageId['.write'], /newData\.child\('from'\)\.val\(\) === data\.child\('from'\)\.val\(\)/, 'a feedback edit cannot change who sent it');
 assert.match(rules.route_community.$routeId.posts.$postId['.validate'], /!newData\.hasChild\('email'\)/, 'a new community message cannot store an email');
+assert.match(rules.route_community.$routeId.posts.$postId['.validate'], /!newData\.hasChild\('deviceId'\)/, 'a new community message cannot store a phone id');
+assert.match(rules.route_community.$routeId.posts.$postId['.validate'], /!newData\.hasChild\('diagnostics'\)/);
 assert.match(rules.route_community.$routeId.posts.$postId.replies.$replyId['.validate'], /!newData\.hasChild\('email'\)/);
+assert.match(rules.route_community.$routeId.posts.$postId.replies.$replyId['.validate'], /!newData\.hasChild\('deviceId'\)/);
+assert.match(rules.delay_reports.$reportId['.validate'], /!newData\.hasChild\('deviceId'\)/, 'a delay report cannot store a phone id');
+assert.match(rules.ride_pings.$routeId.$deviceId['.validate'], /!newData\.hasChild\('email'\)/, 'a public train share cannot store an email');
+assert.match(worker, /stripPublicPersonalData/, 'the community worker can delete personal fields already stored on public rows');
+assert.doesNotMatch(community, /diagnostics: feedbackDiagnostics\(\),\s*\n\s*\};/, 'a public community payload does not carry phone diagnostics');
 assert.match(rules.users.$uid['.validate'], /shadowBanned/, 'an account cannot lift its own ban');
 assert.match(worker, /const contactEmail/, 'the public community write keeps the email off the room');
 assert.doesNotMatch(worker, /email: String\(body\.email/);

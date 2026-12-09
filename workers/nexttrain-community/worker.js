@@ -2212,7 +2212,6 @@ async function handlePost(request, env) {
     const defaultRouteId = String(body.defaultRouteId || '').trim().slice(0, 40);
     if (defaultRouteId && isSafeRtdbKey(defaultRouteId)) payload.defaultRouteId = defaultRouteId;
     const diagnostics = communityDiagnostics(body.diagnostics);
-    if (diagnostics) payload.diagnostics = diagnostics;
     if (attachments.length) {
         payload.attachments = attachments.map((url) => ({ kind: 'image', url }));
     }
@@ -2269,6 +2268,7 @@ async function handlePost(request, env) {
             timestamp: payload.timestamp,
             ...(contactEmail ? { email: contactEmail } : {}),
             ...(contactDevice ? { deviceId: contactDevice } : {}),
+            ...(diagnostics ? { diagnostics } : {}),
         };
         if (hasFirebaseAdminEnv(env)) {
             const indexRow = communityIndexRow(payload);
@@ -2590,6 +2590,200 @@ async function seedCommunityIndex(env) {
     }
 }
 
+const MESSAGE_PERSONAL_FIELDS = ['email', 'deviceId', 'diagnostics', 'contact', 'phone', 'accountUid', 'reportedByEmail'];
+const CONTACT_PERSONAL_FIELDS = ['email', 'contact', 'phone', 'reportedByEmail', 'diagnostics'];
+
+function personalKey(value) {
+    return typeof value === 'string' && value.length > 0 && value.length <= 512 && !/[.#$[\]/]/.test(value);
+}
+
+/** Paths whose current value is personal and should be deleted. Does not record the value. */
+function personalNulls(prefix, value, fields, out) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+    for (const [key, child] of Object.entries(value)) {
+        if (!personalKey(key) || key === 'replies') continue;
+        const path = `${prefix}/${key}`;
+        if (fields.includes(key) && child != null) out[path] = null;
+        else personalNulls(path, child, fields, out);
+    }
+}
+
+async function flushPersonalNulls(env, updates) {
+    const keys = Object.keys(updates);
+    for (let i = 0; i < keys.length; i += 80) {
+        const slice = {};
+        for (const key of keys.slice(i, i + 80)) slice[key] = null;
+        await rtdbUpdate(env, slice);
+    }
+}
+
+/**
+ * One pass over public rooms. Deletes email, phone id, and phone-model
+ * diagnostics. The account id on a message stays, because replies and
+ * reactions address that person by it. A clean pass records a marker so
+ * this does not download the rooms again.
+ */
+async function collectPublicPersonalUpdates(env) {
+    const updates = {};
+    let posts = 0;
+    let replies = 0;
+    let reports = 0;
+    let pings = 0;
+    let votes = 0;
+    let profiles = 0;
+    let presence = 0;
+
+    const rooms = await rtdbGet(env, 'route_community').catch(() => null);
+    if (rooms && typeof rooms === 'object') {
+        for (const [routeId, room] of Object.entries(rooms)) {
+            if (!personalKey(routeId) || !room || typeof room !== 'object') continue;
+            for (const bucket of ['presence', 'typing']) {
+                const rows = room[bucket];
+                if (!rows || typeof rows !== 'object') continue;
+                for (const [sid, row] of Object.entries(rows)) {
+                    if (!personalKey(sid) || !row || typeof row !== 'object') continue;
+                    if (row.deviceId || row.email || row.contact || row.phone || row.diagnostics) {
+                        updates[`route_community/${routeId}/${bucket}/${sid}`] = null;
+                        presence += 1;
+                    }
+                }
+            }
+            if (!room.posts || typeof room.posts !== 'object') continue;
+            for (const [postId, post] of Object.entries(room.posts)) {
+                if (!personalKey(postId) || !post || typeof post !== 'object') continue;
+                const before = Object.keys(updates).length;
+                personalNulls(`route_community/${routeId}/posts/${postId}`, post, MESSAGE_PERSONAL_FIELDS, updates);
+                if (Object.keys(updates).length > before) posts += 1;
+                const replyMap = post.replies;
+                if (replyMap && typeof replyMap === 'object') {
+                    for (const replyId of Object.keys(replyMap)) {
+                        if (!personalKey(replyId)) continue;
+                        const replyBefore = Object.keys(updates).length;
+                        personalNulls(
+                            `route_community/${routeId}/posts/${postId}/replies/${replyId}`,
+                            replyMap[replyId],
+                            MESSAGE_PERSONAL_FIELDS,
+                            updates,
+                        );
+                        if (Object.keys(updates).length > replyBefore) replies += 1;
+                    }
+                }
+            }
+        }
+    }
+
+    const delays = await rtdbGet(env, 'delay_reports').catch(() => null);
+    if (delays && typeof delays === 'object') {
+        for (const [reportId, report] of Object.entries(delays)) {
+            if (!personalKey(reportId)) continue;
+            const before = Object.keys(updates).length;
+            personalNulls(`delay_reports/${reportId}`, report, MESSAGE_PERSONAL_FIELDS, updates);
+            if (Object.keys(updates).length > before) reports += 1;
+        }
+    }
+
+    const rides = await rtdbGet(env, 'ride_pings').catch(() => null);
+    if (rides && typeof rides === 'object') {
+        for (const [routeId, routePings] of Object.entries(rides)) {
+            if (!personalKey(routeId) || !routePings || typeof routePings !== 'object') continue;
+            for (const [pingId, ping] of Object.entries(routePings)) {
+                if (!personalKey(pingId)) continue;
+                const before = Object.keys(updates).length;
+                personalNulls(`ride_pings/${routeId}/${pingId}`, ping, CONTACT_PERSONAL_FIELDS, updates);
+                if (Object.keys(updates).length > before) pings += 1;
+            }
+        }
+    }
+
+    const rideVotes = await rtdbGet(env, 'ride_votes').catch(() => null);
+    if (rideVotes && typeof rideVotes === 'object') {
+        for (const [routeId, sharers] of Object.entries(rideVotes)) {
+            if (!personalKey(routeId) || !sharers || typeof sharers !== 'object') continue;
+            for (const [sharerId, voters] of Object.entries(sharers)) {
+                if (!personalKey(sharerId) || !voters || typeof voters !== 'object') continue;
+                for (const [voterId, vote] of Object.entries(voters)) {
+                    if (!personalKey(voterId)) continue;
+                    personalNulls(`ride_votes/${routeId}/${sharerId}/${voterId}`, vote, CONTACT_PERSONAL_FIELDS, updates);
+                }
+            }
+        }
+    }
+
+    const polls = await rtdbGet(env, 'polls').catch(() => null);
+    if (polls && typeof polls === 'object') {
+        for (const [pollId, poll] of Object.entries(polls)) {
+            if (!personalKey(pollId) || !poll || typeof poll !== 'object') continue;
+            for (const [voteId, vote] of Object.entries(poll)) {
+                if (voteId === '_meta' || !personalKey(voteId)) continue;
+                const before = Object.keys(updates).length;
+                personalNulls(`polls/${pollId}/${voteId}`, vote, MESSAGE_PERSONAL_FIELDS, updates);
+                if (Object.keys(updates).length > before) votes += 1;
+            }
+        }
+    }
+
+    const profileMap = await rtdbGet(env, 'public_profile').catch(() => null);
+    if (profileMap && typeof profileMap === 'object') {
+        for (const [uid, profile] of Object.entries(profileMap)) {
+            if (!personalKey(uid)) continue;
+            const before = Object.keys(updates).length;
+            personalNulls(`public_profile/${uid}`, profile, MESSAGE_PERSONAL_FIELDS, updates);
+            if (Object.keys(updates).length > before) profiles += 1;
+        }
+    }
+
+    const index = await rtdbGet(env, 'community_index').catch(() => null);
+    if (index && typeof index === 'object') {
+        for (const [routeId, rows] of Object.entries(index)) {
+            if (!personalKey(routeId) || !rows || typeof rows !== 'object') continue;
+            for (const [messageId, row] of Object.entries(rows)) {
+                if (!personalKey(messageId)) continue;
+                personalNulls(`community_index/${routeId}/${messageId}`, row, MESSAGE_PERSONAL_FIELDS, updates);
+            }
+        }
+    }
+
+    return {
+        updates,
+        posts,
+        replies,
+        reports,
+        pings,
+        votes,
+        profiles,
+        presence,
+        fields: Object.keys(updates).length,
+    };
+}
+
+async function stripPublicPersonalData(env) {
+    const marker = await rtdbGet(env, 'config/public_identity_stripped_at').catch(() => null);
+    if (Number(marker) > 0) return { skipped: true };
+    let last = null;
+    for (let pass = 0; pass < 2; pass += 1) {
+        const found = await collectPublicPersonalUpdates(env);
+        last = found;
+        if (!found.fields) {
+            await rtdbWrite(env, 'config/public_identity_stripped_at', Date.now());
+            return { clean: true, pass };
+        }
+        await flushPersonalNulls(env, found.updates);
+        console.log(JSON.stringify({
+            event: 'public_identity_stripped',
+            pass,
+            posts: found.posts,
+            replies: found.replies,
+            reports: found.reports,
+            pings: found.pings,
+            votes: found.votes,
+            profiles: found.profiles,
+            presence: found.presence,
+            fields: found.fields,
+        }));
+    }
+    return last;
+}
+
 export default {
     async fetch(request, env) {
         if (request.method === 'OPTIONS') {
@@ -2707,6 +2901,7 @@ export default {
             console.error('Scheduled alerts skipped: FIREBASE_PRIVATE_KEY / Admin env incomplete');
             return;
         }
+        await stripPublicPersonalData(env).catch((e) => console.error('Public identity strip failed', String(e?.message || e).slice(0, 180)));
         await runScheduledAlerts(env).catch((e) => console.error('Scheduled alert run failed', e));
         await seedCommunityIndex(env).catch((e) => console.error('Community index seed failed', e));
     },

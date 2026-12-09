@@ -4,13 +4,11 @@
  *        route_community/{routeId}/typing/{sessionId}
  *
  * Lab and production share this RTDB tree. Session keys are host-scoped so
- * one host's onDisconnect cannot wipe the other. The UI counts unique people
- * (signed-in uid, else device id) so the same person on both hosts is 1.
+ * one host's onDisconnect cannot wipe the other. A signed-in person uses
+ * their account id. A guest uses a random session id for this open page.
  */
 import { bootFirebase } from './firebase-boot.js';
 import { $account } from './account.js';
-import { $deviceId } from '../store.js';
-import { safeStorage } from './utils.js';
 
 const PRESENCE_TTL_MS = 150 * 1000;
 const TYPING_TTL_MS = 4 * 1000;
@@ -35,10 +33,6 @@ function presenceHostTag() {
     }
 }
 
-function currentDeviceId() {
-    return String($deviceId.get() || safeStorage.getItem('next_train_device_id') || '').trim();
-}
-
 function signedInUid() {
     const acct = $account.get();
     if (acct.status === 'signed-in' && acct.uid) return String(acct.uid).trim();
@@ -47,7 +41,10 @@ function signedInUid() {
 
 function getSessionId() {
     if (sessionId) return sessionId;
-    const base = signedInUid() || currentDeviceId() || `anon_${Math.random().toString(36).slice(2, 8)}`;
+    const uid = signedInUid();
+    const base = uid
+        ? `u_${uid}`
+        : `g_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
     sessionId = `s_${presenceHostTag()}_${base}`.replace(/[.#$\[\]]/g, '_');
     return sessionId;
 }
@@ -116,7 +113,6 @@ export async function joinCommunityPresence(routeId) {
     const ref = window.firebaseDbRef(window.firebaseDb, presencePath(routeId, sid));
     const payload = {
         uid: signedInUid() || null,
-        deviceId: currentDeviceId() || null,
         host: presenceHostTag(),
         name: displayLabel(),
         at: Date.now(),

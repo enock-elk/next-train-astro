@@ -565,6 +565,8 @@ assert(!hubModals.includes('Schedules and trip planning work fully as a guest'),
 assert(hubModals.includes('Show my photo next to my name'), 'photo opt-in is commuter-facing');
 assert(hubModals.includes('Show my level on Community'), 'Community level opt-out sits with photo');
 assert(hubModals.includes('id="account-photo-alerts"'), 'photo opt-in checkbox exists');
+assert(hubModals.includes('#account-emoji-picker.is-photo-on'), 'profile photo greys the avatar choices');
+assert(accountJs.includes("picker?.classList.toggle('is-photo-on', photoWins)"), 'avatar choices grey only while a photo is showing');
 assert(hubModals.includes('id="account-marks-community"'), 'Community level checkbox exists');
 assert(hubModals.includes('id="account-profile-toggle"') && hubModals.includes('id="account-profile-panel"'), 'signed-in name, email, and photo open Edit profile');
 assert(hubModals.includes('Messages stay locked until this is done'), 'verify card explains messages stay locked');

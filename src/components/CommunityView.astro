@@ -25,6 +25,38 @@
   #community-composer.community-composer-with-clip {
     padding-right: 2.75rem;
   }
+  .community-composer-shell:focus-within {
+    box-shadow: 0 0 0 2px #3b82f6;
+  }
+  .community-composer-shell.is-quoting #community-composer {
+    padding-top: 0.4rem;
+  }
+  .community-reply-bar {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.15rem;
+    margin: 0.4rem 0.4rem 0;
+    padding: 0.35rem 0.15rem 0.35rem 0.5rem;
+    border-radius: 0.7rem;
+    background: color-mix(in srgb, var(--nt-text, #0f172a) 8%, transparent);
+  }
+  .community-reply-bar.hidden { display: none !important; }
+  .community-reply-bar-copy {
+    min-width: 0;
+    flex: 1;
+    border-left: 3px solid var(--nt-primary, #3b82f6);
+    padding-left: 0.5rem;
+  }
+  #community-reply-bar-clear {
+    flex-shrink: 0;
+    margin-top: -0.1rem;
+    padding: 0.2rem;
+    border-radius: 999px;
+  }
+  #community-reply-bar-clear svg {
+    width: 1rem;
+    height: 1rem;
+  }
   .community-composer-plus {
     position: absolute;
     right: 0.45rem;
@@ -44,6 +76,10 @@
   #community-composer {
     touch-action: auto;
     -webkit-overflow-scrolling: touch;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
   }
   #community-post-btn {
     width: 2.75rem;
@@ -291,15 +327,6 @@
             <p id="community-quota-note" hidden class="mb-2 text-[13px] font-normal leading-snug text-gray-600 dark:text-gray-300"></p>
             <div class="flex gap-2 items-end">
                 <div class="relative flex-1 min-w-0">
-                    <div id="community-reply-bar" class="hidden mb-1.5 px-3 py-2 rounded-xl bg-white/95 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 flex items-start gap-2 shadow-sm">
-                        <div class="min-w-0 flex-1 border-l-[3px] border-blue-500 pl-2">
-                            <p id="community-reply-bar-name" class="text-[11px] font-bold text-blue-600 dark:text-blue-400 truncate"></p>
-                            <p id="community-reply-bar-snippet" class="text-[11px] text-gray-600 dark:text-gray-300 leading-snug line-clamp-2"></p>
-                        </div>
-                        <button type="button" id="community-reply-bar-clear" class="shrink-0 p-1 rounded-md text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none" aria-label="Cancel reply">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                        </button>
-                    </div>
                     <div id="community-copilot" class="hidden mb-1.5 space-y-1.5">
                         <div id="community-suggest-halt" class="hidden rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 p-2.5">
                             <div class="flex items-start justify-between gap-2">
@@ -314,11 +341,20 @@
                             <p id="community-suggest-status-text" class="text-[11px] font-bold text-indigo-950 dark:text-indigo-100"></p>
                         </div>
                     </div>
-                    <div class="relative">
-                    <textarea id="community-composer" rows="2" maxlength="8000" class="block w-full min-h-[3.75rem] max-h-[10rem] py-2.5 pl-3.5 pr-3 rounded-[1.35rem] bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-sm leading-5 text-left text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none overflow-y-auto" placeholder="Please be kind and respectful."></textarea>
-                    <button type="button" id="community-attach-btn" class="community-composer-plus hidden" aria-label="Attach">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    </button>
+                    <div id="community-composer-shell" class="community-composer-shell relative rounded-[1.35rem] border border-gray-300 bg-gray-50 dark:border-gray-600 dark:bg-gray-900">
+                        <div id="community-reply-bar" class="community-reply-bar hidden">
+                            <div class="community-reply-bar-copy">
+                                <p id="community-reply-bar-name" class="truncate text-[11px] font-bold leading-tight text-blue-600 dark:text-blue-400"></p>
+                                <p id="community-reply-bar-snippet" class="mt-0.5 text-[11px] leading-snug text-gray-600 dark:text-gray-300"></p>
+                            </div>
+                            <button type="button" id="community-reply-bar-clear" class="text-gray-400 hover:text-gray-700 focus:outline-none dark:hover:text-gray-200" aria-label="Cancel reply">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                        <textarea id="community-composer" rows="2" maxlength="8000" class="block w-full min-h-[3.75rem] max-h-[10rem] border-0 bg-transparent py-2.5 pl-3.5 pr-3 text-sm leading-5 text-left text-gray-900 shadow-none focus:outline-none focus:ring-0 dark:text-white resize-none overflow-y-auto" placeholder="Please be kind and respectful."></textarea>
+                        <button type="button" id="community-attach-btn" class="community-composer-plus hidden" aria-label="Attach">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        </button>
                     </div>
                 </div>
                 <div class="flex shrink-0 flex-col justify-end gap-1">

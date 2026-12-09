@@ -1561,12 +1561,12 @@ function paintAccountProfileHero() {
     const state = $account.get();
     const signed = state?.status === 'signed-in';
     const photo = signed ? String(state.photoURL || '') : '';
+    const showPhoto = safeStorage.getItem('ntShowPhotoInAlerts') === '1';
     const emoji = safeStorage.getItem('ntAvatarEmoji') || '';
     const name = String(state?.displayName || '').trim();
     if (host) {
         host.replaceChildren();
         host.className = 'flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e8eefc] text-xl font-bold text-[#4C8DFF]';
-        const showPhoto = safeStorage.getItem('ntShowPhotoInAlerts') === '1';
         if (photo && showPhoto) {
             const img = document.createElement('img');
             img.src = photo;
@@ -1620,10 +1620,15 @@ function paintAccountProfileHero() {
             picker.appendChild(btn);
         });
     }
+    const photoWins = !!(photo && showPhoto);
+    picker?.classList.toggle('is-photo-on', photoWins);
+    if (picker) picker.setAttribute('aria-disabled', photoWins ? 'true' : 'false');
     picker?.querySelectorAll('[data-account-emoji]').forEach((btn) => {
-        const on = (btn.getAttribute('data-account-emoji') || '') === emoji;
+        const on = !photoWins && (btn.getAttribute('data-account-emoji') || '') === emoji;
         btn.classList.toggle('ring-2', on);
         btn.classList.toggle('ring-[#4C8DFF]', on);
+        btn.tabIndex = photoWins ? -1 : 0;
+        btn.setAttribute('aria-disabled', photoWins ? 'true' : 'false');
     });
 }
 
@@ -2528,6 +2533,8 @@ export function bindAccountUi() {
         if (typeof window.openSmoothModal === 'function') window.openSmoothModal('profile-modal');
     });
     document.getElementById('account-emoji-picker')?.addEventListener('click', (e) => {
+        const picker = document.getElementById('account-emoji-picker');
+        if (picker?.classList.contains('is-photo-on')) return;
         const btn = e.target.closest?.('[data-account-emoji]');
         if (!btn) return;
         const hidden = document.getElementById('account-emoji-value');

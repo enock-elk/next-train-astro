@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.09.1': [
+        'A quoted community message sits inside the composer, above the words being typed. On Edit profile the avatar choices grey out while Show my photo is on and a photo is saved, because that photo is what Community shows. Turning the photo off brings the avatar choice back. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.08.1': [
         'Maintenance icon and colour are one menu each, and the icon is on the row. The native menu no longer paints beside them. Planner telemetry shows the version as a chip. Fare Save sits on the same row as the two menus. A correction shows how many people sent it, and a split when the prices disagree. Three phones that agree on one Single price, with no other Single price for that trip, publish that fare from this tab. Weekly and monthly stay collect-only. A commuter phone does not write the live fare. Replay on a fail opens Trip Planner on that day and clock. Alert Options and Data source start closed. The fares tab already downloads the votes. Auto-approve is one write of the live fare and one patch of that vote, only while this tab is open. No new commuter read. No commuter What\'s New. forceShow stays false.',
     ],

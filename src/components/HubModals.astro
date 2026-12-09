@@ -999,6 +999,11 @@ import { withBase } from '../lib/config.js';
   #account-marks-toggle .toggle-checkbox {
     z-index: 1;
   }
+  #account-emoji-picker.is-photo-on [data-account-emoji] {
+    opacity: 0.38;
+    filter: grayscale(1);
+    pointer-events: none;
+  }
   html[data-account-settings="1"] #settings-theme-toggle {
     display: none !important;
   }

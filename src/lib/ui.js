@@ -2710,7 +2710,7 @@ export function setupSwipeNavigation() {
     };
 
     const swipeIgnoreFrom = (target) => !!target?.closest?.(
-        'input, textarea, select, [contenteditable="true"], #account-modal, .community-post-row, #community-reaction-sheet, #community-reactions-modal, #community-route-list, #community-reply-bar, #map-tab-frame, .map-tab-pane, iframe'
+        'input, textarea, select, [contenteditable="true"], #account-modal, .community-post-row, #community-reaction-sheet, #community-reactions-modal, #community-route-list, #community-composer-shell, #community-reply-bar, #map-tab-frame, .map-tab-pane, iframe'
     );
 
     const clearSwipe = () => {

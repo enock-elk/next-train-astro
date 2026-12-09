@@ -556,8 +556,10 @@ function setReplyDraft(post, routeId) {
 
 function paintReplyBar() {
     const bar = document.getElementById('community-reply-bar');
+    const shell = document.getElementById('community-composer-shell');
     if (!replyDraft) {
         bar?.classList.add('hidden');
+        shell?.classList.remove('is-quoting');
         return;
     }
     const nameEl = document.getElementById('community-reply-bar-name');
@@ -565,6 +567,7 @@ function paintReplyBar() {
     if (nameEl) nameEl.textContent = replyDraft.displayName;
     if (snipEl) snipEl.textContent = replyDraft.body;
     bar?.classList.remove('hidden');
+    shell?.classList.add('is-quoting');
 }
 
 function clearReplyDraft() {

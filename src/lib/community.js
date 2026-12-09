@@ -286,23 +286,27 @@ async function authQuery() {
     return token ? `?auth=${encodeURIComponent(token)}` : '';
 }
 
-function communityActivityPayload(payload, kind) {
+function communityActivityPayload(payload, kind, contact = null) {
+    const email = String(contact?.email || '').trim().slice(0, 120);
+    const deviceId = String(contact?.deviceId || '').trim().slice(0, 120);
     return {
         kind,
         postId: payload.postId,
         ...(kind === 'reply' ? { replyId: payload.replyId } : {}),
         uid: payload.uid,
         timestamp: payload.timestamp,
+        ...(email ? { email } : {}),
+        ...(deviceId ? { deviceId } : {}),
     };
 }
 
-async function writeCommunityActivity(routeId, messageId, payload, kind, q) {
+async function writeCommunityActivity(routeId, messageId, payload, kind, q, contact = null) {
     const res = await fetch(
         `${DYNAMIC_BASE_URL}community_activity/${encodeURIComponent(routeId)}/${encodeURIComponent(messageId)}.json${q}`,
         {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(communityActivityPayload(payload, kind)),
+            body: JSON.stringify(communityActivityPayload(payload, kind, contact)),
         }
     );
     if (!res.ok) throw new Error(`Activity index failed (${res.status})`);
@@ -1517,8 +1521,6 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
         category: COMMUNITY_CATEGORIES[category] ? category : 'general',
         uid: acct.uid,
         displayName: communityNameFor(acct),
-        email: acct.email || null,
-        deviceId: getDeviceId(),
         timestamp: Date.now(),
         hidden: false,
         replyCount: 0,
@@ -1567,6 +1569,8 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
                 },
                 body: JSON.stringify({
                     ...payload,
+                    email: acct.email ? String(acct.email).slice(0, 120) : null,
+                    deviceId: getDeviceId(),
                     region: $userRegion.get() || 'GP',
                     ...communityPointsSnapshot(),
                 }),
@@ -1647,7 +1651,10 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
         // The message body remains authoritative. Indexing follows the accepted
         // write so rules can verify this user owns the published message.
         try {
-            await writeCommunityActivity(routeId, postId, payload, 'post', q);
+            await writeCommunityActivity(routeId, postId, payload, 'post', q, {
+                email: acct.email ? String(acct.email).slice(0, 120) : '',
+                deviceId: getDeviceId(),
+            });
         } catch (e) {
             console.warn('Community activity indexing failed', e);
         }
@@ -1745,7 +1752,6 @@ export async function submitCommunityReply(postId, body, routeId = $currentRoute
         body: text,
         uid: acct.uid,
         displayName: communityNameFor(acct),
-        deviceId: getDeviceId(),
         timestamp: Date.now(),
         hidden: false,
         appVersion: APP_VERSION,
@@ -1779,7 +1785,10 @@ export async function submitCommunityReply(postId, body, routeId = $currentRoute
             throw new Error(`Reply failed (${res.status})`);
         }
         try {
-            await writeCommunityActivity(routeId, replyId, payload, 'reply', q);
+            await writeCommunityActivity(routeId, replyId, payload, 'reply', q, {
+                email: acct.email ? String(acct.email).slice(0, 120) : '',
+                deviceId: getDeviceId(),
+            });
         } catch (e) {
             console.warn('Community reply activity indexing failed', e);
         }
@@ -6900,7 +6909,17 @@ export function bindCommunityUi() {
             if (!isAdminAuthed()) return;
             const target = communityActionTarget();
             const uid = target.uid || '';
-            const email = target.email || '';
+            let email = target.email || '';
+            if (!email && uid) {
+                try {
+                    const q = await authQuery();
+                    const res = await fetch(`${DYNAMIC_BASE_URL}users/${encodeURIComponent(uid)}/email.json${q}`);
+                    if (res.ok) {
+                        const value = await res.json();
+                        if (typeof value === 'string') email = value;
+                    }
+                } catch { /* the lookup still has the account id */ }
+            }
             closeReactionSheet();
             document.getElementById('community-select-menu')?.classList.add('hidden');
             const { ensureAdminLoaded, openDevHubUi } = await import('./admin-bridge.js');

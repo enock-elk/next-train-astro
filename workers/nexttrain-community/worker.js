@@ -2197,8 +2197,6 @@ async function handlePost(request, env) {
         uid: user.uid,
         displayName: String(body.displayName || user.displayName || 'Passenger').slice(0, 80),
         photoURL: sanitizeCommunityPhotoUrl(body.photoURL || user.photoURL || '') || null,
-        email: String(body.email || user.email || '').slice(0, 120) || null,
-        deviceId: String(body.deviceId || 'unknown').slice(0, 120),
         timestamp: Date.now(),
         ...(String(body.station || '').replace(/\s+STATION\s*$/i, '').trim()
             ? {
@@ -2232,6 +2230,8 @@ async function handlePost(request, env) {
         };
         if (quoteUid && isSafeRtdbKey(quoteUid)) payload.replyTo.uid = quoteUid;
     }
+    const contactEmail = String(body.email || user.email || '').slice(0, 120) || null;
+    const contactDevice = String(body.deviceId || '').slice(0, 120);
 
     try {
         if (heldForReview) {
@@ -2244,13 +2244,13 @@ async function handlePost(request, env) {
                 routeId,
                 targetUid: user.uid,
                 targetPostId: postId,
-                deviceId: payload.deviceId,
-                contact: payload.email,
+                deviceId: contactDevice || null,
+                contact: contactEmail,
                 snippet: text,
                 body: text,
                 publish: { kind: 'community_post', routeId, payload },
                 reportedByUid: user.uid,
-                reportedByDeviceId: payload.deviceId,
+                reportedByDeviceId: contactDevice || null,
                 timestamp: Date.now(),
                 status: 'open',
                 appVersion: payload.appVersion,
@@ -2267,6 +2267,8 @@ async function handlePost(request, env) {
             postId,
             uid: payload.uid,
             timestamp: payload.timestamp,
+            ...(contactEmail ? { email: contactEmail } : {}),
+            ...(contactDevice ? { deviceId: contactDevice } : {}),
         };
         if (hasFirebaseAdminEnv(env)) {
             const indexRow = communityIndexRow(payload);

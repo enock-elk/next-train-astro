@@ -2061,7 +2061,7 @@ function renderMessagesThread(list) {
         if (m.attachmentUrl) extraUrls.push(m.attachmentUrl);
         if (Array.isArray(m.attachmentUrls)) extraUrls.push(...m.attachmentUrls.filter(Boolean));
         const laid = mine
-            ? inboxMediaFromHtml(commuterFeedbackText(raw), extraUrls)
+            ? inboxMediaFromHtml(sanitizeHTML(commuterFeedbackText(raw)), extraUrls)
             : inboxMediaFromHtml(sanitizeHTML(stripAdminSignoff(raw)), extraUrls);
         const bodySource = laid.body || '';
         const body = /<[a-z][\s\S]*>/i.test(bodySource)

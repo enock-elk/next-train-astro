@@ -44,6 +44,12 @@ assert.deepEqual(rules.account_deletions['.indexOn'], ['status'], 'deletion badg
 assert.deepEqual(rules.account_directory['.indexOn'], ['createdAt'], 'account directory can orderBy createdAt');
 assert.match(rules.account_directory.$uid['.write'], /sign_in_provider != 'anonymous'/, 'guests cannot write the account directory');
 assert.equal(rules.inbox.$deviceId['.read'], true, 'inbox stays readable without a new auth gate so Messages on older shells still load');
+assert.match(rules.inbox.$deviceId.$messageId['.write'], /newData\.child\('from'\)\.val\(\) === data\.child\('from'\)\.val\(\)/, 'a feedback edit cannot change who sent it');
+assert.match(rules.route_community.$routeId.posts.$postId['.validate'], /!newData\.hasChild\('email'\)/, 'a new community message cannot store an email');
+assert.match(rules.route_community.$routeId.posts.$postId.replies.$replyId['.validate'], /!newData\.hasChild\('email'\)/);
+assert.match(rules.users.$uid['.validate'], /shadowBanned/, 'an account cannot lift its own ban');
+assert.match(worker, /const contactEmail/, 'the public community write keeps the email off the room');
+assert.doesNotMatch(worker, /email: String\(body\.email/);
 assert.equal(rules.config.community_champions['.read'], true, 'community champions config is publicly readable for About');
 assert.match(rules.config['.write'], /thandeka05nxumalo@gmail\.com/, 'Thandeka can write config including champions');
 
@@ -69,6 +75,7 @@ assert.match(community, /sanitizeCommunityPhotoUrl/);
 assert.match(worker, /sanitizeCommunityPhotoUrl/);
 
 assert.match(hub, /if \(!authToken\) \{\s*throw new Error\('Could not send just now/);
+assert.match(hub, /inboxMediaFromHtml\(sanitizeHTML\(commuterFeedbackText\(raw\)\)/, 'a commuter feedback message is sanitized before it is shown');
 assert.match(blackbox, /rtdbAuthQuery/);
 assert.match(ui, /rtdbAuthQuery/);
 assert.match(cache, /https:\/\/lab\.nexttrain\.co\.za/);

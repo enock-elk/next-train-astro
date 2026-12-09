@@ -1826,7 +1826,6 @@ async function expireRemoteShare(ping) {
     if (ping.waitingFor) payload.waitingFor = ping.waitingFor;
     if (ping.destination) payload.destination = ping.destination;
     if (ping.uid) payload.uid = ping.uid;
-    if (ping.email) payload.email = ping.email;
     if (typeof ping.coarseLat === 'number') payload.coarseLat = ping.coarseLat;
     if (typeof ping.coarseLng === 'number') payload.coarseLng = ping.coarseLng;
     if (typeof ping.heading === 'number') payload.heading = ping.heading;
@@ -2151,7 +2150,6 @@ export async function submitRideCheckIn({
         at: now,
         expiresAt: now + RIDE_SHARE_IDLE_MS,
         uid,
-        email,
         coarseLat: typeof coarseLat === 'number' ? Math.round(coarseLat * 1000) / 1000 : null,
         coarseLng: typeof coarseLng === 'number' ? Math.round(coarseLng * 1000) / 1000 : null,
         heading: typeof heading === 'number' ? Math.round(heading) : (typeof previous?.heading === 'number' ? previous.heading : null),

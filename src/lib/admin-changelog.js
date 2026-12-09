@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.09.5': [
+        'A community message no longer stores the email or the phone id on the public room. The same send still writes that email and phone id on community_activity, which only an operator can read. A held message keeps them on the moderation queue and strips them from the copy that can be published. Opening a person from a message that has no email is one read of users/{uid}/email. A signed-in person cannot change their own ban, role, message allowance, or trust score. A feedback edit cannot change who the message is from. Feedback text is sanitized before it is shown. A live train share no longer writes the email onto the public ping. New phones mint the phone id with a random UUID. No new timer. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.09.4': [
         'An operator Community name shows the build on other people\'s messages when that message stored one, or when that account has one. A missing message build is one read of users/{uid}/appVersion, and if that leaf is empty one read of account_directory/{uid}/appVersion. A refused read is tried again, up to five times, while that room stays open. It is not a timer. A pull-down sheet shows the same grab line as reactions. Feedback Hub reactions sit on the bottom edge, over the composer. One toast covers every waiting reaction, including two messages and an admin reaction on Feedback. A tap opens the newest of those messages, then the toast offers the next. Feedback notices are one small read of inbox_react_notice/{deviceId} on the same pass as the community reaction inbox, about every 5 minutes, a few hundred bytes until the row is deleted. Deploy firebase-database.rules.json so an admin reaction can write that notice. No commuter What\'s New. forceShow stays false.',
     ],

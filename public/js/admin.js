@@ -29630,6 +29630,44 @@ const Admin = {
                     </div>
                 </div>
 
+                <!-- Printed timetable sheets and service alert posters shipped with this build -->
+                <div id="archive-accordion" class="bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200 dark:border-amber-800 overflow-hidden shadow-sm transition-all">
+                    <button type="button" id="archive-header-btn" class="w-full px-3 py-3 bg-amber-100/50 dark:bg-amber-900/40 text-left text-[10px] font-black text-amber-900 dark:text-amber-200 uppercase tracking-widest flex items-center justify-between focus:outline-none transition-colors hover:bg-amber-200/50 dark:hover:bg-amber-900/60">
+                        <span class="flex items-center">
+                            <svg class="w-4 h-4 mr-2 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.5" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 15l-5-5L5 21"/></svg>
+                            Timetables and posters
+                        </span>
+                        <svg id="archive-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="archive-body" class="p-3 hidden space-y-3">
+                        <p class="text-[9px] text-amber-900 dark:text-amber-200 font-medium leading-snug">Printed timetable sheets kept with this build, and the service alert posters on hand. A tap opens the picture.</p>
+                        <div class="grid grid-cols-2 gap-1 rounded-xl bg-amber-100/80 p-1 dark:bg-amber-950/40">
+                            <button type="button" data-archive-kind="sheets" class="archive-kind min-h-[2rem] rounded-lg bg-amber-600 text-[10px] font-black uppercase tracking-wide text-white focus:outline-none">Timetables</button>
+                            <button type="button" data-archive-kind="posters" class="archive-kind min-h-[2rem] rounded-lg text-[10px] font-black uppercase tracking-wide text-amber-900 focus:outline-none dark:text-amber-100">Posters</button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div id="archive-regions" class="flex min-w-0 flex-1 flex-wrap gap-1">
+                                <button type="button" data-archive-region="ALL" class="archive-region min-h-[1.7rem] rounded-full bg-amber-600 px-2.5 text-[10px] font-bold text-white focus:outline-none">All</button>
+                                <button type="button" data-archive-region="GP" class="archive-region min-h-[1.7rem] rounded-full border border-amber-200 bg-white px-2.5 text-[10px] font-bold text-amber-900 focus:outline-none dark:border-amber-800 dark:bg-gray-900 dark:text-amber-100">GP</button>
+                                <button type="button" data-archive-region="WC" class="archive-region min-h-[1.7rem] rounded-full border border-amber-200 bg-white px-2.5 text-[10px] font-bold text-amber-900 focus:outline-none dark:border-amber-800 dark:bg-gray-900 dark:text-amber-100">WC</button>
+                                <button type="button" data-archive-region="KZN" class="archive-region min-h-[1.7rem] rounded-full border border-amber-200 bg-white px-2.5 text-[10px] font-bold text-amber-900 focus:outline-none dark:border-amber-800 dark:bg-gray-900 dark:text-amber-100">KZN</button>
+                                <button type="button" data-archive-region="EC" class="archive-region min-h-[1.7rem] rounded-full border border-amber-200 bg-white px-2.5 text-[10px] font-bold text-amber-900 focus:outline-none dark:border-amber-800 dark:bg-gray-900 dark:text-amber-100">EC</button>
+                            </div>
+                            <div class="ml-auto flex shrink-0 gap-1">
+                                <button type="button" data-archive-view="thumbs" class="archive-view inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-600 text-white focus:outline-none" aria-label="Thumbnails" aria-pressed="true">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                                </button>
+                                <button type="button" data-archive-view="list" class="archive-view inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-white text-amber-900 focus:outline-none dark:border-amber-800 dark:bg-gray-900 dark:text-amber-100" aria-label="List" aria-pressed="false">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <input id="archive-filter" type="search" placeholder="Corridor, day, or date" aria-label="Search timetables and posters" class="w-full h-9 px-3 rounded-lg bg-white dark:bg-gray-900 border border-amber-200 dark:border-amber-800/60 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 outline-none" />
+                        <p id="archive-count" class="text-[10px] font-bold text-amber-800 dark:text-amber-300"></p>
+                        <div id="archive-results" class="max-h-96 overflow-y-auto custom-scrollbar"></div>
+                    </div>
+                </div>
+
                 <!-- GUARDIAN PHASE 6.3: Transplated Time Simulation Engine -->
                 <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm transition-all">
                     <button id="sim-header-btn" class="w-full px-3 py-3 bg-gray-100/50 dark:bg-gray-800/40 text-left text-[10px] font-black text-gray-800 dark:text-gray-300 uppercase tracking-widest flex items-center justify-between focus:outline-none transition-colors hover:bg-gray-200/50 dark:hover:bg-gray-700/60">
@@ -29762,6 +29800,190 @@ const Admin = {
                 }
             };
         }
+
+        const archiveHeader = document.getElementById('archive-header-btn');
+        const archiveBody = document.getElementById('archive-body');
+        const archiveChevron = document.getElementById('archive-chevron');
+        const archiveResults = document.getElementById('archive-results');
+        const archiveCount = document.getElementById('archive-count');
+        const archiveFilter = document.getElementById('archive-filter');
+        const archiveRegions = document.getElementById('archive-regions');
+        let archiveSheets = [];
+        let archivePosters = [];
+        let archiveKind = 'sheets';
+        let archiveView = 'thumbs';
+        let archiveRegion = 'ALL';
+        let archivePromise = null;
+
+        const archiveSrc = (path) => {
+            const clean = String(path || '');
+            if (!clean) return '';
+            return typeof window.withBase === 'function' ? window.withBase(clean) : clean;
+        };
+        const archiveFilePath = (kind, file) => {
+            const name = String(file || '').trim();
+            if (kind === 'posters') {
+                if (!/^[A-Za-z0-9._-]+\.jpe?g$/i.test(name)) return '';
+                return `/images/alerts/${name}`;
+            }
+            if (!/^(wc|gp|kzn|ec)\/[A-Za-z0-9._-]+\.jpe?g$/i.test(name)) return '';
+            return `/images/schedules/${name}`;
+        };
+        const archiveWords = (value) => {
+            const text = String(value || '').replace(/-/g, ' ').trim();
+            return text ? text.charAt(0).toUpperCase() + text.slice(1) : '';
+        };
+        const archivePress = (button, on, solid) => {
+            button.classList.toggle('bg-amber-600', on);
+            button.classList.toggle('text-white', on);
+            button.classList.toggle('border', !on);
+            button.classList.toggle('border-amber-200', !on);
+            button.classList.toggle('dark:border-amber-800', !on);
+            button.classList.toggle('bg-white', !on);
+            button.classList.toggle('dark:bg-gray-900', !on);
+            button.classList.toggle('text-amber-900', !on);
+            button.classList.toggle('dark:text-amber-100', !on);
+            if (solid) button.setAttribute('aria-pressed', on ? 'true' : 'false');
+        };
+        const paintArchiveChrome = () => {
+            archiveBody?.querySelectorAll('[data-archive-kind]').forEach((button) => {
+                archivePress(button, button.getAttribute('data-archive-kind') === archiveKind, false);
+            });
+            archiveBody?.querySelectorAll('[data-archive-view]').forEach((button) => {
+                archivePress(button, button.getAttribute('data-archive-view') === archiveView, true);
+            });
+            archiveRegions?.querySelectorAll('[data-archive-region]').forEach((button) => {
+                archivePress(button, button.getAttribute('data-archive-region') === archiveRegion, false);
+            });
+            if (archiveRegions) archiveRegions.classList.toggle('hidden', archiveKind !== 'sheets');
+        };
+        const paintArchive = () => {
+            if (!archiveResults) return;
+            paintArchiveChrome();
+            const query = String(archiveFilter?.value || '').trim().toLowerCase();
+            let rows = archiveKind === 'posters' ? archivePosters.slice() : archiveSheets.slice();
+            if (archiveKind === 'sheets' && archiveRegion !== 'ALL') {
+                rows = rows.filter((row) => row.region === archiveRegion);
+            }
+            if (query) {
+                rows = rows.filter((row) => row.haystack.includes(query));
+            }
+            const noun = archiveKind === 'posters'
+                ? (rows.length === 1 ? 'poster' : 'posters')
+                : (rows.length === 1 ? 'timetable' : 'timetables');
+            if (archiveCount) archiveCount.textContent = rows.length ? `${rows.length} ${noun}` : `No ${noun} match`;
+            if (!rows.length) {
+                archiveResults.innerHTML = '';
+                return;
+            }
+            const card = (row) => {
+                const src = ntAdminSecureEscape(row.src);
+                const label = ntAdminSecureEscape(row.label);
+                const meta = ntAdminSecureEscape(row.meta);
+                const frame = archiveView === 'list'
+                    ? 'h-14 w-14'
+                    : 'h-36 w-full';
+                const shell = archiveView === 'list'
+                    ? 'flex w-full min-w-0 items-center gap-2 p-1.5'
+                    : 'block min-w-0 overflow-hidden';
+                const copy = archiveView === 'list'
+                    ? 'min-w-0 flex-1 py-0.5 pr-1'
+                    : 'block px-2 py-1.5';
+                return `<button type="button" class="${shell} rounded-xl border border-amber-200 bg-white text-left focus:outline-none dark:border-amber-800/60 dark:bg-gray-900" data-archive-open="${src}"><span class="${frame} block shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-800 ${archiveView === 'list' ? 'rounded-lg' : ''}"><img src="${src}" alt="" loading="lazy" decoding="async" draggable="false" class="h-full w-full object-contain"></span><span class="${copy}"><span class="block text-[11px] font-bold leading-snug text-gray-900 dark:text-white">${label}</span><span class="mt-0.5 block text-[9px] font-semibold leading-snug text-gray-500 dark:text-gray-400">${meta}</span></span></button>`;
+            };
+            archiveResults.className = archiveView === 'list'
+                ? 'max-h-96 space-y-1.5 overflow-y-auto custom-scrollbar'
+                : 'max-h-96 grid grid-cols-2 gap-2 overflow-y-auto custom-scrollbar';
+            archiveResults.innerHTML = rows.map(card).join('');
+        };
+        const loadArchive = () => {
+            if (archivePromise) return archivePromise;
+            if (archiveResults) archiveResults.innerHTML = '<p class="text-[11px] font-semibold text-amber-800 dark:text-amber-200">Loading the catalogue…</p>';
+            archivePromise = (async () => {
+                const [sheetRes, posterRes] = await Promise.all([
+                    fetch(archiveSrc('/images/schedules/manifest.json')),
+                    fetch(archiveSrc('/images/alerts/manifest.json')),
+                ]);
+                if (!sheetRes.ok || !posterRes.ok) throw new Error('catalogue');
+                const sheetJson = await sheetRes.json();
+                const posterJson = await posterRes.json();
+                const sheets = Array.isArray(sheetJson?.sheets) ? sheetJson.sheets : [];
+                const posters = Array.isArray(posterJson?.posters) ? posterJson.posters : [];
+                archiveSheets = sheets.map((sheet) => {
+                    const path = archiveFilePath('sheets', sheet?.file);
+                    if (!path) return null;
+                    const part = sheet?.part ? archiveWords(sheet.part) : '';
+                    const bits = [sheet?.region, archiveWords(sheet?.day), archiveWords(sheet?.direction), sheet?.effective || '', part].filter(Boolean);
+                    return {
+                        region: String(sheet?.region || '').toUpperCase(),
+                        label: String(sheet?.label || sheet?.corridorLabel || sheet?.file || 'Timetable'),
+                        meta: bits.join(' · '),
+                        src: archiveSrc(path),
+                        haystack: [sheet?.label, sheet?.corridorLabel, sheet?.region, sheet?.day, sheet?.direction, sheet?.effective, sheet?.part, sheet?.notes, ...(Array.isArray(sheet?.routeIds) ? sheet.routeIds : [])].join(' ').toLowerCase(),
+                        sort: [sheet?.region, sheet?.corridorLabel, sheet?.day, sheet?.direction, sheet?.effective || ''].join('\0'),
+                    };
+                }).filter(Boolean).sort((a, b) => a.sort.localeCompare(b.sort));
+                archivePosters = posters.map((poster) => {
+                    const path = archiveFilePath('posters', poster?.file);
+                    if (!path) return null;
+                    return {
+                        label: String(poster?.label || poster?.file || 'Poster'),
+                        meta: 'Service alert poster',
+                        src: archiveSrc(path),
+                        haystack: [poster?.label, poster?.id, poster?.file].join(' ').toLowerCase(),
+                    };
+                }).filter(Boolean).sort((a, b) => a.label.localeCompare(b.label));
+            })().catch((error) => {
+                archivePromise = null;
+                throw error;
+            });
+            return archivePromise;
+        };
+        if (archiveHeader && archiveBody) {
+            archiveHeader.onclick = () => {
+                const opening = archiveBody.classList.contains('hidden');
+                archiveBody.classList.toggle('hidden');
+                if (archiveChevron) {
+                    if (archiveBody.classList.contains('hidden')) archiveChevron.classList.add('-rotate-90');
+                    else archiveChevron.classList.remove('-rotate-90');
+                }
+                if (!opening) return;
+                loadArchive().then(paintArchive).catch(() => {
+                    if (archiveCount) archiveCount.textContent = '';
+                    if (archiveResults) archiveResults.innerHTML = '<p class="text-[11px] font-semibold text-amber-800 dark:text-amber-200">The catalogue did not load.</p>';
+                });
+            };
+        }
+        archiveBody?.addEventListener('click', (event) => {
+            const kind = event.target.closest?.('[data-archive-kind]');
+            if (kind) {
+                archiveKind = kind.getAttribute('data-archive-kind') || 'sheets';
+                paintArchive();
+                return;
+            }
+            const view = event.target.closest?.('[data-archive-view]');
+            if (view) {
+                archiveView = view.getAttribute('data-archive-view') || 'thumbs';
+                paintArchive();
+                return;
+            }
+            const region = event.target.closest?.('[data-archive-region]');
+            if (region) {
+                archiveRegion = region.getAttribute('data-archive-region') || 'ALL';
+                paintArchive();
+                return;
+            }
+            const open = event.target.closest?.('[data-archive-open]');
+            if (!open) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const src = open.getAttribute('data-archive-open') || '';
+            if (src) Admin.openLightbox(src, '', open);
+        });
+        archiveFilter?.addEventListener('input', () => {
+            if (!archiveSheets.length && !archivePosters.length) return;
+            paintArchive();
+        });
 
         /**
          * Astro cutover: app version lives in public/app-version.json (not SPA js/config.js).

@@ -864,7 +864,8 @@ export function toggleDropdownScrim(listId = null, chevronId = null) {
             }
 
             list.classList.remove('hidden');
-            if (chevron) chevron.classList.add('rotate-180');
+            if (chevron && chevronId !== 'grid-day-chevron') chevron.classList.add('rotate-180');
+            if (chevronId === 'grid-day-chevron' && chevron) chevron.classList.remove('rotate-180');
 
             if (PLANNER_INLINE_LISTS.includes(listId)) scrim.classList.add('pointer-events-none');
             else scrim.classList.remove('pointer-events-none');

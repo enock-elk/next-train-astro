@@ -819,7 +819,7 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
     if (controlsDiv) {
         const satSelected = isSat && !isPub;
         const pubOption = isWc ? `
-                    <li data-day="public_holiday" role="option" class="px-4 py-4 text-sm sm:text-base font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors flex items-center ${isPub ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">
+                    <li data-day="public_holiday" role="option" class="px-4 py-3 text-sm font-bold hover:bg-blue-50 cursor-pointer text-gray-900 transition-colors flex items-center ${isPub ? 'bg-blue-50 text-blue-700' : ''}">
                         ${pubLabel}
                     </li>` : '';
         controlsDiv.className = 'px-1.5 py-1.5 bg-[#071526] flex items-center gap-1 relative z-10 shrink-0 min-w-0';
@@ -829,11 +829,11 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
                     <span id="grid-day-display">${dayDisplay}</span>
                     <svg id="grid-day-chevron" class="w-3 h-3 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                 </button>
-                <ul id="grid-day-list" class="absolute z-[200] top-[115%] left-0 mt-1 bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 rounded-xl shadow-2xl hidden flex-col overflow-hidden text-left min-w-[170px]">
-                    <li data-day="weekday" role="option" class="px-4 py-4 text-sm sm:text-base font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors border-b border-gray-100 dark:border-gray-700 flex items-center ${isWk ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">
+                <ul id="grid-day-list" class="absolute z-[200] top-[115%] left-0 mt-1 bg-white text-gray-900 border-2 border-gray-300 rounded-xl shadow-2xl hidden flex-col overflow-hidden text-left min-w-[170px]">
+                    <li data-day="weekday" role="option" class="px-4 py-3 text-sm font-bold hover:bg-blue-50 cursor-pointer text-gray-900 transition-colors border-b border-gray-200 flex items-center ${isWk ? 'bg-blue-50 text-blue-700' : ''}">
                         ${wkLabel}
                     </li>
-                    <li data-day="saturday" role="option" class="px-4 py-4 text-sm sm:text-base font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors ${isWc ? 'border-b border-gray-100 dark:border-gray-700' : ''} flex items-center ${satSelected ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">
+                    <li data-day="saturday" role="option" class="px-4 py-3 text-sm font-bold hover:bg-blue-50 cursor-pointer text-gray-900 transition-colors ${isWc ? 'border-b border-gray-200' : ''} flex items-center ${satSelected ? 'bg-blue-50 text-blue-700' : ''}">
                         ${satLabel}${!routeHasSaturdayService(scheds) ? '<span class="ml-2 text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">No trains</span>' : ''}
                     </li>
                     ${pubOption}
@@ -858,7 +858,6 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
             if (typeof toggleDropdownScrim === 'function') toggleDropdownScrim('grid-day-list', 'grid-day-chevron');
             else {
                 document.getElementById('grid-day-list')?.classList.toggle('hidden');
-                document.getElementById('grid-day-chevron')?.classList.toggle('rotate-180');
             }
         });
         controlsDiv.querySelectorAll('#grid-day-list li[data-day]').forEach((li) => {

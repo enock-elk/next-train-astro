@@ -66,8 +66,8 @@
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
+    width: 1.35rem;
+    height: 1.35rem;
     margin: 0;
     border-radius: 999px;
     background: #111827;
@@ -79,7 +79,7 @@
     position: absolute;
     left: 0.55rem;
     right: 0.55rem;
-    bottom: 0.28rem;
+    bottom: 0.1rem;
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -141,7 +141,7 @@
     outline: none;
   }
   .community-composer-row:has(.community-composer-tools button:not(.hidden)) #community-composer {
-    padding-bottom: 1.85rem;
+    padding-bottom: 1.35rem;
   }
   .community-composer-row:not(:has(.community-composer-plus:not(.hidden))) #community-composer {
     padding-left: 0.85rem;
@@ -421,7 +421,7 @@
                             <textarea id="community-composer" rows="1" maxlength="8000" class="block w-full max-h-[10rem] border-0 bg-transparent py-2.5 pl-3 pr-3 text-sm leading-5 text-left text-gray-900 shadow-none focus:outline-none focus:ring-0 dark:text-white resize-none overflow-y-auto" placeholder="Please be kind and respectful."></textarea>
                             <div class="community-composer-tools">
                                 <button type="button" id="community-attach-btn" class="community-composer-plus hidden" aria-label="Attach">
-                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                                    <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                                 </button>
                                 <button type="button" id="community-composer-write" class="hidden focus:outline-none" aria-label="Write">
                                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="3.7" r="1.15" fill="currentColor"/><path d="M12 4.9v2.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="5.2" y="7.3" width="13.6" height="12.2" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9.2" cy="12.6" r="1.15" fill="currentColor"/><circle cx="14.8" cy="12.6" r="1.15" fill="currentColor"/><path d="M9.1 16.3h5.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -692,7 +692,7 @@
   }
   .community-bubble-wrap {
     position: relative;
-    width: max-content;
+    width: fit-content;
     max-width: min(88%, 32rem);
     flex: 0 1 auto;
     min-width: 0;
@@ -718,7 +718,7 @@
   }
   .community-bubble {
     position: relative;
-    width: max-content;
+    width: fit-content;
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
@@ -763,8 +763,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    width: max-content;
-    max-width: 100%;
+    width: max(100%, max-content);
     min-width: 0;
     padding: 0.3rem 0.65rem;
     font-size: 0.75rem;

@@ -3297,11 +3297,16 @@ function retryAccountVersions(routeId) {
 function queueAccountVersions(routeId, posts) {
     if (!isAdminAuthed() || !routeId) return;
     const need = [];
-    (posts || []).forEach((post) => {
-        const uid = String(post?.uid || '');
-        if (!uid || cleanAppVersion(post?.appVersion) || roomVersionByUid.get(uid)?.version) return;
+    const consider = (row) => {
+        const uid = String(row?.uid || '');
+        if (!uid || cleanAppVersion(row?.appVersion) || roomVersionByUid.get(uid)?.version) return;
         if (accountVersionByUid.has(uid) || accountVersionPending.has(uid)) return;
         need.push(uid);
+    };
+    (posts || []).forEach((post) => {
+        consider(post);
+        const replies = post?.replies && typeof post.replies === 'object' ? Object.values(post.replies) : [];
+        replies.forEach(consider);
     });
     const unique = [...new Set(need)];
     if (!unique.length) return;

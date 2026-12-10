@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.10.11': [
+        'A version chip stays next to the name. Points stay on the right of the message. The chip shows the build stored on that message, on another loaded message from that person, or on their account. The account read now includes people who only replied. One leaf read per person, only when no loaded message has a build, and only for an operator. It is not a timer. The day menu is a light card so it sits apart from the timetable, and its arrow points down. The Community plus is smaller so it sits clear of the placeholder. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.10.10': [
         'The timetable bar keeps the pill row, with the day and Download and Share written in full on a narrow phone. The direction name uses the space that is left. The grid itself is unchanged. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

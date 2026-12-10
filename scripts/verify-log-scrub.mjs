@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { scrubInfraLog, roleForHost } from '../src/lib/log-scrub.js';
+import { scrubInfraLog, roleForHost, plainJobForUrl } from '../src/lib/log-scrub.js';
 
 const token = 'eyJhbGciOiJub25lIn0.eyJlbWFpbCI6InBlcnNvbkBleGFtcGxlLmNvbSJ9.sig';
 const databaseUrl = `https://example-default-rtdb.firebaseio.com/feedback.json?auth=${token}`;
@@ -10,17 +10,26 @@ const copyUrl = 'https://cdn.jsdelivr.net/gh/example/app@main/public/app-version
 const databaseLine = scrubInfraLog(
     `NT Waterfall: net fail example-default-rtdb.firebaseio.com/config/killswitch timeout 3000ms in 3004ms`
 );
-assert.equal(databaseLine, 'NT Waterfall: net fail database/config/killswitch timeout 3000ms in 3004ms');
-assert.equal(scrubInfraLog(`Fetch failed ${databaseUrl}`), 'Fetch failed database/feedback');
+assert.equal(databaseLine, 'NT Waterfall: net fail killswitch timeout 3000ms in 3004ms');
+assert.equal(scrubInfraLog(`Fetch failed ${databaseUrl}`), 'Fetch failed feedback');
 assert.equal(scrubInfraLog(`Telemetry ${workerUrl}`), 'Telemetry telemetry');
-assert.equal(scrubInfraLog(`dump ${copyUrl}`), 'dump timetable copy/gh/example/app@main/public/app-version');
+assert.equal(scrubInfraLog(`dump ${copyUrl}`), 'dump version');
 assert.equal(scrubInfraLog('probe cache.nexttrain.co.za HTTP 200'), 'probe cache HTTP 200');
 assert.equal(scrubInfraLog('cache hit memory key=full_db_GP'), 'cache hit memory key=full_db_GP');
 assert.equal(scrubInfraLog(scrubInfraLog(databaseLine)), databaseLine);
 assert.equal(roleForHost('example-cache.workers.dev'), 'cache backup');
+assert.equal(plainJobForUrl(`https://example-default-rtdb.firebaseio.com/route_community/pta-pien/posts/cp_abc.json?auth=${token}`), 'community room');
+assert.equal(
+    scrubInfraLog('NT Waterfall: net ok database/route_community/pta-pien/posts/cp_abc HTTP 200'),
+    'NT Waterfall: net ok community room HTTP 200'
+);
 assert.equal(
     scrubInfraLog('NT Waterfall: net fail example-default-rtdb.firebaseio.com/feedback.json?auth=' + token),
-    'NT Waterfall: net fail database/feedback'
+    'NT Waterfall: net fail feedback'
+);
+assert.doesNotMatch(
+    scrubInfraLog(`room ${databaseUrl} ${workerUrl} ${copyUrl} route_community/pta-pien/posts/cp_abc`),
+    /firebaseio|workers\.dev|jsdelivr|eyJ|auth=|route_community|\/config|\/posts\/|gh\//i
 );
 assert.equal(
     scrubInfraLog('at guardianFetch (network/src/lib/logic.js:979:25)'),

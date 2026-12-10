@@ -28,7 +28,7 @@ import {
     parseStationLatLon, coordsFromTimetableSheets
 } from './utils.js';
 import { showToast, hideOfflineChrome, scheduleOfflineChrome, openSmoothModal, closeSmoothModal, nudgeHomeAutoNotices } from './ui.js';
-import { roleForHost } from './log-scrub.js';
+import { roleForHost, plainJobForUrl } from './log-scrub.js';
 import { resolveHolidayDayType } from './holiday-approvals.js';
 import {
     fetchScheduleOverride,
@@ -573,16 +573,9 @@ function shortHost(url) {
     try { return roleForHost(new URL(url, 'https://nexttrain.local').hostname); } catch { return 'network'; }
 }
 
-/** Job and path only. No host, no query, no token. */
+/** Plain job name. No host, no path, no query, no token. */
 function netLabel(url) {
-    try {
-        const u = new URL(url, 'https://nexttrain.local');
-        const path = u.pathname.replace(/\.json$/i, '').replace(/\/+$/, '');
-        const role = roleForHost(u.hostname);
-        return `${role}${path && path !== '/' ? path : ''}`.slice(0, 96);
-    } catch {
-        return 'network';
-    }
+    return plainJobForUrl(url);
 }
 
 /** Failure text for the black box. Never the thrown message: that can carry the request address. */
@@ -709,7 +702,7 @@ export async function probeReachability(timeoutMs = 3500) {
     const cacheTimeout = Math.min(timeoutMs, CACHE_EDGE_PROBE_MS);
     const publicTimeout = Math.min(timeoutMs, 2500);
     waterfallLog(`probe start onLine=${onLine} isLieFi=${!!isLieFi} timeoutMs=${timeoutMs} parallel=1`);
-    if (!onLine) waterfallLog('OS offline — probing cache, Firebase, and jsDelivr together');
+    if (!onLine) waterfallLog('OS offline — probing cache, database, and timetable copy together');
 
     const publicProbeAbort = new AbortController();
     const probes = urls.map((url) => settleReachabilityProbe(
@@ -773,9 +766,9 @@ export async function probeReachability(timeoutMs = 3500) {
     if (status === 'timeout') {
         const edge = results.find((result) => result?.answered && isCacheProbeUrl(result.url) && !result.httpOk);
         if (edge) {
-            waterfallWarn(`probe result=timeout (edge HTTP ${edge.res.status} — not Lie-Fi; waterfall may still try Firebase/GitHub)`);
+            waterfallWarn(`probe result=timeout (edge HTTP ${edge.res.status} — not a captive page; timetable copy and database still run)`);
         } else {
-            waterfallWarn('probe result=timeout (cache edge did not answer — Firebase and GitHub still run)');
+            waterfallWarn('probe result=timeout (cache did not answer — timetable copy and database still run)');
         }
         engageConnectionStruggleUi('weak');
         if (!onLine) {
@@ -1704,7 +1697,7 @@ async function loadBundledScheduleDump(signal = null) {
     }
     const timer = setTimeout(onAbort, 4000);
     const startedAt = Date.now();
-    waterfallLog('bundled dump try data/full-database.json cache=force-cache timeoutMs=4000');
+    waterfallLog('bundled timetable try timeoutMs=4000');
     try {
         const res = await fetch(url, {
             signal: ctrl?.signal,
@@ -2125,12 +2118,12 @@ async function loadAllSchedulesInner(force = false) {
             // and only when this phone has nothing painted yet.
             if (!preferredCacheBaseUrl) {
                 preferredCacheBaseUrl = CACHE_EDGE_URL;
-                waterfallWarn('cache probe missed — still trying the cache edge before GitHub');
+                waterfallWarn('cache probe missed — still trying the cache before the timetable copy');
             }
             let scheduleSources = sourcesToTry;
             if (paintedFrom === 'cache' || paintedFrom === 'bundled') {
                 scheduleSources = scheduleSources.filter((key) => key !== 'FIREBASE');
-                waterfallLog('timetable already painted — skipping the Firebase timetable');
+                waterfallLog('timetable already painted — skipping the database timetable');
             }
             /** Hard ceiling so a blackhole radio cannot sit on Loading stations for minutes. */
             const WATERFALL_BUDGET_MS = 18_000;

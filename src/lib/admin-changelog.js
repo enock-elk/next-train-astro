@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.10.2': [
+        'Black box and DevTools lines use a plain job name. A host, a full address, a database path, and a sign-in token are left out. A community post read is "community room". A killswitch read is "killswitch". Lines already stored on the phone are cleaned the next time the app opens. No new read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.10.1': [
         'Black box and DevTools lines name the job and the path: database, cache, telemetry, timetable copy. They do not include a host, a full address, or a sign-in token. Lines already stored on the phone are cleaned the next time the app opens. A reachability check that the cache already answered is not written down as a database failure. The timetable path is unchanged: paint the saved copy, read the small stamps, and skip the timetable download when that copy is current. The database timetable stays last, and only when nothing is painted. No new read. No commuter What\'s New. forceShow stays false.',
     ],

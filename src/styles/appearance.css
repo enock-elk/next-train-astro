@@ -2235,6 +2235,14 @@ body.nav-bottom:not(.nt-immersive) #sidenav {
 #alerts-channel-scroll {
   background-color: transparent !important;
 }
+/* Alerts sits on the flat canvas like Community. The shared doodle stays
+   for Feedback Hub. */
+#alerts-channel-wallpaper {
+  background-color: var(--nt-canvas);
+}
+#alerts-channel-wallpaper::before {
+  opacity: 0;
+}
 #alerts-channel header {
   background-color: var(--nt-chrome-header) !important;
   border-color: var(--nt-chrome-header-border);
@@ -3951,8 +3959,12 @@ html.dark .cm-bubble-own { background: #005c4b; color: #e9edef; }
 .view-section.is-swipe-current { position: relative; z-index: 2; }
 .nt-alert-card {
   background-color: var(--nt-surface) !important;
+  border-color: var(--nt-border-subtle);
+  border-radius: var(--nt-radius-card);
+  box-shadow: var(--nt-shadow-card);
+}
+html[data-colour-pack="contrast"] .nt-alert-card {
   border-color: var(--nt-border);
-  box-shadow: 0 1px 2px color-mix(in srgb, #000 22%, transparent), 0 10px 28px color-mix(in srgb, #000 16%, transparent);
 }
 #alerts-reaction-picker,
 #alerts-reaction-picker * {

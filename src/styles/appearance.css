@@ -1854,10 +1854,187 @@ font[face="Times New Roman"], font[face="times new roman"] { font-family: "Times
   border-color: var(--nt-border);
   color: var(--nt-text);
 }
+/* ---------------------------------------------------------------------------
+   Premium primitives. Paint from pack tokens only, never raw hex, so every
+   pack (light and dark) gets the same shape. Light cards lift with a soft
+   shadow and no edge. Dark cards drop the shadow and keep a quiet hairline.
+   Blue (--nt-primary) is for things you can tap.
+   --------------------------------------------------------------------------- */
+:root {
+  --nt-radius-card: 1.25rem;
+  --nt-radius-control: 0.875rem;
+  --nt-border-subtle: color-mix(in srgb, var(--nt-text) 9%, transparent);
+  --nt-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.05);
+  --nt-tonal: color-mix(in srgb, var(--nt-primary) 12%, var(--nt-surface));
+  --nt-tonal-hover: color-mix(in srgb, var(--nt-primary) 18%, var(--nt-surface));
+  --nt-tonal-fg: color-mix(in srgb, var(--nt-primary) 82%, var(--nt-text));
+}
+html.dark {
+  --nt-border-subtle: color-mix(in srgb, var(--nt-text) 10%, transparent);
+  --nt-shadow-card: none;
+  --nt-tonal: color-mix(in srgb, var(--nt-primary) 16%, var(--nt-surface));
+  --nt-tonal-hover: color-mix(in srgb, var(--nt-primary) 24%, var(--nt-surface));
+  --nt-tonal-fg: color-mix(in srgb, var(--nt-primary) 70%, var(--nt-text));
+}
+/* Earthy light primary is a pale paper fill, so tonal ink follows the text. */
+html[data-colour-pack="earthy"] {
+  --nt-tonal: color-mix(in srgb, var(--nt-text) 7%, var(--nt-surface));
+  --nt-tonal-hover: color-mix(in srgb, var(--nt-text) 11%, var(--nt-surface));
+  --nt-tonal-fg: var(--nt-text);
+}
+html[data-colour-pack="contrast"] {
+  --nt-border-subtle: var(--nt-border);
+}
+
 .nt-card {
   background-color: var(--nt-surface);
-  border: 1px solid var(--nt-border);
   color: var(--nt-text);
+  border: 1px solid transparent;
+  border-radius: var(--nt-radius-card);
+  box-shadow: var(--nt-shadow-card);
+}
+html.dark .nt-card {
+  border-color: var(--nt-border-subtle);
+}
+.nt-card-section + .nt-card-section,
+.nt-card-section.nt-divide-top {
+  border-top: 1px solid var(--nt-border-subtle);
+}
+
+.nt-type-display {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--nt-text);
+}
+.nt-type-title {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--nt-text);
+}
+.nt-type-caption {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--nt-text-muted);
+}
+.nt-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--nt-text-muted);
+}
+
+.nt-btn-primary,
+.nt-btn-tonal,
+.nt-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--nt-radius-control);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.nt-btn-primary {
+  background-color: var(--nt-primary) !important;
+  color: var(--nt-primary-fg) !important;
+}
+.nt-btn-primary:hover {
+  background-color: var(--nt-primary-hover) !important;
+}
+.nt-btn-tonal {
+  background-color: var(--nt-tonal) !important;
+  color: var(--nt-tonal-fg) !important;
+}
+.nt-btn-tonal:hover {
+  background-color: var(--nt-tonal-hover) !important;
+}
+.nt-btn-ghost {
+  background-color: transparent !important;
+  color: var(--nt-text) !important;
+}
+.nt-btn-ghost:hover {
+  background-color: color-mix(in srgb, var(--nt-text) 7%, transparent) !important;
+}
+.nt-btn-sm {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+  border-radius: 999px;
+}
+
+.nt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--nt-text) 7%, transparent);
+  color: var(--nt-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.nt-list-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.75rem 1rem;
+  color: var(--nt-text);
+  text-align: left;
+}
+.nt-list-row + .nt-list-row {
+  border-top: 1px solid var(--nt-border-subtle);
+}
+
+.nt-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--nt-text) 7%, transparent) !important;
+  color: var(--nt-text) !important;
+  cursor: pointer;
+}
+.nt-icon-btn:hover {
+  background-color: color-mix(in srgb, var(--nt-text) 12%, transparent) !important;
+}
+
+.nt-sheet {
+  background-color: var(--nt-surface);
+  color: var(--nt-text);
+  border-radius: 1.5rem 1.5rem 0 0;
+}
+.nt-sheet-grab {
+  display: block;
+  width: 2.5rem;
+  height: 0.25rem;
+  margin: 0.5rem auto 0;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--nt-text) 18%, transparent);
 }
 
 /* Pack-aware tabs + bottom nav (Classic still reads as blue via --nt-primary) */

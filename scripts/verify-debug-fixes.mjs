@@ -230,8 +230,10 @@ assert(shouldOpenRoutePicker({ swapGen: 1, currentGen: 2, currentRouteId: null }
     assert(timetableStationName('kwaMASHU') === 'kwaMASHU', 'a mixed dump name stays as stored');
     assert(commuterStationName('PRETORIA WES') === 'PRETORIA WEST', 'PRETORIA WES displays as PRETORIA WEST');
     assert(commuterStationName('Pretoria-N') === 'PRETORIA NORTH', 'Pretoria-N displays as PRETORIA NORTH');
-    assert(plannerStationDisplayName('PRETORIA-N') === 'PRETORIA NORTH', 'planner shows PRETORIA NORTH');
-    assert(plannerStationDisplayName('PRETORIA WEST') === 'PRETORIA WEST', 'PRETORIA WEST stays fully capitalised');
+    assert(plannerStationDisplayName('PRETORIA-N') === 'Pretoria North', 'planner shows Pretoria North');
+    assert(plannerStationDisplayName('PRETORIA WEST') === 'Pretoria West', 'planner shows Pretoria West in normal case');
+    assert(stationLabelsMatch('Pretoria North', 'PRETORIA-N'), 'the normal-case North label matches the timetable key');
+    assert(resolvePlannerStationInput('Pretoria West', gpNorth) === 'PRETORIA WES', 'a normal-case planner field resolves to the key');
     assert(stationLabelsMatch('PRETORIA WEST', 'PRETORIA WES'), 'the West label matches the timetable key');
     assert(stationLabelsMatch('PRETORIA NORTH', 'PRETORIA-N'), 'the North label matches the timetable key');
     assert(stationLabelsMatch('Waltloo', 'WALTOO'), 'Waltloo matches its timetable key');
@@ -243,7 +245,7 @@ assert(shouldOpenRoutePicker({ swapGen: 1, currentGen: 2, currentRouteId: null }
     assert(board.includes('stationLabelsMatch(shown, value)'), 'the home board accepts the displayed station name');
     const planner = readFileSync(new URL('../src/lib/planner-ui.js', import.meta.url), 'utf8');
     assert(planner.includes('stationQueryHits'), 'the planner search uses the displayed station name');
-    assert(plannerStationDisplayName('JOHANNESBURG') === 'JOHANNESBURG', 'Johannesburg recents stay in caps');
+    assert(plannerStationDisplayName('JOHANNESBURG') === 'Johannesburg', 'Johannesburg recents show in normal case');
     assert(!/Park Station/i.test(plannerStationDisplayName('JOHANNESBURG')), 'Park Station is not a display label');
     const stamp = new Date(2026, 7, 25, 7, 19, 0);
     assert(formatAppTime(stamp) === '7:19 AM', `formatAppTime ${formatAppTime(stamp)}`);

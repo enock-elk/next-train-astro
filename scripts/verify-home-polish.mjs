@@ -539,7 +539,7 @@ const composerFieldAt = communityView.indexOf('id="community-composer"');
 const composerWriteAt = communityView.indexOf('id="community-composer-write"');
 const composerPlayAt = communityView.indexOf('id="community-composer-speak"');
 const composerPlusAt = communityView.indexOf('id="community-attach-btn"');
-assert(composerFieldAt >= 0 && composerWriteAt > composerFieldAt && composerPlayAt > composerWriteAt && composerPlusAt > composerPlayAt, 'admin composer is write, play, then attach');
+assert(composerFieldAt >= 0 && composerPlusAt > composerFieldAt && composerWriteAt > composerPlusAt && composerPlayAt > composerWriteAt, 'admin composer is attach, write, then play');
 assert(communityJs.includes("words.length > 0") && communityJs.includes("community-composer-write')?.classList.toggle('hidden', !show)"), 'write and play show only when the field has text');
 assert(!communityView.includes('>Attach</button>'), 'community attach is not a full-width Attach button');
 assert(communityJs.includes("acct.uid === uid"), 'your own reaction uses the name saved on the account');

@@ -366,6 +366,19 @@ async function rtdbGet(env, path) {
     return rtdbQuery(env, path);
 }
 
+/** Stamp the account build onto a post only when the phone omitted it. One leaf read, and only on that write. */
+async function postedAppVersion(env, uid, sent) {
+    const given = String(sent || '').slice(0, 40);
+    if (/^V\d+_/i.test(given)) return given;
+    if (!uid || !isSafeRtdbKey(uid)) return given || null;
+    try {
+        const saved = await rtdbGet(env, `users/${uid}/appVersion`);
+        const fromAccount = typeof saved === 'string' ? saved.trim().slice(0, 40) : '';
+        if (/^V\d+_/i.test(fromAccount)) return fromAccount;
+    } catch { /* a missing leaf stays blank */ }
+    return given || null;
+}
+
 async function rtdbQuery(env, path, params = {}) {
     const email = env.FIREBASE_CLIENT_EMAIL;
     const key = env.FIREBASE_PRIVATE_KEY;
@@ -2206,7 +2219,7 @@ async function handlePost(request, env) {
             : {}),
         hidden: false,
         replyCount: 0,
-        appVersion: String(body.appVersion || '').slice(0, 40) || null,
+        appVersion: await postedAppVersion(env, user.uid, body.appVersion),
         via: 'community_worker',
     };
     const defaultRouteId = String(body.defaultRouteId || '').trim().slice(0, 40);

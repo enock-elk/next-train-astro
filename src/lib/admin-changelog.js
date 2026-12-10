@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.10.9': [
+        'The Community field stays the same height when it is empty. Attach sits under the first word. Write and Play stay on the right, and only when the field has text. A short message grows wide enough for the name and the version chip, so a points badge cannot cover the chip. A new post that arrives without a build reads that person\'s account build once, on that write only, and stores it on the message. An old message still uses the account read already on the operator phone. The timetable viewer closes on the first X. A double tap or a pinch zooms the sheet. An ended alert card says This alert has expired. The in-app timetable bar is a row of pills: day, direction, Download, and Share. The grid itself is unchanged. No timer and no extra read on an open phone. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.10.8': [
         'A version chip shows when that person has a build on any loaded message, or on their account. A message with no build still has no chip. YouTube and Vimeo play in the app after Play. Facebook, Instagram, and TikTok open on Play, using the preview picture when the message already has one. The timetable viewer turns the sheet, and a swipe moves through the pictures in the current search. Community and Community Monitor keep the message full width, with the buttons on a row underneath. A live share writes a short lateness note on the operator share log when the station changes, at most every 3 minutes, and once when sharing stops. It is not written on the public ride ping, and no phone reads it. One sharing phone adds about 20 small writes in an hour. Deploy firebase-database.rules.json so that note stays under 8000 characters. No new commuter read. No commuter What\'s New. forceShow stays false.',
     ],

@@ -2332,7 +2332,9 @@ const Admin = {
         const img = document.getElementById('admin-lightbox-img');
         if (!img) return;
         const turned = Admin._sheetTurned === true;
-        img.style.transform = turned ? 'rotate(90deg)' : '';
+        const zoom = Number(Admin._sheetZoom) > 1 ? Number(Admin._sheetZoom) : 1;
+        img.style.transform = `${turned ? 'rotate(90deg) ' : ''}scale(${zoom})`;
+        img.style.transformOrigin = 'center center';
         img.style.maxWidth = turned ? '92vh' : '';
         img.style.maxHeight = turned ? '92vw' : '';
     },
@@ -2344,6 +2346,7 @@ const Admin = {
         const next = index + delta;
         if (next < 0 || next >= urls.length) return;
         Admin._sheetIndex = next;
+        Admin._sheetZoom = 1;
         const img = document.getElementById('admin-lightbox-img');
         if (img) img.src = urls[next];
         Admin.paintSheetChrome();
@@ -2363,6 +2366,7 @@ const Admin = {
             Admin._sheetIndex = 0;
         }
         Admin._sheetTurned = false;
+        Admin._sheetZoom = 1;
         const raw = String(url || '').trim();
         const safe = typeof window.sanitizeAttachmentDisplayUrl === 'function'
             ? window.sanitizeAttachmentDisplayUrl(raw)
@@ -2403,6 +2407,7 @@ const Admin = {
             modal.onclick = (e) => {
                 if (Admin._sheetSwipeGuard) {
                     Admin._sheetSwipeGuard = false;
+                    if (e.target.closest && e.target.closest('#lightbox-close-btn')) Admin.closeLightbox();
                     return;
                 }
                 if (e.target.closest && e.target.closest('#admin-lightbox-turn')) {
@@ -2425,20 +2430,52 @@ const Admin = {
             `;
             document.body.appendChild(modal);
             let sheetDrag = null;
+            const sheetPointers = new Map();
             modal.addEventListener('pointerdown', (e) => {
                 if (e.button != null && e.button !== 0) return;
                 if (e.target.closest && e.target.closest('#lightbox-close-btn, #admin-lightbox-turn')) return;
+                sheetPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
                 sheetDrag = { x: e.clientX, y: e.clientY };
             });
+            modal.addEventListener('pointermove', (e) => {
+                if (!sheetPointers.has(e.pointerId)) return;
+                sheetPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (sheetPointers.size < 2) return;
+                const [a, b] = [...sheetPointers.values()];
+                const dist = Math.hypot(a.x - b.x, a.y - b.y);
+                if (!Admin._sheetPinch) Admin._sheetPinch = dist || 1;
+                const scale = dist / Admin._sheetPinch;
+                Admin._sheetPinch = dist || Admin._sheetPinch;
+                Admin._sheetZoom = Math.min(4, Math.max(1, (Number(Admin._sheetZoom) || 1) * scale));
+                Admin.paintSheetChrome();
+            });
+            const endSheetPointer = (e) => {
+                sheetPointers.delete(e.pointerId);
+                if (sheetPointers.size < 2) Admin._sheetPinch = 0;
+            };
             modal.addEventListener('pointerup', (e) => {
+                endSheetPointer(e);
                 if (!sheetDrag) return;
                 const dx = e.clientX - sheetDrag.x;
                 const dy = e.clientY - sheetDrag.y;
                 sheetDrag = null;
+                if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
+                    const now = Date.now();
+                    if (now - (Admin._sheetTapAt || 0) < 280) {
+                        Admin._sheetTapAt = 0;
+                        Admin._sheetZoom = (Number(Admin._sheetZoom) || 1) > 1 ? 1 : 2.4;
+                        Admin.paintSheetChrome();
+                    } else {
+                        Admin._sheetTapAt = now;
+                    }
+                    return;
+                }
                 if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+                if ((Number(Admin._sheetZoom) || 1) > 1.05) return;
                 Admin._sheetSwipeGuard = true;
                 Admin.stepSheetGallery(dx < 0 ? 1 : -1);
             });
+            modal.addEventListener('pointercancel', endSheetPointer);
             if (!window.__ntSheetKeys) {
                 window.__ntSheetKeys = true;
                 document.addEventListener('keydown', (e) => {
@@ -2472,14 +2509,18 @@ const Admin = {
     },
 
     closeLightbox: function(fromPopState) {
-        if (!fromPopState && history.state && history.state.modal === 'admin-lightbox') {
-            history.back();
-            return;
-        }
+        const shouldPop = !fromPopState && history.state && history.state.modal === 'admin-lightbox';
         window._adminLightboxOpen = false;
+        Admin._sheetZoom = 1;
+        Admin._sheetSwipeGuard = false;
         if (typeof unlockBackgroundScroll === 'function') unlockBackgroundScroll();
         const modal = document.getElementById('admin-lightbox-modal');
-        if (!modal) return;
+        if (!modal) {
+            if (shouldPop) {
+                try { history.back(); } catch { /* ignore */ }
+            }
+            return;
+        }
         const img = document.getElementById('admin-lightbox-img');
         if (img) {
             img.classList.remove('scale-100');
@@ -2489,6 +2530,9 @@ const Admin = {
             img.style.maxHeight = '';
         }
         Admin._sheetTurned = false;
+        if (shouldPop) {
+            try { history.back(); } catch { /* ignore */ }
+        }
         modal.classList.add('opacity-0');
         setTimeout(() => {
             modal.classList.add('hidden');
@@ -19332,7 +19376,7 @@ const Admin = {
             }
             const text = plain(row);
             const ended = !!(row.deleted || row.hidden || row.archivedAt || (Number(row.expiresAt) > 0 && Number(row.expiresAt) < Date.now()));
-            if (text) out[id] = ended ? `${text}\nThis notice has ended.` : text;
+            if (text) out[id] = ended ? `${text}\nThis alert has expired.` : text;
             if (typeof mediaOf === 'function') {
                 mediaOf(row).forEach((file) => {
                     if (file?.url && !noticeFiles.some((kept) => kept.url === file.url)) noticeFiles.push(file);

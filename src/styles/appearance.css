@@ -2951,6 +2951,11 @@ html.dark .nt-alert-share-card img { background: #111827; }
   text-transform: uppercase;
   color: #b45309;
 }
+.nt-alert-share-kicker.is-expired {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.72rem;
+}
 .nt-alert-share-card.is-live .nt-alert-share-kicker { color: #1d4ed8; }
 html.dark .nt-alert-share-card.is-live .nt-alert-share-kicker { color: #93c5fd; }
 .nt-alert-share-title { display: block; margin-top: 0.15rem; font-size: 0.84rem; font-weight: 700; }

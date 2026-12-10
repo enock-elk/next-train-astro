@@ -5737,7 +5737,7 @@ async function suggestCommunityReply(focusPostId = '') {
             const loaded = await loadSharedNotice(ref.source, ref.id);
             const plain = noticeQuotePlain(loaded?.notice);
             if (!plain) continue;
-            const ended = loaded.ended ? '\nThis notice has ended.' : '';
+            const ended = loaded.ended ? '\nThis alert has expired.' : '';
             thread.unshift({
                 from: 'admin',
                 role: 'alert',

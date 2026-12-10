@@ -1579,17 +1579,28 @@ html.dark .nt-brief-fact dd {
 .planner-next-day-cta {
   display: flex;
 }
+/* Notices are a flat tint of their tone on the card colour, no edge. */
+.planner-notice {
+  --nt-notice-tone: var(--nt-primary);
+  border: 0;
+  border-radius: var(--nt-radius-card);
+  background-color: color-mix(in srgb, var(--nt-notice-tone) 9%, var(--nt-surface));
+}
+html.dark .planner-notice {
+  background-color: color-mix(in srgb, var(--nt-notice-tone) 14%, var(--nt-surface));
+}
+html[data-colour-pack="contrast"] .planner-notice {
+  border: 1px solid var(--nt-border);
+}
+.planner-notice .planner-notice-title {
+  color: color-mix(in srgb, var(--nt-notice-tone) 78%, var(--nt-text)) !important;
+}
+.planner-notice-critical { --nt-notice-tone: #dc2626; }
+.planner-notice-warning { --nt-notice-tone: #d97706; }
+.planner-notice-layover { --nt-notice-tone: #ea580c; }
+html[data-colour-pack="earthy"] .planner-notice-schedule { --nt-notice-tone: var(--nt-text); }
 .planner-trip-fare {
   line-height: 1.2;
-}
-/* Earthy dark remaps dark:text-blue-300 to olive. That ink disappears on the fare chip. */
-html[data-colour-pack="earthy"].dark .planner-trip-fare {
-  background-color: #3a342c !important;
-  border-color: #6a6458 !important;
-}
-html[data-colour-pack="earthy"].dark .planner-trip-fare .text-blue-700,
-html[data-colour-pack="earthy"].dark .planner-trip-fare .dark\:text-blue-300 {
-  color: #f5f1e9 !important;
 }
 #planner-input-section,
 #planner-from-search,
@@ -4424,15 +4435,11 @@ a.nt-alert-source:focus-visible {
 }
 
 
-.nt-planner-map-btn {
-  background-color: color-mix(in srgb, var(--nt-text) 10%, var(--nt-surface, #fff)) !important;
-  color: var(--nt-text) !important;
-  border-color: var(--nt-border, #e5e7eb) !important;
-}
 
 /* One 2rem row for Back, weekday, and Share. Same text-xs / weight / box
-   so phones do not paint the pill shorter or squeeze the labels. */
-#planner-results-section h4 {
+   so phones do not paint the pill shorter or squeeze the labels.
+   Back and Share are ghost buttons; the day is the one chip with a chevron. */
+#planner-results-section > div:first-child > h4 {
   line-height: 0;
 }
 #planner-back-btn,
@@ -4444,12 +4451,26 @@ a.nt-alert-source:focus-visible {
   box-sizing: border-box;
   height: 2rem;
   min-height: 2rem;
-  padding: 0 0.5rem;
+  padding: 0 0.625rem;
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  color: rgb(var(--nt-blue-800)) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  color: var(--nt-text) !important;
+  background-color: transparent !important;
+}
+#planner-back-btn:hover,
+.planner-share-slot > button:hover {
+  background-color: color-mix(in srgb, var(--nt-text) 7%, transparent) !important;
+}
+#planner-header-badge {
+  background-color: color-mix(in srgb, var(--nt-text) 7%, transparent) !important;
+}
+#planner-header-badge:hover {
+  background-color: color-mix(in srgb, var(--nt-text) 11%, transparent) !important;
 }
 #planner-header-badge > div {
   height: 100%;
@@ -4457,15 +4478,8 @@ a.nt-alert-source:focus-visible {
   box-sizing: border-box;
   line-height: 1;
 }
-html.dark #planner-back-btn,
-html.dark #planner-header-badge,
-html.dark .planner-share-slot > button {
-  color: rgb(var(--nt-blue-300)) !important;
-}
-html[data-colour-pack="earthy"].dark #planner-back-btn,
-html[data-colour-pack="earthy"].dark #planner-header-badge,
-html[data-colour-pack="earthy"].dark .planner-share-slot > button {
-  color: rgb(var(--nt-blue-800)) !important;
+#planner-header-badge #header-day-list {
+  line-height: normal;
 }
 
 /* iOS Safari zooms the document when a focused input/textarea/select is under
@@ -4521,17 +4535,26 @@ html:not([data-admin-authed="1"]) #ride-nearby-btn {
 }
 
 #route-selector-pill,
-#station-search-input {
+#station-search-input,
+#planner-from-search,
+#planner-to-search {
   background-color: var(--nt-surface) !important;
   border-color: transparent !important;
   color: var(--nt-text) !important;
 }
-#station-search-input {
+#station-search-input,
+#planner-from-search,
+#planner-to-search {
   box-shadow: var(--nt-shadow-card) !important;
 }
-html.dark :is(#route-selector-pill, #station-search-input),
-html[data-colour-pack="contrast"] :is(#route-selector-pill, #station-search-input) {
+html.dark :is(#route-selector-pill, #station-search-input, #planner-from-search, #planner-to-search),
+html[data-colour-pack="contrast"] :is(#route-selector-pill, #station-search-input, #planner-from-search, #planner-to-search) {
   border-color: var(--nt-border-subtle) !important;
+}
+.nt-planner-swap {
+  background-color: var(--nt-tonal) !important;
+  color: var(--nt-tonal-fg) !important;
+  border-color: var(--nt-canvas) !important;
 }
 
 /* Classic: dark title on the canvas (light); light title on graphite (dark).

@@ -60,60 +60,81 @@ const mapSrc = `${withBase('/map.html')}?embed=1&v=${APP_VERSION}`;
                     <a id="map-tab-open-full" href={mapSrc.replace('&embed=1', '').replace('?embed=1&', '?').replace('?embed=1', '')} target="_blank" rel="noopener" class="px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-600 text-[11px] font-bold text-gray-700 dark:text-gray-200">Open full map</a>
                 </div>
             </div>
-            <section id="map-tracking-card" class="hidden absolute z-10 left-3 bottom-3 w-[min(calc(100%-1.5rem),24rem)] max-w-md rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl shadow-2xl overflow-hidden touch-none" aria-live="polite" aria-label="Your train tracking status">
-                <div id="map-tracking-card-handle" class="h-2 bg-gradient-to-r from-blue-600 via-sky-500 to-blue-700 cursor-grab" aria-hidden="true"></div>
-                <div class="flex items-start gap-2 px-4 pt-2.5 pb-2">
-                    <div id="map-tracking-card-drag" class="min-w-0 flex-1 cursor-grab">
-                        <div class="flex items-center gap-1 min-w-0">
-                            <h3 id="map-tracking-title" class="text-base font-black text-green-700 dark:text-green-300 leading-tight truncate">Tracking train</h3>
-                            <button type="button" id="map-tracking-share" class="shrink-0 p-1.5 rounded-lg text-blue-600 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" aria-label="Share this live train">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-                            </button>
-                        </div>
-                        <p id="map-tracking-dest" class="mt-0.5 truncate text-[11px] font-bold text-gray-500 dark:text-gray-400"></p>
-                        <p id="map-tracking-toward" class="hidden mt-0.5 text-[11px] font-bold text-blue-700 dark:text-blue-300 truncate" hidden></p>
-                        <p id="map-tracking-live-label" class="mt-1 text-[10px] font-black uppercase tracking-widest text-gray-400 leading-snug">Real-Time:</p>
-                        <p id="map-tracking-last-seen" class="text-[11px] font-semibold text-gray-500 dark:text-gray-400 leading-snug">Waiting for a GPS fix</p>
-                        <p id="map-tracking-timetable-label" class="hidden mt-1 text-[10px] font-black uppercase tracking-widest text-gray-400 leading-snug" hidden>Timetable:</p>
-                        <button type="button" id="map-tracking-timing" class="hidden mt-0.5 text-left text-[11px] font-black text-green-700 dark:text-green-300 leading-snug underline decoration-dotted underline-offset-2 decoration-current focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-sm" hidden></button>
-                        <p id="map-tracking-reason" class="hidden mt-1 text-[11px] font-semibold text-amber-800 dark:text-amber-200 leading-snug" role="status"></p>
+            <section id="map-tracking-card" class="hidden absolute z-10 left-3 bottom-3 flex w-[min(calc(100%-1.5rem),24rem)] max-h-[min(72%,34rem)] max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-slate-700 dark:bg-gray-900/95" aria-live="polite" aria-label="Your train tracking status" data-nt-track-state="">
+                <div id="map-tracking-card-drag" class="shrink-0 cursor-grab px-4 pt-1.5">
+                    <div id="map-tracking-card-handle" class="flex justify-center pb-1.5" aria-hidden="true">
+                        <span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span>
                     </div>
-                    <div class="flex items-center gap-0.5 shrink-0 pt-0.5">
-                        <button type="button" id="map-tracking-minimize" class="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" aria-label="Minimize tracking status">
+                    <div class="flex items-start gap-2 pb-2">
+                        <div class="min-w-0 flex-1">
+                            <span id="map-tracking-state" class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">Stationary</span>
+                            <div class="mt-1.5 flex min-w-0 items-center gap-1">
+                                <h3 id="map-tracking-title" class="truncate text-base font-black leading-tight text-gray-900 dark:text-white">Tracking train</h3>
+                                <button type="button" id="map-tracking-share" class="shrink-0 rounded-lg p-1.5 text-blue-600 hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-300 dark:hover:bg-blue-950/50" aria-label="Share this live train">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                                </button>
+                            </div>
+                            <p id="map-tracking-dest" class="mt-0.5 truncate text-[11px] font-bold text-gray-500 dark:text-gray-400"></p>
+                            <p id="map-tracking-toward" class="mt-0.5 hidden truncate text-[11px] font-bold text-blue-700 dark:text-blue-300" hidden></p>
+                        </div>
+                        <button type="button" id="map-tracking-minimize" class="shrink-0 rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-gray-800" aria-label="Minimize tracking status">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14"/></svg>
                         </button>
                     </div>
                 </div>
-                <div id="map-tracking-card-body" class="px-4 pb-3">
-                    <dl id="map-tracking-diagnostics" class="hidden grid grid-cols-3 gap-2 py-2 border-y border-gray-100 dark:border-gray-800">
-                        <div><dt class="text-[9px] font-bold uppercase text-gray-400">Speed</dt><dd id="map-tracking-speed" class="text-xs font-black text-gray-800 dark:text-gray-100">-</dd></div>
-                        <div><dt class="text-[9px] font-bold uppercase text-gray-400">Heading</dt><dd id="map-tracking-heading" class="text-xs font-black text-gray-800 dark:text-gray-100">-</dd></div>
-                        <div><dt class="text-[9px] font-bold uppercase text-gray-400">GPS</dt><dd id="map-tracking-gps" class="text-xs font-black text-gray-800 dark:text-gray-100">-</dd></div>
-                        <div><dt class="text-[9px] font-bold uppercase text-gray-400">On rail</dt><dd id="map-tracking-rail" class="text-xs font-black text-gray-800 dark:text-gray-100">-</dd></div>
-                        <div><dt class="text-[9px] font-bold uppercase text-gray-400">Accuracy</dt><dd id="map-tracking-accuracy" class="text-xs font-black text-gray-800 dark:text-gray-100">-</dd></div>
-                        <div><dt class="text-[9px] font-bold uppercase text-gray-400">Riders</dt><dd id="map-tracking-count" class="text-xs font-black text-gray-800 dark:text-gray-100">-</dd></div>
+                <div id="map-tracking-card-body" class="overflow-y-auto overscroll-contain px-4 pb-3">
+                    <p id="map-tracking-reason" class="mb-2 hidden rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-semibold leading-snug text-amber-900 dark:bg-amber-950/50 dark:text-amber-100" role="status"></p>
+                    <p id="map-tracking-warning" class="mb-2 hidden rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-semibold leading-snug text-amber-900 dark:bg-amber-950/50 dark:text-amber-100" role="status">Your movement does not match this train’s scheduled direction yet. Check the train number if this continues.</p>
+                    <div class="rounded-2xl border border-gray-100 bg-gray-50 px-3.5 py-3 dark:border-gray-800 dark:bg-gray-800/70">
+                        <p id="map-tracking-next-kicker" class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Next stop</p>
+                        <p id="map-tracking-next" class="mt-0.5 truncate text-2xl font-black leading-tight text-gray-900 dark:text-white">On the route</p>
+                        <p id="map-tracking-due" class="mt-0.5 hidden text-[11px] font-semibold text-gray-500 dark:text-gray-400" hidden></p>
+                        <p id="map-tracking-live-label" class="sr-only">Real-Time:</p>
+                        <p id="map-tracking-last-seen" class="mt-1 text-[11px] font-semibold leading-snug text-gray-500 dark:text-gray-400">Waiting for a GPS fix</p>
+                        <p id="map-tracking-timetable-label" class="sr-only" hidden>Timetable:</p>
+                    </div>
+                    <div id="map-tracking-route" class="mt-3 hidden" aria-hidden="true"></div>
+                    <dl id="map-tracking-diagnostics" class="mt-3 grid grid-cols-2 gap-2">
+                        <div class="rounded-2xl border border-gray-100 bg-white px-3 py-2.5 dark:border-gray-800 dark:bg-gray-900">
+                            <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Speed</dt>
+                            <dd id="map-tracking-speed" class="mt-0.5 text-sm font-black text-gray-900 dark:text-white">-</dd>
+                            <dd id="map-tracking-heading" class="text-[10px] font-semibold text-gray-400">-</dd>
+                        </div>
+                        <div class="rounded-2xl border border-gray-100 bg-white px-3 py-2.5 dark:border-gray-800 dark:bg-gray-900">
+                            <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Timing</dt>
+                            <dd class="mt-0.5">
+                                <button type="button" id="map-tracking-timing" class="text-left text-sm font-black leading-snug text-gray-900 underline decoration-dotted decoration-current underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-white">-</button>
+                            </dd>
+                        </div>
+                        <div class="rounded-2xl border border-gray-100 bg-white px-3 py-2.5 dark:border-gray-800 dark:bg-gray-900">
+                            <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Riders</dt>
+                            <dd id="map-tracking-count" class="mt-0.5 text-sm font-black text-gray-900 dark:text-white">-</dd>
+                        </div>
+                        <div class="rounded-2xl border border-gray-100 bg-white px-3 py-2.5 dark:border-gray-800 dark:bg-gray-900">
+                            <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">GPS</dt>
+                            <dd id="map-tracking-accuracy" class="mt-0.5 text-sm font-black text-gray-900 dark:text-white">-</dd>
+                            <p id="map-tracking-gps" class="text-[10px] font-semibold text-gray-400">-</p>
+                            <p id="map-tracking-rail" class="text-[10px] font-bold text-gray-500 dark:text-gray-400">-</p>
+                        </div>
                     </dl>
-                    <p id="map-tracking-warning" class="hidden mt-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-2.5 py-2 text-[10px] font-bold text-amber-800 dark:text-amber-200" role="status">Your movement does not match this train’s scheduled direction yet. Check the train number if this continues.</p>
-                    <div id="map-tracking-votes" class="hidden mt-2 flex items-center justify-between gap-2 rounded-xl border border-gray-200 dark:border-gray-700 px-3 py-2" role="group" aria-label="Is this train where the map shows it?">
-                        <span class="text-[11px] font-bold text-gray-700 dark:text-gray-200 leading-snug">Is this train really here?</span>
-                        <span class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" id="map-tracking-vote-up" class="nt-vote-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 text-[11px] font-black focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" aria-pressed="false" aria-label="Yes, this train is here">
+                    <div id="map-tracking-votes" class="mt-3 hidden flex items-center justify-between gap-2 rounded-xl border border-gray-200 px-3 py-2 dark:border-gray-700" role="group" aria-label="Is this train where the map shows it?">
+                        <span class="text-[11px] font-bold leading-snug text-gray-700 dark:text-gray-200">Is this train really here?</span>
+                        <span class="flex shrink-0 items-center gap-1.5">
+                            <button type="button" id="map-tracking-vote-up" class="nt-vote-btn flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-[11px] font-black text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-600 dark:text-gray-200" aria-pressed="false" aria-label="Yes, this train is here">
                                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"/></svg>
                                 <span id="map-tracking-vote-up-count">0</span>
                             </button>
-                            <button type="button" id="map-tracking-vote-down" class="nt-vote-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 text-[11px] font-black focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" aria-pressed="false" aria-label="No, this train is not here">
+                            <button type="button" id="map-tracking-vote-down" class="nt-vote-btn flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-[11px] font-black text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-600 dark:text-gray-200" aria-pressed="false" aria-label="No, this train is not here">
                                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 15v4a3 3 0 003 3l4-9V2H5.72a2 2 0 00-2 1.7l-1.38 9a2 2 0 002 2.3H10zM17 2h2.67A2.31 2.31 0 0122 4v7a2.31 2.31 0 01-2.33 2H17"/></svg>
                                 <span id="map-tracking-vote-down-count">0</span>
                             </button>
                         </span>
                     </div>
-                    <div class="mt-2.5 flex flex-col gap-2">
-                        <button type="button" id="map-tracking-join" class="hidden w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-black focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" hidden>Join this share</button>
-                        <button type="button" id="map-tracking-refresh" class="py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-200 text-[11px] font-black border border-blue-200 dark:border-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Refresh GPS</button>
-                        <div class="grid grid-cols-2 gap-2">
-                            <button type="button" id="map-tracking-toggle" class="py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-gray-900 text-[11px] font-black focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Pause</button>
-                            <button type="button" id="map-tracking-stop" class="py-2 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-[11px] font-black border border-red-200 dark:border-red-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500">Stop sharing</button>
-                        </div>
+                    <div class="mt-3 flex flex-col gap-2">
+                        <button type="button" id="map-tracking-join" class="hidden w-full rounded-xl bg-blue-600 py-2.5 text-sm font-black text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" hidden>Join this share</button>
+                        <button type="button" id="map-tracking-refresh" class="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-black text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Refresh GPS</button>
+                        <button type="button" id="map-tracking-toggle" class="w-full rounded-xl border border-gray-200 bg-white py-2.5 text-sm font-black text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100">Pause</button>
+                        <button type="button" id="map-tracking-stop" class="w-full rounded-xl bg-red-50 py-2.5 text-sm font-black text-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:bg-red-950/40 dark:text-red-300">Stop sharing</button>
                     </div>
                 </div>
             </section>
@@ -129,16 +150,7 @@ const mapSrc = `${withBase('/map.html')}?embed=1&v=${APP_VERSION}`;
     </div>
 </div>
 <style is:global>
-  #map-tracking-card.nt-tracking-viewer {
-    width: min(calc(100% - 1.5rem), 17.5rem);
-  }
-  #map-tracking-card.nt-tracking-viewer #map-tracking-diagnostics,
-  #map-tracking-card.nt-tracking-viewer #map-tracking-live-label,
-  #map-tracking-card.nt-tracking-viewer #map-tracking-timetable-label,
-  #map-tracking-card.nt-tracking-viewer #map-tracking-warning {
-    display: none !important;
-  }
-  #map-tracking-card.nt-tracking-viewer #map-tracking-title {
-    font-size: 0.95rem;
+  #map-tracking-card.nt-tracking-viewer #map-tracking-rail {
+    display: none;
   }
 </style>

@@ -814,7 +814,7 @@ assert(ridePingsSource.includes('The live position is a moment behind.'), 'viewe
 assert(!ridePingsSource.includes('from the sharer'), 'pause copy does not call the person sharing a sharer');
 assert(mapTabSource.includes('pauseReasonCopy(pauseReason, owner)'), 'tracking card picks pause copy for the person looking');
 assert(mapTabSource.includes('nt-tracking-viewer'), 'viewer tracking card uses the compact viewer layout');
-assert(mapTabSource.includes('owner && isAdminAuthed()'), 'speed and GPS age stay on the sharer card');
+assert(mapTabSource.includes('owner && isAdminAuthed()'), 'direction warning stays on the admin sharer card');
 assert(mapViewSource.includes('nt-tracking-viewer'), 'viewer card style is in the map markup');
 assert(mapViewSource.includes('Join this share'), 'viewer card offers a button to join the share');
 assert(ridePingsSource.includes('SHARE_GPS_MISS_LIMIT'), 'the share pauses after six missed GPS tries');
@@ -860,7 +860,10 @@ assert(mapViewSource.includes('id="map-tracking-card"'), 'current contributor ha
 assert(mapViewSource.includes('id="map-tracking-dest"'), 'tracking card destination sits under the train number');
 assert(mapTabSource.includes('MAP_CARD_POS_KEY'), 'open tracking card remembers where it was dragged');
 assert(mapTabSource.includes('applyTrackingCardPos'), 'open tracking card does not snap back to the pill after a drag');
-assert(mapTabSource.includes('`Train ${trainId} ${stateLabel}`'), 'tracking card title is Train number then state');
+assert(mapTabSource.includes('`Train ${trainId}`'), 'tracking card title is the train number');
+assert(mapTabSource.includes('function trackingDisplayState'), 'a fresh stop is Stationary and a missing fix is GPS lost');
+assert(mapTabSource.includes("return 'Stationary'"), 'zero speed is not labelled paused');
+assert(mapTabSource.includes("return 'GPS lost'"), 'a missing fix is not labelled paused');
 assert(mapViewSource.includes('Real-Time:'), 'tracking status line labels Real-Time');
 assert(mapViewSource.includes('id="map-tracking-timetable-label"'), 'timetable label sits above the late line');
 assert(mapTabSource.includes('trackingTimetableLabel'), 'late line spells minutes on the tracking card');

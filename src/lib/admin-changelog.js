@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.10.5': [
+        'The live train card is the same for the person sharing and the person watching. It shows the next stop, where the train is along the route, speed, timing, how many riders are watching, and the GPS signal. A fresh fix at 0 km/h reads Stationary. A missing fix reads GPS lost. Paused is only when sharing is held. Refresh GPS, pause, and stop stay with the person sharing. A watcher can still join and say whether the train is really there. The distance off the line stays with the person sharing. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.10.4': [
         'System Health has a Timetables and posters accordion. It stays closed until it is opened. Timetables are the printed sheets filed with this build. Posters are the service alert pictures on hand. Thumbnails or a list. A tap opens the picture. The two catalogues are read once, from this build, when the accordion opens. No database read. No commuter What\'s New. forceShow stays false.',
     ],

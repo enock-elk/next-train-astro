@@ -15,7 +15,7 @@ import {
 } from './utils.js';
 import { currentTime } from './logic.js';
 import { currentScheduleData } from './live-board.js';
-import { trainGoingLabel, trainGoingFullLabel, trainTowardLabel, trainTerminusName, trainHeadboardTitle, journeyHeadingAtProgress, TRACKING_WINDOW_SEC, compareNearbyTrainLikelihood, isGhostTrackable, trainIdsInSchedule, findStopsForTrain, timetableDeviation, formatDeviationLabel } from './train-ghosts.js';
+import { trainGoingLabel, trainGoingFullLabel, trainTowardLabel, trainTerminusName, trainHeadboardTitle, journeyHeadingAtProgress, journeyPositionDetail, TRACKING_WINDOW_SEC, compareNearbyTrainLikelihood, isGhostTrackable, trainIdsInSchedule, findStopsForTrain, timetableDeviation, formatDeviationLabel } from './train-ghosts.js';
 import {
     castRideVote,
     getRideVotesForSharer,
@@ -399,22 +399,108 @@ function setTrackingText(id, value) {
     if (el) el.textContent = value;
 }
 
-/** Green Active, grey Paused, on the whole "Active Train 1151" title. */
+/** State lives on the pill. The train number stays neutral. */
 function paintTrackingTitleTone(stateLabel) {
     const titleEl = document.getElementById('map-tracking-title');
-    if (!titleEl) return;
-    const tone = stateLabel === 'Cancelled' ? 'red'
-        : stateLabel === 'Stuck' ? 'amber'
-        : stateLabel === 'Paused' ? 'gray'
-        : 'green';
-    titleEl.classList.toggle('text-green-700', tone === 'green');
-    titleEl.classList.toggle('dark:text-green-300', tone === 'green');
-    titleEl.classList.toggle('text-gray-500', tone === 'gray');
-    titleEl.classList.toggle('dark:text-gray-300', tone === 'gray');
-    titleEl.classList.toggle('text-amber-800', tone === 'amber');
-    titleEl.classList.toggle('dark:text-amber-200', tone === 'amber');
-    titleEl.classList.toggle('text-red-700', tone === 'red');
-    titleEl.classList.toggle('dark:text-red-300', tone === 'red');
+    if (titleEl) {
+        ['text-green-700', 'dark:text-green-300', 'text-gray-500', 'dark:text-gray-300', 'text-amber-800', 'dark:text-amber-200', 'text-red-700', 'dark:text-red-300'].forEach((name) => {
+            titleEl.classList.remove(name);
+        });
+        titleEl.classList.add('text-gray-900', 'dark:text-white');
+    }
+    const pill = document.getElementById('map-tracking-state');
+    if (!pill) return;
+    pill.textContent = stateLabel || 'Stationary';
+    const tone = stateLabel === 'Cancelled'
+        ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200'
+        : stateLabel === 'Moving'
+            ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200'
+            : (stateLabel === 'Paused' || stateLabel === 'GPS lost' || stateLabel === 'Stuck')
+                ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100'
+                : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200';
+    pill.className = `inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold ${tone}`;
+}
+
+/**
+ * What the card says. A fresh fix at 0 km/h is Stationary.
+ * Paused is only a held share. A missing fix is GPS lost.
+ */
+export function trackingDisplayState({ cancelled, stuck, trackingState, pauseReason, pingAt, speedKmh }) {
+    if (cancelled) return 'Cancelled';
+    if (stuck) return 'Stuck';
+    const state = String(trackingState || '');
+    const reason = String(pauseReason || '');
+    const stale = !Number(pingAt) || (Date.now() - Number(pingAt)) >= RIDE_GPS_STALE_MS;
+    if (state === 'paused' && reason !== 'staleGps') return 'Paused';
+    if (stale || reason === 'staleGps') return 'GPS lost';
+    if (speedKmh != null && speedKmh >= 5) return 'Moving';
+    return 'Stationary';
+}
+
+function gpsSignalWord(accuracy, stale) {
+    if (stale || !Number.isFinite(Number(accuracy))) return 'Lost';
+    const metres = Number(accuracy);
+    if (metres <= 30) return 'Good';
+    if (metres <= 80) return 'Fair';
+    return 'Weak';
+}
+
+function formatStopClock(seconds) {
+    if (!Number.isFinite(Number(seconds))) return '';
+    const sec = ((Number(seconds) % 86400) + 86400) % 86400;
+    const hh = String(Math.floor(sec / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+    return `${hh}:${mm}`;
+}
+
+function trackingNextStop(stops, progress, stationary) {
+    if (!stops?.length || !Number.isFinite(Number(progress))) return null;
+    const position = journeyPositionDetail(stops, Number(progress), { stationary: !!stationary });
+    if (!position) return null;
+    const arrived = position.kind === 'at' && position.index >= stops.length - 1;
+    let stop = null;
+    if (position.kind === 'approaching') stop = stops[position.index];
+    else if (position.kind === 'after') stop = stops[Math.min(stops.length - 1, position.index + 1)];
+    else if (position.kind === 'at' && position.index < stops.length - 1) stop = stops[position.index + 1];
+    else stop = stops[position.index];
+    return {
+        arrived,
+        name: stationTitleCase(stop?.station || position.station),
+        due: Number.isFinite(Number(stop?.seconds)) ? Number(stop.seconds) : NaN,
+    };
+}
+
+function paintTrackingRoute(stops, progress) {
+    const host = document.getElementById('map-tracking-route');
+    if (!host) return;
+    if (!stops || stops.length < 2 || !Number.isFinite(Number(progress))) {
+        host.innerHTML = '';
+        host.classList.add('hidden');
+        return;
+    }
+    const count = stops.length;
+    const bounded = Math.max(0, Math.min(count - 1, Number(progress)));
+    const pct = Math.max(0, Math.min(100, (bounded / (count - 1)) * 100));
+    const hop = Math.min(count - 2, Math.floor(bounded));
+    const picked = [];
+    const seen = new Set();
+    [0, hop, Math.min(count - 1, hop + 1), count - 1].forEach((idx) => {
+        if (seen.has(idx)) return;
+        seen.add(idx);
+        const name = stationTitleCase(stops[idx]?.station);
+        if (name) picked.push(name);
+    });
+    const labels = picked.map((name, idx) => {
+        const align = idx === 0 ? 'text-left' : (idx === picked.length - 1 ? 'text-right' : 'text-center');
+        return `<span class="min-w-0 flex-1 truncate ${align}">${escapeHTML(name)}</span>`;
+    }).join('');
+    host.classList.remove('hidden');
+    host.innerHTML = `
+        <div class="relative mx-1.5 h-1.5 rounded-full bg-gray-200 dark:bg-gray-700">
+            <div class="absolute inset-y-0 left-0 rounded-full bg-blue-600" style="width:${pct.toFixed(1)}%"></div>
+            <span class="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-blue-600 shadow dark:border-gray-900" style="left:${pct.toFixed(1)}%"></span>
+        </div>
+        <div class="mt-2 flex items-start justify-between gap-2 text-[10px] font-semibold text-gray-500 dark:text-gray-400">${labels}</div>`;
 }
 
 function firstFiniteMetric(...vals) {
@@ -632,10 +718,8 @@ function renderTrackingStatusCard(active, marker = null) {
         (subjectMarker?.onRails || subject.onRails) ? 0 : NaN,
     );
     const place = subjectMarker?.lastSeenLabel || subject.lastSeenLabel || subject.station || 'on the route';
-    const speedKmh = Number.isFinite(speed) ? Math.round(Math.max(0, (paused && speed < 0.5) ? 0 : speed) * 3.6) : null;
-    const speedLabel = speedKmh != null
-        ? `${speedKmh} km/h`
-        : (paused ? '0 km/h' : 'Unknown');
+    const speedKmh = Number.isFinite(speed) ? Math.round(Math.max(0, speed) * 3.6) : null;
+    const speedLabel = speedKmh != null ? `${speedKmh} km/h` : 'Unknown';
     const trainId = String(subject.trainId || '').trim();
     const subjectRouteId = viewedTrain?.routeId || subjectMarker?.routeId || subject.routeId || active?.routeId || $currentRouteId.get();
     const owner = mine && !!active?.trainId && String(active.trainId) === String(subject.trainId);
@@ -643,8 +727,17 @@ function renderTrackingStatusCard(active, marker = null) {
     const stuck = trainStatus === TRAIN_STATUS.STUCK;
     const cancelled = trainStatus === TRAIN_STATUS.CANCELLED;
     const pauseReason = subjectMarker?.pauseReason || subject.pauseReason || (owner ? active?.pauseReason : '') || '';
-    const stateLabel = cancelled ? 'Cancelled' : stuck ? 'Stuck' : paused ? 'Paused' : 'Active';
-    setTrackingText('map-tracking-title', trainId ? `Train ${trainId} ${stateLabel}` : 'Tracking train');
+    const trackingState = subjectMarker?.trackingState || subject.trackingState || (owner ? active?.trackingState : '') || '';
+    const stateLabel = trackingDisplayState({
+        cancelled,
+        stuck,
+        trackingState,
+        pauseReason,
+        pingAt,
+        speedKmh,
+    });
+    card.setAttribute('data-nt-track-state', stateLabel);
+    setTrackingText('map-tracking-title', trainId ? `Train ${trainId}` : 'Tracking train');
     paintTrackingTitleTone(stateLabel);
     setTrackingText('map-tracking-dest', trackingRouteLine(trainId, subjectRouteId, subject.destination));
     setTrackingText('map-tracking-toward', '');
@@ -653,36 +746,66 @@ function renderTrackingStatusCard(active, marker = null) {
     const reasonEl = document.getElementById('map-tracking-reason');
     if (reasonEl) {
         const reason = trainStatusCopy(trainStatus, owner)
-            || (paused ? (pauseReasonCopy(pauseReason, owner) || (pingAt ? pauseReasonCopy('staleGps', owner) : '')) : '');
+            || (stateLabel === 'Paused' ? (pauseReasonCopy(pauseReason, owner) || 'Paused.') : '')
+            || (stateLabel === 'GPS lost' ? (pauseReasonCopy(pauseReason || 'staleGps', owner) || '') : '');
         reasonEl.textContent = reason;
         reasonEl.classList.toggle('hidden', !reason);
+    }
+    const stops = trainId
+        ? (findStopsForTrain(trainId, subjectRouteId ? { routeId: subjectRouteId } : undefined).stops || [])
+        : [];
+    const standing = speedKmh != null && speedKmh < 5;
+    paintTrackingRoute(stops, progress);
+    const nextStop = trackingNextStop(stops, progress, standing);
+    const nextKicker = document.getElementById('map-tracking-next-kicker');
+    const dueEl = document.getElementById('map-tracking-due');
+    if (nextStop?.name) {
+        if (nextKicker) nextKicker.textContent = nextStop.arrived ? 'Arrived' : 'Next stop';
+        setTrackingText('map-tracking-next', nextStop.name);
+        const due = formatStopClock(nextStop.due);
+        if (dueEl) {
+            dueEl.textContent = due ? `Timetable ${due}` : '';
+            dueEl.classList.toggle('hidden', !due);
+            if (due) dueEl.removeAttribute('hidden');
+            else dueEl.setAttribute('hidden', '');
+        }
+    } else {
+        if (nextKicker) nextKicker.textContent = 'Where it is';
+        const placed = String(place || '').trim().match(/^(approaching|at|after)\s+(.+)$/i);
+        setTrackingText('map-tracking-next', stationTitleCase(placed ? placed[2] : '') || 'On the route');
+        if (dueEl) {
+            dueEl.textContent = '';
+            dueEl.classList.add('hidden');
+            dueEl.setAttribute('hidden', '');
+        }
     }
     // Timetable chip: compare the projected position with today's column,
     // interpolating the clock between stations (see timetableDeviation).
     const timingEl = document.getElementById('map-tracking-timing');
     if (timingEl) {
         let timing = '';
-        if (trainId && Number.isFinite(Number(progress)) && pingAt) {
-            const stops = findStopsForTrain(trainId, subjectRouteId ? { routeId: subjectRouteId } : undefined).stops || [];
-            const deviation = stops.length >= 2
-                ? timetableDeviation(stops, Number(progress), secondsOfDay(pingAt), { stationary: speedKmh != null && speedKmh < 5 })
-                : null;
+        let late = false;
+        let early = false;
+        if (trainId && Number.isFinite(Number(progress)) && pingAt && stops.length >= 2) {
+            const deviation = timetableDeviation(stops, Number(progress), secondsOfDay(pingAt), { stationary: standing });
             timing = trackingTimetableLabel(deviation);
-            const late = !!deviation && deviation.seconds > 90;
-            const early = !!deviation && deviation.seconds < -90;
-            timingEl.classList.toggle('text-red-700', late);
-            timingEl.classList.toggle('dark:text-red-300', late);
-            timingEl.classList.toggle('text-blue-700', early);
-            timingEl.classList.toggle('dark:text-blue-300', early);
-            timingEl.classList.toggle('text-green-700', !late && !early);
-            timingEl.classList.toggle('dark:text-green-300', !late && !early);
+            late = !!deviation && deviation.seconds > 90;
+            early = !!deviation && deviation.seconds < -90;
         }
-        timingEl.textContent = timing;
+        const known = !!timing;
+        timingEl.textContent = timing || 'Not yet';
         timingEl.dataset.trainId = trainId;
         timingEl.dataset.routeId = subjectRouteId || '';
-        timingEl.classList.toggle('hidden', !timing);
-        if (timing) timingEl.removeAttribute('hidden');
-        else timingEl.setAttribute('hidden', '');
+        timingEl.classList.remove('hidden');
+        timingEl.removeAttribute('hidden');
+        timingEl.classList.toggle('text-red-700', known && late);
+        timingEl.classList.toggle('dark:text-red-300', known && late);
+        timingEl.classList.toggle('text-blue-700', known && early);
+        timingEl.classList.toggle('dark:text-blue-300', known && early);
+        timingEl.classList.toggle('text-green-700', known && !late && !early);
+        timingEl.classList.toggle('dark:text-green-300', known && !late && !early);
+        timingEl.classList.toggle('text-gray-900', !known);
+        timingEl.classList.toggle('dark:text-white', !known);
         const timetableLabel = document.getElementById('map-tracking-timetable-label');
         timetableLabel?.classList.toggle('hidden', !timing);
         if (timing) timetableLabel?.removeAttribute('hidden');
@@ -693,23 +816,27 @@ function renderTrackingStatusCard(active, marker = null) {
     const fast = speedKmh != null && speedKmh > SPEED_ALERT_KMH;
     speedEl?.classList.toggle('text-red-600', fast);
     speedEl?.classList.toggle('dark:text-red-400', fast);
-    speedEl?.classList.toggle('text-gray-800', !fast);
-    speedEl?.classList.toggle('dark:text-gray-100', !fast);
+    speedEl?.classList.toggle('text-gray-900', !fast);
+    speedEl?.classList.toggle('dark:text-white', !fast);
     setTrackingText('map-tracking-heading', trackingHeadingLabel(bearing));
     setTrackingText('map-tracking-gps', formatGpsPingAge(pingAt));
     document.getElementById('map-tracking-gps')?.setAttribute('data-nt-gps-at', pingAt ? String(pingAt) : '');
     document.getElementById('map-tracking-last-seen')?.setAttribute('data-nt-last-place', place || '');
-    setTrackingText('map-tracking-rail', trackingDistanceLabel(railM));
     const railEl = document.getElementById('map-tracking-rail');
     const railFar = Number.isFinite(railM) && railM >= RIDE_OFFTRACK_HARD_M;
+    const railText = Number.isFinite(railM)
+        ? `${railFar ? 'Off the line' : 'On the line'} · ${trackingDistanceLabel(railM)}`
+        : '';
+    setTrackingText('map-tracking-rail', railText);
+    railEl?.classList.toggle('hidden', !owner || !railText);
     railEl?.classList.toggle('text-red-600', railFar);
     railEl?.classList.toggle('dark:text-red-400', railFar);
-    railEl?.classList.toggle('text-gray-800', !railFar);
-    railEl?.classList.toggle('dark:text-gray-100', !railFar);
-    setTrackingText('map-tracking-accuracy', Number.isFinite(accuracy) ? `±${Math.round(accuracy)} m` : 'Unknown');
+    railEl?.classList.toggle('text-gray-500', !railFar);
+    railEl?.classList.toggle('dark:text-gray-400', !railFar);
+    const signal = gpsSignalWord(accuracy, stateLabel === 'GPS lost');
+    setTrackingText('map-tracking-accuracy', Number.isFinite(accuracy) ? `${signal} · ±${Math.round(accuracy)} m` : signal);
     setTrackingText('map-tracking-count', String(Math.max(1, Number(subjectMarker?.n || subject.n) || 1)));
     const showDiag = owner && isAdminAuthed();
-    document.getElementById('map-tracking-diagnostics')?.classList.toggle('hidden', !showDiag);
     document.getElementById('map-tracking-warning')?.classList.toggle('hidden', !showDiag || !subject.directionWarning);
     setTrackingText('map-tracking-restore-label', `${trainHeadboardTitle(subject.trainId, subject.destination)} · ${stateLabel.toLowerCase()}`);
     const toggle = document.getElementById('map-tracking-toggle');
@@ -1601,6 +1728,24 @@ export async function openNearbyTrainsModal({ lat, lng } = {}) {
             .find((p) => p.deviceId === getDeviceId());
         const pingAt = gpsPingSuccessAt({ ...(currentShare || {}), ...(ownPing || {}) });
         const statePaused = trackingIsPaused(currentShare, ownPing, pingAt);
+        const speedKmhNow = Number.isFinite(Number(ownPing?.speedMps))
+            ? Math.round(Math.max(0, Number(ownPing.speedMps)) * 3.6)
+            : null;
+        const liveLabel = trackingDisplayState({
+            cancelled: (ownPing?.trainStatus || currentShare?.trainStatus) === TRAIN_STATUS.CANCELLED,
+            stuck: (ownPing?.trainStatus || currentShare?.trainStatus) === TRAIN_STATUS.STUCK,
+            trackingState: ownPing?.trackingState || currentShare?.trackingState || '',
+            pauseReason: ownPing?.pauseReason || currentShare?.pauseReason || '',
+            pingAt,
+            speedKmh: speedKmhNow,
+        });
+        const liveTone = liveLabel === 'Moving'
+            ? 'bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-300'
+            : liveLabel === 'Cancelled'
+                ? 'bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300'
+                : liveLabel === 'Stationary'
+                    ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+                    : 'bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-100';
         const toward = trainTowardLabel(currentShare.trainId, currentShare.destination);
         const current = document.createElement('section');
         current.className = 'rounded-2xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 px-4 py-3';
@@ -1609,9 +1754,9 @@ export async function openNearbyTrainsModal({ lat, lng } = {}) {
                 <div class="min-w-0">
                     <p class="text-[9px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-300">Currently tracking</p>
                     <p class="text-sm font-black text-gray-900 dark:text-white">Train ${escapeHTML(String(currentShare.trainId))}</p>
-                    <p class="mt-0.5 text-[11px] font-semibold text-gray-500 dark:text-gray-400">${toward ? escapeHTML(toward) : (statePaused ? 'Paused at the last accepted position' : 'Active tracking')}</p>
+                    <p class="mt-0.5 text-[11px] font-semibold text-gray-500 dark:text-gray-400">${toward ? escapeHTML(toward) : escapeHTML(liveLabel)}</p>
                 </div>
-                <span class="shrink-0 px-2 py-1 rounded-full ${statePaused ? 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200' : 'bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-300'} text-[9px] font-black uppercase">${statePaused ? 'Paused' : 'Active'}</span>
+                <span class="shrink-0 px-2 py-1 rounded-full ${liveTone} text-[9px] font-black uppercase">${escapeHTML(liveLabel)}</span>
             </div>
             <div class="grid grid-cols-2 gap-2 mt-3">
                 <button type="button" data-current-tracking-details class="py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[11px] font-black">Tracking details</button>
@@ -3004,7 +3149,8 @@ function bindTrackingCardDrag() {
     let grabY = 0;
     let startX = 0;
     let startY = 0;
-    el.addEventListener('pointerdown', (ev) => {
+    const grip = document.getElementById('map-tracking-card-drag') || el;
+    grip.addEventListener('pointerdown', (ev) => {
         if (ev.button != null && ev.button !== 0) return;
         if (ev.target?.closest?.('button, a, input, textarea, select')) return;
         const r = el.getBoundingClientRect();
@@ -3014,9 +3160,9 @@ function bindTrackingCardDrag() {
         startY = ev.clientY;
         grabX = ev.clientX - r.left;
         grabY = ev.clientY - r.top;
-        try { el.setPointerCapture(ev.pointerId); } catch { /* ignore */ }
+        try { grip.setPointerCapture(ev.pointerId); } catch { /* ignore */ }
     });
-    el.addEventListener('pointermove', (ev) => {
+    grip.addEventListener('pointermove', (ev) => {
         if (!dragging) return;
         if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) cardDragMoved = true;
         if (!cardDragMoved) return;
@@ -3035,8 +3181,8 @@ function bindTrackingCardDrag() {
             }));
         } catch { /* ignore */ }
     };
-    el.addEventListener('pointerup', endDrag);
-    el.addEventListener('pointercancel', endDrag);
+    grip.addEventListener('pointerup', endDrag);
+    grip.addEventListener('pointercancel', endDrag);
     el.addEventListener('click', (ev) => {
         if (!cardDragMoved) return;
         ev.preventDefault();
@@ -3090,9 +3236,9 @@ function tickTrackingShareReadout() {
     const seen = document.getElementById('map-tracking-last-seen');
     const place = seen?.getAttribute('data-nt-last-place') || '';
     if (seen && place) seen.textContent = trackingLastSeenLine(place, at);
-    const title = document.getElementById('map-tracking-title');
-    const saidPaused = /Paused|Cancelled|Stuck/.test(title?.textContent || '');
-    if ((Date.now() - at) >= RIDE_GPS_STALE_MS && !saidPaused) {
+    const cardState = card?.getAttribute('data-nt-track-state') || '';
+    const saidHeld = /Paused|Cancelled|Stuck|GPS lost/.test(cardState);
+    if ((Date.now() - at) >= RIDE_GPS_STALE_MS && !saidHeld) {
         import('./ride-pings.js').then((ride) => {
             const active = ride.getActiveShare?.();
             const own = active

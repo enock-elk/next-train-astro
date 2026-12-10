@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.10.12': [
+        'The timetable bar and the day menu use the colour pack. Light stays light. Dark stays dark. Earthy keeps its paper chips. The chosen day is a tint of the pack colour with the pack ink, so the label is not white on white. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.10.11': [
         'A version chip stays next to the name. Points stay on the right of the message. The chip shows the build stored on that message, on another loaded message from that person, or on their account. The account read now includes people who only replied. One leaf read per person, only when no loaded message has a build, and only for an operator. It is not a timer. The day menu is a light card so it sits apart from the timetable, and its arrow points down. The Community plus is smaller so it sits clear of the placeholder. No commuter What\'s New. forceShow stays false.',
     ],

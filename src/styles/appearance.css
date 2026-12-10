@@ -923,6 +923,39 @@ html[data-colour-pack="earthy"].dark #planner-swap-btn {
   color: #f5f1e9 !important;
   border-color: #1c1b18 !important;
 }
+/* Timetable bar and day menu follow the pack. Do not pin navy or white here.
+   Pack remaps turn bg-white and text-gray-900 into the wrong pair. */
+#grid-controls {
+  background: var(--nt-surface);
+  color: var(--nt-text);
+  border-bottom: 1px solid var(--nt-border);
+}
+#grid-day-trigger,
+#grid-export-btn,
+#grid-share-btn {
+  background: transparent;
+  color: var(--nt-text);
+  border-color: var(--nt-border);
+}
+#grid-swap-dir-btn {
+  background: var(--nt-primary);
+  color: var(--nt-primary-fg);
+  border-color: transparent;
+}
+#grid-day-list {
+  background: var(--nt-surface) !important;
+  color: var(--nt-text) !important;
+  border-color: var(--nt-border) !important;
+}
+#grid-day-list li {
+  color: var(--nt-text) !important;
+  background: transparent;
+  border-color: var(--nt-border);
+}
+#grid-day-list li.is-on {
+  background: color-mix(in srgb, var(--nt-primary) 28%, var(--nt-surface)) !important;
+  color: var(--nt-text) !important;
+}
 html[data-colour-pack="earthy"]:not(.dark) #grid-swap-dir-btn,
 html[data-colour-pack="earthy"]:not(.dark) #grid-share-btn {
   background-color: #e7e1d4 !important;

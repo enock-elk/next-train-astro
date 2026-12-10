@@ -15,40 +15,29 @@ const mailHref = `mailto:${SUPPORT_EMAIL}`;
   description={description}
   canonicalPath="/offline.html"
   robots="noindex, nofollow"
-  bodyClass="bg-slate-50 dark:bg-gray-900 min-h-screen flex items-center justify-center p-6"
+  bodyClass="nt-offline-page min-h-screen flex items-center justify-center p-6"
 >
-  <main class="max-w-md w-full text-center">
-    <p class="text-[10px] font-black uppercase tracking-[0.14em] text-slate-400 mb-2">Next Train</p>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-3">You're offline</h1>
-    <p class="text-gray-600 dark:text-gray-400 mb-6 text-sm leading-relaxed">
+  <main class="nt-card max-w-md w-full text-center p-6">
+    <div class="nt-confirm-icon mx-auto mb-4" aria-hidden="true">
+      <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 017 0"/><path d="M5 12.86a10 10 0 015.17-2.69"/><path d="M19 12.86a10 10 0 00-2.07-1.52"/><path d="M2 8.82a15 15 0 014.17-2.65"/><path d="M10.66 5a15 15 0 0111.34 3.82"/><path d="M12 20h.01"/></svg>
+    </div>
+    <p class="nt-eyebrow mb-1">Next Train</p>
+    <h1 class="nt-type-title mb-2">You're offline</h1>
+    <p class="nt-type-caption mb-6 leading-relaxed">
       This page isn't available without a connection. When signal returns, pull to refresh.
       If the app still looks blank after an update, open recovery help to reset the saved copy or contact us.
     </p>
     <div class="flex flex-col gap-3">
-      <a
-        href={base}
-        class="inline-flex items-center justify-center rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-3 transition-colors"
-      >
-        Back to Home
+      <a href={base} class="nt-btn-primary">
+        Back to home
       </a>
-      <a
-        href={helpHref}
-        class="inline-flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold px-5 py-3 transition-colors"
-      >
+      <a href={helpHref} class="nt-btn-neutral">
         Open recovery help
       </a>
-      <a
-        href={fbHref}
-        target="_blank"
-        rel="noopener"
-        class="inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 font-semibold px-5 py-3 transition-colors"
-      >
+      <a href={fbHref} target="_blank" rel="noopener" class="nt-btn-ghost">
         Facebook
       </a>
-      <a
-        href={mailHref}
-        class="text-sm font-semibold text-blue-600 dark:text-blue-400 underline"
-      >
+      <a href={mailHref} class="text-sm font-semibold text-blue-600 dark:text-blue-400 underline">
         {SUPPORT_EMAIL}
       </a>
     </div>

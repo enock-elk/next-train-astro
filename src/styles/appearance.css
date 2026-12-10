@@ -962,6 +962,15 @@ html[data-colour-pack="earthy"] #grid-swap-dir-btn svg {
 .nt-route-sheet-body {
   background-color: var(--nt-canvas);
 }
+body.nt-offline-page {
+  background-color: var(--nt-canvas);
+}
+.nt-offline-page h1.nt-type-title {
+  font-size: 1.375rem;
+}
+.nt-offline-page .nt-type-caption {
+  line-height: 1.55;
+}
 .nt-region-chip {
   padding: 0.5rem 1rem;
   border-radius: 999px;

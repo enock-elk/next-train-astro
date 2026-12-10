@@ -1,5 +1,12 @@
 import { applyMotionFusionToFix } from './motion-fusion.js';
 import { startBackgroundTicker } from './background-ticker.js';
+import {
+    locationBlocksGps,
+    locationReadyForWatch,
+    markLocationDenied,
+    requestLocationFromTap,
+    showLocationDeniedSheet,
+} from './permissions.js';
 
 /**
  * One geolocation watch for the map tab and an active share.
@@ -24,6 +31,9 @@ let shareWatchdogTimer = 0;
 let wakeLockSentinel = null;
 let wantShareWakeLock = false;
 let shareFixInFlight = false;
+/** 1 permission, 2 unavailable, 3 timeout. 0 means the last callback was a fix. */
+let lastGeoErrorCode = 0;
+let wakeLockDeniedNoted = false;
 
 const SEEK_OPTS = { enableHighAccuracy: false, maximumAge: 2500, timeout: 15000 };
 const SHARE_OPTS = { enableHighAccuracy: true, maximumAge: 1000, timeout: 9000 };
@@ -226,11 +236,28 @@ function ingestWatchPosition(pos) {
 function startWatch(kind) {
     if (typeof navigator === 'undefined' || !navigator.geolocation) return;
     if (kind !== 'map' && kind !== 'share') return;
+    if (locationBlocksGps()) {
+        clearWatch();
+        return;
+    }
+    if (!locationReadyForWatch()) return;
     if (watchId != null && mode === kind) return;
     clearWatch();
     watchId = navigator.geolocation.watchPosition(
-        ingestWatchPosition,
-        () => { lastWatchCallbackAt = lastWatchCallbackAt || Date.now(); },
+        (pos) => {
+            lastGeoErrorCode = 0;
+            ingestWatchPosition(pos);
+        },
+        (err) => {
+            lastWatchCallbackAt = lastWatchCallbackAt || Date.now();
+            lastGeoErrorCode = Number(err?.code) || 2;
+            if (lastGeoErrorCode === 1) {
+                markLocationDenied();
+                showLocationDeniedSheet();
+                clearWatch();
+                syncShareWatchdog(false);
+            }
+        },
         kind === 'share' ? SHARE_OPTS : SEEK_OPTS
     );
     mode = kind;
@@ -250,6 +277,7 @@ function syncShareWatchdog(on) {
     shareWatchdogTimer = startBackgroundTicker(() => {
         if (desiredWatchKind() !== 'share') return;
         if (shareFixInFlight) return;
+        if (locationBlocksGps() || lastGeoErrorCode === 1 || lastGeoErrorCode === 2) return;
         const last = lastWatchCallbackAt || 0;
         if (last && Date.now() - last < SHARE_SILENT_RESTART_MS) return;
         clearWatch();
@@ -271,8 +299,18 @@ async function syncShareWakeLock(on) {
         wakeLockSentinel = await navigator.wakeLock.request('screen');
         wakeLockSentinel.addEventListener('release', () => {
             wakeLockSentinel = null;
+            if (wantShareWakeLock && typeof document !== 'undefined' && !document.hidden) {
+                syncShareWakeLock(true);
+            }
         });
-    } catch { /* unsupported or denied */ }
+    } catch {
+        if (!wakeLockDeniedNoted) {
+            wakeLockDeniedNoted = true;
+            import('./ui.js').then(({ showToast }) => {
+                showToast('The screen may sleep, and this share can go quiet until you wake the phone.', 'info');
+            }).catch(() => {});
+        }
+    }
 }
 
 function applyWatch() {
@@ -306,6 +344,17 @@ function bindLifecycle() {
         clearWatch();
         startWatch('share');
         requestFreshShareFix().catch(() => {});
+    });
+    window.addEventListener('nt-location-granted', () => {
+        lastGeoErrorCode = 0;
+        if (holders.size) applyWatch();
+    });
+    window.addEventListener('nt-prime-wake', () => {
+        syncShareWakeLock(true);
+    });
+    window.addEventListener('nt-release-wake', () => {
+        if (holders.has('share')) return;
+        syncShareWakeLock(false);
     });
     window.addEventListener('pagehide', () => {
         // Keep an active share watch alive. Clearing here is why GPS went
@@ -383,6 +432,14 @@ export function restartShareWatch() {
 export function attemptShareGpsFix({ timeoutMs = SHARE_ATTEMPT_OPTS.timeout } = {}) {
     const timeout = Math.max(500, Number(timeoutMs) || SHARE_ATTEMPT_OPTS.timeout);
     return new Promise((resolve) => {
+        if (locationBlocksGps()) {
+            resolve({ ok: false, fresh: false, denied: true, code: 1 });
+            return;
+        }
+        if (!locationReadyForWatch()) {
+            resolve({ ok: false, fresh: false, code: 1, needsPrompt: true });
+            return;
+        }
         if (typeof navigator === 'undefined' || !navigator.geolocation) {
             resolve({ ok: false, fresh: false });
             return;
@@ -421,9 +478,17 @@ export function attemptShareGpsFix({ timeoutMs = SHARE_ATTEMPT_OPTS.timeout } = 
                 if (fix) emit(fix);
                 finish(fix ? { ok: true, fresh: true, fix } : { ok: false, fresh: false });
             },
-            () => {
+            (err) => {
                 clearTimeout(timer);
-                finish({ ok: false, fresh: false });
+                const code = Number(err?.code) || 0;
+                lastGeoErrorCode = code || 2;
+                if (code === 1) {
+                    markLocationDenied();
+                    showLocationDeniedSheet();
+                    finish({ ok: false, fresh: false, denied: true, code: 1 });
+                    return;
+                }
+                finish({ ok: false, fresh: false, code, timeout: code === 3 });
             },
             { ...SHARE_ATTEMPT_OPTS, timeout }
         );
@@ -449,7 +514,7 @@ export function requestFreshShareFix() {
     });
 }
 
-export function requestGeoLocateFix() {
+function readLocateFix() {
     return new Promise((resolve, reject) => {
         const reuse = () => reusableGeoFix(lastFix);
         if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -463,6 +528,7 @@ export function requestGeoLocateFix() {
         }
         navigator.geolocation.getCurrentPosition(
             (pos) => {
+                lastGeoErrorCode = 0;
                 const fix = refineMotionFix(fromCoords(pos.coords, pos.timestamp), lastFix);
                 const chosen = locateFixOrLast(fix, lastFix);
                 if (!chosen) {
@@ -473,6 +539,13 @@ export function requestGeoLocateFix() {
                 resolve(chosen);
             },
             (err) => {
+                const code = Number(err?.code) || 0;
+                if (code === 1) {
+                    markLocationDenied();
+                    showLocationDeniedSheet();
+                    reject(err);
+                    return;
+                }
                 const kept = reuse();
                 if (kept) {
                     resolve(kept);
@@ -483,6 +556,26 @@ export function requestGeoLocateFix() {
             LOCATE_OPTS
         );
     });
+}
+
+export function requestGeoLocateFix(opts = {}) {
+    const purpose = opts.purpose || 'map';
+    if (locationBlocksGps()) {
+        showLocationDeniedSheet();
+        return Promise.reject(Object.assign(new Error('Location permission denied'), { code: 1 }));
+    }
+    if (!locationReadyForWatch()) {
+        return requestLocationFromTap(purpose).then((state) => {
+            if (state !== 'granted') {
+                const code = state === 'timeout' ? 3 : (state === 'unavailable' || state === 'unsupported' ? 2 : 1);
+                throw Object.assign(new Error(
+                    state === 'denied' ? 'Location permission denied' : 'Location isn’t available on this device.'
+                ), { code, cancelled: state === 'cancelled' });
+            }
+            return readLocateFix();
+        });
+    }
+    return readLocateFix();
 }
 
 export function waitForGeoFix({ maxAgeMs = GEO_REUSE_MAX_AGE_MS, timeoutMs = 12000 } = {}) {

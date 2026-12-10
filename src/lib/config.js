@@ -14,7 +14,7 @@
  * Changelog / What’s New is optional: skip both, or write only "no release notes."
  * Always add ADMIN_CHANGELOG[APP_VERSION] (System Health Build notes).
  */
-export const APP_VERSION = "V10_11.28.11";
+export const APP_VERSION = "V10_12.10.6";
 
 /** Public support channels (About modal, lifeboat help.html, Safe Mode). */
 export const SUPPORT_EMAIL = 'admin@nexttrain.co.za';
@@ -982,6 +982,7 @@ export const HERC_KOED_JUNCTIONS = ['KOEDOESPOORT', 'HERCULES'];
 // 7. CHANGELOG drives the in-app What's New modal (keep short: 3-5 bullets).
 // Longer engineering notes live in /CHANGELOG.md (not shown to commuters).
 // Badge / seen key use `id`. A version bump may skip a new card (id then lags APP_VERSION).
+// The red dot lights only when this build's card is a detailed listing this phone has not opened.
 //
 // PUBLIC COMMUTER COPY (strict). Competitors read this list.
 // Only obvious behaviour a commuter can tap and see in the build they have
@@ -1899,4 +1900,19 @@ export function getChangelogVersionId(entry) {
     if (!entry) return '';
     if (entry.id) return normalizeChangelogId(entry.id);
     return normalizeChangelogId(entry.version);
+}
+
+/** True when What's New has a real listing for this build that this phone has not opened. */
+export function changelogDotVisible(seenValue, appVersion = APP_VERSION, data = CHANGELOG_DATA) {
+    const latest = Array.isArray(data) ? data[0] : null;
+    if (!latest) return false;
+    const lines = (Array.isArray(latest.features) ? latest.features : [])
+        .map((line) => String(line).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(Boolean)
+        .filter((line) => !/^no release notes\.?$/i.test(line));
+    if (!lines.length) return false;
+    const cardId = getChangelogVersionId(latest);
+    const appId = normalizeChangelogId(appVersion);
+    if (!cardId || cardId !== appId) return false;
+    return normalizeChangelogId(seenValue) !== cardId;
 }

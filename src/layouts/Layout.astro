@@ -166,7 +166,42 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
             return 0;
           }
         }
+        /* Phone, tablet, and desktop are different. A wide window with a
+           fine pointer is a desktop. An iPad, including iPadOS reporting as
+           a Mac, stays a tablet even in landscape. A phone stays a phone
+           in landscape. Width still decides: under 640px everyone uses the
+           phone frame. */
+        function syncForm() {
+          var w = window.innerWidth || root.clientWidth || 0;
+          var fine = false;
+          try {
+            fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+          } catch (e) {}
+          var ua = (window.navigator && window.navigator.userAgent) || '';
+          var touchMac = false;
+          try {
+            touchMac = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+          } catch (e2) {}
+          var android = /Android/i.test(ua);
+          var tabletDevice = /iPad/i.test(ua) || touchMac || (android && !/Mobile/i.test(ua));
+          var phoneDevice = /iPhone|iPod/i.test(ua) || (android && /Mobile/i.test(ua));
+          /* A touchscreen laptop can report a coarse pointer. The OS in the
+             user agent is what makes it a desktop. Android's "Linux" token
+             must not count. */
+          var desktopOS = !android && !tabletDevice && !phoneDevice
+            && /Windows NT|Win64|Macintosh|Mac OS X|X11|Linux|CrOS/i.test(ua);
+          var form = 'phone';
+          if (w >= 640 && !phoneDevice && !tabletDevice && (fine || desktopOS)) form = 'desktop';
+          else if (w >= 640 && !phoneDevice) form = 'tablet';
+          if (root.getAttribute('data-nt-form') !== form) root.setAttribute('data-nt-form', form);
+        }
+        syncForm();
+        try {
+          var fineQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+          if (fineQuery.addEventListener) fineQuery.addEventListener('change', syncForm);
+        } catch (e3) {}
         function apply() {
+          syncForm();
           var vv = window.visualViewport;
           var inner = window.innerHeight || 0;
           var client = document.documentElement.clientHeight || inner;
@@ -218,6 +253,10 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
               keyboard = true;
             }
           }
+          // Pinch zoom shrinks the visual viewport the same way an IME does.
+          // A zoom with no focused field must not hide the bottom bar or lift sheets.
+          var pinch = !!(vv && vv.scale > 1.01);
+          if (pinch && !editing) keyboard = false;
           // iPhone pans the visual window instead of shrinking it, so gap stays
           // near 0 and the Android tests never start. A pan uses offsetTop as
           // the inset. A layout that already shrank docks at 0, or the field
@@ -263,7 +302,12 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
             // Extending the shell under that bar hid the bottom nav and
             // left the reserved strip empty on the Next Train tab.
             if (!embedded) {
-              if (shellTop < 1 && layoutH > shellH + 8) {
+              // iPad's shorter visual viewport is the bottom toolbar, not a
+              // top overlay. Treating that gap as shellTop pushed the app
+              // down and left a frosted band under the status bar. Phones
+              // still use the missing strip when Chrome reports offsetTop 0.
+              var tabletWide = (window.innerWidth || 0) >= 768;
+              if (!tabletWide && shellTop < 1 && layoutH > shellH + 8) {
                 var missing = Math.round(layoutH - shellH);
                 if (missing < 180) shellTop = missing;
               }
@@ -696,7 +740,7 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
             } catch (e2) {}
           }
           if (!deviceId) {
-            deviceId = 'usr_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+            deviceId = (window.crypto && crypto.randomUUID) ? ('usr_' + crypto.randomUUID()) : ('usr_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now());
             localStorage.setItem('next_train_device_id', deviceId);
           }
         }
@@ -972,12 +1016,11 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
         document.documentElement.setAttribute('data-colour-pack', valid ? pack : 'classic');
 
         if (!localStorage.getItem('next_train_device_id')) {
-          localStorage.setItem('next_train_device_id', 'usr_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now());
+          localStorage.setItem('next_train_device_id', (window.crypto && crypto.randomUUID) ? ('usr_' + crypto.randomUUID()) : ('usr_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now()));
         }
         if (localStorage.getItem('ntOperatorAuthed') !== '1') {
           var pilot = null;
           try { pilot = JSON.parse(localStorage.getItem('ntPilotChrome') || 'null'); } catch (e2) { pilot = null; }
-          if (pilot && pilot.map === '1') document.documentElement.setAttribute('data-pilot-map', '1');
           if (!pilot || pilot.communityKilled !== '1') document.documentElement.setAttribute('data-pilot-community', '1');
         }
       } catch (e) {}
@@ -1091,12 +1134,14 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
         width: max-content;
         min-width: 100%;
       }
+      /* Wide enough for "Critical (Suspended)" on one line. Capped so it
+         cannot grow to the sheet and stretch an attached picture. */
       #alert-severity-list {
         left: 0;
-        right: 0;
-        width: auto;
-        min-width: 0;
-        max-width: 100%;
+        right: auto;
+        width: 12.75rem;
+        min-width: 12.75rem;
+        max-width: 16rem;
       }
       
       /* Utilities */
@@ -1252,12 +1297,114 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
         flex: 1 1 auto;
       }
       @media (min-width: 640px) {
-        #nt-shell {
-          padding-bottom: calc(1rem + var(--nt-sys-bottom, 0px)) !important;
+        /* Tablet and desktop: the in-app frame fills the window, the same
+           way Account and Alerts already do. A centered 28rem card left the
+           home board as a phone on the blue field. Rem stays 16px. Do not
+           transform #nt-shell. */
+        html.nt-in-app #nt-shell {
+          padding: 0 !important;
+          align-items: stretch;
+          justify-content: flex-start;
         }
-        #main-content.app-shell {
+        html.nt-in-app #main-content.app-shell {
+          width: 100%;
+          max-width: none;
           height: 100%;
           max-height: 100%;
+          margin-left: 0;
+          margin-right: 0;
+          border-radius: 0;
+          box-shadow: none;
+          border-width: 0;
+        }
+        html.nt-in-app body #bottom-nav.bottom-nav-bar #bottom-nav-grid {
+          max-width: none;
+          width: 100%;
+        }
+      }
+      /* A quick double tap on a photo must not zoom the page. iPad then
+         leaves a blurred strip above the visual viewport. The open preview
+         owns the gesture itself. */
+      [data-alert-lightbox] {
+        touch-action: manipulation;
+      }
+      #alert-image-lightbox,
+      #alert-image-lightbox-stage,
+      #alert-image-lightbox img {
+        touch-action: none;
+      }
+      @media (min-width: 768px) {
+        /* iPad sheets were a 28rem column in a wide blur, and a flex-1 card
+           turned a two-stop sheet into an empty tower. WebKit also smears
+           backdrop-filter into a frosted band under the status bar. Center a
+           wider card, let a short list hug its rows, and dim with a flat
+           scrim. Phones stay on the rules above. */
+        html.nt-in-app [id$="-modal"].fixed,
+        html.nt-in-app [id$="-sheet"].fixed {
+          -webkit-backdrop-filter: none !important;
+          backdrop-filter: none !important;
+        }
+        html.nt-in-app #schedule-modal,
+        html.nt-in-app #planner-train-sheet-modal,
+        html.nt-in-app #fare-modal,
+        html.nt-in-app #route-modal,
+        html.nt-in-app #planner-fare-breakdown-sheet,
+        html.nt-in-app #account-points-sheet,
+        html.nt-in-app #account-badge-how-sheet,
+        html.nt-in-app #account-contrib-sheet {
+          align-items: center;
+          justify-content: center;
+          padding: 1.5rem;
+        }
+        html.nt-in-app #schedule-modal > div,
+        html.nt-in-app #planner-train-sheet-modal > div,
+        html.nt-in-app #fare-modal > div {
+          flex: 0 1 auto;
+          width: min(42rem, 100%);
+          max-width: 42rem;
+          height: auto;
+          max-height: min(88dvh, calc(var(--nt-app-h, 100dvh) - 3rem));
+        }
+        /* First-run route pick uses the same column as these sheets. */
+        #welcome-modal > div {
+          max-width: 42rem;
+          padding-top: 2.75rem;
+        }
+        html.nt-in-app #schedule-modal > div > .relative,
+        html.nt-in-app #planner-train-sheet-modal > div > .relative {
+          flex: 0 1 auto;
+          min-height: 0;
+          height: auto;
+        }
+        html.nt-in-app #modal-list,
+        html.nt-in-app #planner-train-sheet-stops {
+          position: relative;
+          inset: auto;
+          max-height: min(62dvh, 36rem);
+        }
+        html.nt-in-app #route-modal > div {
+          width: min(36rem, 100%);
+          max-width: 36rem;
+          max-height: min(86dvh, 44rem);
+        }
+        html.nt-in-app #route-modal .pb-24 {
+          padding-bottom: 1rem;
+        }
+        html.nt-in-app #planner-fare-breakdown-sheet > div,
+        html.nt-in-app #account-badge-how-sheet > div,
+        html.nt-in-app #account-contrib-sheet > div {
+          width: min(36rem, 100%);
+          max-width: 36rem;
+          height: auto;
+          max-height: min(86dvh, 44rem);
+          border-radius: 1rem;
+        }
+        html.nt-in-app #account-points-sheet > div {
+          width: min(40rem, 100%);
+          max-width: 40rem;
+          height: min(86dvh, 48rem);
+          max-height: min(86dvh, 48rem);
+          border-radius: 1rem;
         }
       }
       @media (max-width: 639px) {
@@ -1450,10 +1597,20 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
         padding-bottom: calc(var(--nt-nav-h, 4rem) + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)) + 0.75rem);
         box-sizing: border-box;
       }
-      html.nt-in-app body.nav-bottom:not(.nt-immersive) #view-map.view-section.active,
-      html.nt-in-app body.nav-bottom:not(.nt-immersive) #view-community.view-section.active {
+      html.nt-in-app body.nav-bottom:not(.nt-immersive) #view-map.view-section.active {
         padding-bottom: calc(var(--nt-nav-h, 4rem) + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)) + 0.75rem);
         box-sizing: border-box;
+      }
+      /* The extra 0.75rem on other tabs is canvas. On Community that canvas
+         paints a white line between the composer and the navy bar. The pane
+         wallpaper should meet the bar. The nav height still clears the bar. */
+      html.nt-in-app body.nav-bottom:not(.nt-immersive) #view-community.view-section.active {
+        padding-bottom: calc(var(--nt-nav-h, 4rem) + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)));
+        background-color: color-mix(in srgb, #111827 6%, color-mix(in srgb, var(--nt-chrome-header) 16%, var(--nt-canvas)));
+        box-sizing: border-box;
+      }
+      html.dark.nt-in-app body.nav-bottom:not(.nt-immersive) #view-community.view-section.active {
+        background-color: color-mix(in srgb, #000 8%, color-mix(in srgb, var(--nt-chrome-header) 16%, var(--nt-canvas)));
       }
       /* Keyboard: keep Community filling leftover height (no gray slab)
          without shrinking the room chrome to fit Next Train. The composer
@@ -1487,6 +1644,88 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
         max-height: calc(100dvh - var(--nt-kb-h, 0px) - 7.5rem);
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
+      }
+      @media (min-width: 640px) {
+        html.nt-keyboard.nt-in-app body.nav-bottom:not(.nt-immersive) #community-composer-dock {
+          max-width: none;
+        }
+      }
+      /* Desktop uses the SEO routes column (max-w-2xl, 42rem) for the home
+         board, Trip Planner, and Community. A tablet narrows only the Next
+         Train board. The header and the bottom bar stay full width. A phone
+         never gets data-nt-form=tablet or desktop, including in landscape.
+         The full timetable, the map tab, leaflet maps, and image preview
+         stay edge to edge. */
+      html[data-nt-form="desktop"] #view-next-train.view-section,
+      html[data-nt-form="tablet"] #view-next-train.view-section,
+      html[data-nt-form="desktop"] #view-trip-planner.view-section,
+      html[data-nt-form="desktop"] #view-community.view-section {
+        width: min(42rem, 100%);
+        max-width: 42rem;
+        margin-left: auto;
+        margin-right: auto;
+        align-self: center;
+        box-sizing: border-box;
+      }
+      html[data-nt-form="desktop"] #view-map.view-section {
+        width: 100%;
+        max-width: none;
+        margin-left: 0;
+        margin-right: 0;
+        align-self: stretch;
+      }
+      html[data-nt-form="desktop"] #view-map .map-tab-pane > .shrink-0 {
+        padding-left: max(0.75rem, calc((100% - 42rem) / 2));
+        padding-right: max(0.75rem, calc((100% - 42rem) / 2));
+      }
+      html[data-nt-form="desktop"] #map-tracking-card,
+      html[data-nt-form="desktop"] #map-tracking-restore {
+        left: max(0.75rem, calc((100% - 42rem) / 2));
+      }
+      html[data-nt-form="desktop"] #alerts-channel {
+        align-items: center;
+        background-color: rgba(15, 23, 42, 0.55);
+      }
+      html.dark[data-nt-form="desktop"] #alerts-channel {
+        background-color: rgba(0, 0, 0, 0.62);
+      }
+      html[data-nt-form="desktop"] #alerts-channel-card {
+        width: min(42rem, 100%);
+        max-width: 42rem;
+        height: 100%;
+        max-height: 100%;
+      }
+      /* The time and the train line stay one pair. A full-bleed card was
+         parking the time on the left and the train name in the middle. */
+      html[data-nt-form="desktop"] #pretoria-time > .flex-row,
+      html[data-nt-form="tablet"] #pretoria-time > .flex-row,
+      html[data-nt-form="desktop"] #pienaarspoort-time > .flex-row,
+      html[data-nt-form="tablet"] #pienaarspoort-time > .flex-row {
+        justify-content: center;
+      }
+      html[data-nt-form="desktop"] #pretoria-time [data-nt-time-tile],
+      html[data-nt-form="tablet"] #pretoria-time [data-nt-time-tile],
+      html[data-nt-form="desktop"] #pienaarspoort-time [data-nt-time-tile],
+      html[data-nt-form="tablet"] #pienaarspoort-time [data-nt-time-tile] {
+        width: 11.25rem;
+        max-width: 11.25rem;
+      }
+      html[data-nt-form="desktop"] #pretoria-time [data-nt-time-tile] + div,
+      html[data-nt-form="tablet"] #pretoria-time [data-nt-time-tile] + div,
+      html[data-nt-form="desktop"] #pienaarspoort-time [data-nt-time-tile] + div,
+      html[data-nt-form="tablet"] #pienaarspoort-time [data-nt-time-tile] + div {
+        flex: 0 1 16rem;
+        width: 16rem;
+        max-width: 16rem;
+      }
+      html[data-nt-form="desktop"].nt-keyboard.nt-in-app body.nav-bottom:not(.nt-immersive) #community-composer-dock {
+        width: min(42rem, 100%);
+        max-width: 42rem;
+        left: 50%;
+        right: auto;
+        margin-left: 0;
+        margin-right: 0;
+        transform: translateX(-50%);
       }
       /* The dock leaves the flow and sits over the feed. Pad by the keys plus
          the dock, with a little extra, so the last bubble stays full size
@@ -1534,8 +1773,10 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
          The scrim stays inset:0 — raising overlay bottom left a full-width
          undimmed strip behind the oval (white on Classic light). Nav is z-110. */
       body.nav-bottom:not(.nt-immersive) #sidenav {
+        top: env(safe-area-inset-top, 0px);
         bottom: calc(var(--nt-nav-h, 4rem) + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)));
         height: auto;
+        border-top-left-radius: 1.25rem;
         border-bottom-left-radius: 1.25rem;
       }
       body.nav-bottom:not(.nt-immersive) #sidenav-overlay {

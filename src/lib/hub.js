@@ -10,6 +10,7 @@ import {
     getLatestChangelog,
     getChangelogVersionId,
     normalizeChangelogId,
+    changelogDotVisible,
 } from './config.js';
 import {
     safeStorage, escapeHTML, repairMojibake, restoreDeviceIdentity, formatAppDate,
@@ -76,6 +77,8 @@ import {
     getCachedLiveNotices,
     toggleAlertPinned,
     toggleAlertPollRawCounts,
+    sharedAlertSheetOpen,
+    noteSharedBoardNotices,
 } from './alerts-channel.js';
 import {
     layoutAlertPost,
@@ -1047,8 +1050,8 @@ function syncChangelogBadge() {
     if (verLabel) verLabel.textContent = APP_VERSION;
     const latest = getLatestChangelog();
     const cardId = getChangelogVersionId(latest);
-    const seenNorm = normalizeChangelogId(safeStorage.getItem('seen_changelog_version'));
-    if (badge) badge.classList.toggle('hidden', !cardId || seenNorm === normalizeChangelogId(cardId));
+    const seen = safeStorage.getItem('seen_changelog_version');
+    if (badge) badge.classList.toggle('hidden', !changelogDotVisible(seen, APP_VERSION) || !cardId);
 }
 
 /** Opens the public What's New modal. Copy comes from CHANGELOG_DATA (commuter-only). */
@@ -1466,7 +1469,6 @@ export async function submitPollVote(pollId, optionKey, optionText, pollMeta = n
             optionKeys: stored,
             optionText: optionText || texts.join(', ') || primary,
             timestamp: Date.now(),
-            deviceId: $deviceId.get() || safeStorage.getItem('next_train_device_id') || 'unknown',
         };
         const res = await fetch(
             `${DYNAMIC_BASE_URL}polls/${encodeURIComponent(pollId)}/${encodeURIComponent(uid)}.json?auth=${encodeURIComponent(token)}`,
@@ -2058,7 +2060,7 @@ function renderMessagesThread(list) {
         if (m.attachmentUrl) extraUrls.push(m.attachmentUrl);
         if (Array.isArray(m.attachmentUrls)) extraUrls.push(...m.attachmentUrls.filter(Boolean));
         const laid = mine
-            ? inboxMediaFromHtml(commuterFeedbackText(raw), extraUrls)
+            ? inboxMediaFromHtml(sanitizeHTML(commuterFeedbackText(raw)), extraUrls)
             : inboxMediaFromHtml(sanitizeHTML(stripAdminSignoff(raw)), extraUrls);
         const bodySource = laid.body || '';
         const body = /<[a-z][\s\S]*>/i.test(bodySource)
@@ -2169,10 +2171,10 @@ function ensureInboxReactionsModal() {
     if (sheet) return sheet;
     sheet = document.createElement('div');
     sheet.id = 'inbox-reactions-modal';
-    sheet.className = 'fixed inset-0 z-[160] hidden flex flex-col justify-end bg-black/50';
+    sheet.className = 'fixed inset-0 z-[160] hidden flex flex-col justify-end bg-black/50 p-0';
     sheet.innerHTML = `
-        <div data-sheet-card class="mx-auto flex max-h-[78vh] w-full max-w-md flex-col rounded-t-2xl border-t border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800">
-            <div class="flex justify-center pt-2" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
+        <div data-sheet-card class="mx-auto mt-auto flex max-h-[78vh] w-full max-w-md flex-col rounded-t-2xl border-t border-gray-200 bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-gray-700 dark:bg-gray-800">
+            <div data-sheet-grab class="flex justify-center pt-2" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
             <p class="px-4 pb-2 pt-3 text-base font-black text-gray-900 dark:text-white" data-inbox-react-title>Reactions</p>
             <div class="flex gap-2 overflow-x-auto px-4 pb-2" data-inbox-react-totals></div>
             <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-3" data-inbox-react-list></div>
@@ -2510,6 +2512,21 @@ export async function openMessagesThread(replyToAcknowledge = latestPendingAdmin
     } catch {
         renderMessagesThread(readLocalInbox());
     }
+}
+
+/** Open Feedback Hub on the message an admin reacted to. */
+export async function focusFeedbackReaction(messageId) {
+    const id = String(messageId || '').trim();
+    if (!id) return;
+    try {
+        await openMessagesThread();
+    } catch { /* the local thread can still scroll */ }
+    const host = document.getElementById('messages-thread-list');
+    const row = host?.querySelector(`[data-inbox-msg-id="${CSS.escape(id)}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    row.classList.add('is-selected');
+    window.setTimeout(() => row.classList.remove('is-selected'), 1800);
 }
 
 /**
@@ -2854,6 +2871,10 @@ export async function checkServiceAlerts(opts = {}) {
         // Notices first so a route swap does not wait on the inbox round-trip.
         const noticesPromise = fetchUnionNotices(region, routeId, { force }).then((validNotices) => {
             if (gen !== alertsCheckGen) return null;
+            if (sharedAlertSheetOpen()) {
+                noteSharedBoardNotices(validNotices);
+                return validNotices;
+            }
             setCachedLiveNotices(validNotices);
             const channel = document.getElementById('alerts-channel');
             if (channel && !channel.classList.contains('hidden')) {
@@ -2929,13 +2950,14 @@ export async function checkServiceAlerts(opts = {}) {
 
         const validNotices = await noticesPromise;
         if (gen !== alertsCheckGen) return;
+        if (sharedAlertSheetOpen()) return;
         if (!validNotices || validNotices.length === 0) return;
 
         const autoNotice = pickAutoOpenNotice(validNotices);
         if (autoNotice && !window._alertsChannelOpening) {
             window._alertsChannelOpening = true;
             whenIdleForAutoNotices(() => {
-                if (!canAutoOpenHomeNotices()) {
+                if (sharedAlertSheetOpen() || !canAutoOpenHomeNotices()) {
                     window._alertsChannelOpening = false;
                     return;
                 }

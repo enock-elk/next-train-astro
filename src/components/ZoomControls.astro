@@ -51,4 +51,13 @@
       outline-offset: 2px;
     }
   }
+  /* The preview dock owns the bottom edge (reply and reactions).
+     Zoom sits on the right, clear of that row. Map frames keep the
+     bottom-right pair. */
+  #alert-image-lightbox .nt-zoom-controls {
+    top: 50%;
+    bottom: auto;
+    right: 0.75rem;
+    transform: translateY(-50%);
+  }
 </style>

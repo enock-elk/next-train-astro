@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { partitionReactionInbox, readReactionInboxAck, rememberReactionInboxAck, reactionNoticeLine } from '../src/lib/community.js';
 import { checkContentSafety } from '../src/lib/content-safety.js';
 import { routeBlockedByCommunity } from '../src/lib/features.js';
 import { sanitizeBody, hasFirebaseAdminEnv, communityPublicPointsNext } from '../workers/nexttrain-community/worker.js';
@@ -64,12 +65,17 @@ const cases = [
     ['trust the process, the 0618 will come', 'allow'],
     ['weed on the tracks near Mears', 'allow'],
     ['the lights have no electricity', 'allow'],
+    ['electricity', 'allow'],
+    ['city power is off', 'allow'],
+    ['selling my monthly ticket', 'allow'],
+    ['R80 for my weekly ticket', 'allow'],
     ['I need to invest time waiting', 'allow'],
     ['chat . whatsapp . com/LNhd6dQTXXE5b2hI2xa9rE', 'block'],
     ['https://chat.whatsapp.com/LNhd6dQTXXE5b2hI2xa9rE', 'block'],
     ['BITCOIN INVESTMENT / MINING !!! The biggest secret of earning without labour, 100% legit and safe. Stay at home and invest with us. Your monthly salary won\'t make you Rich, join, trust the process invest your money here', 'block'],
     ['INVEST $200 GET $2,000 forex trading', 'block'],
-    ['prepaid electricity units for sale', 'block'],
+    ['prepaid electricity units for sale', 'allow'],
+    ['Hello everyone am selling electricity for any meter R350/1000units R450/1200units Eskom city power', 'block'],
     ['selling dagga at Koedoespoort', 'block'],
     ['nyaope cheap', 'block'],
     ['tik for sale tonight', 'block'],
@@ -90,7 +96,9 @@ const workerSource = await readFile(new URL('../workers/nexttrain-community/work
 
 assert.match(admin, /Admin\.approveHeldCommunity\s*=\s*async/);
 assert.match(admin, /Admin\.rejectHeldCommunity\s*=\s*async/);
-assert.match(admin, /\[kind === 'community_post' \? routePath : `\$\{routePath\}\/replies\/\$\{replyId\}`\]: payload/, 'approval writes the validated payload unchanged');
+assert.match(admin, /\[kind === 'community_post' \? routePath : `\$\{routePath\}\/replies\/\$\{replyId\}`\]: published/, 'approval writes the held message after the email and phone id are removed');
+assert.match(admin, /delete published\[field\]/, 'approval does not publish an email or a phone id');
+assert.match(admin, /keptEmail/, 'approval keeps the email on the operator activity row');
 assert.match(admin, /community_activity\/\$\{routeId\}/);
 assert.match(admin, /moderation_queue\/\$\{reportId\}/);
 assert.match(admin, /method:\s*'PATCH'/);
@@ -162,6 +170,7 @@ assert.match(community, /function communityVersionChip/, 'an operator sees the b
 assert.match(community, /openAdminChangelogLookup/, 'the community build opens the feedback version card');
 assert.match(community, /if \(!isAdminAuthed\(\)\) return ''/, 'commuters do not see the community version chip');
 assert.match(community, /users\/\$\{encodeURIComponent\(uid\)\}\/appVersion\.json/, 'a post with no build falls back to the account version');
+assert.match(community, /account_directory\/\$\{encodeURIComponent\(uid\)\}\/appVersion\.json/, 'an empty account build falls back to the directory');
 assert.match(community, /easeCommunityScroll/, 'a quoted message eases into view');
 assert.match(community, /showToast\('Sending', 'info', 1800, '', \{ action: true \}\)/, 'posting shows a Sending toast on every send');
 assert.match(community, /defaultRouteId/, 'a community message stores the default route');
@@ -195,8 +204,18 @@ assert.equal(nextDay.points, 9, 'the next day adds 2');
 const communityJs = readFileSync(new URL('../src/lib/community.js', import.meta.url), 'utf8');
 const communityView = readFileSync(new URL('../src/components/CommunityView.astro', import.meta.url), 'utf8');
 assert.match(communityJs, /community-reaction-who/, 'a reaction pill opens who reacted');
+assert.match(communityView, /button\.community-reaction-pill[\s\S]{0,280}background-color:\s*#fff/, 'every reaction pill uses the same white fill');
+assert.match(communityView, /\.dark button\.community-reaction-pill[\s\S]{0,220}background-color:\s*#111827/, 'dark reaction pills share one dark fill');
+assert.doesNotMatch(communityView, /\.community-reaction-pill[\s\S]{0,400}rgba\(0,\s*0,\s*0,\s*0\.06\)/, 'reaction pills do not pick up a gray shadow');
 assert.match(communityJs, /data-community-react-list/, 'community reactions list the people');
 assert.match(communityJs, /renderAvatarHtml\(reactorPhoto/, 'each reaction row shows an avatar');
+assert.match(communityJs, /photoURL: isAdminAuthed\(\) \? \(latest\?\.photoURL \|\| post\.photoURL \|\| ''\) : ''/, 'a community photo stays hidden until the public setting or an admin session');
+assert.match(communityJs, /data-full-photo/, 'an admin profile photo can open at full size');
+assert.match(communityJs, /openLightbox\(src\)/, 'a profile photo uses the in-app image viewer');
+assert.match(readFileSync(new URL('../src/lib/account.js', import.meta.url), 'utf8'), /if \(!existing\)[\s\S]{0,500}showPhotoInAlerts = true/, 'a new account defaults the profile photo on');
+assert.match(readFileSync(new URL('../src/lib/account.js', import.meta.url), 'utf8'), /typeof remotePrefs\.showPhotoInAlerts === 'boolean'/, 'an existing photo choice is left as stored');
+assert.match(readFileSync(new URL('../public/js/admin.js', import.meta.url), 'utf8'), /data-full-photo/, 'monitor and account photos carry the full-size address');
+assert.match(communityJs, /return allowedPublicPhoto\(uid\)/, 'a reaction photo waits for the same public setting');
 assert.match(readFileSync(new URL('../src/lib/ui.js', import.meta.url), 'utf8'), /community-reactions-modal/, 'the community reactions sheet closes like the fare sheet');
 assert.doesNotMatch(readFileSync(new URL('../src/lib/alerts-channel.js', import.meta.url), 'utf8'), /data-community-react-list/, 'alert reactions do not reuse the community people list');
 assert.match(readFileSync(new URL('../src/lib/alerts-channel.js', import.meta.url), 'utf8'), /data-alert-react-people/, 'admins can see who reacted on an alert');
@@ -206,6 +225,7 @@ assert.match(readFileSync(new URL('../src/lib/alerts-channel.js', import.meta.ur
 assert.match(readFileSync(new URL('../src/lib/alerts-channel.js', import.meta.url), 'utf8'), /openUserTrustLookup/, 'reaction lookup opens the user sheet');
 assert.match(communityJs, /community-select-share/, 'a selected message can be shared from the header');
 assert.match(communityJs, /queueCommunityFocus/, 'a community link can open that post');
+assert.match(communityView, /min-width: min\(100%, max-content\)/, 'a community name row keeps the version chip on a short bubble');
 assert.match(communityView, /id="community-select-report"/, 'report sits on the community header');
 assert.match(communityView, /id="community-select-delete"/, 'delete sits on the community header');
 assert.match(communityView, /id="community-select-menu-btn"[^>]*\bhidden\b/, 'the community menu starts hidden');
@@ -224,5 +244,59 @@ assert.equal(routeBlockedByCommunity({ blockedRegionIds: ['KZN'] }, kzn), true, 
 assert.equal(routeBlockedByCommunity({ blockedRegionIds: ['KZN'] }, gp), false, 'a blocked region leaves the other regions open');
 assert.equal(routeBlockedByCommunity({ blockedRouteIds: ['pta-kempton'] }, gp), true, 'a blocked route closes that room');
 assert.equal(routeBlockedByCommunity({ blockedRouteIds: ['pta-kempton'] }, { id: 'pta-pien', region: 'GP' }), false, 'a blocked route leaves the rest of the region open');
+
+const reactionUid = 'reaction-ack-test';
+const firstVisit = partitionReactionInbox({
+    postA: { at: 100, from: 'someone', routeId: 'pta-kempton', name: 'Thandeka' },
+}, { uid: reactionUid, viewingRouteId: '', acked: {} });
+assert.equal(firstVisit.fresh.length, 1, 'a new reaction toasts');
+assert.equal(reactionNoticeLine(firstVisit.fresh.map(([, row]) => row)), 'Thandeka reacted to your message');
+assert.equal(reactionNoticeLine([
+    { name: 'Thandeka' },
+    { name: 'Sindisiwe' },
+]), 'Thandeka and Sindisiwe reacted to 2 of your messages');
+assert.equal(reactionNoticeLine([
+    { name: 'Thandeka' },
+    { name: 'Thandeka' },
+]), 'Thandeka reacted to 2 of your messages');
+rememberReactionInboxAck(reactionUid, { postA: 100 });
+const nextEntry = partitionReactionInbox({
+    postA: { at: 100, from: 'someone', routeId: 'pta-kempton', name: 'Thandeka' },
+    postB: { at: 250, from: 'someone', routeId: 'pta-leralla', name: 'Thandeka' },
+}, { uid: reactionUid, viewingRouteId: '', acked: readReactionInboxAck(reactionUid) });
+assert.deepEqual(nextEntry.stale, ['postA'], 'the same reaction does not toast on the next entry');
+assert.equal(nextEntry.fresh.length, 1, 'a later reaction still toasts once');
+assert.equal(nextEntry.fresh[0][0], 'postB');
+const openRoom = partitionReactionInbox({
+    postA: { at: 300, from: 'someone', routeId: 'pta-kempton', name: 'Thandeka' },
+}, { uid: reactionUid, viewingRouteId: 'pta-kempton', acked: {} });
+assert.deepEqual(openRoom.here, ['postA'], 'the open room clears a reaction without a toast');
+assert.equal(openRoom.fresh.length, 0);
+const feedbackOpen = partitionReactionInbox({
+    msgA: { at: 400, from: 'admin', kind: 'feedback', name: 'Enock' },
+}, { uid: reactionUid, feedbackOpen: true, acked: {} });
+assert.deepEqual(feedbackOpen.here, ['msgA'], 'an open Feedback Hub clears a reaction without a toast');
+const feedbackClosed = partitionReactionInbox({
+    msgA: { at: 400, from: 'admin', kind: 'feedback', name: 'Enock' },
+}, { uid: reactionUid, feedbackOpen: false, acked: {} });
+assert.equal(feedbackClosed.fresh.length, 1, 'a feedback reaction toasts when Feedback Hub is closed');
+const own = partitionReactionInbox({
+    postA: { at: 1, from: reactionUid, routeId: 'pta-kempton' },
+}, { uid: reactionUid, acked: {} });
+assert.equal(own.fresh.length, 0, 'your own reaction does not toast');
+const many = {};
+for (let i = 0; i < 41; i += 1) many[`p${i}`] = i + 1;
+rememberReactionInboxAck('reaction-ack-cap', many);
+const capped = readReactionInboxAck('reaction-ack-cap');
+assert.equal(capped.p0, undefined, 'an old reaction ack can drop off this phone');
+assert.equal(capped.p40, 41);
+assert.equal(Object.keys(capped).length, 40);
+assert.match(communityJs, /if \(shown !== true\) return;/, 'a reaction toast is stored only after it is shown');
+assert.match(communityJs, /rememberReactionInboxAck\(uid, updates\)/, 'a shown reaction is remembered on this phone');
+assert.match(communityJs, /clearReactionInboxRows\(uid, communityFresh\)/, 'a shown reaction is deleted from the inbox');
+assert.match(communityJs, /inbox_react_notice/, 'an admin feedback reaction joins the same toast');
+assert.match(communityJs, /focusFeedbackReaction/, 'a reaction toast opens that feedback message');
+assert.match(communityJs, /if \(rest\.length\) presentReactionToasts\(rest\)/, 'a second reacted message waits for the next tap');
+assert.doesNotMatch(communityJs, /reactionInboxSeen/, 'a reaction toast does not rely on a memory-only seen flag');
 
 console.log(`Community safety verified: ${cases.length} language cases, client/worker parity, held publishing paths.`);

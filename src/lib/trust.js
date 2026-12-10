@@ -371,6 +371,17 @@ export async function queueAutoModeration(opts = {}) {
         status: 'open',
         appVersion: APP_VERSION,
     };
+    if (payload.publish?.payload && typeof payload.publish.payload === 'object') {
+        const published = { ...payload.publish.payload };
+        delete published.email;
+        delete published.deviceId;
+        delete published.diagnostics;
+        delete published.contact;
+        delete published.phone;
+        delete published.accountUid;
+        delete published.reportedByEmail;
+        payload.publish = { ...payload.publish, payload: published };
+    }
     try {
         if (!window.firebaseAuth) await bootFirebase();
         if (window.firebaseAuth && !window.firebaseAuth.currentUser && window.firebaseSignInAnonymously) {

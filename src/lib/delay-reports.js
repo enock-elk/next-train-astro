@@ -5,7 +5,7 @@
  * {
  *   reportId, routeId, region, station, trainId, scheduledTime, arrivalTime,
  *   destination, status: early|on_time|late|cancelled,
- *   lateBucket, note, uid, deviceId, isGuest, timestamp, statusOpen: 'open',
+ *   lateBucket, note, uid, isGuest, timestamp, statusOpen: 'open',
  *   severity (legacy map), appVersion, source
  * }
  */
@@ -74,6 +74,16 @@ const ASKED_PREFIX = 'delayAsked_';
 
 function getDeviceId() {
     return $deviceId.get() || safeStorage.getItem('next_train_device_id') || 'unknown';
+}
+
+function delayReporterUid(acct) {
+    if (acct?.status === 'signed-in' && acct.uid) return String(acct.uid);
+    try {
+        const uid = window.firebaseAuth?.currentUser?.uid;
+        return uid ? String(uid) : null;
+    } catch {
+        return null;
+    }
 }
 
 function getNowSeconds() {
@@ -744,8 +754,7 @@ export async function submitDelayValidation({ routeId, trainId, scheduledTime, a
         lateBucket: status === 'late' ? 'unsure' : null,
         note: null,
         severity: 'moderate',
-        uid: acct.status === 'signed-in' ? acct.uid : null,
-        deviceId: getDeviceId(),
+        uid: delayReporterUid(acct),
         isGuest: acct.status !== 'signed-in',
         timestamp: Date.now(),
         statusOpen: 'open',
@@ -802,6 +811,8 @@ export async function submitQuickDelayReport({
     if (!limit.ok) return { ok: false, message: limit.message };
     const trainKey = trainReportKey({ routeId, trainId, scheduledTime, station });
     const existing = getOwnReport(trainKey);
+    const token = await ensureAuthToken();
+    const authParam = token ? `?auth=${encodeURIComponent(token)}` : '';
     const acct = $account.get();
     const isGuest = acct.status !== 'signed-in';
     const reportId = existing?.reportId || `dr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -820,8 +831,7 @@ export async function submitQuickDelayReport({
         lateBucket: status === 'late' ? (lateBucket || 'unsure') : null,
         note: null,
         severity: severityFromStatus(status, lateBucket),
-        uid: isGuest ? null : (acct.uid || null),
-        deviceId: getDeviceId(),
+        uid: delayReporterUid(acct),
         isGuest,
         timestamp: existing?.timestamp || Date.now(),
         updatedAt: Date.now(),
@@ -830,8 +840,6 @@ export async function submitQuickDelayReport({
         source,
     };
     try {
-        const token = await ensureAuthToken();
-        const authParam = token ? `?auth=${encodeURIComponent(token)}` : '';
         const res = await fetch(`${DYNAMIC_BASE_URL}delay_reports/${reportId}.json${authParam}`, {
             method: existing ? 'PATCH' : 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -1044,6 +1052,8 @@ async function submitTrainReportPayload({ status, lateBucket, note }) {
     showErr('');
 
     try {
+        const token = await ensureAuthToken();
+        const authParam = token ? `?auth=${encodeURIComponent(token)}` : '';
         const isGuest = acct.status !== 'signed-in';
         const isUpdate = !!existing?.reportId;
         const reportId = isUpdate ? existing.reportId : `dr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -1062,8 +1072,7 @@ async function submitTrainReportPayload({ status, lateBucket, note }) {
             lateBucket: lateBucket || null,
             note: noteToStore || null,
             severity: severityFromStatus(status, lateBucket),
-            uid: isGuest ? null : (acct.uid || null),
-            deviceId: getDeviceId(),
+            uid: delayReporterUid(acct),
             isGuest,
             timestamp: isUpdate ? (existing.timestamp || Date.now()) : Date.now(),
             updatedAt: Date.now(),
@@ -1072,8 +1081,6 @@ async function submitTrainReportPayload({ status, lateBucket, note }) {
             source: isUpdate ? 'live_board_train_update' : 'live_board_train',
         };
 
-        const token = await ensureAuthToken();
-        const authParam = token ? `?auth=${encodeURIComponent(token)}` : '';
         const res = await fetch(`${DYNAMIC_BASE_URL}delay_reports/${reportId}.json${authParam}`, {
             method: isUpdate ? 'PATCH' : 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -1258,7 +1265,7 @@ function maybeAskCorroboration(byRoute) {
     const nowSec = getNowSeconds();
 
     const candidate = reports.find((r) => {
-        if (!r?.trainId || r.deviceId === myId) return false;
+        if (!r?.trainId || r.deviceId === myId || (r.uid && r.uid === delayReporterUid($account.get()))) return false;
         const status = r.trainStatus || r.status;
         if (!status || status === 'closed') return false;
         const key = r.trainKey || trainReportKey({
@@ -1352,7 +1359,7 @@ function groupReportsForAccordion(rows) {
 function reportConsensusCandidate(reports, routeId, trainId) {
     const myId = getDeviceId();
     return (reports || []).find((r) => {
-        if (!r?.trainId || r.deviceId === myId) return false;
+        if (!r?.trainId || r.deviceId === myId || (r.uid && r.uid === delayReporterUid($account.get()))) return false;
         if (trainId && String(r.trainId) !== String(trainId)) return false;
         const status = r.trainStatus || r.status;
         if (!status || status === 'closed') return false;

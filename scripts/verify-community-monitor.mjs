@@ -82,6 +82,22 @@ const hercules = helpers.preview('post-old', {
     timestamp: 1757196300000,
 });
 assert.equal(hercules.body, 'Hello Hercules, testing.');
+const photoOnly = helpers.preview('post-photo', {
+    postId: 'post-photo',
+    body: '',
+    uid: 'u9',
+    timestamp: 1757196400000,
+    attachments: [{ kind: 'image', url: 'https://example.com/a.jpg' }],
+});
+assert.equal(photoOnly.body, 'Photo', 'a picture with no caption is a Photo, not an empty room');
+const captioned = helpers.preview('post-cap', {
+    postId: 'post-cap',
+    body: 'Platform photo',
+    uid: 'u9',
+    timestamp: 1757196500000,
+    attachments: [{ kind: 'image', url: 'https://example.com/b.jpg' }],
+});
+assert.equal(captioned.body, 'Platform photo');
 assert.equal(hercules.activity.kind, 'post');
 assert.equal(hercules.activity.postId, 'post-old');
 const replied = helpers.preview('post1', {
@@ -115,6 +131,14 @@ assert.match(admin, /mq-hide-post/);
 assert.match(admin, /mq-shadow-ban/);
 assert.match(admin, /id="mq-thread-actions"/, 'message actions sit in the route header');
 assert.match(admin, /_mqSelectMessage/, 'a monitor message is selected to open its actions');
+assert.match(admin, /dataset\.holdBound/, 'a monitor message is selected by holding, not by a tap');
+assert.match(admin, /if \(row\.classList\.contains\('is-selected'\)\) return;/, 'a second hold does not clear the selection');
+assert.match(admin, /nt-mq-flush/, 'Community Monitor drops the Dev Mode card margins');
+assert.match(css, /#dev-modal\.nt-mq-flush/, 'the monitor shell is flush to the screen');
+assert.match(community, /closest\('#mq-thread, #moderation-queue-panel'\)/, 'the commuter chat does not clear a monitor selection');
+assert.match(admin, /parkMonitorActions\(true\)/, 'held message actions move into the visible header');
+assert.match(admin, /formatDevDate/, 'Dev Mode dates read 01 Nov 2026');
+assert.match(admin, /ut-delete-account/, 'account lookup can delete the live profile');
 assert.doesNotMatch(admin, /cm-options-toggle/, 'the floating options control is gone');
 assert.match(admin, /id="mq-plus"/, 'suggestions, attachments, and the https field sit behind plus');
 assert.match(admin, /community-bubble-name-row/, 'monitor bubbles use the commuter name row');
@@ -206,16 +230,42 @@ this.may = communityUnreadMayCount;
             replies: { r1: { timestamp: 40, body: 'reply', uid: 'c' } },
         },
         { timestamp: 50, body: 'mine', uid: 'me' },
+        { timestamp: 80, body: 'Deleted message', deleted: true, uid: 'b' },
     ];
     assert.equal(unread.count(posts, '', 0), 4, 'an unseen room counts posts and nested replies');
     assert.equal(unread.count(posts, 'me', 20), 2, 'messages after the cursor stay unread, including a reply');
+    assert.equal(unread.count([{ timestamp: 90, body: 'Deleted message', deleted: true, uid: 'b' }], '', 20), 0, 'a deleted message does not raise the badge');
+    assert.equal(unread.count([{ timestamp: 90, body: 'Deleted by an Admin', uid: 'b' }], '', 20), 0, 'an admin deletion does not raise the badge');
     assert.equal(unread.may('signed-in', { seenLoaded: false }), false, 'a signed-in badge waits for the account seen cursors');
     assert.equal(unread.may('guest', { authSettled: false }), false, 'a restoring session does not count every message as unread');
     assert.equal(unread.may('guest', { authSettled: true }), true, 'a settled guest uses this phone cursor');
     assert.equal(unread.may('signed-in', { seenLoaded: true }), true, 'a loaded account cursor can count');
 }
-assert.match(community, /UNREAD_AWAY_MS = 20 \* 1000/, 'other tabs check for new community messages about every 20 seconds');
-assert.doesNotMatch(community, /UNREAD_AWAY_MS = 3 \* 60 \* 1000/, 'the away unread check is not a 3 minute wait');
+assert.match(community, /UNREAD_AWAY_MS = 5 \* 60 \* 1000/, 'other tabs check community timestamps about every 5 minutes');
+assert.doesNotMatch(community, /UNREAD_AWAY_MS = 20 \* 1000/, 'the away unread check is not a 20 second poll');
+assert.match(community, /community_index\//, 'the badge reads the timestamp index');
+assert.match(community, /Still fetching new messages\./, 'a slow room refresh says it is still fetching');
+assert.match(community, /function loadOlderCommunityPosts/, 'older messages load when the reader scrolls up');
+{
+    const countAt = community.indexOf('async function fetchIndexNewerThan');
+    const countEnd = community.indexOf('let unreadRefreshToken');
+    const countSrc = community.slice(countAt, countEnd);
+    assert.match(countSrc, /community_index/, 'the unread count reads timestamps');
+    assert.doesNotMatch(countSrc, /posts\.json/, 'the unread count does not download message text');
+    assert.doesNotMatch(countSrc, /!cursor\.established\) return 0/, 'a room this phone has not opened is still counted from the index');
+    assert.match(countSrc, /params\.set\('orderBy', '"t"'\)/, 'the badge orders the timestamp field once');
+    assert.doesNotMatch(countSrc, /orderBy=%22/, 'the badge does not hand-encode the orderBy quotes');
+    assert.match(countSrc, /ntTrace/, 'a denied index read is traced');
+}
+{
+    const pinAt = community.indexOf('function sheetViewport');
+    const pinEnd = community.indexOf('function openReactionChooser');
+    const pinSrc = community.slice(pinAt, pinEnd);
+    assert.match(pinSrc, /vv\.scale > 1\.01/, 'a pinch-zoomed reactions sheet uses the visual viewport scale');
+    assert.match(pinSrc, /offsetLeft/, 'a pinch-zoomed scrim adds the visual viewport left offset');
+    assert.match(pinSrc, /zoomed \? vv\.left : 0/, 'an unzoomed sheet does not add a viewport offset');
+    assert.match(pinSrc, /vv\.height - rect\.top/, 'an unzoomed sheet still sits on the visible nav');
+}
 assert.match(community, /scheduleUnreadRetry\(\)/, 'a skipped unread count tries again');
 assert.doesNotMatch(community, /Date\.now\(\) - unreadPolledAt < 45000/, 'returning to the app does not wait 45 seconds to count');
 {
@@ -245,13 +295,17 @@ this.wait = null;
     const waitEnd = community.indexOf('async function countUnreadOnRoute');
     const waits = {};
     new Function(`${community.slice(waitStart, waitEnd).replace(/^export /gm, '')}
-const UNREAD_POLL_MS = 45000;
-const UNREAD_AWAY_MS = 20000;
+const UNREAD_POLL_MS = 5 * 60 * 1000;
+const UNREAD_AWAY_MS = 5 * 60 * 1000;
 this.wait = communityUnreadPollWait;
 `).call(waits);
-    assert.equal(waits.wait(false), 20000, 'another tab polls on the short wait');
-    assert.equal(waits.wait(true), 45000, 'the open tab can wait longer because the room is live');
+    assert.equal(waits.wait(false), 5 * 60 * 1000, 'another tab waits 5 minutes');
+    assert.equal(waits.wait(true), 5 * 60 * 1000, 'the open tab checks about every 5 minutes');
 }
+assert.equal(rules.rules.community_index['.read'], true, 'community timestamps are readable without the message text');
+assert.deepEqual(rules.rules.community_index.$routeId['.indexOn'], ['t'], 'the badge orders the timestamp index');
+assert.match(worker, /function seedCommunityIndex/, 'the worker seeds an empty timestamp index');
+assert.match(worker, /community_index\/\$\{routeId\}\/\$\{postId\}/, 'a new post writes its timestamp');
 assert.match(rules.rules.users.$uid.community_seen.$routeId['.validate'], /newData\.isNumber/, 'account seen cursors are timestamps');
 assert.match(community, /\.\.\.replyToPayload/, 'quote-reply top-level posts keep their quote when held or published');
 assert.match(worker, /rtdbUpdate\(env, \{/);
@@ -313,16 +367,29 @@ assert.match(community, /data-community-unread-divider/, 'unread messages start 
 assert.match(community, /unreadSpan > height \+ 8/, 'a tall unread block opens on the divider');
 assert.match(community, /mode: 'both'/, 'a short unread block opens with the latest messages');
 assert.match(community, /mode: 'short'/, 'a room that does not fill the screen stays at the top');
-assert.match(community, /function preloadCommunityRoom/, 'the current route is preloaded before Community opens');
+assert.match(community, /function warmLastCommunityRoom/, 'startup still has a named warm step');
+{
+    const warmAt = community.indexOf('function warmLastCommunityRoom');
+    const warmEnd = community.indexOf('export function preloadCommunityRoom');
+    assert.doesNotMatch(community.slice(warmAt, warmEnd), /fetchRoutePosts/, 'startup does not download a room of messages');
+}
+assert.match(community, /function preloadCommunityRoom/, 'an explicit preload helper still exists');
+assert.doesNotMatch(community, /preloadCommunityRoom\(id\)/, 'a route change does not preload the community room');
+assert.doesNotMatch(community, /else \{\s*preloadCommunityRoom\(\)/, 'returning to the app does not preload the community room');
 assert.match(community, /is-parking/, 'the feed stays hidden until the open position is set');
 assert.match(community, /setCommunityRoomLoading\(true\)/, 'a room switch shows the spinner while the feed is parked');
 assert.match(community, /This phone doesn't have this line's messages yet/, 'an offline room does not claim it has no posts');
 assert.match(community, /!slim\.length && communityIsOffline\(\)\) return/, 'an offline miss does not wipe the saved room');
-assert.match(community, /anchor\.placed && !anchor\.taken/, 'an open view stays until the person scrolls or sends');
+assert.match(community, /detectedCommunityUnread/, 'the room reopens on new messages only when they were already detected');
+assert.match(community, /stickCommunityTail/, 'a pinned reader stays on the latest message when a picture loads');
+assert.match(community, /communityHoldPost/, 'a reader who scrolled up stays on that message');
+assert.match(community, /firebaseDbOnChildAdded/, 'the open room listens for changed posts instead of re-downloading the window');
+assert.match(community, /postsListenRouteId === routeId && typeof postsUnsub === 'function'/, 'an open room does not restart its live listener');
 const logic = await readFile(new URL('../src/lib/logic.js', import.meta.url), 'utf8');
-assert.match(logic, /__ntCommunityStablePoll/, 'community unread is checked once after the board is stable');
-assert.match(logic, /5000/, 'the stable community check waits about 5 seconds');
-assert.match(logic, /preloadCommunityRoom/, 'the stable board preloads the community room');
+assert.doesNotMatch(logic, /preloadCommunityRoom/, 'the stable board does not preload the community room');
+assert.doesNotMatch(logic, /__ntCommunityStablePoll/, 'the stable board does not start a second community read');
+const seoRoom = await readFile(new URL('../src/components/SeoRouteCommunity.astro', import.meta.url), 'utf8');
+assert.doesNotMatch(seoRoom, /setInterval\(\(\) => \{\s*if \(document\.visibilityState === 'visible'\) load\(\);\s*\}, 45000\)/, 'a route page does not poll the community room');
 assert.match(communityView, /is-parking/, 'Community markup hides the feed until it is parked');
 assert.match(communityView, /id="community-feed-loading"/, 'the room spinner sits outside the parked feed');
 assert.match(communityView, /Opening this room\.\.\./, 'the room spinner uses a short line');
@@ -403,6 +470,11 @@ const guideAt = communityView.indexOf('id="community-guide-open"');
 assert.ok(playAt >= 0 && guideAt > playAt, 'Play sits above Guide');
 assert.match(communityView, /id="community-composer-speak"[^>]*aria-label="Play"/, 'the community composer control is labelled Play');
 assert.match(communityView, /community-composer-plus/, 'the admin attach control sits inside the composer');
+const shellAt = communityView.indexOf('id="community-composer-shell"');
+const replyAt = communityView.indexOf('id="community-reply-bar"');
+const fieldAt = communityView.indexOf('id="community-composer"');
+assert.ok(shellAt >= 0 && replyAt > shellAt && fieldAt > replyAt, 'a quoted message sits inside the composer');
+assert.match(community, /shell\?\.classList\.add\('is-quoting'\)/, 'quoting marks the composer shell');
 assert.match(community, /AUTHOR_DELETE_MS = 10 \* 60 \* 60 \* 1000/, 'an author can delete their own message for 10 hours');
 assert.match(community, /rememberCommunityHidden/, 'a rider can hide someone else\'s message on this phone');
 assert.match(communityView, /community-select-hide-me/, 'delete for me sits on the selection header');

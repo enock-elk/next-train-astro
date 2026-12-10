@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { warningTriangleSvg, expandJhbLabel, applyFittedLabel, lineSwatchClass } from '../src/lib/utils.js';
-import { APP_VERSION, CHANGELOG_DATA, FARE_CONFIG, FORCE_UPDATE_REQUIRED, ROUTES } from '../src/lib/config.js';
+import { APP_VERSION, CHANGELOG_DATA, FARE_CONFIG, FORCE_UPDATE_REQUIRED, ROUTES, changelogDotVisible } from '../src/lib/config.js';
 import {
     collectHubOnwardOptions,
     fitStationLabel,
@@ -217,6 +217,11 @@ assert(hub.includes("welcomeSeen") && hub.includes('maybeForceShowChangelog'), '
 assert(hub.includes("if (!latest?.forceShow) return"), 'What’s New auto-open is opt-in via forceShow');
 assert(hub.includes('verLabel.textContent = APP_VERSION'), 'sidenav version always paints APP_VERSION');
 assert(hub.includes('getChangelogVersionId(latest)'), 'unread What’s New badge still uses the latest public card id');
+assert(hub.includes('changelogDotVisible'), 'What’s New dot follows a detailed listing, not the version chip');
+assert(changelogDotVisible('', 'V10_11.20.3') === true, 'an unseen detailed listing for this build shows the dot');
+assert(changelogDotVisible('V10_11.20.3', 'V10_11.20.3') === false, 'opening that listing clears the dot');
+assert(changelogDotVisible('', APP_VERSION) === false, 'a version bump with no new listing hides the dot');
+assert(changelogDotVisible('', 'V10_12.09.2', [{ id: 'V10_12.09.2', features: ['no release notes.'] }]) === false, 'a no-release-notes card does not light the dot');
 assert(hub.includes("from './feedback-contact.js'"), 'hub validates optional contact');
 assert(hub.includes('paintContactField'), 'hub paints contact validity on input and submit');
 {
@@ -364,12 +369,15 @@ assert(logic.includes('try ${sourceKey}'), 'waterfall logs each source attempt')
 assert(logic.includes('fail ${sourceKey}'), 'waterfall logs each source failure');
 assert(logic.includes('success ${sourceKey}'), 'waterfall logs the winning source');
 assert(ui.includes('NT OfflineChrome:'), 'offline dock confirm logs each probe host');
-assert(logic.includes("sourcesToTry = ['CLOUDFLARE', 'FIREBASE', 'GITHUB']"), 'waterfall prefers Cloudflare before Firebase');
+assert(logic.includes("sourcesToTry = ['CLOUDFLARE', 'GITHUB', 'FIREBASE']"), 'waterfall tries the cache edge, then GitHub, then Firebase');
 assert(logic.includes('WATERFALL_BUDGET_MS = 18_000'), 'waterfall has an 18s hard budget');
-assert(logic.includes('CLOUDFLARE: 5000'), 'Cloudflare schedule timeout is 5s');
+assert(logic.includes('CLOUDFLARE: 8000'), 'Cloudflare schedule timeout is 8s');
 assert(logic.includes('FIREBASE: 7000'), 'Firebase schedule timeout is 7s');
 assert(logic.includes('lastUpdated did not answer — keeping the timetable already painted'), 'a painted timetable stays when lastUpdated does not answer');
-assert(logic.includes('skipping the Firebase timetable'), 'IndexedDB paint skips the Firebase timetable when the cache edge missed');
+assert(logic.includes('skipping the database timetable'), 'a painted timetable is not downloaded from the database when the edge misses');
+assert(logic.includes('cache probe missed — still trying the cache before the timetable copy'), 'a probe miss still tries the cache edge');
+assert(logic.includes('schedules/easterncape.json'), 'the cache probe is a cached schedule file, not an uncached Firebase config read');
+assert(logic.includes('publicProbeAbort.abort'), 'a cache hit stops the Firebase reachability read');
 assert(logic.includes('const OVERLAY_TTL_MS = 20 * 60 * 1000'), 'overlay refresh is 20 minutes');
 assert(logic.includes('standardInterval: 20 * 60 * 1000') || readFileSync(new URL('../src/lib/config.js', import.meta.url), 'utf8').includes('standardInterval: 20 * 60 * 1000'), 'board refresh is 20 minutes');
 assert(logic.includes('GITHUB: 8000'), 'GitHub schedule timeout is 8s');
@@ -526,7 +534,7 @@ assert(communityJs.includes('Please be kind and respectful.'), 'composer kindnes
 assert(communityJs.includes('revealCommunityRow') && !communityJs.includes("row.scrollIntoView"), 'a community link scrolls the room only');
 assert(communityJs.includes('nt-community-force-flash'), 'a community link rings the message the way an alert does');
 assert(communityJs.includes('data-community-react-choose') && communityJs.includes('nt-sheet-above-nav'), 'the grey face opens reaction choices and the sheet stays off the bottom bar');
-assert(communityView.includes('id="community-attach-modal"') && communityView.includes('community-poster-select') && communityView.includes('community-composer-plus'), 'admin attach sits in the composer and opens the poster sheet');
+assert(communityView.includes('id="community-attach-modal"') && communityView.includes('community-poster-grid') && communityView.includes('community-attach-photo') && communityView.includes('community-composer-plus'), 'admin attach sits on the left of the composer and opens the poster grid');
 assert(!communityView.includes('>Attach</button>'), 'community attach is not a full-width Attach button');
 assert(communityJs.includes("acct.uid === uid"), 'your own reaction uses the name saved on the account');
 const hubModals = readFileSync(new URL('../src/components/HubModals.astro', import.meta.url), 'utf8');
@@ -562,6 +570,8 @@ assert(!hubModals.includes('Schedules and trip planning work fully as a guest'),
 assert(hubModals.includes('Show my photo next to my name'), 'photo opt-in is commuter-facing');
 assert(hubModals.includes('Show my level on Community'), 'Community level opt-out sits with photo');
 assert(hubModals.includes('id="account-photo-alerts"'), 'photo opt-in checkbox exists');
+assert(hubModals.includes('#account-emoji-picker.is-photo-on'), 'profile photo greys the avatar choices');
+assert(accountJs.includes("picker?.classList.toggle('is-photo-on', photoWins)"), 'avatar choices grey only while a photo is showing');
 assert(hubModals.includes('id="account-marks-community"'), 'Community level checkbox exists');
 assert(hubModals.includes('id="account-profile-toggle"') && hubModals.includes('id="account-profile-panel"'), 'signed-in name, email, and photo open Edit profile');
 assert(hubModals.includes('Messages stay locked until this is done'), 'verify card explains messages stay locked');
@@ -777,7 +787,11 @@ assert(hubModals.includes('id="nt-admin-publish-train"'), 'admin nearby sheet ca
     assert(ridePings.includes('RIDE_GPS_STALE_MS'), 'GPS stale window is exported');
     assert(ridePings.includes('ONBOARD_FAST_PING_MS = 5 * 1000'), 'a moving train publishes every 5 seconds');
     assert(ridePings.includes('ONBOARD_STATIONARY_PING_MS = 8 * 1000'), 'a parked train publishes every 8 seconds');
-    assert(ridePings.includes('armRidePingOnDisconnect'), 'sharer arms onDisconnect cleanup');
+    assert(ridePings.includes('armRidePingOnDisconnect'), 'sharer cancels a leftover onDisconnect delete');
+    assert(ridePings.includes('must not delete the ping'), 'a dropped socket must not delete the live share');
+    assert(!ridePings.includes('od.remove()'), 'ride pings are not removed on disconnect');
+    assert(!ridePings.includes("() => stopRidePingsListener(routeId)"), 'a listener error does not unsubscribe');
+    assert(!ridePings.includes("queueOnboardPause('offline')"), 'a false offline flag does not pause the share');
     assert(ridePings.includes('STATIONARY_AUTO_STOP_MS'), 'prolonged stationary sharing auto-stops');
     assert(ridePings.includes('startBackgroundTicker(') && ridePings.includes('ONBOARD_LOOP_TICK_MS'), 'onboard loop ticks from a Web Worker so background throttling cannot starve it');
     assert(ridePings.includes('SHARE_PROMPT_TIMEOUT_MS = 90 * 1000'), 'unanswered share prompts stop the share after 90 seconds');

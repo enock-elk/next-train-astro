@@ -59,6 +59,22 @@
  * * GUARDIAN PHASE 15 [10 Jul 2026]: Appended standard route-status cues directly to the drop-down selectors by cross-referencing live Firebase payloads.
 */
 
+/** Today 23:59 on a Johannesburg wall clock, for a datetime-local field. */
+function ntAdminJohannesburgEndOfTodayValue(now) {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Johannesburg',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(now instanceof Date ? now : new Date());
+    const pick = (type) => parts.find((part) => part.type === type)?.value || '';
+    const year = pick('year');
+    const month = pick('month');
+    const day = pick('day');
+    if (!year || !month || !day) return ntAdminEndOfTodayLocalValue(now);
+    return `${year}-${month}-${day}T23:59`;
+}
+
 /** Local datetime-local value for that calendar day at 23:59 (admin expiry default). */
 function ntAdminEndOfTodayLocalValue(now) {
     const d = now instanceof Date ? now : new Date();
@@ -485,6 +501,20 @@ function ntAdminPendingStationReviewCount(rows) {
  * The index is only the newest page, and a message written before that index
  * (Hercules, 6 Sept) still lives under route_community.
  */
+function ntAdminCommunityMessageText(message) {
+    const body = String(message?.body || '').trim();
+    if (body) return body;
+    const attachments = Array.isArray(message?.attachments) ? message.attachments : [];
+    const hasImage = attachments.some((item) => {
+        if (!item) return false;
+        if (typeof item === 'string') return item.length > 0;
+        return item.kind === 'image' || item.kind === 'photo' || !!item.url || !!item.src;
+    }) || !!message?.imageUrl || !!message?.photoURL || !!message?.image;
+    if (hasImage) return 'Photo';
+    if (message?.linkUrl || message?.link) return 'Link';
+    return '';
+}
+
 function ntAdminCommunityPostPreview(postId, post) {
     if (!post || typeof post !== 'object') return null;
     const id = String(post.postId || postId || '');
@@ -492,7 +522,7 @@ function ntAdminCommunityPostPreview(postId, post) {
     const push = (kind, messageId, message, parentPostId) => {
         if (!message || typeof message !== 'object') return;
         const ts = Number(message.timestamp) || 0;
-        const body = String(message.body || '').trim();
+        const body = ntAdminCommunityMessageText(message);
         if (!ts && !body) return;
         candidates.push({
             kind,
@@ -962,6 +992,10 @@ async function ntAdminTombstoneCommunityMessage(routeId, postId, replyId) {
         }),
     });
     if (!patch.ok) throw new Error(`Delete failed (${patch.status})`);
+    const indexId = replyId || postId;
+    await fetch(`${dynamicEndpoint}community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(indexId)}.json?${authQ}`, {
+        method: 'DELETE',
+    }).catch(() => {});
 }
 
 async function ntAdminDeletePublishedCommunityMessage(routeId, postId, replyId) {
@@ -979,6 +1013,7 @@ async function ntAdminDeletePublishedCommunityMessage(routeId, postId, replyId) 
     if (replyId) {
         await deleteJson(`${postPath}/replies/${encodeURIComponent(replyId)}`);
         await deleteJson(`community_activity/${encodeURIComponent(routeId)}/${encodeURIComponent(replyId)}`).catch(() => {});
+        await deleteJson(`community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(replyId)}`).catch(() => {});
         await deleteJson(`community_deleted/${encodeURIComponent(routeId)}/${encodeURIComponent(replyId)}`).catch(() => {});
         return;
     }
@@ -992,9 +1027,11 @@ async function ntAdminDeletePublishedCommunityMessage(routeId, postId, replyId) 
     }
     await deleteJson(postPath);
     await deleteJson(`community_activity/${encodeURIComponent(routeId)}/${encodeURIComponent(postId)}`).catch(() => {});
+    await deleteJson(`community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(postId)}`).catch(() => {});
     await deleteJson(`community_deleted/${encodeURIComponent(routeId)}/${encodeURIComponent(postId)}`).catch(() => {});
     await Promise.all(replyIds.flatMap((id) => [
         deleteJson(`community_activity/${encodeURIComponent(routeId)}/${encodeURIComponent(id)}`).catch(() => {}),
+        deleteJson(`community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(id)}`).catch(() => {}),
         deleteJson(`community_deleted/${encodeURIComponent(routeId)}/${encodeURIComponent(id)}`).catch(() => {}),
     ]));
 }
@@ -1395,13 +1432,10 @@ const Admin = {
         `<span class="admin-tile-icon mb-2 inline-flex items-center justify-center ${colorClass}">${Admin.icon(name, 'w-7 h-7')}</span>`,
 
     _severityLabelHtml: (severity) => {
-        if (severity === 'warning') {
-            return `<span class="inline-flex items-center gap-1.5"><span class="inline-flex text-amber-500">${Admin.icon('alert', 'w-3 h-3')}</span> Warning (Delays)</span>`;
-        }
-        if (severity === 'critical') {
-            return `<span class="inline-flex items-center gap-1.5"><span class="inline-flex text-red-500">${Admin.icon('siren', 'w-3 h-3')}</span> Critical (Suspended)</span>`;
-        }
-        return `<span class="inline-flex items-center gap-1.5"><span class="inline-flex text-blue-500">${Admin.icon('circle', 'w-3 h-3')}</span> Info (General)</span>`;
+        const row = (tone, icon, label) => `<span class="inline-flex min-w-0 items-center gap-2 whitespace-nowrap"><span class="inline-flex h-4 w-4 shrink-0 items-center justify-center ${tone}">${Admin.icon(icon, 'w-3.5 h-3.5')}</span><span class="truncate">${label}</span></span>`;
+        if (severity === 'warning') return row('text-amber-500', 'alert', 'Warning (Delays)');
+        if (severity === 'critical') return row('text-red-500', 'siren', 'Critical (Suspended)');
+        return row('text-blue-500', 'circle', 'Info (General)');
     },
 
     formatRouteLabelHtml: (raw) => {
@@ -1572,11 +1606,34 @@ const Admin = {
         }
     },
 
+    /** Same size step as highestCommunityPhotoUrl. The disc stays on the stored address. */
+    fullPhotoUrl: (raw) => {
+        const safe = Admin.adminPhotoUrl(raw);
+        if (!safe) return '';
+        try {
+            const u = new URL(safe);
+            const host = u.hostname.toLowerCase();
+            if (host.endsWith('.googleusercontent.com') || host.endsWith('.ggpht.com')) {
+                return safe.replace(/=s\d+(-[a-z0-9-]*)?(?=$|[?#])/i, '=s0');
+            }
+            if (host === 'graph.facebook.com' || host.endsWith('.facebook.com') || host.endsWith('.fbcdn.net') || host.endsWith('.fbsbx.com')) {
+                u.searchParams.delete('type');
+                u.searchParams.set('width', '2048');
+                u.searchParams.set('height', '2048');
+                return u.href.length > 2000 ? safe : u.href;
+            }
+            return safe;
+        } catch {
+            return safe;
+        }
+    },
+
     adminAvatarHtml: (photoURL, initial) => {
         const letter = Admin.commuterEsc(initial || 'U');
         const photo = Admin.adminPhotoUrl(photoURL);
         if (!photo) return `<span class="ut-avatar" aria-hidden="true">${letter}</span>`;
-        return `<span class="ut-avatar ut-avatar-photo" aria-hidden="true"><span class="ut-avatar-letter">${letter}</span><img src="${Admin.commuterEsc(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
+        const full = Admin.commuterEsc(Admin.fullPhotoUrl(photo) || photo);
+        return `<span class="ut-avatar ut-avatar-photo" aria-hidden="true"><span class="ut-avatar-letter">${letter}</span><img src="${Admin.commuterEsc(photo)}" data-full-photo="${full}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
     },
 
     /** Account display name and profile photo, not the email's first name. */
@@ -2686,6 +2743,7 @@ const Admin = {
         }
         if (toggleBtn) toggleBtn.style.display = '';
         if (signoutContainer) signoutContainer.style.display = '';
+        document.getElementById('dev-modal')?.classList.remove('nt-mq-flush');
 
         if (window._actionRequiredWasOpen) {
             const actionBody = document.getElementById('action-body');
@@ -2754,6 +2812,7 @@ const Admin = {
             Admin.isGridMode = true;
             Admin._drillStack = [];
         }
+        document.getElementById('dev-modal')?.classList.remove('nt-mq-flush');
         if (typeof closeSmoothModal === 'function') closeSmoothModal('dev-modal', true);
         else document.getElementById('dev-modal')?.classList.add('hidden');
         try { history.replaceState({ view: 'home' }, '', '#home'); } catch (_) {}
@@ -2812,6 +2871,144 @@ const Admin = {
         if (!ts) return '';
         if (typeof formatAppDate === 'function') return formatAppDate(ts) || '';
         return String(Admin.formatDate(ts)).replace(/,.*$/, '');
+    },
+
+    johannesburgWhen: (ts) => {
+        const n = Number(ts);
+        if (!Number.isFinite(n) || n <= 0) return null;
+        const d = new Date(n);
+        if (Number.isNaN(d.getTime())) return null;
+        let parts;
+        try {
+            parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Africa/Johannesburg',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                hourCycle: 'h23',
+            }).formatToParts(d);
+        } catch {
+            return null;
+        }
+        const bag = {};
+        parts.forEach((part) => {
+            if (part.type !== 'literal') bag[part.type] = part.value;
+        });
+        if (!bag.year || !bag.month || !bag.day) return null;
+        let hour = String(bag.hour || '00');
+        if (hour === '24') hour = '00';
+        hour = hour.padStart(2, '0');
+        const minute = String(bag.minute || '00').padStart(2, '0');
+        return { iso: `${bag.year}-${bag.month}-${bag.day}`, time: `${hour}:${minute}:00` };
+    },
+
+    replayFailTrip: (item) => {
+        const origin = String(item?.origin || '').trim();
+        const destination = String(item?.destination || item?.dest || '').trim();
+        if (!origin || !destination) {
+            if (typeof showToast === 'function') showToast('This fail has no stations to replay.', 'error');
+            return;
+        }
+        if (typeof window.replayPlannerSearch !== 'function') {
+            if (typeof showToast === 'function') showToast('Trip Planner is not ready.', 'error');
+            return;
+        }
+        const when = Admin.johannesburgWhen(item?.at || item?.lastSeen || item?.timestamp);
+        let clock = String(item?.timeOfDay || '').trim();
+        if (/^\d{1,2}:\d{2}$/.test(clock)) clock = `${clock}:00`;
+        if (!clock && when) clock = when.time;
+        Admin.isGridMode = true;
+        try {
+            if (typeof closeSmoothModal === 'function') closeSmoothModal('dev-modal');
+        } catch { /* ignore */ }
+        window.replayPlannerSearch({
+            origin,
+            destination,
+            dayType: item?.dayType,
+            time: clock,
+            isoDate: when?.iso || '',
+        });
+    },
+
+    /** Dev Mode date fields show 01 Nov 2026. The input value stays YYYY-MM-DD. */
+    formatDevDate: (value) => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
+        if (!match) return 'Choose a date';
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+        const month = months[Number(match[2]) - 1] || '';
+        return `${match[3]} ${month} ${match[1]}`.replace(/\s+/g, ' ').trim();
+    },
+
+    faceDevDates: (root) => {
+        const modal = document.getElementById('dev-modal');
+        const scope = root && root.querySelectorAll ? root : modal;
+        if (!scope) return;
+        scope.querySelectorAll('input[type="date"]').forEach((input) => {
+            if (!modal || !modal.contains(input) || input.dataset.faced === '1') return;
+            input.dataset.faced = '1';
+            if (!input.id) input.id = `dev-date-${Math.random().toString(36).slice(2, 8)}`;
+            input.classList.add('nt-dev-date-native');
+            const parent = input.parentElement;
+            if (parent && getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+            const face = document.createElement('button');
+            face.type = 'button';
+            face.className = `${input.className} nt-dev-date-face`.replace('nt-dev-date-native', '').replace(/\s+/g, ' ').trim();
+            face.dataset.for = input.id;
+            face.setAttribute('aria-label', input.getAttribute('aria-label') || 'Date');
+            const paint = () => {
+                const label = Admin.formatDevDate(input.value);
+                if (face.dataset.label === label) return;
+                face.dataset.label = label;
+                face.textContent = label;
+            };
+            paint();
+            face.addEventListener('click', () => {
+                try {
+                    if (typeof input.showPicker === 'function') {
+                        input.showPicker();
+                        return;
+                    }
+                } catch { /* the native field still opens */ }
+                input.style.pointerEvents = 'auto';
+                input.focus();
+                try { input.click(); } catch { /* the picker is optional */ }
+                input.style.pointerEvents = '';
+            });
+            input.addEventListener('change', paint);
+            input.addEventListener('input', paint);
+            input.insertAdjacentElement('afterend', face);
+        });
+        if (!modal || Admin._devDateWatch) return;
+        Admin._devDateWatch = true;
+        const paintOpenDates = () => {
+            if (modal.classList.contains('hidden')) return;
+            modal.querySelectorAll('input[type="date"][data-faced="1"]').forEach((input) => {
+                const face = input.nextElementSibling;
+                if (!face || !face.classList.contains('nt-dev-date-face')) return;
+                const label = Admin.formatDevDate(input.value);
+                if (face.dataset.label === label) return;
+                face.dataset.label = label;
+                face.textContent = label;
+            });
+        };
+        const armDatePaint = () => {
+            if (Admin._devDateTick || modal.classList.contains('hidden')) return;
+            const step = () => {
+                if (modal.classList.contains('hidden')) {
+                    Admin._devDateTick = 0;
+                    return;
+                }
+                paintOpenDates();
+                Admin._devDateTick = requestAnimationFrame(step);
+            };
+            Admin._devDateTick = requestAnimationFrame(step);
+        };
+        armDatePaint();
+        Admin._devDateObserver = new MutationObserver(() => Admin.faceDevDates(modal));
+        Admin._devDateObserver.observe(modal, { childList: true, subtree: true });
+        new MutationObserver(armDatePaint).observe(modal, { attributes: true, attributeFilter: ['class'] });
     },
 
     collapseSystemControlAccordions: () => {
@@ -2880,7 +3077,7 @@ const Admin = {
                 }
                 const speak = window.ntSpeakOperatorCopy;
                 if (typeof speak !== 'function') return;
-                speak(words).then((result) => {
+                speak(words, { archive: true }).then((result) => {
                     if (result?.hidden) return;
                     if (!result?.ok && result?.message && typeof showToast === 'function') showToast(result.message, 'error');
                 });
@@ -3920,11 +4117,12 @@ const Admin = {
         return '';
     },
 
-    stackedContributorRowHtml: (userId, meta) => {
+    stackedContributorRowHtml: (userId, meta, metaHtml = '') => {
         const esc = Admin.secureDeEscape || Admin.commuterEsc;
+        const extra = metaHtml ? String(metaHtml) : '';
         return `<div class="flex flex-col gap-0.5 py-1.5 border-b border-gray-100 dark:border-gray-800 last:border-0 text-[10px]">
             <span class="min-w-0">${Admin.commuterLabelHtml(userId)}</span>
-            ${meta ? `<span class="font-mono text-gray-500 dark:text-gray-400 break-words">${esc(meta)}</span>` : ''}
+            ${(meta || extra) ? `<span class="font-mono text-gray-500 dark:text-gray-400 break-words">${meta ? esc(meta) : ''}${extra}</span>` : ''}
         </div>`;
     },
 
@@ -4753,11 +4951,58 @@ const Admin = {
     _adTitleParts: () => {
         const bucket = Admin._adBucket === 'WAU' || Admin._adBucket === 'MAU' ? Admin._adBucket : 'DAU';
         const word = bucket === 'WAU' ? 'Weekly' : (bucket === 'MAU' ? 'Monthly' : 'Daily');
+        const unit = Admin._adUnit === 'usd' ? 'Dollars' : (Admin._adUnit === 'zar' ? 'Rands' : 'Impressions');
         const chart = Admin._adChart || {};
         return {
-            heading: `Viewable ${word} Impressions`,
+            heading: `Viewable ${word} ${unit}`,
             range: Admin._prettyIsoSpan(chart.start, chart.end),
+            unit,
         };
+    },
+
+    /** Share the period's revenue across the impression counts. The curve stays the same shape. */
+    _adMoneySeries: (series) => {
+        const values = (Array.isArray(series) ? series : []).map((n) => Number(n) || 0);
+        const hits = Number(Admin._adRevenue?.hits) || values.reduce((sum, n) => sum + n, 0);
+        const revenue = Number(Admin._adRevenue?.revenue) || 0;
+        const each = hits > 0 ? revenue / hits : 0;
+        const rate = Admin._adUnit === 'zar' ? (Number(Admin._fx?.rate) || 0) : 1;
+        const raw = values.map((n) => n * each * rate);
+        const max = raw.reduce((top, n) => Math.max(top, n), 0);
+        const digits = max >= 100 ? 0 : 2;
+        const factor = 10 ** digits;
+        return raw.map((n) => Math.round(n * factor) / factor);
+    },
+
+    _adPlot: (labels, series, bucket) => {
+        const clustered = Admin._clusterAdDays(labels, series, bucket);
+        const unit = Admin._adUnit === 'usd' || Admin._adUnit === 'zar' ? Admin._adUnit : 'impressions';
+        const plotted = unit === 'impressions' ? clustered.series : Admin._adMoneySeries(clustered.series);
+        const metricWord = unit === 'usd' ? 'US dollars' : (unit === 'zar' ? 'rand' : 'Viewable impressions');
+        const formatTick = unit === 'impressions' ? null : (value) => {
+            const n = Number(value) || 0;
+            if (Math.abs(n) >= 100) return String(Math.round(n));
+            return n.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        };
+        return { labels: clustered.labels, series: plotted, metricWord, formatTick };
+    },
+
+    _setAdUnit: async (unit) => {
+        const next = unit === 'usd' || unit === 'zar' ? unit : 'impressions';
+        if (next !== 'impressions' && !Number.isFinite(Number(Admin._adRevenue?.revenue))) {
+            if (typeof showToast === 'function') showToast('Ad revenue is still loading.', 'info');
+            return false;
+        }
+        if (next === 'zar' && !(Number(Admin._fx?.rate) > 0)) {
+            try {
+                Admin._fx = await Admin._usdZarRate();
+            } catch {
+                if (typeof showToast === 'function') showToast('Could not load the exchange rate.', 'error');
+                return false;
+            }
+        }
+        Admin._adUnit = next;
+        return true;
     },
 
     _paintAdChart: (series, labels, mini) => {
@@ -4806,6 +5051,14 @@ const Admin = {
             btn.classList.toggle('nt-chart-tool-primary', on);
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
+        const unit = Admin._adUnit === 'usd' || Admin._adUnit === 'zar' ? Admin._adUnit : 'impressions';
+        Admin._adUnit = unit;
+        document.querySelectorAll('[data-ad-unit]').forEach((btn) => {
+            const on = btn.getAttribute('data-ad-unit') === unit;
+            btn.classList.toggle('is-on', on);
+            btn.classList.toggle('nt-chart-tool-primary', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
         const slot = document.getElementById('ad-impressions-svg');
         const parts = Admin._adTitleParts();
         const heading = document.getElementById('ad-impressions-heading');
@@ -4813,10 +5066,15 @@ const Admin = {
         if (heading) heading.textContent = parts.heading;
         if (rangeEl) rangeEl.textContent = parts.range;
         if (!slot) return;
-        const clustered = Admin._clusterAdDays(chart?.labels, chart?.series, bucket);
-        slot.innerHTML = clustered.series.length
-            ? Admin._paintAdChart(clustered.series, clustered.labels, false)
-            : '<span class="text-sm text-gray-400">No impressions in this period.</span>';
+        const plot = Admin._adPlot(chart?.labels, chart?.series, bucket);
+        const empty = unit === 'usd' ? 'No dollars in this period.' : (unit === 'zar' ? 'No rands in this period.' : 'No impressions in this period.');
+        slot.innerHTML = plot.series.length
+            ? Admin._buildLineGraphSVG(plot.series, plot.labels.map((day) => Admin._adAxisLabel(day)), parts.heading, plot.series.length - 1, false, null, {
+                metricWord: plot.metricWord,
+                gradTag: 'adsFull',
+                formatTick: plot.formatTick,
+            })
+            : `<span class="text-sm text-gray-400">${empty}</span>`;
     },
 
     openAdImpressions: async () => {
@@ -5352,6 +5610,20 @@ const Admin = {
                                         <span>MAU</span>
                                     </button>
                                 </div>
+                                <div class="nt-chart-toolbar-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+                                    <button type="button" class="nt-chart-tool nt-chart-tool-primary is-on" data-ad-unit="impressions" aria-pressed="true" aria-label="Impressions">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M4 19V5M4 19h16"/><path stroke-linecap="round" d="M7 15l4-6 3 3 5-6"/></svg>
+                                        <span>Impressions</span>
+                                    </button>
+                                    <button type="button" class="nt-chart-tool" data-ad-unit="usd" aria-pressed="false" aria-label="Dollars">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M12 3v18M16 7.5c0-1.5-1.6-2.5-4-2.5s-4 1.2-4 2.7 1.8 2.5 4 3 4 1.4 4 2.8-1.6 2.7-4 2.7-4-1-4-2.5"/></svg>
+                                        <span>Dollars</span>
+                                    </button>
+                                    <button type="button" class="nt-chart-tool" data-ad-unit="zar" aria-pressed="false" aria-label="Rands">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M8 19V5h5.2a3.2 3.2 0 010 6.4H8"/><path stroke-linecap="round" d="M12.2 11.4L17 19"/></svg>
+                                        <span>Rands</span>
+                                    </button>
+                                </div>
                                 <div class="nt-chart-toolbar-pair">
                                     <button type="button" id="ad-impressions-landscape" class="nt-chart-tool" aria-label="Landscape">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/></svg>
@@ -5365,11 +5637,16 @@ const Admin = {
                             </div>
                         </div>`;
                     adminContainer?.appendChild(adChart);
-                    adChart.querySelector('.nt-chart-toolbar')?.addEventListener('click', (event) => {
+                    adChart.querySelector('.nt-chart-toolbar')?.addEventListener('click', async (event) => {
                         const bucket = event.target?.closest?.('[data-ad-bucket]')?.getAttribute('data-ad-bucket');
-                        if (!bucket) return;
+                        const unit = event.target?.closest?.('[data-ad-unit]')?.getAttribute('data-ad-unit');
+                        if (!bucket && !unit) return;
                         event.preventDefault();
-                        Admin._adBucket = bucket;
+                        if (bucket) Admin._adBucket = bucket;
+                        if (unit) {
+                            const ok = await Admin._setAdUnit(unit);
+                            if (!ok) return;
+                        }
                         Admin.paintAdImpressions();
                     });
                     document.getElementById('ad-impressions-landscape').onclick = () => Admin.openGraphLandscape('ads');
@@ -5675,7 +5952,8 @@ const Admin = {
         if (!isMini) {
             [0, 0.5, 1].forEach(tick => {
                 const y = pt + uh - (tick * uh);
-                const val = Math.round(yMin + (yRange * tick));
+                const rawTick = yMin + (yRange * tick);
+                const val = typeof extra?.formatTick === 'function' ? extra.formatTick(rawTick) : Math.round(rawTick);
                 svg += `<line x1="${pl}" y1="${y}" x2="${w-pr}" y2="${y}" stroke="${gridColor}" stroke-width="1" />`;
                 svg += `<text x="${pl-12}" y="${y+4}" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11" font-weight="500" fill="${labelColor}" text-anchor="end">${val}</text>`;
             });
@@ -5746,12 +6024,13 @@ const Admin = {
             
             // Worker metric is GA4 activeUsers. INTRADAY = actives in that half-hour bucket.
             const metricWord = extra?.metricWord || (Admin.telemetryRange === 'INTRADAY' ? 'active / 30m' : 'Active users');
+            const shownVal = typeof extra?.formatTick === 'function' ? extra.formatTick(val) : val;
             const adBit = overlaySeries && overlaySeries[i] !== null && overlaySeries[i] !== undefined
                 ? ` · ${overlaySeries[i]} viewable impressions`
                 : '';
             const tooltipText = compareVal !== null
-                ? `${val} ${metricWord} (Prev: ${compareVal}) [${hoverLabel}]${adBit}`
-                : `${val} ${metricWord} (${hoverLabel})${adBit}`;
+                ? `${shownVal} ${metricWord} (Prev: ${compareVal}) [${hoverLabel}]${adBit}`
+                : `${shownVal} ${metricWord} (${hoverLabel})${adBit}`;
             
             // GUARDIAN: Numbers hidden by default to declutter. Click dot to reveal exact stats!
             svg += `
@@ -5780,7 +6059,7 @@ const Admin = {
                 const drawValue = !intradayUsers
                     && (gapFromLast >= 42 || (i === numPoints - 1 && gapFromLast >= 28));
                 if (drawValue) {
-                    svg += `<text x="${vx}" y="${vy - 10}" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10" font-weight="600" fill="${dayColor}" text-anchor="middle">${val}</text>`;
+                    svg += `<text x="${vx}" y="${vy - 10}" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10" font-weight="600" fill="${dayColor}" text-anchor="middle">${shownVal}</text>`;
                     Admin._graphValueLabelX = vx;
                 }
             }
@@ -6631,14 +6910,15 @@ const Admin = {
         if (which === 'ads') {
             const chart = Admin._adChart;
             const bucket = Admin._adBucket === 'WAU' || Admin._adBucket === 'MAU' ? Admin._adBucket : 'DAU';
-            const clustered = Admin._clusterAdDays(chart?.labels, chart?.series, bucket);
-            if (!clustered.series?.length) return '';
-            const short = clustered.labels.map((day) => Admin._adAxisLabel(day));
+            const plot = Admin._adPlot(chart?.labels, chart?.series, bucket);
+            if (!plot.series?.length) return '';
+            const short = plot.labels.map((day) => Admin._adAxisLabel(day));
             const parts = Admin._adTitleParts();
-            return Admin._buildLineGraphSVG(clustered.series, short, parts.heading, clustered.series.length - 1, false, null, {
-                metricWord: 'Viewable impressions',
+            return Admin._buildLineGraphSVG(plot.series, short, parts.heading, plot.series.length - 1, false, null, {
+                metricWord: plot.metricWord,
                 gradTag: 'adsWide',
                 wide: true,
+                formatTick: plot.formatTick,
             });
         }
         const view = Admin._lastChart;
@@ -6892,6 +7172,7 @@ const Admin = {
 
     // --- 1. INITIALIZATION ---
     init: () => {
+        Admin.faceDevDates();
         // GUARDIAN FIX: Uncouple UI bindings from Firebase to survive offline/cached race conditions
         if (!Admin._coreEventsBound) {
             Admin.setupLoginAccess();
@@ -8684,6 +8965,7 @@ const Admin = {
         if (domId === 'telemetry-panel') Admin._primeUsdZar();
         const quiet = !!opts.quiet;
 
+        document.getElementById('dev-modal')?.classList.toggle('nt-mq-flush', domId === 'moderation-queue-panel');
         Admin.isGridMode = false;
         container.classList.remove('admin-grid-view');
         container.style.gridTemplateColumns = '';
@@ -8720,6 +9002,7 @@ const Admin = {
             const titleH3 = devHeaderRow.querySelector('h3');
             if (titleH3) {
                 if (!devHeaderRow.dataset.originalHtml) devHeaderRow.dataset.originalHtml = titleH3.innerHTML;
+                Admin._mqParkActions?.(false);
                 const headerSpan = targetPanel.querySelector('[id$="-header-btn"] > span');
                 let headerText = '';
                 if (headerSpan) {
@@ -8878,8 +9161,12 @@ const Admin = {
         Admin._speechTab = next;
         const currentPane = document.getElementById('alert-speech-current');
         const archivePane = document.getElementById('alert-speech-archive');
-        if (currentPane) currentPane.style.display = next === 'current' ? 'flex' : 'none';
-        if (archivePane) archivePane.style.display = next === 'archive' ? 'block' : 'none';
+        const dock = document.getElementById('alert-speech-dock');
+        currentPane?.classList.toggle('hidden', next !== 'current');
+        archivePane?.classList.toggle('hidden', next !== 'archive');
+        dock?.classList.toggle('hidden', next === 'archive');
+        if (currentPane) currentPane.style.display = '';
+        if (archivePane) archivePane.style.display = '';
         const on = 'flex-1 py-3 text-sm font-bold border-b-2 border-gray-900 text-gray-900 dark:border-white dark:text-white focus:outline-none';
         const off = 'flex-1 py-3 text-sm font-bold border-b-2 border-transparent text-gray-400 focus:outline-none';
         const currentBtn = document.getElementById('alert-speech-tab-current');
@@ -8915,11 +9202,14 @@ const Admin = {
         list.innerHTML = items.map((row) => {
             const id = String(row.id || '');
             const when = row.created && typeof Admin.formatDate === 'function' ? Admin.formatDate(row.created) : '';
-            return `<div class="flex items-stretch border-b border-gray-100 dark:border-gray-800" role="listitem">
-                <button type="button" class="min-w-0 flex-1 px-5 py-3 text-left focus:outline-none" data-speech-open="${Admin._speechEsc(id)}">
+            return `<div class="flex items-center border-b border-gray-100 dark:border-gray-800" role="listitem">
+                <button type="button" class="ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gray-900 text-white focus:outline-none dark:bg-white dark:text-gray-900" data-speech-open="${Admin._speechEsc(id)}" aria-label="Play this reading">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+                <div class="min-w-0 flex-1 px-3 py-3">
                     <span class="block truncate text-sm font-semibold text-gray-900 dark:text-white">${Admin._speechEsc(row.title || 'Reading')}</span>
                     <span class="mt-0.5 block text-xs text-gray-500">${Admin._speechEsc(when)}</span>
-                </button>
+                </div>
                 <button type="button" class="px-4 text-xs font-bold text-gray-400 focus:outline-none" data-speech-remove="${Admin._speechEsc(id)}" aria-label="Remove this reading">Remove</button>
             </div>`;
         }).join('');
@@ -8929,6 +9219,7 @@ const Admin = {
     stepDrillBack: (opts = {}) => {
         const fromPopState = !!opts.fromPopState;
         if (document.getElementById('mq-body')?.classList.contains('mq-showing-thread')) {
+            if (Admin._mqClearSelection?.()) return true;
             Admin._mqCloseThread?.({ fromPop: fromPopState });
             return true;
         }
@@ -10475,6 +10766,76 @@ const Admin = {
             await Admin.fetchDeadEnds();
         };
 
+        Admin.fareVoteDevice = (item) => String(item?.deviceId || item?.userId || item?.authUid || '').trim();
+
+        Admin.fareAgreementIndex = (entries) => {
+            const slotDevices = new Map();
+            const slotSample = new Map();
+            const singlePrices = new Map();
+            (Array.isArray(entries) ? entries : []).forEach((item) => {
+                if (!item || item.agree !== false || item.review === 'refuted') return;
+                const device = Admin.fareVoteDevice(item);
+                if (!device) return;
+                const ticket = String(item.ticketType || 'single').toLowerCase();
+                const price = Number(item.reportedPrice);
+                if (!Number.isFinite(price)) return;
+                const liveKey = typeof window.plannerFareOverrideKey === 'function' ? (window.plannerFareOverrideKey(item) || '') : '';
+                if (!liveKey) return;
+                const slot = `${liveKey}|${ticket}|${price}`;
+                if (!slotDevices.has(slot)) slotDevices.set(slot, new Set());
+                slotDevices.get(slot).add(device);
+                const prev = slotSample.get(slot);
+                if (!prev || (Number(item.at) || 0) >= (Number(prev.at) || 0)) slotSample.set(slot, item);
+                if (ticket !== 'single') return;
+                if (!singlePrices.has(liveKey)) singlePrices.set(liveKey, new Map());
+                const prices = singlePrices.get(liveKey);
+                const priceKey = String(price);
+                if (!prices.has(priceKey)) prices.set(priceKey, new Set());
+                prices.get(priceKey).add(device);
+            });
+            return { slotDevices, slotSample, singlePrices };
+        };
+
+        Admin.maybeAutoApproveFares = async (entries, liveData) => {
+            if (Admin._fareAutoBusy) return false;
+            const index = Admin.fareAgreementIndex(entries);
+            const winners = [];
+            index.singlePrices.forEach((prices, liveKey) => {
+                if (prices.size !== 1) return;
+                const pair = [...prices.entries()][0];
+                if (!pair || pair[1].size < 3) return;
+                const sample = index.slotSample.get(`${liveKey}|single|${pair[0]}`);
+                if (!sample) return;
+                const reported = Number(sample.reportedPrice);
+                if (!Number.isFinite(reported) || reported < 1 || reported > 500) return;
+                const liveRow = liveData && liveKey ? liveData[liveKey] : null;
+                const livePrice = liveRow ? Number(liveRow.price) : NaN;
+                if (Number.isFinite(livePrice) && livePrice === reported) return;
+                winners.push({ sample, count: pair[1].size });
+            });
+            if (!winners.length) return false;
+            Admin._fareAutoBusy = true;
+            try {
+                for (const row of winners) {
+                    await Admin.approvePlannerFare({
+                        ...row.sample,
+                        ticketType: 'single',
+                        agree: false,
+                    }, { skipReload: true, quiet: true });
+                }
+                if (typeof showToast === 'function') {
+                    const first = winners[0];
+                    const msg = winners.length === 1
+                        ? `${first.count} people agreed. Planner will quote R${first.sample.reportedPrice}.`
+                        : `${winners.length} fares published from matching corrections.`;
+                    showToast(msg, 'success');
+                }
+                return true;
+            } finally {
+                Admin._fareAutoBusy = false;
+            }
+        };
+
         Admin.saveRouteFare = async (routeId, { confirmed, zone } = {}) => {
             const secret = await Admin.getAuthKey();
             if (!secret) throw new Error('Not signed in');
@@ -10650,6 +11011,22 @@ const Admin = {
                     Admin._cachedPlannerFares = liveData;
                     Admin._cachedRouteFares = liveRouteFares;
                     Admin._cachedFareTicketPhotos = ticketPhotos;
+                    if (Admin._fareAutoSkip) {
+                        Admin._fareAutoSkip = false;
+                    } else if (!Admin._fareAutoBusy) {
+                        const allFareEntries = Object.entries(Admin._cachedFareVotes || {}).map(([id, v]) => ({ id, ...(v || {}) }));
+                        try {
+                            const published = await Admin.maybeAutoApproveFares(allFareEntries, liveData);
+                            if (published) {
+                                Admin._fareAutoSkip = true;
+                                await Admin.fetchDeadEnds();
+                                return;
+                            }
+                        } catch (autoErr) {
+                            console.error('Auto-approve planner fare failed', autoErr);
+                            if (typeof showToast === 'function') showToast(autoErr.message || 'Auto-approve failed', 'error');
+                        }
+                    }
                     if (typeof window.setPlannerFareOverridesCache === 'function') {
                         window.setPlannerFareOverridesCache(liveData);
                     }
@@ -10720,9 +11097,12 @@ const Admin = {
                     const savedItems = entries.filter((item) => item.review !== 'refuted' && (item.agree === true || fareIsHandled(item)));
                     const refutedItems = entries.filter((item) => item.review === 'refuted');
                     const pendingItems = entries.filter((item) => item.agree === false && item.review !== 'refuted' && !fareIsHandled(item));
+                    Admin._fareAgreeIndex = Admin.fareAgreementIndex(
+                        Object.entries(Admin._cachedFareVotes || {}).map(([id, v]) => ({ id, ...(v || {}) })),
+                    );
                     const paintFareVoteCard = (item, host) => {
                         const card = document.createElement('div');
-                        card.className = "de-fare-card bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden cursor-pointer transition-colors hover:border-amber-300";
+                        card.className = "de-fare-card bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-visible cursor-pointer transition-colors hover:border-amber-300";
                         const quoted = item.quotedPrice != null ? `R${item.quotedPrice}` : '-';
                         const reported = item.reportedPrice != null ? `R${item.reportedPrice}` : '-';
                         const peakLabel = item.isOffPeak ? 'Off-peak' : 'Peak';
@@ -10758,33 +11138,56 @@ const Admin = {
                         const typeWarn = item.agree === false && ticketTypeKey !== 'single'
                             ? `<p class="mt-1 text-[10px] leading-snug text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-md px-2 py-1">Collect-only for now. Do not Approve weekly/monthly into Single live fares. Peak/off-peak on this card is the board they viewed, not the ticket period.</p>`
                             : '';
+                        const fareMenu = (cls, value, options) => {
+                            const current = options.find(([key]) => key === value) || options[0];
+                            const opts = options.map(([key, label]) => `<option value="${key}" ${key === current[0] ? 'selected' : ''}>${secureEscape(label)}</option>`).join('');
+                            const rows = options.map(([key, label], index) => `<li role="option" data-value="${key}" class="de-fare-option px-3 py-2 text-xs font-semibold text-gray-800 dark:text-gray-100 hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer whitespace-nowrap ${index < options.length - 1 ? 'border-b border-gray-100 dark:border-gray-700' : ''}">${secureEscape(label)}</li>`).join('');
+                            return `<div class="de-fare-menu relative min-w-0" data-fare-menu>
+                                <select class="${cls} nt-native-select" hidden tabindex="-1" aria-hidden="true">${opts}</select>
+                                <button type="button" class="de-fare-menu-btn h-9 w-full px-2.5 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 text-[11px] font-bold text-gray-900 dark:text-white flex items-center justify-between gap-2 focus:outline-none" aria-haspopup="listbox">
+                                    <span class="de-fare-menu-label truncate">${secureEscape(current[1])}</span>
+                                    <svg class="w-3.5 h-3.5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <ul class="de-fare-menu-list hidden absolute z-[80] left-0 right-0 mt-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl overflow-hidden" role="listbox">${rows}</ul>
+                            </div>`;
+                        };
+                        const fareLiveKey = typeof window.plannerFareOverrideKey === 'function' ? (window.plannerFareOverrideKey(item) || '') : '';
+                        const fareAgreeIndex = Admin._fareAgreeIndex;
+                        const fareSlot = `${fareLiveKey}|${ticketTypeKey}|${Number(item.reportedPrice)}`;
+                        const farePeople = item.agree === false ? (fareAgreeIndex?.slotDevices?.get(fareSlot)?.size || 0) : 0;
+                        const farePriceMap = ticketTypeKey === 'single' ? fareAgreeIndex?.singlePrices?.get(fareLiveKey) : null;
+                        const fareSplit = farePriceMap && farePriceMap.size > 1
+                            ? [...farePriceMap.entries()]
+                                .sort((a, b) => b[1].size - a[1].size || Number(a[0]) - Number(b[0]))
+                                .map(([price, devices]) => `${devices.size} at R${price}`)
+                                .join(', ')
+                            : '';
+                        const fareCountHtml = farePeople > 0
+                            ? `<p class="de-fare-count mt-1.5 text-[10px] font-bold text-gray-500 dark:text-gray-400">${farePeople} ${farePeople === 1 ? 'person' : 'people'} sent this correction.</p>`
+                            : '';
+                        const fareSplitHtml = fareSplit
+                            ? `<p class="de-fare-split mt-1 text-[10px] leading-snug text-amber-800 dark:text-amber-200">Split: ${secureEscape(fareSplit)}.</p>`
+                            : '';
                         const reclassHtml = item.review !== 'refuted' ? `
-                            <div class="de-fare-reclass mt-1.5 pt-1.5 border-t border-gray-100 dark:border-gray-800 space-y-1" onclick="event.stopPropagation()">
-                                <p class="text-[9px] font-black uppercase tracking-wider text-gray-400 leading-none">Reclassify correction</p>
-                                <div class="flex flex-wrap gap-1 items-center">
-                                    <select class="de-fare-type h-7 px-1.5 rounded-md bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[10px] text-gray-900 dark:text-white outline-none">
-                                        <option value="single" ${ticketTypeKey === 'single' ? 'selected' : ''}>Single</option>
-                                        <option value="return" ${ticketTypeKey === 'return' ? 'selected' : ''}>Return</option>
-                                        <option value="weekly_mon_fri" ${ticketTypeKey === 'weekly_mon_fri' ? 'selected' : ''}>Weekly Mon-Fri</option>
-                                        <option value="weekly_mon_sat" ${ticketTypeKey === 'weekly_mon_sat' ? 'selected' : ''}>Weekly Mon-Sat</option>
-                                        <option value="monthly" ${ticketTypeKey === 'monthly' ? 'selected' : ''}>Monthly</option>
-                                    </select>
-                                    <select class="de-fare-peak h-7 px-1.5 rounded-md bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[10px] text-gray-900 dark:text-white outline-none">
-                                        <option value="peak" ${item.isOffPeak ? '' : 'selected'}>Peak</option>
-                                        <option value="off" ${item.isOffPeak ? 'selected' : ''}>Off-peak</option>
-                                    </select>
-                                    <label class="inline-flex items-center gap-1 text-[10px] text-gray-600 dark:text-gray-300">
-                                        <input type="checkbox" class="de-fare-agree rounded border-gray-300 text-emerald-600 focus:ring-emerald-500" ${item.agree ? 'checked' : ''}>
-                                        Quote correct
-                                    </label>
-                                    <button type="button" class="de-fare-reclass-save text-[9px] font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-800 px-2 py-1 rounded focus:outline-none">Save</button>
+                            <div class="de-fare-reclass mt-2 pt-2 border-t border-gray-100 dark:border-gray-800 space-y-2" onclick="event.stopPropagation()">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400 leading-none">Reclassify correction</p>
+                                <div class="flex items-center gap-2">
+                                    <div class="grid grid-cols-2 gap-2 flex-1 min-w-0">
+                                        ${fareMenu('de-fare-type', ticketTypeKey, [['single', 'Single'], ['return', 'Return'], ['weekly_mon_fri', 'Weekly Mon-Fri'], ['weekly_mon_sat', 'Weekly Mon-Sat'], ['monthly', 'Monthly']])}
+                                        ${fareMenu('de-fare-peak', item.isOffPeak ? 'off' : 'peak', [['peak', 'Peak'], ['off', 'Off-peak']])}
+                                    </div>
+                                    <button type="button" class="de-fare-reclass-save h-9 shrink-0 text-[11px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3 rounded-lg focus:outline-none">Save</button>
                                 </div>
+                                <label class="inline-flex items-center gap-1.5 text-[11px] text-gray-600 dark:text-gray-300">
+                                    <input type="checkbox" class="de-fare-agree rounded border-gray-300 text-emerald-600 focus:ring-emerald-500" ${item.agree ? 'checked' : ''}>
+                                    Quote correct
+                                </label>
                             </div>
                         ` : '';
                         card.innerHTML = `
-                            <div class="de-fare-card-btn p-2 flex items-start justify-between gap-2">
+                            <div class="de-fare-card-btn p-3 flex items-start justify-between gap-2">
                                 <div class="min-w-0 flex-1">
-                                    <div class="text-xs font-bold text-gray-900 dark:text-white whitespace-normal break-words leading-snug">${secureEscape(item.origin)} ${Admin.routeArrowSvg('inline-block w-3.5 h-3.5 mx-1 align-middle text-gray-400 shrink-0')} ${secureEscape(item.destination)}</div>
+                                    <div class="text-sm font-bold text-gray-900 dark:text-white whitespace-normal break-words leading-snug">${secureEscape(item.origin)} ${Admin.routeArrowSvg('inline-block w-3.5 h-3.5 mx-1 align-middle text-gray-400 shrink-0')} ${secureEscape(item.destination)}</div>
                                     <div class="flex flex-wrap items-center mt-1 gap-1">
                                         <span class="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded ${item.agree ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200'}">${secureEscape(vsLabel)}</span>
                                         <span class="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 uppercase">${secureEscape(peakLabel)}</span>
@@ -10797,16 +11200,47 @@ const Admin = {
                                     </div>
                                     ${peakHint}
                                     ${typeWarn}
+                                    ${fareCountHtml}
+                                    ${fareSplitHtml}
                                     ${ticketHtml}
                                     ${reclassHtml}
                                 </div>
-                                ${(canApprove && !isLive) || canRefute ? `<div class="shrink-0 flex flex-col gap-1">
-                                    ${canApprove && !isLive ? `<button type="button" class="de-fare-approve text-emerald-700 dark:text-emerald-400 hover:text-white hover:bg-emerald-600 text-[9px] font-black bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm">Approve ${secureEscape(reported)}</button>` : ''}
-                                    ${canRefute ? `<button type="button" class="de-fare-refute text-rose-700 dark:text-rose-300 hover:text-white hover:bg-rose-600 text-[9px] font-black bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 px-2.5 py-1 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm">Refute</button>` : ''}
+                                ${(canApprove && !isLive) || canRefute ? `<div class="shrink-0 flex flex-col items-stretch gap-1 min-w-[6.75rem]">
+                                    ${canApprove && !isLive ? `<button type="button" class="de-fare-approve w-full text-center text-emerald-700 dark:text-emerald-400 hover:text-white hover:bg-emerald-600 text-[9px] font-black bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm whitespace-nowrap">Approve ${secureEscape(reported)}</button>` : ''}
+                                    ${canRefute ? `<button type="button" class="de-fare-refute w-full text-center text-rose-700 dark:text-rose-300 hover:text-white hover:bg-rose-600 text-[9px] font-black bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 px-2.5 py-1 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm whitespace-nowrap">Refute</button>` : ''}
                                 </div>` : ''}
                             </div>
                             <div class="de-fare-contributors hidden px-2 pb-2 border-t border-gray-100 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-950/40"></div>
                         `;
+                        if (!Admin._fareMenuDocBound) {
+                            Admin._fareMenuDocBound = true;
+                            document.addEventListener('click', (event) => {
+                                if (event.target?.closest?.('[data-fare-menu]')) return;
+                                document.querySelectorAll('.de-fare-menu-list').forEach((el) => el.classList.add('hidden'));
+                            });
+                        }
+                        card.querySelectorAll('[data-fare-menu]').forEach((menu) => {
+                            const menuBtn = menu.querySelector('.de-fare-menu-btn');
+                            const menuList = menu.querySelector('.de-fare-menu-list');
+                            const menuSelect = menu.querySelector('select');
+                            const menuLabel = menu.querySelector('.de-fare-menu-label');
+                            menuBtn?.addEventListener('click', (ev) => {
+                                ev.stopPropagation();
+                                const opening = menuList?.classList.contains('hidden');
+                                document.querySelectorAll('.de-fare-menu-list').forEach((el) => el.classList.add('hidden'));
+                                if (opening) menuList?.classList.remove('hidden');
+                            });
+                            menuList?.querySelectorAll('.de-fare-option').forEach((li) => {
+                                li.addEventListener('click', (ev) => {
+                                    ev.stopPropagation();
+                                    const value = li.getAttribute('data-value') || '';
+                                    if (menuSelect) menuSelect.value = value;
+                                    if (menuLabel) menuLabel.textContent = li.textContent || '';
+                                    menuList.classList.add('hidden');
+                                    menuSelect?.dispatchEvent(new Event('change', { bubbles: true }));
+                                });
+                            });
+                        });
                         card.querySelector('.de-fare-approve')?.addEventListener('click', async (ev) => {
                             ev.stopPropagation();
                             try {
@@ -11086,18 +11520,29 @@ const Admin = {
                                     ${versionChips}
                                 </div>
                             </div>
-                            <div class="flex flex-col items-end shrink-0 gap-1.5 ml-2">
-                                <div class="flex items-center justify-center bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg px-2.5 py-1.5 shadow-sm min-w-[4.5rem]">
+                            <div class="flex flex-col items-stretch shrink-0 gap-1.5 ml-2 min-w-[4.5rem]">
+                                <div class="flex items-center justify-center bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg px-2.5 py-1.5 shadow-sm">
                                     <span class="text-[9px] text-gray-400 uppercase font-bold mr-1.5">${countLabel}</span>
                                     <span class="text-sm font-black text-gray-700 dark:text-gray-300 leading-none">${item.displayCount}</span>
                                 </div>
+                                <button type="button" class="de-fail-replay text-blue-700 dark:text-blue-300 hover:text-white hover:bg-blue-600 text-[9px] font-bold bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 px-3 py-1.5 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm w-full text-center">Replay</button>
                                 <button type="button" class="text-orange-600 dark:text-orange-400 hover:text-white hover:bg-orange-600 text-[9px] font-bold bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 px-3 py-1.5 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm w-full text-center" onclick="event.stopPropagation(); Admin.escalateFromEl(this)" data-escalate="${escalateAttr}">Ticket</button>
                             </div>
                         </div>
                         <div class="de-fail-contributors hidden px-3 pb-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-950/40"></div>
                     `;
+                    card.querySelector('.de-fail-replay')?.addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        Admin.replayFailTrip({
+                            origin: item.origin,
+                            destination: item.dest,
+                            dayType: item.dayType,
+                            timeOfDay: item.timeOfDay,
+                            at: item.lastSeen,
+                        });
+                    });
                     card.addEventListener('click', (ev) => {
-                        if (ev.target.closest('[data-escalate]')) return;
+                        if (ev.target.closest('[data-escalate], .de-fail-replay, [data-fail-replay]')) return;
                         const panel = card.querySelector('.de-fail-contributors');
                         if (!panel) return;
                         const open = panel.classList.toggle('hidden') === false;
@@ -11199,28 +11644,49 @@ const Admin = {
             if (!panel) return;
             const cap = Admin._deHitPreviewCap || 25;
             const byUser = {};
+            let sample = null;
             Object.values(Admin._cachedRoutingFails || {}).forEach((entry) => {
                 if (!entry || Admin.failCorridorKey(entry) !== corridorKey) return;
+                if (!sample) sample = entry;
                 const uid = String(entry.userId || entry.deviceId || '').trim();
                 if (!uid) return;
                 const ts = Number(entry.timestamp) || 0;
                 const appVersion = String(entry.appVersion || '').split(' - ')[0].trim();
+                const timeOfDay = String(entry.timeOfDay || '').trim();
                 const prev = byUser[uid];
-                if (!prev) byUser[uid] = { userId: uid, lastSeen: ts, hitCount: 1, appVersion };
+                if (!prev) byUser[uid] = { userId: uid, lastSeen: ts, hitCount: 1, appVersion, timeOfDay };
                 else {
                     prev.hitCount += 1;
                     if (ts >= prev.lastSeen) {
                         prev.lastSeen = ts;
                         if (appVersion) prev.appVersion = appVersion;
+                        if (timeOfDay) prev.timeOfDay = timeOfDay;
                     }
                 }
             });
             const hits = Object.values(byUser).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
             const slice = hits.slice(0, cap);
+            const esc = Admin.secureDeEscape;
             panel.innerHTML = `
                 <p class="text-[9px] font-black uppercase tracking-wider text-gray-400 pt-2 mb-1">Contributors${hits.length > cap ? ` (latest ${cap} of ${hits.length})` : ''}</p>
-                ${slice.map((h) => Admin.stackedContributorRowHtml(h.userId, `${Admin.formatDate(h.lastSeen)} · ${h.hitCount}${h.appVersion ? ` · ${h.appVersion}` : ' · no version'}`)).join('') || '<p class="text-[10px] text-gray-400 italic">No user ids on these fails.</p>'}
+                ${slice.map((h) => Admin.stackedContributorRowHtml(
+                    h.userId,
+                    `${Admin.formatDate(h.lastSeen)} · ${h.hitCount}${h.appVersion ? ` · ${h.appVersion}` : ' · no version'}`,
+                    `<button type="button" class="de-fail-row-replay ml-2 text-[9px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-300 underline" data-fail-replay="1" data-at="${Number(h.lastSeen) || 0}" data-time="${esc(h.timeOfDay || '')}">Replay</button>`,
+                )).join('') || '<p class="text-[10px] text-gray-400 italic">No user ids on these fails.</p>'}
             `;
+            panel.querySelectorAll('[data-fail-replay]').forEach((btn) => {
+                btn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    Admin.replayFailTrip({
+                        origin: sample?.origin,
+                        destination: sample?.destination,
+                        dayType: sample?.dayType,
+                        timeOfDay: btn.getAttribute('data-time') || '',
+                        at: Number(btn.getAttribute('data-at')) || 0,
+                    });
+                });
+            });
         };
 
         Admin.expandFareContributor = (panel, item) => {
@@ -11261,16 +11727,18 @@ const Admin = {
                     const auto = h.stationAutoLocated === true || h.stationAutoLocated === '1' || h.stationAutoLocated === 1;
                     const verBtn = /^V\d+_/i.test(ver)
                         ? ` · <button type="button" class="fb-version-chip font-mono underline decoration-dotted underline-offset-2 focus:outline-none" data-admin-changelog="${esc(ver)}" data-cl-route="" data-cl-station="${esc(station)}" data-cl-auto="${auto ? '1' : '0'}">${esc(ver)}</button>`
-                        : (ver ? ` · ${esc(ver)}` : '');
+                        : '';
                     const stationBit = (typeof window.stationChoiceLabel === 'function')
                         ? (() => {
                             const label = window.stationChoiceLabel(station, auto);
-                            return label ? ` · ${esc(label)}` : '';
+                            return label ? ` · ${label}` : '';
                         })()
-                        : (station ? ` · ${esc(station)} (${auto ? 'Auto' : 'man'})` : '');
+                        : (station ? ` · ${station} (${auto ? 'Auto' : 'man'})` : '');
+                    const plainVer = verBtn ? '' : (ver ? ` · ${ver}` : '');
                     return Admin.stackedContributorRowHtml(
                         h.userId,
-                        `${Admin.formatDate(h.timestamp)} · dep ${esc(h.depTime || '-')}${stationBit}${verBtn}`,
+                        `${Admin.formatDate(h.timestamp)} · dep ${h.depTime || '-'}${stationBit}${plainVer}`,
+                        verBtn,
                     );
                 }).join('') || '<p class="text-[10px] text-gray-400 italic">No hit details.</p>'}
             `;
@@ -14153,17 +14621,25 @@ const Admin = {
                     ? routePath
                     : `${routePath}/replies/${replyId}`,
             };
+            const published = { ...payload };
+            ['email', 'deviceId', 'diagnostics', 'contact', 'phone', 'accountUid', 'reportedByEmail'].forEach((field) => {
+                delete published[field];
+            });
+            const keptEmail = String(report.contact || payload.email || '').trim().slice(0, 120);
+            const keptDevice = String(report.deviceId || report.reportedByDeviceId || payload.deviceId || '').trim().slice(0, 120);
             const activity = {
                 kind: kind === 'community_post' ? 'post' : 'reply',
                 postId,
                 ...(kind === 'community_reply' ? { replyId } : {}),
                 uid: payload.uid,
                 timestamp: payload.timestamp,
+                ...(keptEmail ? { email: keptEmail } : {}),
+                ...(keptDevice ? { deviceId: keptDevice } : {}),
             };
             const queueRecord = { ...report, ...approvedPatch };
             delete queueRecord._key;
             const updates = {
-                [kind === 'community_post' ? routePath : `${routePath}/replies/${replyId}`]: payload,
+                [kind === 'community_post' ? routePath : `${routePath}/replies/${replyId}`]: published,
                 [`community_activity/${routeId}/${kind === 'community_post' ? postId : replyId}`]: activity,
                 [`moderation_queue/${reportId}`]: queueRecord,
             };
@@ -14518,7 +14994,7 @@ const Admin = {
                         const previewRes = await window.guardianFetch(`${dynamicEndpoint}${encodedPath}.json${authQ}`, {}, 5000);
                         if (!previewRes.ok) return '';
                         const message = await previewRes.json();
-                        return String(message?.body || '');
+                        return ntAdminCommunityMessageText(message);
                     } catch (e) {
                         return '';
                     }
@@ -14595,7 +15071,10 @@ const Admin = {
                     const nameColor = mine ? 'var(--nt-name-own)' : `var(--nt-name-${nameSlot})`;
                     const letterSource = Array.from(String(displayName || '').trim())[0] || '';
                     const letter = /^[\p{L}\p{N}]$/u.test(letterSource) ? letterSource.toLocaleUpperCase() : '';
-                    const avatar = mine ? '' : `<div class="community-avatar"><span class="community-avatar-disc" style="--nt-avatar:${nameColor}">${letter ? `<span class="community-avatar-letter" style="color:${nameColor}">${esc(letter)}</span>` : `<span class="community-avatar-mark" style="background:${nameColor}" aria-hidden="true"></span>`}</span></div>`;
+                    const disc = `<span class="community-avatar-disc" style="--nt-avatar:${nameColor}">${letter ? `<span class="community-avatar-letter" style="color:${nameColor}">${esc(letter)}</span>` : `<span class="community-avatar-mark" style="background:${nameColor}" aria-hidden="true"></span>`}</span>`;
+                    const face = Admin.adminPhotoUrl(message.photoURL);
+                    const fullFace = face ? esc(Admin.fullPhotoUrl(face) || face) : '';
+                    const avatar = mine ? '' : `<div class="community-avatar">${face ? `<span class="relative inline-flex shrink-0" style="width:1.625rem;height:1.625rem"><img src="${esc(face)}" data-full-photo="${fullFace}" alt="" class="rounded-full object-cover" style="width:1.625rem;height:1.625rem" loading="lazy" referrerpolicy="no-referrer" onerror="this.classList.add('hidden');const f=this.parentElement.querySelector('.community-avatar-disc');if(f)f.classList.remove('hidden');">${disc.replace('community-avatar-disc"', 'community-avatar-disc hidden"')}</span>` : disc}</div>`;
                     const version = String(message.appVersion || '').split(' - ')[0].split(' · ')[0].trim();
                     const versionOk = /^V\d+_/i.test(version);
                     const station = String(message.station || '').replace(/\s+STATION\s*$/i, '').trim();
@@ -14791,6 +15270,15 @@ const Admin = {
                         title.textContent = open ? (routeName || 'Community') : title.dataset.mqHomeTitle;
                     }
                 };
+                const parkMonitorActions = (intoHeader) => {
+                    const actions = document.getElementById('mq-thread-actions');
+                    const header = document.querySelector('#dev-modal h3');
+                    const home = document.querySelector('#mq-thread .cm-thread-bar');
+                    if (!actions || !home) return;
+                    if (intoHeader && header && actions.parentElement !== header) header.appendChild(actions);
+                    else if (!intoHeader && actions.parentElement !== home) home.appendChild(actions);
+                };
+                Admin._mqParkActions = parkMonitorActions;
                 Admin._mqClearSelection = () => {
                     const actions = document.getElementById('mq-thread-actions');
                     const title = document.getElementById('mq-thread-title');
@@ -14798,15 +15286,14 @@ const Admin = {
                     document.querySelectorAll('#mq-thread-scroll .community-post-row.is-selected').forEach((el) => el.classList.remove('is-selected'));
                     actions?.classList.add('hidden');
                     title?.classList.remove('hidden');
+                    parkMonitorActions(false);
+                    document.getElementById('mq-body')?.classList.remove('mq-message-selected');
                     document.getElementById('mq-thread-back')?.setAttribute('aria-label', 'Back to routes');
                     return open;
                 };
                 Admin._mqSelectMessage = (row) => {
                     if (!row) return;
-                    if (row.classList.contains('is-selected')) {
-                        Admin._mqClearSelection();
-                        return;
-                    }
+                    if (row.classList.contains('is-selected')) return;
                     document.querySelectorAll('#mq-thread-scroll .community-post-row.is-selected').forEach((el) => el.classList.remove('is-selected'));
                     row.classList.add('is-selected');
                     const actions = document.getElementById('mq-thread-actions');
@@ -14842,7 +15329,9 @@ const Admin = {
                     actions.querySelector('.mq-lookup-uid')?.classList.toggle('hidden', !uid);
                     actions.querySelector('[data-mode="tombstone"]')?.classList.toggle('hidden', row.getAttribute('data-removed') === '1');
                     title?.classList.add('hidden');
+                    parkMonitorActions(true);
                     actions.classList.remove('hidden');
+                    document.getElementById('mq-body')?.classList.add('mq-message-selected');
                     document.getElementById('mq-thread-back')?.setAttribute('aria-label', 'Clear selection');
                 };
                 Admin._mqCloseThread = (opts = {}) => {
@@ -15042,6 +15531,8 @@ const Admin = {
                         const path = `route_community/${encodeURIComponent(routeId)}/posts/${encodeURIComponent(postId)}${replyId ? `/replies/${encodeURIComponent(replyId)}` : ''}/hidden.json`;
                         const put = await fetch(`${dynamicEndpoint}${path}${hideAuthQ}`, { method: 'PUT', body: 'true' });
                         if (put.ok) {
+                            const indexId = replyId || postId;
+                            await fetch(`${dynamicEndpoint}community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(indexId)}.json${hideAuthQ}`, { method: 'DELETE' }).catch(() => {});
                             messageCard(hide)?.classList.add('opacity-50', 'ring-1', 'ring-red-400');
                             if (typeof showToast === 'function') showToast('Message hidden', 'success');
                         }
@@ -15097,13 +15588,62 @@ const Admin = {
                         await Admin.applyShadowBan(ban.dataset.uid);
                     }
                 };
-                document.getElementById('mq-thread-scroll')?.addEventListener('click', (event) => {
-                    if (event.target.closest('a, button, .fb-version-chip, img, .cm-link')) return;
-                    const row = event.target.closest('[data-community-message]');
-                    if (!row || !document.getElementById('mq-thread-scroll')?.contains(row)) return;
-                    event.preventDefault();
-                    Admin._mqSelectMessage(row);
-                });
+                const mqScroll = document.getElementById('mq-thread-scroll');
+                if (mqScroll && mqScroll.dataset.holdBound !== '1') {
+                    mqScroll.dataset.holdBound = '1';
+                    let mqHoldTimer = 0;
+                    let mqHoldStart = null;
+                    let mqHoldFired = false;
+                    let mqHoldGuard = 0;
+                    const mqHoldCancel = () => {
+                        if (mqHoldTimer) clearTimeout(mqHoldTimer);
+                        mqHoldTimer = 0;
+                        mqHoldStart = null;
+                    };
+                    const mqHoldArm = (row) => {
+                        mqHoldFired = true;
+                        mqHoldGuard = Date.now() + 700;
+                        Admin._mqSelectMessage(row);
+                    };
+                    mqScroll.addEventListener('pointerdown', (event) => {
+                        if (event.button != null && event.button !== 0) return;
+                        if (event.target.closest('a, button, .fb-version-chip, img, .cm-link, input, textarea')) return;
+                        const row = event.target.closest('[data-community-message]');
+                        if (!row) return;
+                        mqHoldFired = false;
+                        mqHoldStart = { x: event.clientX, y: event.clientY, row };
+                        mqHoldTimer = setTimeout(() => {
+                            mqHoldTimer = 0;
+                            mqHoldArm(row);
+                            try { navigator.vibrate?.(12); } catch { /* haptic is optional */ }
+                        }, 480);
+                    });
+                    mqScroll.addEventListener('pointermove', (event) => {
+                        if (!mqHoldStart) return;
+                        if (Math.hypot(event.clientX - mqHoldStart.x, event.clientY - mqHoldStart.y) > 8) mqHoldCancel();
+                    });
+                    mqScroll.addEventListener('pointerup', mqHoldCancel);
+                    mqScroll.addEventListener('pointercancel', mqHoldCancel);
+                    mqScroll.addEventListener('contextmenu', (event) => {
+                        const row = event.target.closest('[data-community-message]');
+                        if (!row || event.target.closest('a, button, .fb-version-chip, img, .cm-link')) return;
+                        event.preventDefault();
+                        mqHoldArm(row);
+                    });
+                    mqScroll.addEventListener('click', (event) => {
+                        if (mqHoldFired || Date.now() < mqHoldGuard) {
+                            mqHoldFired = false;
+                            event.preventDefault();
+                            event.stopPropagation();
+                            return;
+                        }
+                        if (event.target.closest('a, button, .fb-version-chip, img, .cm-link, input, textarea')) return;
+                        const row = event.target.closest('[data-community-message]');
+                        if (!row || !row.classList.contains('is-selected')) return;
+                        event.preventDefault();
+                        Admin._mqClearSelection();
+                    });
+                }
                 document.getElementById('mq-thread-actions')?.addEventListener('click', (event) => {
                     if (!event.target.closest('button')) return;
                     list.onclick?.(event);
@@ -15236,6 +15776,7 @@ const Admin = {
                                 method: 'PUT', body: JSON.stringify(true)
                             });
                             if (!put.ok) throw new Error('fail');
+                            await fetch(`${dynamicEndpoint}community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(postId)}.json?auth=${s}`, { method: 'DELETE' }).catch(() => {});
                             if (typeof showToast === 'function') showToast('Post hidden', 'success');
                         } catch (e) {
                             if (typeof showToast === 'function') showToast('Hide failed', 'error');
@@ -15335,7 +15876,7 @@ const Admin = {
                     const words = document.getElementById('mq-composer-input')?.value || '';
                     const speak = window.ntSpeakOperatorCopy;
                     if (typeof speak !== 'function') return;
-                    speak(words).then((result) => {
+                    speak(words, { archive: true }).then((result) => {
                         if (result?.hidden) return;
                         if (!result?.ok && result?.message && typeof showToast === 'function') showToast(result.message, 'error');
                     });
@@ -16390,8 +16931,10 @@ const Admin = {
             ignoreTarget: (target) => !!target?.closest?.('input, textarea, select'),
         });
         Admin.setUtTab = setUtTab;
-        Admin.openUserTrustLookup = ({ uid, email } = {}) => {
-            const needle = String(uid || email || '').trim();
+        Admin.openUserTrustLookup = ({ uid, email, deviceId } = {}) => {
+            const needle = String(uid || deviceId || email || '').trim();
+            Admin._lookupEmailHint = String(email || '').trim();
+            Admin._lookupDeviceHint = /^usr_/i.test(String(deviceId || '')) ? String(deviceId).trim() : '';
             if (!needle) {
                 if (typeof showToast === 'function') showToast('No rider id on that post', 'warning');
                 return;
@@ -17089,6 +17632,10 @@ const Admin = {
         };
 
         Admin.lookupUserTrust = async () => {
+            const hintedMail = String(Admin._lookupEmailHint || '').trim();
+            const hintedDevice = /^usr_/i.test(String(Admin._lookupDeviceHint || '')) ? String(Admin._lookupDeviceHint).trim() : '';
+            Admin._lookupEmailHint = '';
+            Admin._lookupDeviceHint = '';
             const query = (document.getElementById('ut-uid-input')?.value || '').trim();
             const out = document.getElementById('ut-result');
             if (!query || !out) return;
@@ -17127,6 +17674,8 @@ const Admin = {
                 const linkedIds = user.deviceIds && typeof user.deviceIds === 'object'
                     ? Object.keys(user.deviceIds).filter(Boolean)
                     : (deviceId ? [deviceId] : []);
+                if (hintedMail && !String(user.email || '').trim()) user.email = hintedMail;
+                if (hintedDevice && !linkedIds.includes(hintedDevice)) linkedIds.unshift(hintedDevice);
                 let keptNames = [];
                 try {
                     const secret = await Admin.getAuthKey();
@@ -17144,7 +17693,7 @@ const Admin = {
                 } catch { keptNames = []; }
                 const profile = await Admin.collectCommuterProfile({
                     uid,
-                    deviceId: linkedIds.find((item) => /^usr_/i.test(item)) || deviceId,
+                    deviceId: hintedDevice || linkedIds.find((item) => /^usr_/i.test(item)) || deviceId,
                     extraIds: linkedIds,
                     accountEmail: user.email || '',
                 });
@@ -17220,7 +17769,7 @@ const Admin = {
                 const knownGender = String(user.gender || '').trim();
                 const knownAge = Number(user.age);
                 const knownBirthYear = Number(user.birthYear);
-                const chatDid = profile.chatDevice || deviceId || (/^usr_/i.test(uid) ? uid : '');
+                const chatDid = profile.chatDevice || hintedDevice || deviceId || (/^usr_/i.test(uid) ? uid : '');
                 const defaultRouteLabel = Admin.inboxRouteLabel(profile.defaultRoute) || profile.defaultRoute;
                 const accountEmailHtml = accountEmailRaw.includes('@')
                     ? `<a href="mailto:${Admin.commuterEsc(accountEmailRaw)}" class="font-bold text-blue-600 dark:text-blue-400 underline break-all">${Admin.commuterEsc(accountEmailRaw)}</a>`
@@ -17270,6 +17819,18 @@ const Admin = {
                 };
                 const rowBtn = (id, label, extraClass) => `<button type="button" id="${id}" class="ut-row"><span class="flex-1 ${extraClass || ''}">${label}</span>${chevron}</button>`;
                 const stat = (label, valueHtml) => `<div><div class="ut-k">${label}</div><div class="ut-v">${valueHtml}</div></div>`;
+                let photoChoice = user?.prefs?.showPhotoInAlerts;
+                if (photoChoice !== true && photoChoice !== false && uid && !user._isDeviceStub) {
+                    try {
+                        const secret = await Admin.getAuthKey();
+                        const endpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+                        if (secret) {
+                            const prefRes = await fetch(`${endpoint}public_profile/${encodeURIComponent(uid)}/showPhoto.json?auth=${encodeURIComponent(secret)}`);
+                            if (prefRes.ok) photoChoice = await prefRes.json();
+                        }
+                    } catch { /* the setting stays unset */ }
+                }
+                const photoSettingLabel = photoChoice === true ? 'On' : (photoChoice === false ? 'Off' : 'Not set');
                 const plainName = profile.alias || String(user.displayName || '').trim() || (user._isDeviceStub ? 'Device guest' : 'User');
                 const initial = Array.from(plainName)[0]?.toLocaleUpperCase() || 'U';
                 const seenAt = Number(user.lastSeenAt) || 0;
@@ -17304,9 +17865,10 @@ const Admin = {
                             <div class="ut-stats">
                                 ${stat('Last activity', lastActivity ? `<b>${Admin.formatDate(lastActivity.ms)}</b><span class="ut-k block">${Admin.commuterEsc(lastActivity.label)}</span>` : '<span class="ut-k">None</span>')}
                                 ${stat('App version', Admin.commuterEsc(recordedVersion))}
+                                ${user._isDeviceStub ? '' : stat('Profile photo', Admin.commuterEsc(photoSettingLabel))}
                                 ${stat('Joined', Admin.commuterEsc(joinedLabel))}
                                 ${accountCreatedMs && joinedMs && Math.abs(accountCreatedMs - joinedMs) > 60000 ? stat('Account created', Admin.formatDate(accountCreatedMs)) : ''}
-                                ${deviceId && deviceId !== uid ? stat('Device', `<span class="ut-mono">${Admin.commuterEsc(deviceId)}</span>`) : ''}
+                                ${(hintedDevice || deviceId) && (hintedDevice || deviceId) !== uid ? stat('Device', `<span class="ut-mono">${Admin.commuterEsc(hintedDevice || deviceId)}</span>`) : ''}
                                 ${contactHtml ? stat('Contacts', contactHtml) : ''}
                                 ${legalValue ? stat(Admin.commuterEsc(legalLabel), Admin.commuterEsc(legalValue)) : ''}
                                 ${knownGender ? stat('Gender', Admin.commuterEsc(knownGender)) : ''}
@@ -17352,6 +17914,7 @@ const Admin = {
                             <div class="ut-card">
                                 ${rowBtn('ut-ban-btn', 'Shadow ban', 'ut-row-danger')}
                                 ${banned ? rowBtn('ut-lift-btn', 'Lift ban') : '<button type="button" id="ut-lift-btn" class="ut-row" disabled><span class="flex-1 flex flex-col"><span>Lift ban</span><span class="ut-k">No active ban</span></span></button>'}
+                                ${!user._isDeviceStub && !user._deletedAccount ? rowBtn('ut-delete-account', 'Delete account', 'ut-row-danger') : ''}
                             </div>
                         </div>
                     </div>`;
@@ -17434,6 +17997,10 @@ const Admin = {
                     Admin.lookupUserTrust();
                     Admin.fetchActiveBans();
                 };
+                document.getElementById('ut-delete-account')?.addEventListener('click', async () => {
+                    await Admin.purgeAccountDeletion(uid, deviceId || '');
+                    Admin.lookupUserTrust();
+                });
             } catch (e) {
                 out.innerHTML = `<p class="text-red-500">Lookup failed: ${e.message || e}</p>`;
             }
@@ -19351,7 +19918,7 @@ const Admin = {
                         return;
                     }
                     const speak = window.ntSpeakOperatorCopy;
-                    if (typeof speak === 'function') speak(words).then(report);
+                    if (typeof speak === 'function') speak(words, { archive: true }).then(report);
                 }
             });
         }
@@ -19627,6 +20194,116 @@ const Admin = {
         if (sel.rangeCount > 0) {
             Admin._savedRange = sel.getRangeAt(0);
         }
+    },
+
+    syncAlertWeeklyLiveLabel: () => {
+        const el = document.getElementById('alert-weekly-live');
+        const display = document.getElementById('alert-weekly-live-display');
+        if (!el || !display) return;
+        const opt = [...el.options].find((item) => item.value === el.value);
+        display.textContent = opt?.textContent || 'Until the end of that day';
+    },
+
+    toggleAlertWeeklyLive: () => {
+        const list = document.getElementById('alert-weekly-live-list');
+        const chev = document.getElementById('alert-weekly-live-chevron');
+        const trigger = document.getElementById('alert-weekly-live-trigger');
+        if (!list) return;
+        const willOpen = list.classList.contains('hidden');
+        list.classList.toggle('hidden');
+        chev?.classList.toggle('rotate-180', willOpen);
+        trigger?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    },
+
+    pickAlertWeeklyLive: (value) => {
+        const el = document.getElementById('alert-weekly-live');
+        if (el) {
+            el.value = value;
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        document.getElementById('alert-weekly-live-list')?.classList.add('hidden');
+        document.getElementById('alert-weekly-live-chevron')?.classList.remove('rotate-180');
+        document.getElementById('alert-weekly-live-trigger')?.setAttribute('aria-expanded', 'false');
+        Admin.syncAlertWeeklyLiveLabel();
+    },
+
+    syncAlertSeverityLabel: () => {
+        const el = document.getElementById('alert-severity');
+        const display = document.getElementById('alert-severity-display');
+        if (!el || !display) return;
+        display.innerHTML = Admin._severityLabelHtml(el.value || 'info');
+    },
+
+    toggleAlertSeverity: () => {
+        const list = document.getElementById('alert-severity-list');
+        const chev = document.getElementById('alert-severity-chevron');
+        const trigger = document.getElementById('alert-severity-trigger');
+        if (!list) return;
+        const willOpen = list.classList.contains('hidden');
+        list.classList.toggle('hidden');
+        chev?.classList.toggle('rotate-180', willOpen);
+        trigger?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    },
+
+    pickAlertSeverity: (value) => {
+        const el = document.getElementById('alert-severity');
+        if (el) {
+            el.value = value;
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        document.getElementById('alert-severity-list')?.classList.add('hidden');
+        document.getElementById('alert-severity-chevron')?.classList.remove('rotate-180');
+        document.getElementById('alert-severity-trigger')?.setAttribute('aria-expanded', 'false');
+        Admin.syncAlertSeverityLabel();
+    },
+
+    syncMaintComposerLabels: () => {
+        const tones = { amber: ['Amber', '#f5c400'], green: ['Green', '#16a34a'], blue: ['Blue', '#2563eb'], red: ['Red', '#dc2626'] };
+        const icons = { wrench: 'Wrench', info: 'Info', bell: 'Bell', alert: 'Alert', check: 'Check', none: 'No icon' };
+        const tone = document.getElementById('maint-tone')?.value || 'amber';
+        const icon = document.getElementById('maint-icon')?.value || 'wrench';
+        const toneLabel = document.getElementById('maint-tone-display');
+        const toneChip = document.getElementById('maint-tone-chip');
+        const iconLabel = document.getElementById('maint-icon-display');
+        const iconGlyph = document.getElementById('maint-icon-glyph');
+        const pair = tones[tone] || tones.amber;
+        if (toneLabel) toneLabel.textContent = pair[0];
+        if (toneChip) toneChip.style.background = pair[1];
+        if (iconLabel) iconLabel.textContent = icons[icon] || 'Wrench';
+        if (iconGlyph) iconGlyph.innerHTML = (icon && icon !== 'none') ? (Admin.icon(icon, 'w-4 h-4 shrink-0') || '') : '';
+    },
+
+    toggleMaintMenu: (which) => {
+        const list = document.getElementById(`maint-${which}-list`);
+        const chev = document.getElementById(`maint-${which}-chevron`);
+        const trigger = document.getElementById(`maint-${which}-trigger`);
+        if (!list) return;
+        const other = which === 'tone' ? 'icon' : 'tone';
+        document.getElementById(`maint-${other}-list`)?.classList.add('hidden');
+        document.getElementById(`maint-${other}-chevron`)?.classList.remove('rotate-180');
+        document.getElementById(`maint-${other}-trigger`)?.setAttribute('aria-expanded', 'false');
+        const willOpen = list.classList.contains('hidden');
+        list.classList.toggle('hidden');
+        chev?.classList.toggle('rotate-180', willOpen);
+        trigger?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    },
+
+    pickMaintIcon: (value) => {
+        const el = document.getElementById('maint-icon');
+        if (el) el.value = value;
+        document.getElementById('maint-icon-list')?.classList.add('hidden');
+        document.getElementById('maint-icon-chevron')?.classList.remove('rotate-180');
+        document.getElementById('maint-icon-trigger')?.setAttribute('aria-expanded', 'false');
+        Admin.syncMaintComposerLabels();
+    },
+
+    pickMaintTone: (value) => {
+        const el = document.getElementById('maint-tone');
+        if (el) el.value = value;
+        document.getElementById('maint-tone-list')?.classList.add('hidden');
+        document.getElementById('maint-tone-chevron')?.classList.remove('rotate-180');
+        document.getElementById('maint-tone-trigger')?.setAttribute('aria-expanded', 'false');
+        Admin.syncMaintComposerLabels();
     },
 
     writeAssistButtonHtml: (targetId) => {
@@ -21961,10 +22638,14 @@ const Admin = {
                     if (list && !list.classList.contains('hidden') && (!container || !container.contains(e.target))) {
                         list.classList.add('hidden');
                         if (chev) chev.classList.remove('rotate-180');
+                        container?.querySelector('[aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
                     }
                 };
                 checkClose('alert-target-container', 'alert-target-panel', 'alert-target-chevron');
                 checkClose('alert-severity-container', 'alert-severity-list', 'alert-severity-chevron');
+                checkClose('alert-weekly-live-container', 'alert-weekly-live-list', 'alert-weekly-live-chevron');
+                checkClose('maint-icon-container', 'maint-icon-list', 'maint-icon-chevron');
+                checkClose('maint-tone-container', 'maint-tone-list', 'maint-tone-chevron');
                 checkClose('alert-poster-container', 'alert-poster-list', 'alert-poster-chevron');
                 checkClose('alert-source-saved-container', 'alert-source-saved-list', 'alert-source-saved-chevron');
                 document.querySelectorAll('[data-nt-font-select]').forEach((wrap) => {
@@ -22089,19 +22770,19 @@ const Admin = {
                     <div>
                         <label class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Severity</label>
                         <div class="relative" id="alert-severity-container">
-                            <select id="alert-severity" class="hidden">
+                            <select id="alert-severity" class="hidden" tabindex="-1" aria-hidden="true">
                                 <option value="info" selected>Info (General)</option>
                                 <option value="warning">Warning (Delays)</option>
                                 <option value="critical">Critical (Suspended)</option>
                             </select>
-                            <div onclick="document.getElementById('alert-severity-list').classList.toggle('hidden'); document.getElementById('alert-severity-chevron').classList.toggle('rotate-180');" class="w-full h-10 px-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-xs font-bold text-gray-900 dark:text-white transition-colors shadow-sm hover:border-blue-400 dark:hover:border-blue-500 flex items-center justify-between cursor-pointer select-none">
-                                <span id="alert-severity-display" class="truncate inline-flex items-center gap-1.5"><span class="inline-flex text-blue-500">${Admin.icon('circle', 'w-3 h-3')}</span> Info (General)</span>
-                                <svg id="alert-severity-chevron" class="w-4 h-4 text-gray-500 dark:text-gray-400 transform transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                            </div>
-                            <ul id="alert-severity-list" class="absolute z-[200] w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl hidden mt-1 flex-col overflow-hidden text-left">
-                                <li onclick="document.getElementById('alert-severity').value='info'; document.getElementById('alert-severity-display').innerHTML=Admin._severityLabelHtml('info'); document.getElementById('alert-severity-list').classList.add('hidden'); document.getElementById('alert-severity-chevron').classList.remove('rotate-180');" class="px-3 py-2.5 text-xs font-bold hover:bg-blue-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 transition-colors border-b border-gray-100 dark:border-gray-700 cursor-pointer flex items-center gap-1.5 w-full"><span class="inline-flex text-blue-500">${Admin.icon('circle', 'w-3 h-3')}</span> Info (General)</li>
-                                <li onclick="document.getElementById('alert-severity').value='warning'; document.getElementById('alert-severity-display').innerHTML=Admin._severityLabelHtml('warning'); document.getElementById('alert-severity-list').classList.add('hidden'); document.getElementById('alert-severity-chevron').classList.remove('rotate-180');" class="px-3 py-2.5 text-xs font-bold hover:bg-yellow-50 dark:hover:bg-gray-700 text-yellow-700 dark:text-yellow-400 transition-colors border-b border-gray-100 dark:border-gray-700 cursor-pointer flex items-center gap-1.5 w-full"><span class="inline-flex text-amber-500">${Admin.icon('alert', 'w-3 h-3')}</span> Warning (Delays)</li>
-                                <li onclick="document.getElementById('alert-severity').value='critical'; document.getElementById('alert-severity-display').innerHTML=Admin._severityLabelHtml('critical'); document.getElementById('alert-severity-list').classList.add('hidden'); document.getElementById('alert-severity-chevron').classList.remove('rotate-180');" class="px-3 py-2.5 text-xs font-bold hover:bg-red-50 dark:hover:bg-gray-700 text-red-700 dark:text-red-400 transition-colors cursor-pointer flex items-center gap-1.5 w-full"><span class="inline-flex text-red-500">${Admin.icon('siren', 'w-3 h-3')}</span> Critical (Suspended)</li>
+                            <button type="button" id="alert-severity-trigger" onclick="Admin.toggleAlertSeverity()" class="w-full h-10 px-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-xs font-semibold text-gray-900 dark:text-white transition-colors shadow-sm hover:border-blue-400 dark:hover:border-blue-500 flex items-center justify-between gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500" aria-haspopup="listbox" aria-expanded="false">
+                                <span id="alert-severity-display" class="min-w-0">${Admin._severityLabelHtml('info')}</span>
+                                <svg id="alert-severity-chevron" class="w-4 h-4 text-gray-500 dark:text-gray-400 transform transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                            <ul id="alert-severity-list" role="listbox" class="absolute z-[220] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl hidden mt-1 flex-col overflow-hidden text-left">
+                                <li role="option" onclick="Admin.pickAlertSeverity('info')" class="px-3 py-2.5 text-xs font-semibold hover:bg-blue-50 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 border-b border-gray-100 dark:border-gray-700 cursor-pointer whitespace-nowrap">${Admin._severityLabelHtml('info')}</li>
+                                <li role="option" onclick="Admin.pickAlertSeverity('warning')" class="px-3 py-2.5 text-xs font-semibold hover:bg-amber-50 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 border-b border-gray-100 dark:border-gray-700 cursor-pointer whitespace-nowrap">${Admin._severityLabelHtml('warning')}</li>
+                                <li role="option" onclick="Admin.pickAlertSeverity('critical')" class="px-3 py-2.5 text-xs font-semibold hover:bg-red-50 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 cursor-pointer whitespace-nowrap">${Admin._severityLabelHtml('critical')}</li>
                             </ul>
                         </div>
                     </div>
@@ -22147,8 +22828,12 @@ const Admin = {
                 </div>
                 </div>
 
-                <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 p-3 space-y-3">
-                    <p class="text-[10px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">3. Options</p>
+                <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 p-3">
+                    <button type="button" id="alert-options-toggle" class="w-full text-left text-[10px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center justify-between focus:outline-none">
+                        <span>3. Options</span>
+                        <svg id="alert-options-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="alert-options-body" class="hidden space-y-3 pt-3">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div class="flex items-center justify-between bg-blue-50 dark:bg-blue-900/20 p-3 rounded-xl border border-blue-200 dark:border-blue-800">
                             <div>
@@ -22281,14 +22966,15 @@ const Admin = {
                     </div>
                     </div>
                 </div>
+                    </div>
                 </div>
 
                 <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 p-3 space-y-3">
                     <button type="button" id="alert-source-toggle-btn" class="w-full text-left text-[10px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center justify-between focus:outline-none">
                         <span class="inline-flex items-center gap-1.5">${Admin.icon('note', 'w-3.5 h-3.5')} 4. Add Data Source (Advanced)</span>
-                        <svg id="alert-source-chevron" class="w-4 h-4 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        <svg id="alert-source-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                     </button>
-                    <div id="alert-source-body" class="space-y-3">
+                    <div id="alert-source-body" class="hidden space-y-3 pt-3">
                         <p class="text-[10px] text-gray-500 dark:text-gray-400 leading-snug">Pick a saved name and link, or type a new one and tap Save source. Sources are shared for both operators on Firebase.</p>
                         <div>
                             <label class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Saved sources</label>
@@ -22361,12 +23047,24 @@ const Admin = {
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Each post stays live</label>
-                            <select id="alert-weekly-live" class="w-full h-10 px-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-blue-500 outline-none">
-                                <option value="end_of_day" selected>Until the end of that day</option>
-                                <option value="6">6 hours</option>
-                                <option value="12">12 hours</option>
-                                <option value="24">24 hours</option>
-                            </select>
+                            <div class="relative" id="alert-weekly-live-container">
+                                <select id="alert-weekly-live" class="hidden" tabindex="-1" aria-hidden="true">
+                                    <option value="end_of_day" selected>Until the end of that day</option>
+                                    <option value="6">6 hours</option>
+                                    <option value="12">12 hours</option>
+                                    <option value="24">24 hours</option>
+                                </select>
+                                <button type="button" id="alert-weekly-live-trigger" onclick="Admin.toggleAlertWeeklyLive()" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-xs font-bold text-gray-900 dark:text-white flex items-center justify-between gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500" aria-haspopup="listbox" aria-expanded="false">
+                                    <span id="alert-weekly-live-display" class="truncate">Until the end of that day</span>
+                                    <svg id="alert-weekly-live-chevron" class="w-4 h-4 text-gray-500 dark:text-gray-400 transform transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <ul id="alert-weekly-live-list" role="listbox" class="absolute z-[200] left-0 right-0 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl hidden mt-1 flex-col overflow-hidden text-left">
+                                    <li role="option" onclick="Admin.pickAlertWeeklyLive('end_of_day')" class="px-3 py-2.5 text-xs font-bold hover:bg-blue-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border-b border-gray-100 dark:border-gray-700 cursor-pointer">Until the end of that day</li>
+                                    <li role="option" onclick="Admin.pickAlertWeeklyLive('6')" class="px-3 py-2.5 text-xs font-bold hover:bg-blue-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border-b border-gray-100 dark:border-gray-700 cursor-pointer">6 hours</li>
+                                    <li role="option" onclick="Admin.pickAlertWeeklyLive('12')" class="px-3 py-2.5 text-xs font-bold hover:bg-blue-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border-b border-gray-100 dark:border-gray-700 cursor-pointer">12 hours</li>
+                                    <li role="option" onclick="Admin.pickAlertWeeklyLive('24')" class="px-3 py-2.5 text-xs font-bold hover:bg-blue-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 cursor-pointer">24 hours</li>
+                                </ul>
+                            </div>
                         </div>
                     </div>
 
@@ -22515,6 +23213,14 @@ const Admin = {
         const srcToggleBtn = document.getElementById('alert-source-toggle-btn');
         const srcBody = document.getElementById('alert-source-body');
         const srcChevron = document.getElementById('alert-source-chevron');
+        const optionsToggleBtn = document.getElementById('alert-options-toggle');
+        const optionsBody = document.getElementById('alert-options-body');
+        const optionsChevron = document.getElementById('alert-options-chevron');
+        const setAlertAccordion = (body, chevron, open) => {
+            if (!body) return;
+            body.classList.toggle('hidden', !open);
+            chevron?.classList.toggle('-rotate-90', !open);
+        };
         const sourceNameInput = document.getElementById('alert-source-name');
         const sourceUrlInput = document.getElementById('alert-source-url');
         const sourceSavedSelect = document.getElementById('alert-source-saved');
@@ -22986,6 +23692,8 @@ const Admin = {
         const fillAlertComposeFromItem = (item, opts = {}) => {
             if (!item) return;
             const mode = opts.mode || 'repost'; // 'repost' | 'review'
+            setAlertAccordion(optionsBody, optionsChevron, false);
+            setAlertAccordion(srcBody, srcChevron, false);
             Admin._skipAlertFetchOnce = true;
             Admin._reviewPostedAt = mode === 'review' ? (item.postedAt || item.timestamp || null) : null;
             setAlertTab('compose');
@@ -23015,9 +23723,8 @@ const Admin = {
             if (sourceNameInput) sourceNameInput.value = item.sourceName || '';
             if (sourceUrlInput) sourceUrlInput.value = item.sourceUrl || '';
             syncSourceDropdownFromFields();
-            if ((item.sourceName || item.sourceUrl) && srcBody) {
-                srcBody.classList.remove('hidden');
-                srcChevron?.classList.remove('-rotate-90');
+            if (item.sourceName || item.sourceUrl) {
+                setAlertAccordion(srcBody, srcChevron, true);
             }
 
             Admin.adoptAlertImageMeta(item.imageMeta);
@@ -23099,6 +23806,7 @@ const Admin = {
                 const liveEl = document.getElementById('alert-weekly-live');
                 if (liveEl) {
                     liveEl.value = job.expireMode === 'end_of_day' ? 'end_of_day' : String((job.notice?.expiresInMs || 0) / 3600000 || '2');
+                    Admin.syncAlertWeeklyLiveLabel();
                 }
             }
             if (mode === 'monthly') {
@@ -23307,11 +24015,14 @@ const Admin = {
             else Admin.stopAdminSpeech();
         });
 
+        if (optionsToggleBtn) {
+            optionsToggleBtn.onclick = () => {
+                setAlertAccordion(optionsBody, optionsChevron, optionsBody?.classList.contains('hidden'));
+            };
+        }
         if (srcToggleBtn) {
             srcToggleBtn.onclick = () => {
-                srcBody.classList.toggle('hidden');
-                if (srcBody.classList.contains('hidden')) srcChevron.classList.add('-rotate-90');
-                else srcChevron.classList.remove('-rotate-90');
+                setAlertAccordion(srcBody, srcChevron, srcBody?.classList.contains('hidden'));
             };
         }
 
@@ -23761,6 +24472,8 @@ const Admin = {
 
                 existingAlertId = null;
                 Admin.clearAlertComposeSlots();
+                setAlertAccordion(optionsBody, optionsChevron, false);
+                setAlertAccordion(srcBody, srcChevron, false);
                 signoffInput.value = "Next Train Ops";
                 if (sourceNameInput) sourceNameInput.value = '';
                 if (sourceUrlInput) sourceUrlInput.value = '';
@@ -26364,6 +27077,7 @@ const Admin = {
                     if (list && !list.classList.contains('hidden') && (!container || !container.contains(e.target))) {
                         list.classList.add('hidden');
                         if (chev) chev.classList.remove('rotate-180');
+                        container?.querySelector('[aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
                     }
                 };
                 checkClose('excl-schedule-type-container', 'excl-schedule-type-list', 'excl-schedule-type-chevron');
@@ -27901,6 +28615,116 @@ const Admin = {
         }).join('');
     },
 
+    loadActiveFeatureGrants: async () => {
+        const list = document.getElementById('exp-grant-list');
+        const countEl = document.getElementById('exp-grant-count');
+        if (!list) return;
+        list.innerHTML = '<p class="text-[11px] text-teal-700 dark:text-teal-300">Loading…</p>';
+        const dynamicEndpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+        const features = Admin.grantableFeatures();
+        let data = null;
+        try {
+            const res = await fetch(`${dynamicEndpoint}config/feature_grants.json`, { cache: 'no-store' });
+            if (res.ok) {
+                const parsed = await res.json();
+                if (parsed && typeof parsed === 'object' && !parsed.error) data = parsed;
+            }
+        } catch { data = null; }
+        const rows = Object.entries(data || []).map(([id, grant]) => {
+            if (!grant || typeof grant !== 'object') return null;
+            const on = features.filter((f) => grant[f.key] === true);
+            if (!on.length) return null;
+            return {
+                id: String(id),
+                on,
+                updatedAt: Number(grant.updatedAt) || 0,
+                updatedBy: String(grant.updatedBy || ''),
+            };
+        }).filter(Boolean).sort((a, b) => b.updatedAt - a.updatedAt);
+        if (countEl) countEl.textContent = rows.length ? String(rows.length) : 'None';
+        if (!rows.length) {
+            list.innerHTML = '<p class="text-[11px] text-teal-700 dark:text-teal-300">Nobody has a device grant right now.</p>';
+            return;
+        }
+        let authQuery = '';
+        try {
+            const secret = await Admin.getAuthKey();
+            if (secret) authQuery = `?auth=${encodeURIComponent(secret)}`;
+        } catch { authQuery = ''; }
+        const readNode = async (path) => {
+            try {
+                const res = await fetch(`${dynamicEndpoint}${path}${authQuery}`, { cache: 'no-store' });
+                if (!res.ok) return null;
+                const node = await res.json();
+                return node && typeof node === 'object' && !node.error ? node : null;
+            } catch { return null; }
+        };
+        const named = await Promise.all(rows.map(async (row) => {
+            let name = '';
+            const device = await readNode(`devices/${encodeURIComponent(row.id)}.json`);
+            const uid = device ? String(device.uid || '') : '';
+            if (uid) {
+                const user = await readNode(`users/${encodeURIComponent(uid)}.json`);
+                name = String(user?.displayName || user?.email || '').trim();
+            }
+            return { ...row, name };
+        }));
+        let thisPhone = '';
+        try { thisPhone = localStorage.getItem('next_train_device_id') || ''; } catch { thisPhone = ''; }
+        const when = (ms) => {
+            if (!ms) return '';
+            try {
+                return new Intl.DateTimeFormat('en-GB', {
+                    timeZone: 'Africa/Johannesburg',
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                }).format(new Date(ms));
+            } catch { return ''; }
+        };
+        list.innerHTML = named.map((row) => {
+            const who = row.name ? ntAdminSecureEscape(row.name) : 'No linked account';
+            const mine = thisPhone && row.id === thisPhone;
+            const meta = [row.updatedBy ? ntAdminSecureEscape(row.updatedBy) : '', when(row.updatedAt)].filter(Boolean).join(' · ');
+            return `<div class="rounded-lg border border-teal-100 dark:border-teal-900/60 px-2.5 py-2">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[12px] font-bold text-teal-950 dark:text-teal-50 truncate">${who}${mine ? ' <span class="text-[9px] font-black uppercase tracking-widest text-teal-600">This phone</span>' : ''}</p>
+                        <p class="text-[10px] font-mono text-teal-800/80 dark:text-teal-200/80 break-all">${ntAdminSecureEscape(row.id)}</p>
+                    </div>
+                    <button type="button" data-grant-clear="${ntAdminSecureEscape(row.id)}" class="shrink-0 text-[10px] font-black uppercase tracking-wide text-red-600 dark:text-red-400 px-2 py-1">Clear</button>
+                </div>
+                <p class="text-[11px] text-teal-900 dark:text-teal-100 mt-1">${row.on.map((f) => ntAdminSecureEscape(f.label)).join(', ')}</p>
+                ${meta ? `<p class="text-[10px] text-teal-700/80 dark:text-teal-300/80 mt-0.5">${meta}</p>` : ''}
+            </div>`;
+        }).join('');
+        list.querySelectorAll('[data-grant-clear]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const did = btn.getAttribute('data-grant-clear') || '';
+                if (!did) return;
+                btn.disabled = true;
+                try {
+                    const secret = await Admin.getAuthKey();
+                    if (!secret) {
+                        if (typeof showToast === 'function') showToast('Authentication required.', 'error');
+                        btn.disabled = false;
+                        return;
+                    }
+                    const res = await window.guardianFetch(`${dynamicEndpoint}config/feature_grants/${encodeURIComponent(did)}.json?auth=${secret}`, {
+                        method: 'DELETE',
+                    }, 10000);
+                    if (!res.ok) throw new Error('Auth failed');
+                    if (typeof showToast === 'function') showToast('Beta grant cleared', 'success');
+                    try { await window.fetchFeatures?.(true); } catch { /* the next open reads RTDB again */ }
+                    await Admin.loadActiveFeatureGrants();
+                } catch {
+                    btn.disabled = false;
+                    if (typeof showToast === 'function') showToast('Failed to clear beta grant.', 'error');
+                }
+            });
+        });
+    },
+
     openFeedbackBetaGrant: async (deviceId) => {
         const did = String(deviceId || '').trim();
         if (!did || did === 'Anonymous / Legacy') {
@@ -28806,6 +29630,44 @@ const Admin = {
                     </div>
                 </div>
 
+                <!-- Printed timetable sheets and service alert posters shipped with this build -->
+                <div id="archive-accordion" class="bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200 dark:border-amber-800 overflow-hidden shadow-sm transition-all">
+                    <button type="button" id="archive-header-btn" class="w-full px-3 py-3 bg-amber-100/50 dark:bg-amber-900/40 text-left text-[10px] font-black text-amber-900 dark:text-amber-200 uppercase tracking-widest flex items-center justify-between focus:outline-none transition-colors hover:bg-amber-200/50 dark:hover:bg-amber-900/60">
+                        <span class="flex items-center">
+                            <svg class="w-4 h-4 mr-2 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.5" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 15l-5-5L5 21"/></svg>
+                            Timetables and posters
+                        </span>
+                        <svg id="archive-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="archive-body" class="p-3 hidden space-y-3">
+                        <p class="text-[9px] text-amber-900 dark:text-amber-200 font-medium leading-snug">Printed timetable sheets kept with this build, and the service alert posters on hand. A tap opens the picture.</p>
+                        <div class="grid grid-cols-2 gap-1 rounded-xl bg-amber-100/80 p-1 dark:bg-amber-950/40">
+                            <button type="button" data-archive-kind="sheets" class="archive-kind min-h-[2rem] rounded-lg bg-amber-600 text-[10px] font-black uppercase tracking-wide text-white focus:outline-none">Timetables</button>
+                            <button type="button" data-archive-kind="posters" class="archive-kind min-h-[2rem] rounded-lg text-[10px] font-black uppercase tracking-wide text-amber-900 focus:outline-none dark:text-amber-100">Posters</button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div id="archive-regions" class="flex min-w-0 flex-1 flex-wrap gap-1">
+                                <button type="button" data-archive-region="ALL" class="archive-region min-h-[1.7rem] rounded-full bg-amber-600 px-2.5 text-[10px] font-bold text-white focus:outline-none">All</button>
+                                <button type="button" data-archive-region="GP" class="archive-region min-h-[1.7rem] rounded-full border border-amber-200 bg-white px-2.5 text-[10px] font-bold text-amber-900 focus:outline-none dark:border-amber-800 dark:bg-gray-900 dark:text-amber-100">GP</button>
+                                <button type="button" data-archive-region="WC" class="archive-region min-h-[1.7rem] rounded-full border border-amber-200 bg-white px-2.5 text-[10px] font-bold text-amber-900 focus:outline-none dark:border-amber-800 dark:bg-gray-900 dark:text-amber-100">WC</button>
+                                <button type="button" data-archive-region="KZN" class="archive-region min-h-[1.7rem] rounded-full border border-amber-200 bg-white px-2.5 text-[10px] font-bold text-amber-900 focus:outline-none dark:border-amber-800 dark:bg-gray-900 dark:text-amber-100">KZN</button>
+                                <button type="button" data-archive-region="EC" class="archive-region min-h-[1.7rem] rounded-full border border-amber-200 bg-white px-2.5 text-[10px] font-bold text-amber-900 focus:outline-none dark:border-amber-800 dark:bg-gray-900 dark:text-amber-100">EC</button>
+                            </div>
+                            <div class="ml-auto flex shrink-0 gap-1">
+                                <button type="button" data-archive-view="thumbs" class="archive-view inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-600 text-white focus:outline-none" aria-label="Thumbnails" aria-pressed="true">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                                </button>
+                                <button type="button" data-archive-view="list" class="archive-view inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-white text-amber-900 focus:outline-none dark:border-amber-800 dark:bg-gray-900 dark:text-amber-100" aria-label="List" aria-pressed="false">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <input id="archive-filter" type="search" placeholder="Corridor, day, or date" aria-label="Search timetables and posters" class="w-full h-9 px-3 rounded-lg bg-white dark:bg-gray-900 border border-amber-200 dark:border-amber-800/60 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 outline-none" />
+                        <p id="archive-count" class="text-[10px] font-bold text-amber-800 dark:text-amber-300"></p>
+                        <div id="archive-results" class="max-h-96 overflow-y-auto custom-scrollbar"></div>
+                    </div>
+                </div>
+
                 <!-- GUARDIAN PHASE 6.3: Transplated Time Simulation Engine -->
                 <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm transition-all">
                     <button id="sim-header-btn" class="w-full px-3 py-3 bg-gray-100/50 dark:bg-gray-800/40 text-left text-[10px] font-black text-gray-800 dark:text-gray-300 uppercase tracking-widest flex items-center justify-between focus:outline-none transition-colors hover:bg-gray-200/50 dark:hover:bg-gray-700/60">
@@ -28938,6 +29800,190 @@ const Admin = {
                 }
             };
         }
+
+        const archiveHeader = document.getElementById('archive-header-btn');
+        const archiveBody = document.getElementById('archive-body');
+        const archiveChevron = document.getElementById('archive-chevron');
+        const archiveResults = document.getElementById('archive-results');
+        const archiveCount = document.getElementById('archive-count');
+        const archiveFilter = document.getElementById('archive-filter');
+        const archiveRegions = document.getElementById('archive-regions');
+        let archiveSheets = [];
+        let archivePosters = [];
+        let archiveKind = 'sheets';
+        let archiveView = 'thumbs';
+        let archiveRegion = 'ALL';
+        let archivePromise = null;
+
+        const archiveSrc = (path) => {
+            const clean = String(path || '');
+            if (!clean) return '';
+            return typeof window.withBase === 'function' ? window.withBase(clean) : clean;
+        };
+        const archiveFilePath = (kind, file) => {
+            const name = String(file || '').trim();
+            if (kind === 'posters') {
+                if (!/^[A-Za-z0-9._-]+\.jpe?g$/i.test(name)) return '';
+                return `/images/alerts/${name}`;
+            }
+            if (!/^(wc|gp|kzn|ec)\/[A-Za-z0-9._-]+\.jpe?g$/i.test(name)) return '';
+            return `/images/schedules/${name}`;
+        };
+        const archiveWords = (value) => {
+            const text = String(value || '').replace(/-/g, ' ').trim();
+            return text ? text.charAt(0).toUpperCase() + text.slice(1) : '';
+        };
+        const archivePress = (button, on, solid) => {
+            button.classList.toggle('bg-amber-600', on);
+            button.classList.toggle('text-white', on);
+            button.classList.toggle('border', !on);
+            button.classList.toggle('border-amber-200', !on);
+            button.classList.toggle('dark:border-amber-800', !on);
+            button.classList.toggle('bg-white', !on);
+            button.classList.toggle('dark:bg-gray-900', !on);
+            button.classList.toggle('text-amber-900', !on);
+            button.classList.toggle('dark:text-amber-100', !on);
+            if (solid) button.setAttribute('aria-pressed', on ? 'true' : 'false');
+        };
+        const paintArchiveChrome = () => {
+            archiveBody?.querySelectorAll('[data-archive-kind]').forEach((button) => {
+                archivePress(button, button.getAttribute('data-archive-kind') === archiveKind, false);
+            });
+            archiveBody?.querySelectorAll('[data-archive-view]').forEach((button) => {
+                archivePress(button, button.getAttribute('data-archive-view') === archiveView, true);
+            });
+            archiveRegions?.querySelectorAll('[data-archive-region]').forEach((button) => {
+                archivePress(button, button.getAttribute('data-archive-region') === archiveRegion, false);
+            });
+            if (archiveRegions) archiveRegions.classList.toggle('hidden', archiveKind !== 'sheets');
+        };
+        const paintArchive = () => {
+            if (!archiveResults) return;
+            paintArchiveChrome();
+            const query = String(archiveFilter?.value || '').trim().toLowerCase();
+            let rows = archiveKind === 'posters' ? archivePosters.slice() : archiveSheets.slice();
+            if (archiveKind === 'sheets' && archiveRegion !== 'ALL') {
+                rows = rows.filter((row) => row.region === archiveRegion);
+            }
+            if (query) {
+                rows = rows.filter((row) => row.haystack.includes(query));
+            }
+            const noun = archiveKind === 'posters'
+                ? (rows.length === 1 ? 'poster' : 'posters')
+                : (rows.length === 1 ? 'timetable' : 'timetables');
+            if (archiveCount) archiveCount.textContent = rows.length ? `${rows.length} ${noun}` : `No ${noun} match`;
+            if (!rows.length) {
+                archiveResults.innerHTML = '';
+                return;
+            }
+            const card = (row) => {
+                const src = ntAdminSecureEscape(row.src);
+                const label = ntAdminSecureEscape(row.label);
+                const meta = ntAdminSecureEscape(row.meta);
+                const frame = archiveView === 'list'
+                    ? 'h-14 w-14'
+                    : 'h-36 w-full';
+                const shell = archiveView === 'list'
+                    ? 'flex w-full min-w-0 items-center gap-2 p-1.5'
+                    : 'block min-w-0 overflow-hidden';
+                const copy = archiveView === 'list'
+                    ? 'min-w-0 flex-1 py-0.5 pr-1'
+                    : 'block px-2 py-1.5';
+                return `<button type="button" class="${shell} rounded-xl border border-amber-200 bg-white text-left focus:outline-none dark:border-amber-800/60 dark:bg-gray-900" data-archive-open="${src}"><span class="${frame} block shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-800 ${archiveView === 'list' ? 'rounded-lg' : ''}"><img src="${src}" alt="" loading="lazy" decoding="async" draggable="false" class="h-full w-full object-contain"></span><span class="${copy}"><span class="block text-[11px] font-bold leading-snug text-gray-900 dark:text-white">${label}</span><span class="mt-0.5 block text-[9px] font-semibold leading-snug text-gray-500 dark:text-gray-400">${meta}</span></span></button>`;
+            };
+            archiveResults.className = archiveView === 'list'
+                ? 'max-h-96 space-y-1.5 overflow-y-auto custom-scrollbar'
+                : 'max-h-96 grid grid-cols-2 gap-2 overflow-y-auto custom-scrollbar';
+            archiveResults.innerHTML = rows.map(card).join('');
+        };
+        const loadArchive = () => {
+            if (archivePromise) return archivePromise;
+            if (archiveResults) archiveResults.innerHTML = '<p class="text-[11px] font-semibold text-amber-800 dark:text-amber-200">Loading the catalogue…</p>';
+            archivePromise = (async () => {
+                const [sheetRes, posterRes] = await Promise.all([
+                    fetch(archiveSrc('/images/schedules/manifest.json')),
+                    fetch(archiveSrc('/images/alerts/manifest.json')),
+                ]);
+                if (!sheetRes.ok || !posterRes.ok) throw new Error('catalogue');
+                const sheetJson = await sheetRes.json();
+                const posterJson = await posterRes.json();
+                const sheets = Array.isArray(sheetJson?.sheets) ? sheetJson.sheets : [];
+                const posters = Array.isArray(posterJson?.posters) ? posterJson.posters : [];
+                archiveSheets = sheets.map((sheet) => {
+                    const path = archiveFilePath('sheets', sheet?.file);
+                    if (!path) return null;
+                    const part = sheet?.part ? archiveWords(sheet.part) : '';
+                    const bits = [sheet?.region, archiveWords(sheet?.day), archiveWords(sheet?.direction), sheet?.effective || '', part].filter(Boolean);
+                    return {
+                        region: String(sheet?.region || '').toUpperCase(),
+                        label: String(sheet?.label || sheet?.corridorLabel || sheet?.file || 'Timetable'),
+                        meta: bits.join(' · '),
+                        src: archiveSrc(path),
+                        haystack: [sheet?.label, sheet?.corridorLabel, sheet?.region, sheet?.day, sheet?.direction, sheet?.effective, sheet?.part, sheet?.notes, ...(Array.isArray(sheet?.routeIds) ? sheet.routeIds : [])].join(' ').toLowerCase(),
+                        sort: [sheet?.region, sheet?.corridorLabel, sheet?.day, sheet?.direction, sheet?.effective || ''].join('\0'),
+                    };
+                }).filter(Boolean).sort((a, b) => a.sort.localeCompare(b.sort));
+                archivePosters = posters.map((poster) => {
+                    const path = archiveFilePath('posters', poster?.file);
+                    if (!path) return null;
+                    return {
+                        label: String(poster?.label || poster?.file || 'Poster'),
+                        meta: 'Service alert poster',
+                        src: archiveSrc(path),
+                        haystack: [poster?.label, poster?.id, poster?.file].join(' ').toLowerCase(),
+                    };
+                }).filter(Boolean).sort((a, b) => a.label.localeCompare(b.label));
+            })().catch((error) => {
+                archivePromise = null;
+                throw error;
+            });
+            return archivePromise;
+        };
+        if (archiveHeader && archiveBody) {
+            archiveHeader.onclick = () => {
+                const opening = archiveBody.classList.contains('hidden');
+                archiveBody.classList.toggle('hidden');
+                if (archiveChevron) {
+                    if (archiveBody.classList.contains('hidden')) archiveChevron.classList.add('-rotate-90');
+                    else archiveChevron.classList.remove('-rotate-90');
+                }
+                if (!opening) return;
+                loadArchive().then(paintArchive).catch(() => {
+                    if (archiveCount) archiveCount.textContent = '';
+                    if (archiveResults) archiveResults.innerHTML = '<p class="text-[11px] font-semibold text-amber-800 dark:text-amber-200">The catalogue did not load.</p>';
+                });
+            };
+        }
+        archiveBody?.addEventListener('click', (event) => {
+            const kind = event.target.closest?.('[data-archive-kind]');
+            if (kind) {
+                archiveKind = kind.getAttribute('data-archive-kind') || 'sheets';
+                paintArchive();
+                return;
+            }
+            const view = event.target.closest?.('[data-archive-view]');
+            if (view) {
+                archiveView = view.getAttribute('data-archive-view') || 'thumbs';
+                paintArchive();
+                return;
+            }
+            const region = event.target.closest?.('[data-archive-region]');
+            if (region) {
+                archiveRegion = region.getAttribute('data-archive-region') || 'ALL';
+                paintArchive();
+                return;
+            }
+            const open = event.target.closest?.('[data-archive-open]');
+            if (!open) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const src = open.getAttribute('data-archive-open') || '';
+            if (src) Admin.openLightbox(src, '', open);
+        });
+        archiveFilter?.addEventListener('input', () => {
+            if (!archiveSheets.length && !archivePosters.length) return;
+            paintArchive();
+        });
 
         /**
          * Astro cutover: app version lives in public/app-version.json (not SPA js/config.js).
@@ -30619,26 +31665,40 @@ const Admin = {
                         </div>
                         <input type="text" id="maint-message" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none shadow-sm" placeholder="Banner text (e.g. Cape Town Northern Line update...)">
                         <div class="grid grid-cols-2 gap-2">
-                            <label class="block">
+                            <div class="block">
                                 <span class="text-[9px] font-black uppercase tracking-widest text-orange-700 dark:text-orange-300 mb-1.5 block">Icon</span>
-                                <select id="maint-icon" class="w-full h-10 px-2 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none">
-                                    <option value="wrench" data-icon="wrench">Wrench</option>
-                                    <option value="info" data-icon="info">Info</option>
-                                    <option value="bell" data-icon="bell">Bell</option>
-                                    <option value="alert" data-icon="alert">Alert</option>
-                                    <option value="check" data-icon="check">Check</option>
-                                    <option value="none" data-icon="none">No icon</option>
-                                </select>
-                            </label>
-                            <label class="block">
+                                <div class="relative" id="maint-icon-container">
+                                    <input type="hidden" id="maint-icon" value="wrench">
+                                    <button type="button" id="maint-icon-trigger" onclick="Admin.toggleMaintMenu('icon')" class="w-full h-10 px-2.5 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs font-bold flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-orange-500" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="inline-flex min-w-0 items-center gap-2"><span id="maint-icon-glyph" class="inline-flex shrink-0 text-orange-700 dark:text-orange-300">${Admin.icon('wrench', 'w-4 h-4 shrink-0')}</span><span id="maint-icon-display" class="truncate">Wrench</span></span>
+                                        <svg id="maint-icon-chevron" class="w-4 h-4 text-orange-500 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                    </button>
+                                    <ul id="maint-icon-list" role="listbox" class="absolute z-[220] left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700 rounded-lg shadow-xl hidden overflow-hidden text-left">
+                                        <li role="option" onclick="Admin.pickMaintIcon('wrench')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2">${Admin.icon('wrench', 'w-4 h-4 shrink-0')}Wrench</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('info')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2">${Admin.icon('info', 'w-4 h-4 shrink-0')}Info</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('bell')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2">${Admin.icon('bell', 'w-4 h-4 shrink-0')}Bell</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('alert')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2">${Admin.icon('alert', 'w-4 h-4 shrink-0')}Alert</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('check')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2">${Admin.icon('check', 'w-4 h-4 shrink-0')}Check</li>
+                                        <li role="option" onclick="Admin.pickMaintIcon('none')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer">No icon</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="block">
                                 <span class="text-[9px] font-black uppercase tracking-widest text-orange-700 dark:text-orange-300 mb-1.5 block">Colour</span>
-                                <select id="maint-tone" class="w-full h-10 px-2 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none">
-                                    <option value="amber">Amber</option>
-                                    <option value="green">Green</option>
-                                    <option value="blue">Blue</option>
-                                    <option value="red">Red</option>
-                                </select>
-                            </label>
+                                <div class="relative" id="maint-tone-container">
+                                    <input type="hidden" id="maint-tone" value="amber">
+                                    <button type="button" id="maint-tone-trigger" onclick="Admin.toggleMaintMenu('tone')" class="w-full h-10 px-2.5 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs font-bold flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-orange-500" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="inline-flex min-w-0 items-center gap-2"><span id="maint-tone-chip" class="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-black/10" style="background:#f5c400"></span><span id="maint-tone-display" class="truncate">Amber</span></span>
+                                        <svg id="maint-tone-chevron" class="w-4 h-4 text-orange-500 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                    </button>
+                                    <ul id="maint-tone-list" role="listbox" class="absolute z-[220] left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700 rounded-lg shadow-xl hidden overflow-hidden text-left">
+                                        <li role="option" onclick="Admin.pickMaintTone('amber')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2"><span class="inline-block h-3.5 w-3.5 rounded-full border border-black/10" style="background:#f5c400"></span>Amber</li>
+                                        <li role="option" onclick="Admin.pickMaintTone('green')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2"><span class="inline-block h-3.5 w-3.5 rounded-full border border-black/10" style="background:#16a34a"></span>Green</li>
+                                        <li role="option" onclick="Admin.pickMaintTone('blue')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer border-b border-orange-100 dark:border-gray-700 flex items-center gap-2"><span class="inline-block h-3.5 w-3.5 rounded-full border border-black/10" style="background:#2563eb"></span>Blue</li>
+                                        <li role="option" onclick="Admin.pickMaintTone('red')" class="px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-orange-50 dark:hover:bg-gray-700 cursor-pointer flex items-center gap-2"><span class="inline-block h-3.5 w-3.5 rounded-full border border-black/10" style="background:#dc2626"></span>Red</li>
+                                    </ul>
+                                </div>
+                            </div>
                         </div>
                         <div>
                             <p class="text-[9px] font-black uppercase tracking-widest text-orange-700 dark:text-orange-300 mb-1.5">Regions (optional)</p>
@@ -30846,6 +31906,19 @@ const Admin = {
                     </button>
                     <div id="exp-features-body" class="hidden p-4 space-y-3">
                         <p class="text-[10px] text-teal-700 dark:text-teal-300 leading-snug">Each feature type is an accordion. Open one to allow it on selected routes. Map still needs a matching pin. Other features follow the corridor the commuter is on. Per-device Feedback Options grants still unlock a feature without a route.</p>
+                        <div class="rounded-lg border border-teal-200 dark:border-teal-800 overflow-hidden bg-white/70 dark:bg-gray-900/30">
+                            <button type="button" id="exp-grant-header" class="w-full px-3 py-2.5 text-left flex items-center justify-between gap-2 focus:outline-none">
+                                <span class="text-[10px] font-black uppercase tracking-widest text-teal-800 dark:text-teal-200">People with access</span>
+                                <span class="flex items-center gap-2 shrink-0">
+                                    <span id="exp-grant-count" class="text-[9px] font-black uppercase tracking-widest text-teal-600 dark:text-teal-300"></span>
+                                    <svg id="exp-grant-chevron" class="w-4 h-4 text-teal-700 dark:text-teal-300 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </span>
+                            </button>
+                            <div id="exp-grant-body" class="hidden px-3 pb-3 border-t border-teal-200 dark:border-teal-800">
+                                <p class="text-[10px] text-teal-700 dark:text-teal-300 leading-snug pt-2">Sign-out and Reset this App keep this phone's device id, so a beta grant stays. Map on a signed-out phone is one of these grants, not a leftover admin session.</p>
+                                <div id="exp-grant-list" class="mt-2 space-y-2"></div>
+                            </div>
+                        </div>
                         <div id="exp-features-accordions" class="space-y-2">
                             ${Admin.renderExpFeatureAccordions()}
                         </div>
@@ -30923,10 +31996,6 @@ const Admin = {
         const maintMsg = document.getElementById('maint-message');
         const maintIcon = document.getElementById('maint-icon');
         const maintTone = document.getElementById('maint-tone');
-        Admin.bindPremiumSelect(maintIcon);
-        Admin.liftPremiumSelect(maintIcon);
-        Admin.bindPremiumSelect(maintTone);
-        Admin.liftPremiumSelect(maintTone);
         const maintExpires = document.getElementById('maint-expires');
         const maintEditId = document.getElementById('maint-edit-id');
         const maintRegionBox = document.getElementById('maint-region-checks');
@@ -30966,6 +32035,7 @@ const Admin = {
             renderMaintRouteChecks();
             if (maintAddBtn) maintAddBtn.textContent = 'Add banner';
             maintCancelEdit?.classList.add('hidden');
+            Admin.syncMaintComposerLabels();
         };
 
         const listMaintItemsLocal = () => {
@@ -31002,8 +32072,8 @@ const Admin = {
                 if (Array.isArray(it.regions) && it.regions.length) entry.regions = it.regions;
                 if (Array.isArray(it.routes) && it.routes.length) entry.routes = it.routes;
                 if (it.expiresAt) entry.expiresAt = Number(it.expiresAt);
-                if (it.icon) entry.icon = it.icon;
-                if (it.tone) entry.tone = it.tone;
+                entry.icon = it.icon || 'wrench';
+                entry.tone = it.tone || 'amber';
                 items[id] = entry;
             });
 
@@ -31027,6 +32097,8 @@ const Admin = {
             };
             if (primary) {
                 payload.message = primary.message || 'MAINTENANCE IN PROGRESS';
+                payload.icon = primary.icon || 'wrench';
+                payload.tone = primary.tone || 'amber';
                 if (primary.regions?.length) payload.regions = primary.regions;
                 if (primary.routes?.length) payload.routes = primary.routes;
                 if (primary.expiresAt) payload.expiresAt = primary.expiresAt;
@@ -31079,9 +32151,11 @@ const Admin = {
                     : 'No expiry';
                 const msg = esc(String(it.message || 'MAINTENANCE IN PROGRESS'));
                 const idSafe = esc(String(it.id));
+                const toneKey = ['green', 'blue', 'red'].includes(String(it.tone || '').toLowerCase()) ? String(it.tone).toLowerCase() : 'amber';
+                const toneSwatch = { amber: '#f5c400', green: '#16a34a', blue: '#2563eb', red: '#dc2626' }[toneKey];
                 return `<div class="flex flex-col gap-1.5 p-2.5 rounded-lg border ${inactive ? 'border-gray-200 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-900/40 opacity-70' : 'border-orange-200 dark:border-orange-800/60 bg-white/80 dark:bg-gray-900/40'}">
                     <div class="flex items-start justify-between gap-2">
-                        <p class="text-[11px] font-bold text-orange-950 dark:text-orange-100 leading-snug break-words">${msg}</p>
+                        <p class="text-[11px] font-bold text-orange-950 dark:text-orange-100 leading-snug break-words inline-flex items-start gap-1.5"><span class="mt-0.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-black/10" style="background:${toneSwatch}" title="${esc(toneKey)}"></span><span>${msg}</span></p>
                         <span class="text-[8px] font-black uppercase tracking-wider shrink-0 ${inactive ? 'text-gray-400' : 'text-orange-600 dark:text-orange-400'}">${inactive ? (expired ? 'Expired' : (!_maintRootActive ? 'Paused' : 'Off')) : 'Live'}</span>
                     </div>
                     <p class="text-[9px] text-orange-700/80 dark:text-orange-300/80">${escapeHTML(scopeBits.join(' · '))} · ${escapeHTML(expStr)}</p>
@@ -31115,7 +32189,13 @@ const Admin = {
             if (maintMsg) maintMsg.value = it.message || '';
             if (maintIcon) maintIcon.value = it.icon || 'wrench';
             if (maintTone) maintTone.value = it.tone || 'amber';
-            if (maintExpires) maintExpires.value = it.expiresAt ? toLocalDatetimeValue(it.expiresAt) : '';
+            const expiredAt = Number(it.expiresAt) || 0;
+            if (maintExpires) {
+                maintExpires.value = expiredAt > 0 && expiredAt <= Date.now()
+                    ? ntAdminJohannesburgEndOfTodayValue()
+                    : (expiredAt > 0 ? toLocalDatetimeValue(expiredAt) : '');
+            }
+            Admin.syncMaintComposerLabels();
             const regions = Array.isArray(it.regions) ? it.regions : [];
             maintRegionBox?.querySelectorAll('.maint-region-cb').forEach((cb) => {
                 cb.checked = regions.includes(cb.value);
@@ -31399,6 +32479,17 @@ const Admin = {
 
         Admin.grantableFeatures().forEach((f) => bindExpFeatureControls(f.key));
 
+        const expGrantHeader = document.getElementById('exp-grant-header');
+        const expGrantBody = document.getElementById('exp-grant-body');
+        const expGrantChevron = document.getElementById('exp-grant-chevron');
+        if (expGrantHeader && expGrantBody) {
+            expGrantHeader.onclick = () => {
+                expGrantBody.classList.toggle('hidden');
+                const open = !expGrantBody.classList.contains('hidden');
+                expGrantChevron?.classList.toggle('-rotate-90', !open);
+                if (open) Admin.loadActiveFeatureGrants();
+            };
+        }
         if (expFeaturesHeader && expFeaturesBody) {
             expFeaturesHeader.onclick = () => {
                 expFeaturesBody.classList.toggle('hidden');
@@ -31703,6 +32794,8 @@ const Admin = {
                             createdAt: maintData.createdAt || Date.now(),
                             updatedAt: maintData.updatedAt || Date.now(),
                             updatedBy: maintData.updatedBy || null,
+                            icon: maintData.icon || '',
+                            tone: maintData.tone || '',
                         };
                     }
                 } else {
@@ -32917,6 +34010,40 @@ const Admin = {
                         }
                     } catch { /* the rest of the board still loads */ }
                 }
+                const lightNavId = 'light-bottom-nav';
+                const lightNavDescription = 'The bottom nav is the blue bar on Classic, in light and in dark. Earthy keeps its own bar: cream in light, near-black in dark. A later pass brings the light bar back on Classic. Light mode is a white bar, gray idle tabs, and a near-black active tab on a light chip. Dark mode keeps a dark bar. Do not build the floating bar. Leave the Community tab icon as it is.';
+                if (!data || typeof data !== 'object' || !data[lightNavId]) {
+                    const lightNavTicket = {
+                        title: 'Bring back the light bottom nav',
+                        description: lightNavDescription,
+                        type: 'feature',
+                        severity: 'low',
+                        source: 'Options',
+                        status: 'backlog',
+                        timestamp: Date.now(),
+                        updatedAt: Date.now(),
+                    };
+                    try {
+                        const put = await fetch(`${dynamicEndpoint}roadmap/${lightNavId}.json?auth=${secret}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(lightNavTicket),
+                        });
+                        if (put.ok) {
+                            if (!data || typeof data !== 'object') data = {};
+                            data[lightNavId] = lightNavTicket;
+                        }
+                    } catch { /* the rest of the board still loads */ }
+                } else if (String(data[lightNavId].description || '').includes('on Classic and Earthy')) {
+                    try {
+                        const patch = await fetch(`${dynamicEndpoint}roadmap/${lightNavId}.json?auth=${secret}`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ description: lightNavDescription, updatedAt: Date.now() }),
+                        });
+                        if (patch.ok) data[lightNavId].description = lightNavDescription;
+                    } catch { /* the rest of the board still loads */ }
+                }
                 
                 Admin.cachedRoadmapData = (data && typeof data === 'object') ? Object.keys(data).map(key => ({ id: key, ...data[key] })) : [];
                 
@@ -33420,7 +34547,7 @@ Admin.playAdminSpeech = (text, opts = {}) => {
         if (typeof showToast === 'function') showToast('This browser cannot read aloud.', 'error');
         return;
     }
-    speak(words).then((result) => {
+    speak(words, { archive: true }).then((result) => {
         if (result?.hidden) return;
         if (!result?.ok && result?.message && typeof showToast === 'function') showToast(result.message, 'error');
     });

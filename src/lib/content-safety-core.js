@@ -209,6 +209,20 @@ function scamFold(text) {
 }
 
 /**
+ * A price list for units, or a utility sold with a price.
+ * “sell”, “electricity”, and “city power” on their own stay allowed.
+ */
+function isCommerceOffer(folded) {
+    const prices = folded.match(/\br\d{2,}\b/g) || [];
+    const unitQty = /\d+\s*units?\b/.test(folded) || /\d+units?\b/.test(folded);
+    const selling = /\b(sell|selling|for sale)\b/.test(folded);
+    const utility = /\b(electricity|prepaid|elec|units?|meter|meters|eskom)\b/.test(folded) || /\bcity power\b/.test(folded);
+    if (prices.length && unitQty) return true;
+    if (selling && utility && prices.length) return true;
+    return false;
+}
+
+/**
  * Selling / scam packs. Phrase-level: a commuter can still say “join me”,
  * “platform 2”, “salary late”, or “trust the process” about a late train.
  */
@@ -229,8 +243,7 @@ export function classifyScamContent(text) {
     hit('invest-plan', /\binvest\b/.test(folded) && /\b(dollars|usd|get|profit)\b/.test(folded) && /\d{2,}/.test(folded));
     hit('invest-pack', /\binvest\b/.test(folded) && /\b(mining|profit|legit|salary)\b/.test(folded));
     hit('mining', /\bmining\b/.test(folded) && /\b(invest|profit|bitcoin|earn|labour|labor)\b/.test(folded));
-    hit('electricity-units', /\b(electricity|prepaid|elec)\b/.test(folded) && /\bunits?\b/.test(folded));
-    hit('units-sale', /\bunits?\b/.test(folded) && /\b(for sale|selling|buy)\b/.test(folded));
+    hit('commerce', isCommerceOffer(folded));
     hit('drugs', /\b(nyaope|mandrax|cocaine|meth)\b/.test(folded));
     hit('drugs-sale', /\b(dagga|weed)\b/.test(folded) && /\b(sale|selling|buy|sold)\b/.test(folded));
     hit('tik', /\btik\b/.test(folded) && !/\btik\s*tok\b/.test(folded) && !/\btiktok\b/.test(folded));

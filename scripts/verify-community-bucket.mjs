@@ -6,6 +6,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
     COMMUNITY_BUCKET_DEPTH,
+    COMMUNITY_OPEN_DEPTH,
+    COMMUNITY_INDEX_LIMIT,
+    communityIndexRow,
+    countCommunityIndexUnread,
     COMMUNITY_ADMIN_IMAGE_MAX,
     COMMUNITY_BODY_MAX,
     COMMUNITY_SEE_MORE_WINDOW,
@@ -25,6 +29,11 @@ import { buildDeletedAccountRecord, publicJoinedMs, sanitizeAdminBody, sanitizeB
 import { ALERT_POSTER_MAX, collectNoticeImageUrls, layoutAlertPost } from '../src/lib/alerts-feed.js';
 
 assert.equal(COMMUNITY_BUCKET_DEPTH, 80);
+assert.equal(COMMUNITY_OPEN_DEPTH, 20);
+assert.equal(COMMUNITY_INDEX_LIMIT, 8);
+assert.equal(communityIndexRow({ timestamp: 5, uid: 'a', body: 'Deleted message', deleted: true }), null);
+assert.deepEqual(communityIndexRow({ timestamp: 9, uid: 'a', body: 'hello' }, {}), { t: 9, u: 'a' });
+assert.equal(countCommunityIndexUnread([{ t: 10, u: 'me' }, { t: 11, u: 'b' }], 'me', 0), 1);
 assert.equal(ALERT_POSTER_MAX, 10);
 assert.equal(COMMUNITY_ADMIN_IMAGE_MAX, 4);
 

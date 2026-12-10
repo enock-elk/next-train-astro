@@ -180,6 +180,7 @@ import { withBase } from '../lib/config.js';
 <!-- Commuter reports list (banner VIEW) — docked sheet, accordion rows -->
 <div id="reports-feed-modal" class="fixed inset-0 bg-gray-900/60 z-[130] hidden flex items-end justify-center p-0 backdrop-blur-md transition-opacity duration-300">
     <div class="bg-white dark:bg-gray-900 rounded-t-2xl shadow-2xl w-full max-w-md h-[min(88dvh,100%)] max-h-[min(88dvh,100%)] flex flex-col border border-gray-200 dark:border-gray-700 border-b-0 overflow-hidden">
+        <div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
         <div class="p-4 border-b border-gray-200/80 dark:border-gray-800 flex justify-between items-center shrink-0">
             <div class="min-w-0 pr-2">
                 <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Live board</p>
@@ -200,7 +201,7 @@ import { withBase } from '../lib/config.js';
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
         </button>
     </div>
-    <div class="w-full max-w-md px-6 pb-12 flex flex-col items-center text-center">
+    <div class="w-full max-w-2xl px-6 pb-12 flex flex-col items-center text-center">
         <img src={withBase('icons/loading-logo-splash.webp')} class="w-20 h-20 mb-4 rounded-full" alt="Next Train Logo" width="80" height="80" onerror="this.style.display='none'">
         <h2 id="about-app-title" class="text-3xl font-black text-gray-900 dark:text-white mb-2 select-none cursor-pointer">Next Train</h2>
         <div class="inline-flex items-center px-3 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 text-xs font-bold uppercase tracking-wider mb-6 border border-gray-300 dark:border-gray-600">Unofficial & Independent</div>
@@ -221,6 +222,7 @@ import { withBase } from '../lib/config.js';
             </div>
             <p>The idea for <strong>Next Train</strong> first sparked in 2023 while I was a student at the University of Pretoria, travelling via Rissik Station and looking for low-cost, affordable transport. The first version went out on 19 November 2025, under the name Metrorail App, with times for Pretoria to Pienaarspoort only. The aim was the same as it is now: to replace blurry notice photos and crowded station boards with a clear list you can actually read.</p>
             <p>By the end of that November it lived at www.nexttrain.co.za, and I started sharing it with Mamelodi commuters and anyone else who asked. What began as a tool for family has grown to help thousands of commuters. It is still an <strong>independent passion project</strong>, not an official PRASA tool, and it is looked after with the care our community deserves.</p>
+            <p>On 3 December 2026, Next Train won Best Township Solution at the FNB App of the Year Awards. <a href="https://htxt.co.za/2026/12/zlto-takes-top-honours-at-fnb-app-of-the-year-2026/" target="_blank" rel="noopener noreferrer" class="underline">Hypertext</a> and <a href="https://stokveltalk.co.za/?p=1824" target="_blank" rel="noopener noreferrer" class="underline">Stokvel Talk</a> both list that category.</p>
         </div>
         <div class="w-full bg-gray-50 dark:bg-gray-800 rounded-xl p-4 mb-6 shadow-inner border border-gray-100 dark:border-gray-700">
             <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Built & Maintained By</p>
@@ -387,13 +389,6 @@ import { withBase } from '../lib/config.js';
                             <button type="button" id="account-signout-btn" data-account-action class="min-h-[56px] w-full px-4 text-left text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white focus:outline-none active:bg-[#f4f7ff] dark:active:bg-white/[0.04]">
                                 Sign out
                             </button>
-                            <div id="account-signout-confirm" class="hidden space-y-3 bg-[#f4f7ff] px-4 py-3 dark:bg-white/[0.04]">
-                                <p class="text-[13px] font-normal leading-snug text-gray-600 dark:text-gray-300">Sign out of this account?</p>
-                                <div class="flex gap-2">
-                                    <button type="button" id="account-signout-cancel-btn" class="flex-1 rounded-full py-2 text-[13px] font-semibold text-gray-700 dark:text-gray-200 bg-white dark:bg-[#1c1c1e] focus:outline-none">Cancel</button>
-                                    <button type="button" id="account-signout-confirm-btn" class="flex-1 rounded-full py-2 text-[13px] font-semibold text-white bg-red-600 focus:outline-none">Sign out</button>
-                                </div>
-                            </div>
                             <button type="button" id="account-reset-phone-btn" class="w-full px-4 py-3 text-left focus:outline-none active:bg-[#f4f7ff] dark:active:bg-white/[0.04]">
                                 <span class="block text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">Reset this App</span>
                                 <span class="mt-0.5 block text-[12px] font-normal text-gray-500 dark:text-gray-400">Clears saved routes and settings on this phone</span>
@@ -614,7 +609,8 @@ import { withBase } from '../lib/config.js';
 
 <div id="account-badge-how-sheet" class="fixed inset-0 z-[130] hidden flex items-end justify-center p-0 bg-black/40 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="account-badge-how-title">
     <button type="button" id="account-badge-how-overlay" class="absolute inset-0" aria-label="Close"></button>
-    <div class="relative z-10 w-full max-w-md rounded-t-2xl bg-white dark:bg-[#1c1c1e] px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+    <div class="relative z-10 w-full max-w-md rounded-t-2xl bg-white dark:bg-[#1c1c1e] px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+        <div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
         <p id="account-badge-how-title" class="text-[17px] font-semibold text-gray-900 dark:text-white"></p>
         <p id="account-badge-how-status" class="text-[13px] font-normal text-gray-500 dark:text-gray-400"></p>
         <div id="account-badge-how-meter" class="space-y-1" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -632,7 +628,8 @@ import { withBase } from '../lib/config.js';
 
 <div id="account-contrib-sheet" class="fixed inset-0 z-[130] hidden flex items-end justify-center p-0 bg-black/40" role="dialog" aria-modal="true" aria-labelledby="account-contrib-title">
     <button type="button" id="account-contrib-overlay" class="absolute inset-0" aria-label="Close"></button>
-    <div class="relative z-10 w-full max-w-md rounded-t-2xl bg-white dark:bg-[#1c1c1e] px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+    <div class="relative z-10 w-full max-w-md rounded-t-2xl bg-white dark:bg-[#1c1c1e] px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+        <div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
         <p id="account-contrib-title" class="text-[17px] font-semibold text-gray-900 dark:text-white"></p>
         <p id="account-contrib-points" class="text-[13px] font-normal text-gray-500 dark:text-gray-400"></p>
         <div id="account-contrib-body" class="space-y-1 text-[13px] font-normal text-gray-600 dark:text-gray-300 leading-snug"></div>
@@ -643,7 +640,8 @@ import { withBase } from '../lib/config.js';
 <div id="account-points-sheet" class="fixed inset-0 z-[125] hidden flex items-end justify-center p-0 bg-black/40" role="dialog" aria-modal="true" aria-labelledby="account-points-sheet-title">
     <button type="button" id="account-points-overlay" class="absolute inset-0" aria-label="Close"></button>
     <div class="relative z-10 w-full max-w-md h-[min(92dvh,100%)] rounded-t-2xl bg-[#f2f2f7] dark:bg-black flex flex-col overflow-hidden">
-        <div class="shrink-0 flex items-center justify-between gap-3 px-4 pt-4 pb-3">
+        <div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
+        <div class="shrink-0 flex items-center justify-between gap-3 px-4 pt-2 pb-3">
             <p id="account-points-sheet-title" class="text-[17px] font-semibold text-gray-900 dark:text-white">Points</p>
             <button type="button" id="account-points-close" class="text-[13px] font-normal text-blue-600 dark:text-blue-400 px-2 py-1 focus:outline-none">Close</button>
         </div>
@@ -997,6 +995,11 @@ import { withBase } from '../lib/config.js';
   #account-photo-toggle .toggle-checkbox,
   #account-marks-toggle .toggle-checkbox {
     z-index: 1;
+  }
+  #account-emoji-picker.is-photo-on [data-account-emoji] {
+    opacity: 0.38;
+    filter: grayscale(1);
+    pointer-events: none;
   }
   html[data-account-settings="1"] #settings-theme-toggle {
     display: none !important;
@@ -1397,10 +1400,30 @@ import { withBase } from '../lib/config.js';
     </div>
 </div>
 
-<!-- RESET THIS PHONE: keeps the user id, drops the saved route and offline copy -->
+<!-- SIGN OUT: same confirm sheet as Reset and Check for Updates. Sits above the account page. -->
+<div id="account-signout-modal" class="fixed inset-0 bg-black bg-opacity-70 z-[150] hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm p-6 transform transition-all scale-95">
+        <div class="text-center">
+            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 dark:bg-red-900/30 mb-4">
+                <svg class="h-6 w-6 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+            </div>
+            <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2 tracking-tight">Sign out?</h3>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-6 leading-snug">Sign out of this account?</p>
+            <div class="flex space-x-3">
+                <button type="button" id="account-signout-cancel-btn" class="flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium py-2.5 px-4 rounded-lg transition-colors focus:outline-none">Cancel</button>
+                <button type="button" id="account-signout-confirm-btn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-md transition-colors focus:outline-none">Sign out</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- RESET THIS PHONE: keeps the user id, drops the saved route and offline copy. Account uses this same sheet. -->
 <div id="phone-reset-modal" class="fixed inset-0 bg-black bg-opacity-70 z-[140] hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300">
     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm p-6 transform transition-all scale-95">
         <div class="text-center">
+            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 dark:bg-red-900/30 mb-4">
+                <svg class="h-6 w-6 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </div>
             <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2 tracking-tight">Reset this App?</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-6 leading-snug">This clears saved routes, welcome, look, schedules, and offline copies on this phone.</p>
             <div class="flex space-x-3">
@@ -1498,7 +1521,8 @@ import { withBase } from '../lib/config.js';
 
 <!-- ACCOUNT GATE: community post and live share, before Welcome / Welcome back -->
 <div id="nt-account-gate" class="fixed inset-0 z-[160] hidden flex items-end sm:items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="nt-account-gate-title">
-    <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm border border-gray-200 dark:border-gray-700 p-5" data-account-gate-card>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm border border-gray-200 dark:border-gray-700 px-5 pb-5 pt-2" data-account-gate-card>
+        <div data-sheet-grab class="flex justify-center pb-2" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
         <h3 id="nt-account-gate-title" class="text-base font-black text-gray-900 dark:text-white tracking-tight">Only signed-in users can post</h3>
         <p id="nt-account-gate-body" class="mt-2 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">Would you like to quickly create a Next Train account so you can post and open more features?</p>
         <div class="mt-5 flex flex-col gap-2">
@@ -1511,7 +1535,8 @@ import { withBase } from '../lib/config.js';
 
 <!-- ON-TRAIN SHARE / CLOSEST-TRAIN / LOCATE PROMPT -->
 <div id="nt-on-train-sheet" class="fixed inset-0 z-[140] hidden flex items-end sm:items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="nt-on-train-title">
-    <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm border border-gray-200 dark:border-gray-700 p-5">
+    <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm border border-gray-200 dark:border-gray-700 px-5 pb-5 pt-2">
+        <div data-sheet-grab class="flex justify-center pb-2" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
         <h3 id="nt-on-train-title" class="text-base font-black text-gray-900 dark:text-white tracking-tight">Show others where you are?</h3>
         <p id="nt-on-train-body" class="mt-2 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">Share a rough location so others on this corridor can see you. Stop when you are done. We will ask before sharing stops at the last station.</p>
         <div class="mt-5 flex flex-col gap-2">
@@ -1527,7 +1552,8 @@ import { withBase } from '../lib/config.js';
 <!-- TRAINS NEAR YOU -->
 <div id="nt-nearby-trains-modal" class="fixed inset-0 left-0 right-0 z-[145] hidden flex items-end justify-center p-0 bg-gray-900/60 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="nt-nearby-title">
     <div class="bg-white dark:bg-gray-900 rounded-t-2xl shadow-2xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden border border-gray-200 dark:border-gray-700 border-b-0">
-        <div class="shrink-0 px-5 pt-4 pb-3 border-b border-gray-100 dark:border-gray-800">
+        <div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
+        <div class="shrink-0 px-5 pt-2 pb-3 border-b border-gray-100 dark:border-gray-800">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <h3 id="nt-nearby-title" class="text-lg font-black text-gray-900 dark:text-white tracking-tight">Trains near you</h3>
@@ -1563,7 +1589,8 @@ import { withBase } from '../lib/config.js';
 <!-- LIVE TRAIN TRACKER (station list) -->
 <div id="nt-live-tracker-modal" class="fixed inset-0 z-[146] hidden flex items-end sm:items-center justify-center p-0 sm:p-4 bg-gray-900/55 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="nt-live-tracker-title">
     <div class="bg-white dark:bg-gray-900 rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-md max-h-[88dvh] flex flex-col border border-gray-200 dark:border-gray-700">
-        <div class="shrink-0 px-5 pt-4 pb-3 border-b border-gray-100 dark:border-gray-800">
+        <div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
+        <div class="shrink-0 px-5 pt-2 pb-3 border-b border-gray-100 dark:border-gray-800">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <h3 id="nt-live-tracker-title" class="text-lg font-black text-gray-900 dark:text-white tracking-tight">Live train</h3>

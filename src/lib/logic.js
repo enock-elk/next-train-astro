@@ -28,6 +28,7 @@ import {
     parseStationLatLon, coordsFromTimetableSheets
 } from './utils.js';
 import { showToast, hideOfflineChrome, scheduleOfflineChrome, openSmoothModal, closeSmoothModal, nudgeHomeAutoNotices } from './ui.js';
+import { roleForHost, plainJobForUrl } from './log-scrub.js';
 import { resolveHolidayDayType } from './holiday-approvals.js';
 import {
     fetchScheduleOverride,
@@ -399,10 +400,16 @@ export let isLieFi = false;
 export let _networkStruggleCount = 0;
 let _lastSlowNetworkToastTime = 0;
 let _reachabilityProbed = false;
-/** Usable cache-worker origin after the last probe. Empty means skip CLOUDFLARE. */
+/** Cache-worker origin chosen by the last probe. Empty until the probe, then the schedule read still tries the edge. */
 let preferredCacheBaseUrl = '';
 /** A dead workers.dev host must not stall the schedule read. */
-const CACHE_EDGE_PROBE_MS = 1200;
+/**
+ * The probe must be a file the edge already caches. config/maintenance.json
+ * is uncached, so that probe waited on Firebase and a slow read looked like
+ * a dead edge. The phone then downloaded the timetable from Firebase.
+ */
+const CACHE_EDGE_PROBE_PATH = 'schedules/easterncape.json';
+const CACHE_EDGE_PROBE_MS = 3000;
 /** Share one in-flight schedule load so board+planner do not abort-restart each other. */
 let loadAllSchedulesInFlight = null;
 let loadAllSchedulesInFlightKey = '';
@@ -562,31 +569,44 @@ function waterfallWarn(msg) {
 }
 
 function shortHost(url) {
-    try { return new URL(url).hostname; } catch { return String(url || '').slice(0, 40); }
+    if (!url || url === 'skipped') return 'skipped';
+    try { return roleForHost(new URL(url, 'https://nexttrain.local').hostname); } catch { return 'network'; }
 }
 
-function probeErrorText(err) {
-    const name = String(err?.name || 'error');
-    const message = String(err?.message || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-    if (!message || message === name) return name;
-    return `${name}: ${message}`;
-}
-
-/** Host + path for blackbox lines. Query strings stay off the log. */
+/** Plain job name. No host, no path, no query, no token. */
 function netLabel(url) {
-    try {
-        const u = new URL(url, 'https://nexttrain.local');
-        return `${u.hostname}${u.pathname}`.replace(/\.json$/i, '').slice(0, 96);
-    } catch {
-        return String(url || '').split('?')[0].slice(0, 96);
+    return plainJobForUrl(url);
+}
+
+/** Failure text for the black box. Never the thrown message: that can carry the request address. */
+function safeNetReason(error, timedOut, timeoutMs, elapsed) {
+    if (timedOut) {
+        if (elapsed > timeoutMs + 1500) return `paused timer woke after ${elapsed}ms (limit ${timeoutMs}ms)`;
+        return `timeout ${timeoutMs}ms`;
     }
+    const name = String(error?.name || '');
+    const message = String(error?.message || '');
+    if (name === 'AbortError') return 'cancelled';
+    if (name === 'TimeoutError' || /timeout/i.test(message)) return 'timeout';
+    if (/respondWith|no-response/i.test(message)) return 'service worker did not answer';
+    if (/failed to fetch|load failed|networkerror|network error/i.test(message)) return 'no response';
+    if (/^HTTP \d+$/.test(message)) return message;
+    return 'no response';
+}
+
+function safeErrorText(error) {
+    const message = String(error?.message || error?.name || 'error').replace(/\s+/g, ' ').trim();
+    if (!message || /https?:\/\/|firebaseio\.com|workers\.dev|jsdelivr|eyJ/i.test(message)) {
+        return safeNetReason(error, false, 0, 0);
+    }
+    return message.slice(0, 80);
 }
 
 /** Public hosts used when navigator.onLine lies (campus Wi‑Fi / captive radios). */
 function reachabilityFallbackUrls(stamp = Date.now()) {
     return [
-        `${CACHE_EDGE_URL}config/maintenance.json?probe=${stamp}`,
-        `${CACHE_WORKER_DEV_URL}config/maintenance.json?probe=${stamp}`,
+        `${CACHE_EDGE_URL}${CACHE_EDGE_PROBE_PATH}?probe=${stamp}`,
+        `${CACHE_WORKER_DEV_URL}${CACHE_EDGE_PROBE_PATH}?probe=${stamp}`,
         `${FIREBASE_BASE_URL}.json?shallow=true&probe=${stamp}`,
         `https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/app-version.json?probe=${stamp}`,
     ];
@@ -600,25 +620,49 @@ function isPublicProbeUrl(url) {
     return url.includes('firebaseio.com') || url.includes('jsdelivr.net');
 }
 
-async function fetchReachabilityProbe(url, timeoutMs) {
+async function fetchReachabilityProbe(url, timeoutMs, parentSignal) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let abortReason = '';
+    const timer = setTimeout(() => {
+        abortReason = abortReason || 'timeout';
+        controller.abort();
+    }, timeoutMs);
+    const onParent = () => {
+        abortReason = 'cancelled';
+        controller.abort();
+    };
+    if (parentSignal) {
+        if (parentSignal.aborted) onParent();
+        else parentSignal.addEventListener('abort', onParent, { once: true });
+    }
     try {
         const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-        return res;
+        return { res, abortReason };
+    } catch (err) {
+        if (err && typeof err === 'object') err.ntAbortReason = abortReason;
+        throw err;
     } finally {
         clearTimeout(timer);
+        if (parentSignal) parentSignal.removeEventListener('abort', onParent);
     }
 }
 
-async function settleReachabilityProbe(url, timeoutMs) {
+async function settleReachabilityProbe(url, timeoutMs, parentSignal) {
     try {
-        const res = await fetchReachabilityProbe(url, timeoutMs);
+        const { res, abortReason } = await fetchReachabilityProbe(url, timeoutMs, parentSignal);
         const ct = res.headers.get('content-type') || '';
         const html = res.ok && ct.includes('text/html');
-        return { url, res, html, answered: true, httpOk: res.ok && !html };
+        return { url, res, html, answered: true, httpOk: res.ok && !html, abortReason };
     } catch (err) {
-        return { url, res: null, html: false, answered: false, httpOk: false, err };
+        return {
+            url,
+            res: null,
+            html: false,
+            answered: false,
+            httpOk: false,
+            err,
+            abortReason: err?.ntAbortReason || '',
+        };
     }
 }
 
@@ -658,11 +702,13 @@ export async function probeReachability(timeoutMs = 3500) {
     const cacheTimeout = Math.min(timeoutMs, CACHE_EDGE_PROBE_MS);
     const publicTimeout = Math.min(timeoutMs, 2500);
     waterfallLog(`probe start onLine=${onLine} isLieFi=${!!isLieFi} timeoutMs=${timeoutMs} parallel=1`);
-    if (!onLine) waterfallLog('OS offline — probing cache, Firebase, and jsDelivr together');
+    if (!onLine) waterfallLog('OS offline — probing cache, database, and timetable copy together');
 
+    const publicProbeAbort = new AbortController();
     const probes = urls.map((url) => settleReachabilityProbe(
         url,
         isCacheProbeUrl(url) ? cacheTimeout : publicTimeout,
+        isCacheProbeUrl(url) ? null : publicProbeAbort.signal,
     ));
     const results = await new Promise((resolve) => {
         const settled = [];
@@ -680,18 +726,20 @@ export async function probeReachability(timeoutMs = 3500) {
                 const host = shortHost(result.url);
                 if (result.answered) {
                     waterfallLog(`probe ${host} HTTP ${result.res.status} html=${result.html}`);
+                } else if (result.abortReason === 'cancelled') {
+                    // The cache already answered. This check was stopped on purpose.
                 } else if (!onLine) {
-                    waterfallWarn(`OS offline — ${host} failed: ${probeErrorText(result.err)}`);
+                    waterfallWarn(`OS offline — ${host} did not answer`);
+                } else if (result.abortReason === 'timeout' || result.err?.name === 'AbortError') {
+                    waterfallWarn(`probe ${host} timed out`);
                 } else {
-                    const probeWhy = result.err?.name === 'AbortError'
-                        ? 'timed out'
-                        : 'no HTTP response: DNS, certificate, or CORS';
-                    waterfallWarn(`probe ${host} failed: ${probeErrorText(result.err)} (${probeWhy})`);
+                    waterfallWarn(`probe ${host} did not answer`);
                 }
                 const cachesDone = urls.every((url, i) => !isCacheProbeUrl(url) || settled[i]);
                 const cacheUsable = settled.some((row) => row?.httpOk && isCacheProbeUrl(row.url));
+                if (cacheUsable) publicProbeAbort.abort();
                 const publicHit = settled.some((row) => row?.answered && isPublicProbeUrl(row.url));
-                // Cache probes are capped at 1.2s. A fast Firebase reply does not
+                // Cache probes get 3s. A fast Firebase reply does not
                 // skip a cache host that is still within that window.
                 if (pending === 0 || (cachesDone && (cacheUsable || publicHit))) finish();
             }).catch(() => {
@@ -718,9 +766,9 @@ export async function probeReachability(timeoutMs = 3500) {
     if (status === 'timeout') {
         const edge = results.find((result) => result?.answered && isCacheProbeUrl(result.url) && !result.httpOk);
         if (edge) {
-            waterfallWarn(`probe result=timeout (edge HTTP ${edge.res.status} — not Lie-Fi; waterfall may still try Firebase/GitHub)`);
+            waterfallWarn(`probe result=timeout (edge HTTP ${edge.res.status} — not a captive page; timetable copy and database still run)`);
         } else {
-            waterfallWarn('probe result=timeout (cache edge did not answer — Firebase and GitHub still run)');
+            waterfallWarn('probe result=timeout (cache did not answer — timetable copy and database still run)');
         }
         engageConnectionStruggleUi('weak');
         if (!onLine) {
@@ -964,9 +1012,8 @@ export async function guardianFetch(url, options = {}, timeoutMs = 8000) {
 
         if (error.message === 'Captive Portal Detected') throw error;
 
-        waterfallWarn(
-            `net fail ${label} ${timedOut ? `timeout ${timeoutMs}ms` : (error?.message || error?.name || 'error')} in ${Date.now() - startedAt}ms`
-        );
+        const elapsed = Date.now() - startedAt;
+        waterfallWarn(`net fail ${label} ${safeNetReason(error, timedOut, timeoutMs, elapsed)} in ${elapsed}ms`);
 
         // Per-attempt timeout must NOT surface as AbortError — callers that
         // treat AbortError as "cancel the whole waterfall" would skip GitHub.
@@ -977,7 +1024,7 @@ export async function guardianFetch(url, options = {}, timeoutMs = 8000) {
                 _networkStruggleCount++;
                 noteStruggleAttempt();
                 if (typeof navigator !== 'undefined' && navigator.onLine) {
-                    console.warn(`🛡️ Guardian: Request to ${url} timed out while OS reports online.`);
+                    console.warn(`🛡️ Guardian: ${netLabel(url)} timed out while the phone still says it is online.`);
                     const failThreshold = (typeof window !== 'undefined' && !window._appStabilized) ? 1 : 3;
                     if (_networkStruggleCount >= failThreshold) {
                         const hasRamCache = !!$fullDatabase.get();
@@ -1012,7 +1059,7 @@ export async function guardianFetch(url, options = {}, timeoutMs = 8000) {
             const failThreshold = (typeof window !== 'undefined' && !window._appStabilized) ? 1 : 3;
             // OS may still report online for Wi‑Fi/mobile without a usable internet path
             if (typeof navigator !== 'undefined' && navigator.onLine) {
-                console.warn(`🛡️ Guardian: Request to ${url} timed out / failed while OS reports online (possible Lie-Fi).`);
+                console.warn(`🛡️ Guardian: ${netLabel(url)} failed while the phone still says it is online (possible Lie-Fi).`);
                 if (_networkStruggleCount >= failThreshold) {
                     const hasRamCache = !!$fullDatabase.get();
                     const hasDiskCache = !!safeStorage.getItem(`full_db_${$userRegion.get() || 'GP'}`);
@@ -1307,7 +1354,7 @@ export async function loadFromLocalCache(key, signal = null) {
         }
         waterfallLog(`cache miss idb key=${key}`);
     } catch (e) {
-        waterfallWarn(`cache idb unavailable key=${key} reason=${e?.message || e?.name || 'error'}`);
+        waterfallWarn(`cache idb unavailable key=${key} reason=${safeErrorText(e)}`);
     }
     // IDB open success with a missing key used to skip localStorage entirely —
     // that broke offline relaunch when only the localStorage fallback was written.
@@ -1650,7 +1697,7 @@ async function loadBundledScheduleDump(signal = null) {
     }
     const timer = setTimeout(onAbort, 4000);
     const startedAt = Date.now();
-    waterfallLog('bundled dump try data/full-database.json cache=force-cache timeoutMs=4000');
+    waterfallLog('bundled timetable try timeoutMs=4000');
     try {
         const res = await fetch(url, {
             signal: ctrl?.signal,
@@ -1680,7 +1727,7 @@ async function loadBundledScheduleDump(signal = null) {
         waterfallLog(`bundled dump hit HTTP ${res.status} via=${via} in ${Date.now() - startedAt}ms`);
         return body;
     } catch (err) {
-        waterfallWarn(`bundled dump fail ${err?.name === 'AbortError' ? 'timeout 4000ms' : (err?.message || err?.name || 'error')} in ${Date.now() - startedAt}ms`);
+        waterfallWarn(`bundled dump fail ${err?.name === 'AbortError' ? 'timeout 4000ms' : safeErrorText(err)} in ${Date.now() - startedAt}ms`);
         return null;
     } finally {
         clearTimeout(timer);
@@ -1701,21 +1748,8 @@ function markSchedulesCoreReady() {
     const isWelcomeActive = welcomeModal && !welcomeModal.classList.contains('hidden');
     if (!$currentRouteId.get() || isWelcomeActive) return;
     window._appStabilized = true;
-    if (!window.__ntCommunityStablePoll) {
-        window.__ntCommunityStablePoll = true;
-        const preloadCommunity = () => {
-            import('./community.js')
-                .then((mod) => mod.preloadCommunityRoom?.())
-                .catch(() => {});
-        };
-        if (typeof requestIdleCallback === 'function') requestIdleCallback(preloadCommunity, { timeout: 1500 });
-        else setTimeout(preloadCommunity, 400);
-        setTimeout(() => {
-            import('./community.js')
-                .then((mod) => mod.refreshCommunityUnreadBadge?.())
-                .catch(() => {});
-        }, 5000);
-    }
+    // Community loads when that tab opens. Preloading the room here downloaded
+    // the feed, then the unread badge, on every board.
     try {
         sessionStorage.removeItem('nt_safe_mode_inline');
         sessionStorage.removeItem('nt_lifeboat_auto');
@@ -1911,7 +1945,7 @@ async function loadAllSchedulesInner(force = false) {
             return;
         }
         // 'timeout' / weak: still attempt waterfall — schedules may load slowly
-        waterfallLog(`preflight ok to continue (reach=${reach}) — overlays then CLOUDFLARE→FIREBASE→GITHUB`);
+        waterfallLog(`preflight ok to continue (reach=${reach}) — overlays, then cache, timetable copy, database`);
 
         const burstRegion = $userRegion.get() || '';
         const burstAt = configBurstAtByRegion.get(burstRegion) || 0;
@@ -2076,18 +2110,20 @@ async function loadAllSchedulesInner(force = false) {
         if (needsDownload) {
             let newDatabase = null;
             let fetchSuccess = false;
-            // Edge first (RTDB cost + speed), origin next, GitHub dump last (campus firewalls).
-            const sourcesToTry = ['CLOUDFLARE', 'FIREBASE', 'GITHUB'];
-            const SOURCE_TIMEOUT_MS = { CLOUDFLARE: 5000, FIREBASE: 7000, GITHUB: 8000 };
-            let scheduleSources = preferredCacheBaseUrl
-                ? sourcesToTry
-                : sourcesToTry.filter((key) => key !== 'CLOUDFLARE');
+            // Edge first, GitHub dump next, Firebase region file only with nothing painted.
+            const sourcesToTry = ['CLOUDFLARE', 'GITHUB', 'FIREBASE'];
+            const SOURCE_TIMEOUT_MS = { CLOUDFLARE: 8000, FIREBASE: 7000, GITHUB: 8000 };
+            // A timed-out probe used to skip the edge and bill Firebase for the
+            // region file. The edge is still the first read. Firebase is last,
+            // and only when this phone has nothing painted yet.
             if (!preferredCacheBaseUrl) {
-                waterfallWarn('cache edge did not answer — skipping CLOUDFLARE, Firebase next');
+                preferredCacheBaseUrl = CACHE_EDGE_URL;
+                waterfallWarn('cache probe missed — still trying the cache before the timetable copy');
             }
-            if (paintedFrom === 'cache' && !preferredCacheBaseUrl) {
+            let scheduleSources = sourcesToTry;
+            if (paintedFrom === 'cache' || paintedFrom === 'bundled') {
                 scheduleSources = scheduleSources.filter((key) => key !== 'FIREBASE');
-                waterfallLog('cache edge missed and IndexedDB already painted this region — skipping the Firebase timetable');
+                waterfallLog('timetable already painted — skipping the database timetable');
             }
             /** Hard ceiling so a blackhole radio cannot sit on Loading stations for minutes. */
             const WATERFALL_BUDGET_MS = 18_000;
@@ -2157,7 +2193,7 @@ async function loadAllSchedulesInner(force = false) {
                         throw e;
                     }
                     sourceOutcomes.push(`${sourceKey}:fail`);
-                    waterfallWarn(`fail ${sourceKey}: ${e?.message || e?.name || 'error'} — trying next`);
+                    waterfallWarn(`fail ${sourceKey}: ${safeErrorText(e)} — trying next`);
                 }
             }
             sourceChain = sourceOutcomes.join('>') || 'none';
@@ -2177,7 +2213,7 @@ async function loadAllSchedulesInner(force = false) {
                             waterfallLog('success BUNDLED same-origin dump');
                         }
                     } catch (bundleErr) {
-                        waterfallWarn(`bundled dump failed: ${bundleErr?.message || bundleErr?.name || 'error'}`);
+                        waterfallWarn(`bundled dump failed: ${safeErrorText(bundleErr)}`);
                     }
                 }
             }
@@ -2189,7 +2225,7 @@ async function loadAllSchedulesInner(force = false) {
                     waterfallWarn('all remotes failed — keeping the timetable already painted');
                 } else {
                     sourceChain = `${sourceChain}>BUNDLED:fail`;
-                    waterfallWarn('all sources failed (CLOUDFLARE→FIREBASE→GITHUB→BUNDLED)');
+                    waterfallWarn('all sources failed (cache, timetable copy, database, bundled)');
                     throw new Error("All data pipeline endpoints failed");
                 }
             }
@@ -2237,7 +2273,7 @@ async function loadAllSchedulesInner(force = false) {
         }
     } catch (error) {
         if (error.name === 'AbortError') return;
-        waterfallWarn(`sync error: ${error?.message || error?.name || 'error'}`);
+        waterfallWarn(`sync error: ${safeErrorText(error)}`);
         console.error("Fetch Error:", error);
         const hasUsableData = !!$fullDatabase.get();
         // Fetch errors on a slow-but-online radio must not flash the dock.
@@ -2249,7 +2285,7 @@ async function loadAllSchedulesInner(force = false) {
         const scheduleMs = Date.now() - scheduleStartedAt;
         waterfallLog(
             `session summary paintedFrom=${paintedFrom} tier=${cacheTier} networkWon=${networkWon || 'none'} `
-            + `chain=${sourceChain} tried=CLOUDFLARE>FIREBASE>GITHUB region=${$userRegion.get()} route=${requestedRouteId} `
+            + `chain=${sourceChain} tried=CLOUDFLARE>GITHUB>FIREBASE region=${$userRegion.get()} route=${requestedRouteId} `
             + `aborted=${fetchSignal && fetchSignal.aborted ? 'yes' : 'no'} ms=${scheduleMs} paintMs=${schedulePaintMs || 0}`
         );
         if (scheduleMs >= 8000) {
@@ -2440,6 +2476,9 @@ export function executeRegionSwap(newRegion, isFromWelcomeScreen = false) {
             plannerToSelect.value = '';
         }
 
+        if (typeof window !== 'undefined' && typeof window.clearPlannerStationMemory === 'function') {
+            window.clearPlannerStationMemory();
+        }
         if (typeof window !== 'undefined' && typeof window.hidePlannerResults === 'function') {
             window.hidePlannerResults();
         }

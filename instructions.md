@@ -10,6 +10,8 @@ This is a **commuter PWA**. Prefer small, reversible changes. Do not “clean up
 
 **If you are unsure, stop and ask.** Do not proceed on a critical assumption about product copy, timetable rules, holiday behaviour, or visual treatment. Ask the owner, then wait. A wrong guess on a commuter surface is worse than pausing.
 
+**Keep the UI consistent.** A confirm is the same sheet: an icon, a title, one line of what happens, Cancel, and the action. One field has one control. A corner, icon, or button that already exists on a sibling surface is the pattern to copy. Do not invent a second look for the same job.
+
 **Grid exports are light mode only.** The downloaded timetable (html2canvas export in `src/lib/renderer.js`) is always the light sheet: white and light blue (`#eff6ff`) rows, with light grey right and bottom edges (`#e5e7eb`). Do not paint it from the commuter's dark, Classic, or Earthy pack. Dark pack tokens must not leak into the PNG.
 
 **Do not edit timetable extracts unless the owner asks.** Time-cell backgrounds, zebra rows, borders, footer, and the data-source line are locked. Do not restyle extract cells, margins, or colours while doing other work. The in-app grid is a separate surface.
@@ -41,15 +43,17 @@ This is a **commuter PWA**. Prefer small, reversible changes. Do not “clean up
 
 Work from **`main`**. The owner ships by pushing `main` and running the production deploy workflow. Do not leave them a pile of draft PRs they must merge unless they ask. Do not force-push. Do not amend published commits unless they ask.
 
-Production builds set terser `drop_console: true`. `console.log`, `console.warn`, and `console.error` inside bundled modules are removed, so they never reach DevTools or the About black box. `public/js/admin.js` is not bundled, which is why that box can fill with admin lines and still miss the schedule waterfall. Diagnostic lines go through `window.ntTrace` in `BlackBoxCapture.astro`. Do not point the waterfall back at `console.log`.
+Production builds set terser `drop_console: true`. `console.log`, `console.warn`, and `console.error` inside bundled modules are removed, so they never reach DevTools or the About black box. `public/js/admin.js` is not bundled, which is why that box can fill with admin lines and still miss the schedule waterfall. Diagnostic lines go through `window.ntTrace` in `BlackBoxCapture.astro`. Do not point the waterfall back at `console.log`. Those lines use plain words for the job. They do not include a host, a full address, a database path, or a sign-in token.
 
 Before any app update the owner will deploy, run `npm run verify:map-gold` even when the edit is not a map edit. Deploy production runs that check before the build and fails the job if a gold file hash does not match `GOLD.json`. On 29 Oct 2026 that was only `public/js/map-app.js` (empty `lat`/`lon` must stay null, not `Number(null) === 0`). Tracks and ads still matched. Diff `origin/map-gold`. If the diff is the intended improvement, follow **To update gold** and fast-forward `map-gold`. Do not edit hashes only to make the check pass. Also run `npm run verify:schedule`, `npm run verify:update-fouc`, and `npm run verify:safe-nuke` before that push.
 
 ## Do not break
 
 - **No sixth bottom-nav tab.** Tabs are Home, Trip Planner, Community, More. Alerts is the **bell overlay** (`#alerts-channel`, z-115), not a tab.
-- **No `trains/` tree** on Firebase. Do not invent RTDB paths. Live nodes that must remain include `config/features`, `push_subscriptions`, `ride_pings`, `notices`, `notices_meta`, `exclusions`, `disruptions`, `schedules`.
+- **No `trains/` tree** on Firebase. Do not invent RTDB paths. Live nodes that must remain include `config/features`, `push_subscriptions`, `ride_pings`, `notices`, `notices_meta`, `exclusions`, `disruptions`, `schedules`, `reply_inbox`.
 - **Do not remove Thandeka** from admin allowlists. Operator emails in rules/admin are `enockelk@gmail.com` and `thandeka05nxumalo@gmail.com`.
+- **Do not put personal data on a world-readable node.** No email, phone id, contact, or phone-model diagnostics on community posts, replies, delay reports, poll votes, ride pings, presence, or typing. The account id, the name the person chose, and the photo they chose to show stay. Operator-only rows may keep the email and the phone id: `community_activity`, `moderation_queue`, `users`, `account_directory`, `ride_share_log`. A live share is still addressed by the phone id, because that key is how the map tells shares apart. Do not copy that id onto any other public field. An older app may still send an email or a phone id on a community message. `functions/index.js` copies those onto `community_activity` and deletes them from the public message. Do not remove that trigger.
+- **Community reply notices use `reply_inbox/{authorUid}/{replyId}`.** The toast is not built yet. When it is, read this node on the same pass as `reaction_inbox` (about every 5 minutes, signed-in only) and delete the row when the toast is shown. Do not open a popup, and do not download the room to learn that a reply arrived. Fields are `at`, `from` (the replier’s account id), `routeId`, `postId`, and optional `name` and `snippet` (80 characters). No email and no phone id. The replier may write the row only after their reply exists and the post belongs to `authorUid`. The author is the only reader.
 - **`DEFAULT_EXCLUSIONS` stays `{}`.** Corridor bans live in RTDB `exclusions/`. Do not hardcode Kempton 0618/0619 (or any train) in the client.
 - **Do not drop** alert expiry, union scoping (route ∪ region ∪ `all`), park-home on Alerts Close (`history.back()` after hide), quiet board paint, hold-to-react, reaction breakdown sheet, or photo hold-to-react.
 - **Do not reserve a blank ad gap.** Ads overlay from the bottom (`#clever-core`). Footer stays `nt-board-footer mt-auto`.
@@ -63,9 +67,25 @@ Before any app update the owner will deploy, run `npm run verify:map-gold` even 
 - **Do not rewrite gold map tracks.** Baked GeoJSON and map runtime are locked to `map-gold` (`public/tracks/GOLD.json`). Mapping work must improve the maps across the regions, not damage them.
 - **Do not rewrite gold advert handling.** `clever-ads.js` / `clever-ad-lifecycle.js` are the same gold snapshot. Ads overlay from the bottom (`#clever-core`). Do not reserve a blank ad gap.
 
+## Database cost
+
+Firebase Realtime Database bills the bytes downloaded. The stored size is not the bill. November 2026 downloaded 74 GB from a database that was still about 29 MB. Open phones polled every community room, and a cache-edge miss downloaded the timetable from Firebase.
+
+Any feature that reads or writes a database, worker KV, or R2 must be costed before it is written. Do not build a read that runs on a short timer, or that repeats for every open phone, every route, or every public page. Stop and ask the owner when one phone left open for an hour would download more than a few hundred kilobytes. Do not proceed with that design.
+
+- A badge is not a feed. Do not download message bodies to count unread. The badge reads `community_index` timestamps for every room in the current region, once at startup and about every 5 minutes. A deleted or hidden message is not in that index.
+- Do not poll message text. One index read is a few hundred bytes per room. Message text is fetched when that room is opened.
+- Do not preload every community room from the home board, and do not attach the live listener until Community is open. Opening a room paints the saved messages first. The first fetch is the newest screenful. Older messages load when the reader scrolls up. The live listener still starts only when Community is open.
+- A public route page loads the live room once. It does not refresh on an interval.
+- The timetable is read from the cache edge, then the GitHub dump. A phone that already painted a timetable does not download that region file from Firebase when the edge misses. Firebase stays the home for small dynamic reads: bans, alerts, maintenance, killswitch, exclusions.
+- Do not probe the cache edge through an uncached Firebase path such as `config/maintenance.json`. That probe made a slow Firebase read look like a dead edge, and the phone then downloaded the timetable from Firebase.
+- A reachability check stops once the cache edge answers. It does not also download a Firebase root listing. The offline check does the same: the first host that answers cancels the rest.
+- The open community room takes one window, then listens for added, changed, and removed posts. A new message does not download that window again. Leaving the tab drops the listener. Presence writes once a minute, and the listener receives that one session, not the whole room.
+- Say the cost in the admin changelog for that version: what is read, how often, and what one open phone costs across an hour.
+
 ## Data pipeline
 
-Live boards try **Firebase → Cloudflare (`nexttrain-cache`) → GitHub dump**.
+Live timetable reads go **cache edge (`cache.nexttrain.co.za`) → GitHub dump → Firebase**. Firebase is skipped when a timetable is already painted. Dynamic data still starts at Firebase.
 
 - Schedules on RTDB are region files (`schedules/gauteng.json`, etc.), not `full-database.json`.
 - Dynamic data (bans, alerts, maintenance, killswitch) **always** uses `DYNAMIC_BASE_URL` (Firebase).
@@ -127,7 +147,7 @@ Run `npm run verify:clever-ads` before updating advert hashes. Then follow the s
 
 Printed PRASA / Metrorail timetable JPGs that back the in-app schedule dump live in `public/images/schedules/` (`manifest.json` + region folders `wc/` `gp/` `kzn/` `ec/`). Full naming and intake rules: `public/images/schedules/README.md`. **Grid vs departure notices:** keep both (`part` `grid` / `departures`); never replace one with the other. Run `npm run verify:schedule-images` after any catalogue change.
 
-**These pictures are not the live board.** Live times still come Firebase → Cloudflare → GitHub dump. Filing a JPG only updates the human-readable archive (and future Alerts picker paths). Updating `public/data/full-database.json` is a separate dump task.
+**These pictures are not the live board.** Live times are read from the cache edge, then the GitHub dump. A painted timetable is not downloaded again from Firebase when the edge misses. Filing a JPG only updates the human-readable archive (and future Alerts picker paths). Updating `public/data/full-database.json` is a separate dump task.
 
 Naming: `{region}-{corridor}-{day}-{direction}[-{effective}][-{part}].jpg`.
 

@@ -282,6 +282,63 @@ export function routeArrowSvg(className = 'inline-block w-3.5 h-3.5 mx-0.5 align
     return `<svg class="${className}" viewBox="0 0 24 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5 6h14M8 3L5 6l3 3M16 3l3 3-3 3" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
+/** One-way arrow for a train that reaches the named end. Not an emoji. */
+export function destArrowSvg(className = 'inline-block w-3.5 h-3.5 shrink-0') {
+    return `<svg class="${className}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+function safeRouteInk(colorClass) {
+    const c = String(colorClass || '').trim();
+    return /^text-(?:\[[#0-9A-Fa-f]+\]|[a-z0-9-]+)$/.test(c) ? c : '';
+}
+
+/** `text-[#00a650]` from ROUTES colorClass to `#00a650`. Anything else is ignored. */
+export function routeHexFromClass(colorClass) {
+    const m = /^text-\[(#[0-9A-Fa-f]{6})\]$/.exec(String(colorClass || '').trim());
+    return m ? m[1].toLowerCase() : '';
+}
+
+/**
+ * Destination line. Route colour is a small mark, never the text.
+ * kind `to` is an arrow plus the end, in neutral ink.
+ * kind `from` is a hairline outline chip: a dot in the line colour, the word From, the end.
+ * kind `caution` is the warning triangle plus the real last stop, in danger red.
+ * `spoken` is the accessible name. The drawn line is hidden from screen readers.
+ */
+export function trainEndLabelHtml({ kind = 'to', name = '', colorClass = '', spoken = '', size = 'md', align = 'end' } = {}) {
+    const safe = escapeHTML(name || '');
+    const hex = routeHexFromClass(colorClass);
+    const place = align === 'center' ? 'nt-end-center' : 'nt-end-right';
+    const scale = size === 'sm' ? ' nt-end-sm' : '';
+    const sr = spoken ? `<span class="sr-only">${escapeHTML(spoken)}</span>` : '';
+    let inner;
+    let tone = '';
+    if (kind === 'from') {
+        const style = hex ? ` style="--nt-route:${hex}"` : '';
+        inner = `<span class="nt-end-from"${style}>${hex ? '<span class="nt-end-dot"></span>' : ''}<span class="nt-end-word">From</span><span class="nt-end-name">${safe}</span></span>`;
+    } else if (kind === 'caution') {
+        tone = ' nt-end-caution';
+        inner = `${warningTriangleSvg('inline-block w-3.5 h-3.5 shrink-0')}<span class="nt-end-name">${safe}</span>`;
+    } else {
+        inner = `${destArrowSvg()}<span class="nt-end-name">${safe || 'terminus'}</span>`;
+    }
+    return `<span class="nt-end ${place}${scale}${tone}">${sr}<span class="nt-end-line" aria-hidden="true">${inner}</span></span>`;
+}
+
+/** Line colour for a journey stored under the route's display name. */
+export function routeInkClass(routes, sourceName) {
+    const want = String(sourceName || '').trim().toLowerCase();
+    if (!want || !routes) return '';
+    const match = Object.values(routes).find((r) => String(r?.name || '').trim().toLowerCase() === want);
+    return safeRouteInk(match?.colorClass || '');
+}
+
+/** Inline style that feeds the 3px route stripe (`.nt-row-stripe`). Empty when there is no valid hex. */
+export function routeStripeStyle(colorClass) {
+    const hex = routeHexFromClass(colorClass);
+    return hex ? ` style="--nt-route:${hex}"` : '';
+}
+
 /** Warning triangle used on shared-corridor "To …" pills (no emoji). */
 export function warningTriangleSvg(className = 'inline-block w-3 h-3 mr-0.5 align-[-2px] shrink-0') {
     return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;

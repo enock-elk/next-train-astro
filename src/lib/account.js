@@ -589,6 +589,11 @@ export async function ensureUserProfile(user, opts = {}) {
         const legalName = providerLegalName(user);
         const provider = providerIdOf(user);
         if (!existing) {
+            // New accounts only. An existing users/{uid} row keeps the photo choice already stored.
+            localPrefs.showPhotoInAlerts = true;
+            safeStorage.setItem('ntShowPhotoInAlerts', '1');
+            const photoBox = typeof document !== 'undefined' ? document.getElementById('account-photo-alerts') : null;
+            if (photoBox) photoBox.checked = true;
             await window.firebaseDbSet(window.firebaseDbRef(window.firebaseDb, userPath), {
                 displayName,
                 displayNameCustom: !!customName,
@@ -1087,6 +1092,7 @@ export async function signOutAccount() {
     }
     publishUser(null);
     import('./rider-marks.js').then((m) => m.switchMarksAccount(null)).catch(() => {});
+    import('./admin-chrome.js').then((m) => m.applyAdminAuthedChrome(false)).catch(() => {});
 }
 
 let accountAuthFlow = false;
@@ -1555,12 +1561,12 @@ function paintAccountProfileHero() {
     const state = $account.get();
     const signed = state?.status === 'signed-in';
     const photo = signed ? String(state.photoURL || '') : '';
+    const showPhoto = safeStorage.getItem('ntShowPhotoInAlerts') === '1';
     const emoji = safeStorage.getItem('ntAvatarEmoji') || '';
     const name = String(state?.displayName || '').trim();
     if (host) {
         host.replaceChildren();
         host.className = 'flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e8eefc] text-xl font-bold text-[#4C8DFF]';
-        const showPhoto = safeStorage.getItem('ntShowPhotoInAlerts') === '1';
         if (photo && showPhoto) {
             const img = document.createElement('img');
             img.src = photo;
@@ -1614,10 +1620,15 @@ function paintAccountProfileHero() {
             picker.appendChild(btn);
         });
     }
+    const photoWins = !!(photo && showPhoto);
+    picker?.classList.toggle('is-photo-on', photoWins);
+    if (picker) picker.setAttribute('aria-disabled', photoWins ? 'true' : 'false');
     picker?.querySelectorAll('[data-account-emoji]').forEach((btn) => {
-        const on = (btn.getAttribute('data-account-emoji') || '') === emoji;
+        const on = !photoWins && (btn.getAttribute('data-account-emoji') || '') === emoji;
         btn.classList.toggle('ring-2', on);
         btn.classList.toggle('ring-[#4C8DFF]', on);
+        btn.tabIndex = photoWins ? -1 : 0;
+        btn.setAttribute('aria-disabled', photoWins ? 'true' : 'false');
     });
 }
 
@@ -2376,24 +2387,31 @@ export function bindAccountUi() {
     });
 
     const askSignOutConfirm = () => new Promise((resolve) => {
-        const sheet = document.getElementById('account-signout-confirm');
-        if (!sheet) {
+        const modal = document.getElementById('account-signout-modal');
+        const yes = document.getElementById('account-signout-confirm-btn');
+        const no = document.getElementById('account-signout-cancel-btn');
+        if (!modal || !yes || !no) {
             resolve(typeof window.confirm === 'function' ? window.confirm('Sign out?') : true);
             return;
         }
-        sheet.classList.remove('hidden');
-        const yes = document.getElementById('account-signout-confirm-btn');
-        const no = document.getElementById('account-signout-cancel-btn');
         const finish = (ok) => {
-            sheet.classList.add('hidden');
-            yes?.removeEventListener('click', onYes);
-            no?.removeEventListener('click', onNo);
+            yes.removeEventListener('click', onYes);
+            no.removeEventListener('click', onNo);
+            modal.removeEventListener('click', onScrim);
+            if (typeof window.closeSmoothModal === 'function') window.closeSmoothModal('account-signout-modal');
+            else modal.classList.add('hidden');
             resolve(ok);
         };
         const onYes = () => finish(true);
         const onNo = () => finish(false);
-        yes?.addEventListener('click', onYes);
-        no?.addEventListener('click', onNo);
+        const onScrim = (event) => {
+            if (event.target === modal) finish(false);
+        };
+        yes.addEventListener('click', onYes);
+        no.addEventListener('click', onNo);
+        modal.addEventListener('click', onScrim);
+        if (typeof window.openSmoothModal === 'function') window.openSmoothModal('account-signout-modal');
+        else modal.classList.remove('hidden');
     });
 
     document.getElementById('account-signout-btn')?.addEventListener('click', async () => {
@@ -2522,6 +2540,8 @@ export function bindAccountUi() {
         if (typeof window.openSmoothModal === 'function') window.openSmoothModal('profile-modal');
     });
     document.getElementById('account-emoji-picker')?.addEventListener('click', (e) => {
+        const picker = document.getElementById('account-emoji-picker');
+        if (picker?.classList.contains('is-photo-on')) return;
         const btn = e.target.closest?.('[data-account-emoji]');
         if (!btn) return;
         const hidden = document.getElementById('account-emoji-value');

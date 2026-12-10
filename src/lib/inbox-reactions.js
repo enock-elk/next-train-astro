@@ -11,6 +11,7 @@
 import { DYNAMIC_BASE_URL } from './config.js';
 import { ALERT_REACTION_EMOJI, ALERT_REACTION_KEYS } from './alerts-feed.js';
 import { isAdminInboxMessage } from './inbox-receipts.js';
+import { isAdminAuthed } from './admin-chrome.js';
 import { escapeHTML } from './utils.js';
 
 export const INBOX_REACTION_KEYS = ALERT_REACTION_KEYS;
@@ -185,5 +186,44 @@ export async function submitInboxReaction({ deviceId, messageId, entry, emoji, n
         body: JSON.stringify(body),
     });
     if (!res.ok) return null;
+    if (isAdminAuthed() && !isAdminInboxMessage(entry, messageId)) {
+        const removing = !next.reactedBy[actorId];
+        writeFeedbackReactionNotice({ deviceId, messageId, emoji, removing }).catch(() => {});
+    }
     return { ...entry, ...body };
+}
+
+/** One small row so the commuter's existing reaction check can toast an admin reaction. */
+export async function writeFeedbackReactionNotice({ deviceId, messageId, emoji, removing = false }) {
+    const id = String(deviceId || '').trim();
+    const msgId = String(messageId || '').trim();
+    if (!id || !msgId) return false;
+    const token = await inboxAuthToken();
+    if (!token) return false;
+    const url = `${DYNAMIC_BASE_URL}inbox_react_notice/${encodeURIComponent(id)}/${encodeURIComponent(msgId)}.json?auth=${encodeURIComponent(token)}`;
+    try {
+        if (removing) {
+            const res = await fetch(url, { method: 'DELETE' });
+            return res.ok;
+        }
+        const user = window.firebaseAuth?.currentUser;
+        const name = String(user?.displayName || '').trim().slice(0, 80);
+        const from = String(user?.uid || '').trim();
+        if (!from) return false;
+        const res = await fetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                kind: 'feedback',
+                emoji,
+                at: Date.now(),
+                from,
+                deviceId: id,
+                ...(name ? { name } : {}),
+            }),
+        });
+        return res.ok;
+    } catch {
+        return false;
+    }
 }

@@ -1,7 +1,7 @@
 {
   "name": "next-train-2.0",
   "type": "module",
-  "version": "10.11.28.11",
+  "version": "10.12.10.6",
   "scripts": {
     "dev": "astro dev",
     "prebuild": "node scripts/fetch-live-schedules-for-seo.mjs && node scripts/generate-sitemap.mjs",
@@ -12,6 +12,7 @@
     "seo:fetch-live": "node scripts/fetch-live-schedules-for-seo.mjs",
     "verify:urls": "node scripts/verify-url-parity.mjs",
     "verify:lab-seo": "node scripts/verify-lab-seo.mjs",
+    "verify:log-scrub": "node scripts/verify-log-scrub.mjs",
     "verify:notice-toast": "node scripts/verify-notice-toast.mjs",
     "verify:imports": "node scripts/verify-module-imports.mjs",
     "verify:alerts": "node scripts/verify-alerts-channel.mjs",

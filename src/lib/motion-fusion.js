@@ -34,6 +34,7 @@ let accelVar = 0;
 let meanAccel = 0;
 let lastMotionAt = 0;
 let lastOrientAt = 0;
+let motionSampleSeen = false;
 let lastGpsAt = 0;
 let lastGyroAt = 0;
 let orientBeta = 0;
@@ -150,12 +151,15 @@ function onDeviceMotion(ev) {
     }
     lastGyroAt = now;
     lastMotionAt = now;
+    const hasRate = !!(rate && [rate.alpha, rate.beta, rate.gamma].some((n) => Number.isFinite(Number(n))));
+    if (acc || hasRate) motionSampleSeen = true;
 }
 
 function onDeviceOrientation(ev) {
     const sample = compassFromOrientation(ev);
     const beta = Number(ev && ev.beta);
     if (Number.isFinite(beta)) orientBeta = beta;
+    if (Number.isFinite(sample) || Number.isFinite(beta)) motionSampleSeen = true;
     if (Number.isFinite(sample)) {
         compassHeading = sample;
         heading = mixHeading(heading, sample, COMPASS_ALPHA);
@@ -336,29 +340,78 @@ export function stopMotionFusion() {
     return peekMotionFusion();
 }
 
+const MOTION_CONFIRM_MS = 2000;
+
+function waitForMotionEvent(timeoutMs = MOTION_CONFIRM_MS) {
+    if (motionSampleSeen) return Promise.resolve(true);
+    return new Promise((resolve) => {
+        const started = Date.now();
+        const timer = setInterval(() => {
+            if (motionSampleSeen) {
+                clearInterval(timer);
+                resolve(true);
+                return;
+            }
+            if (Date.now() - started >= timeoutMs) {
+                clearInterval(timer);
+                resolve(false);
+            }
+        }, 100);
+    });
+}
+
 /**
- * Call from a tap. Invokes iOS requestPermission synchronously, then starts
- * the listeners. Safe to call more than once.
+ * Call from a tap. iOS requestPermission runs in this turn.
+ * Android has no requestPermission. Listeners count as granted only after a
+ * real motion or orientation event within a couple of seconds.
  */
 export function requestMotionPermission() {
+    if (permission === 'granted' && motionSampleSeen) {
+        startMotionFusion();
+        return Promise.resolve(peekMotionFusion());
+    }
+    if (permission === 'unsupported' || permission === 'denied') {
+        return Promise.resolve(peekMotionFusion());
+    }
+    if (typeof window === 'undefined') {
+        permission = 'unsupported';
+        return Promise.resolve(peekMotionFusion());
+    }
+    const motionApi = typeof DeviceMotionEvent !== 'undefined';
+    const orientApi = typeof DeviceOrientationEvent !== 'undefined';
+    if (!motionApi && !orientApi) {
+        permission = 'unsupported';
+        return Promise.resolve(peekMotionFusion());
+    }
     const tasks = [];
-    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    if (motionApi && typeof DeviceMotionEvent.requestPermission === 'function') {
         try { tasks.push(DeviceMotionEvent.requestPermission().catch(() => 'denied')); } catch { /* ignore */ }
     }
-    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    if (orientApi && typeof DeviceOrientationEvent.requestPermission === 'function') {
         try { tasks.push(DeviceOrientationEvent.requestPermission().catch(() => 'denied')); } catch { /* ignore */ }
     }
     startMotionFusion();
-    if (!tasks.length) {
-        permission = typeof window === 'undefined' ? 'unsupported' : 'granted';
-        return Promise.resolve(peekMotionFusion());
-    }
-    return Promise.all(tasks).then((results) => {
-        permission = results.every((r) => r === 'granted') ? 'granted' : 'denied';
-        if (permission === 'granted') startMotionFusion();
+    const confirm = () => waitForMotionEvent().then((live) => {
+        if (!live) {
+            permission = 'unsupported';
+            stopMotionFusion();
+        } else {
+            permission = 'granted';
+        }
         return peekMotionFusion();
+    });
+    if (!tasks.length) return confirm();
+    return Promise.all(tasks).then((results) => {
+        if (!results.every((r) => r === 'granted')) {
+            permission = 'denied';
+            stopMotionFusion();
+            return peekMotionFusion();
+        }
+        startMotionFusion();
+        return confirm();
     }).catch(() => {
         permission = 'denied';
+        stopMotionFusion();
         return peekMotionFusion();
     });
 }
@@ -377,6 +430,7 @@ export function resetMotionFusionForTest() {
     meanAccel = 0;
     lastMotionAt = 0;
     lastOrientAt = 0;
+    motionSampleSeen = false;
     lastGpsAt = 0;
     lastGyroAt = 0;
     orientBeta = 0;

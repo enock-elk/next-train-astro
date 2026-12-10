@@ -320,7 +320,7 @@ assert(shouldOpenRoutePicker({ swapGen: 1, currentGen: 2, currentRouteId: null }
     const logicJs = readFileSync(new URL('../src/lib/logic.js', import.meta.url), 'utf8');
     assert(logicJs.includes("res.ok && ct.includes('text/html')"), 'workers.dev HTTP errors are not Lie-Fi');
     assert(!/if \(!res\.ok\) \{\s*isLieFi = true/m.test(logicJs), 'non-OK probe must not set isLieFi');
-    assert(logicJs.includes("sourcesToTry = ['CLOUDFLARE', 'FIREBASE', 'GITHUB']"), 'waterfall is Cloudflare then Firebase then GitHub');
+    assert(logicJs.includes("sourcesToTry = ['CLOUDFLARE', 'GITHUB', 'FIREBASE']"), 'waterfall is Cloudflare, then GitHub, then Firebase');
     assert(logicJs.includes('WATERFALL_BUDGET_MS = 18_000'), 'waterfall budget caps Loading stations risk');
     assert(logicJs.includes("e.name === 'AbortError' && fetchSignal.aborted"), 'timeout must not abort the whole waterfall');
     assert(logicJs.includes('session summary paintedFrom='), 'waterfall logs a per-session paintedFrom/networkWon summary');

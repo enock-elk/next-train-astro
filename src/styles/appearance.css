@@ -30,7 +30,7 @@
  */
 
 :root {
-  /* Classic light. Blue header, white title, light nav. */
+  /* Classic light. Blue header, white title, navy bottom nav. */
   --nt-primary: #2563eb;
   --nt-primary-hover: #1d4ed8;
   --nt-primary-fg: #ffffff;
@@ -40,11 +40,7 @@
   --nt-surface-muted: #f3f6f9;
   --nt-chrome-header: #1d4ed8;
   --nt-chrome-header-border: #1e40af;
-  --nt-chrome-nav: #ffffff;
-  --nt-chrome-nav-border: #e5e7eb;
   --nt-chrome-fg: #ffffff;
-  --nt-nav-fg: #111827;
-  --nt-nav-fg-idle: #6b7280;
   --nt-chrome-muted: rgba(255, 255, 255, 0.82);
   --nt-text: #1e293b;
   --nt-text-muted: #475569;
@@ -58,7 +54,11 @@
   --nt-shell-top: 0px;
   /* 10% shorter than the prior 4rem bar. Tab columns stay equal. */
   --nt-nav-h: 3.6rem;
-  --nt-chrome-nav-active: #e5e7eb;
+  --nt-chrome-nav: #1e3a8a;
+  --nt-chrome-nav-border: #1e3a8a;
+  --nt-nav-fg: #ffffff;
+  --nt-nav-fg-idle: #d3deff;
+  --nt-chrome-nav-active: rgba(255, 255, 255, 0.2);
 
   --nt-blue-50: 239 246 255;
   --nt-blue-100: 219 234 254;
@@ -70,6 +70,24 @@
   --nt-blue-700: 29 78 216;
   --nt-blue-800: 30 64 175;
   --nt-blue-900: 30 58 138;
+
+  /* Status ink. Danger means the train does not do what the header promises. */
+  --nt-danger: #dc2626;
+  --nt-warn: #b45309;
+  --nt-ok: #15803d;
+  /* Departing now. Darker than --nt-ok so it clears 4.5:1 on the gray time tile. */
+  --nt-now: #166534;
+  --nt-surface-raised: #ffffff;
+}
+
+html.dark {
+  --nt-danger: #f87171;
+  --nt-warn: #fbbf24;
+  --nt-ok: #4ade80;
+  /* Light mint clears 4.5:1 on every dark pack's raised tile, including Signal and Earthy. */
+  --nt-now: #86efac;
+  /* One step above the card. Packs that set their own raised colour override this. */
+  --nt-surface-raised: color-mix(in srgb, var(--nt-surface) 78%, var(--nt-text));
 }
 
 /* Classic dark — only when pack is classic (or unset) */
@@ -84,21 +102,22 @@ html[data-colour-pack="classic"].dark {
   /* Near-black canvas; navy cards sit above it. Header/nav stay Classic blue. */
   --nt-canvas: #07090d;
   --nt-surface: #1a2d4a;
+  --nt-surface-raised: #2c4474;
   --nt-surface-muted: #101827;
   --nt-chrome-header: #0b1f3a;
   --nt-chrome-header-border: #163258;
-  --nt-chrome-nav: #061428;
-  --nt-chrome-nav-border: #163258;
+  --nt-chrome-nav: #0a1426;
+  --nt-chrome-nav-border: #1f2f50;
   --nt-chrome-fg: #93c5fd;
-  --nt-nav-fg: #93c5fd;
-  --nt-nav-fg-idle: #7d92ad;
+  --nt-nav-fg: #9cc2ff;
+  --nt-nav-fg-idle: #9fb0d4;
   --nt-chrome-muted: #9fb4cc;
   --nt-text: #e8eef6;
   --nt-text-muted: #9fb0c8;
   --nt-text-faint: #7d8fa6;
   --nt-border: #2a3d5c;
   --nt-theme-meta: #0b1f3a;
-  --nt-chrome-nav-active: color-mix(in srgb, #93c5fd 24%, var(--nt-chrome-nav));
+  --nt-chrome-nav-active: #1e2f52;
 }
 
 /* Explicit classic light (optional clarity) */
@@ -112,18 +131,18 @@ html[data-colour-pack="classic"]:not(.dark) {
   --nt-surface-muted: #f3f6f9;
   --nt-chrome-header: #1d4ed8;
   --nt-chrome-header-border: #1e40af;
-  --nt-chrome-nav: #ffffff;
-  --nt-chrome-nav-border: #e5e7eb;
+  --nt-chrome-nav: #1e3a8a;
+  --nt-chrome-nav-border: #1e3a8a;
   --nt-chrome-fg: #ffffff;
-  --nt-nav-fg: #111827;
-  --nt-nav-fg-idle: #6b7280;
+  --nt-nav-fg: #ffffff;
+  --nt-nav-fg-idle: #d3deff;
   --nt-chrome-muted: rgba(255, 255, 255, 0.82);
   --nt-text: #1e293b;
   --nt-text-muted: #475569;
   --nt-text-faint: #64748b;
   --nt-border: #e2e8f0;
   --nt-theme-meta: #1d4ed8;
-  --nt-chrome-nav-active: #e5e7eb;
+  --nt-chrome-nav-active: rgba(255, 255, 255, 0.2);
   --nt-blue-50: 239 246 255;
   --nt-blue-100: 219 234 254;
   --nt-blue-200: 191 219 254;
@@ -431,8 +450,8 @@ html, body, #nt-shell {
 #app-header {
   background-color: var(--nt-chrome-header) !important;
   border-bottom: 1px solid var(--nt-chrome-header-border);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 #app-top-tabs,
@@ -459,6 +478,12 @@ html, body, #nt-shell {
   overflow: hidden;
   background-clip: padding-box;
 }
+/* Light Classic uses the navy bar. The shadow sits on the full-width edge.
+   Earthy stays a flat cream bar. Dark bars stay flat. */
+html:not(.dark):not([data-colour-pack]) #bottom-nav.bottom-nav-bar,
+html[data-colour-pack="classic"]:not(.dark) #bottom-nav.bottom-nav-bar {
+  box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.12);
+}
 
 #bottom-nav-grid {
   display: grid;
@@ -480,7 +505,9 @@ html[data-pilot-community="1"]:not([data-pilot-map="1"]) #bottom-nav-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: 30rem;
 }
-html[data-pilot-map="1"] #bottom-nav-map,
+/* Map stays hidden until the live check removes .hidden. A cached
+   data-pilot-map must not beat .hidden after sign-out or Reset. */
+html[data-pilot-map="1"] #bottom-nav-map:not(.hidden),
 html[data-pilot-community="1"] #bottom-nav-community {
   display: flex !important;
 }
@@ -529,6 +556,10 @@ html[data-pilot-community="1"] #bottom-nav-community {
   border-radius: 999px;
   background: transparent;
 }
+#bottom-nav #community-unread-badge,
+#bottom-nav #open-nav-badge {
+  box-shadow: 0 0 0 2px var(--nt-chrome-nav);
+}
 #bottom-nav .bottom-nav-item.is-active .nt-nav-glyph {
   background: var(--nt-chrome-nav-active, color-mix(in srgb, var(--nt-chrome-fg) 20%, transparent));
 }
@@ -545,6 +576,44 @@ html[data-pilot-community="1"] #bottom-nav-community {
   font-weight: 600 !important;
   letter-spacing: 0 !important;
   line-height: 1.1 !important;
+}
+/* Five open tabs share one row. Icons and labels stay one line, a bit taller than the 8.5px shrink. */
+html[data-admin-authed="1"],
+html[data-pilot-map="1"][data-pilot-community="1"] {
+  --nt-nav-h: 4.15rem;
+}
+html[data-admin-authed="1"] #bottom-nav .bottom-nav-item,
+html[data-pilot-map="1"][data-pilot-community="1"] #bottom-nav .bottom-nav-item,
+html[data-pilot-map="1"]:not([data-pilot-community="1"]) #bottom-nav .bottom-nav-item,
+html[data-pilot-community="1"]:not([data-pilot-map="1"]) #bottom-nav .bottom-nav-item {
+  min-width: 0;
+}
+html[data-admin-authed="1"] #bottom-nav .nt-nav-glyph,
+html[data-pilot-map="1"][data-pilot-community="1"] #bottom-nav .nt-nav-glyph {
+  min-width: 0;
+  height: auto;
+  min-height: 1.75rem;
+  padding: 0 0.28rem;
+}
+html[data-admin-authed="1"] #bottom-nav .bottom-nav-item svg,
+html[data-pilot-map="1"][data-pilot-community="1"] #bottom-nav .bottom-nav-item svg {
+  width: clamp(1.35rem, 6.2vw, 1.625rem) !important;
+  height: clamp(1.35rem, 6.2vw, 1.625rem) !important;
+}
+html[data-admin-authed="1"] #bottom-nav .nt-nav-label,
+html[data-pilot-map="1"][data-pilot-community="1"] #bottom-nav .nt-nav-label {
+  font-size: clamp(10.5px, 3vw, 12.5px) !important;
+  white-space: nowrap;
+}
+html[data-pilot-map="1"]:not([data-pilot-community="1"]) #bottom-nav .nt-nav-label,
+html[data-pilot-community="1"]:not([data-pilot-map="1"]) #bottom-nav .nt-nav-label {
+  font-size: clamp(10px, 2.9vw, 12.5px) !important;
+  white-space: nowrap;
+}
+html[data-pilot-map="1"]:not([data-pilot-community="1"]) #bottom-nav .bottom-nav-item svg,
+html[data-pilot-community="1"]:not([data-pilot-map="1"]) #bottom-nav .bottom-nav-item svg {
+  width: clamp(1.2rem, 6vw, 1.625rem) !important;
+  height: clamp(1.2rem, 6vw, 1.625rem) !important;
 }
 #bottom-nav .bottom-nav-item.is-active .nt-nav-label {
   font-weight: 700 !important;
@@ -661,6 +730,52 @@ html[data-colour-pack="contrast"] .bottom-nav-item.is-active {
 /* Pack-tinted CTAs. A large soft shadow reads as a blurred bottom edge,
    especially on Earthy's pale fill. A solid fill and a 1px edge stay crisp
    in Classic and Earthy. */
+/* Close sat in a p-4 pad around a py-3 button, so the bar was mostly empty.
+   The control stays a full-width tap. The pad around it does not. */
+div:has(> :is(
+  #close-modal-btn-2,
+  #fare-modal-close-btn,
+  #close-timetable-footer-btn,
+  #close-map-btn-2,
+  #close-trip-map-btn-2,
+  #close-help-btn-2,
+  #close-legal-btn-2,
+  #planner-train-sheet-close,
+  #alerts-channel-footer-close,
+  #changelog-got-it,
+  [data-seo-map-close].w-full,
+  [data-seo-station-map-close]
+)) {
+  padding: 0.5rem 0.75rem !important;
+}
+#alerts-channel-footer {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px)) !important;
+}
+:is(
+  #close-modal-btn-2,
+  #fare-modal-close-btn,
+  #close-timetable-footer-btn,
+  #close-map-btn-2,
+  #close-trip-map-btn-2,
+  #close-help-btn-2,
+  #close-legal-btn-2,
+  #planner-train-sheet-close,
+  #alerts-channel-footer-close,
+  #changelog-got-it,
+  [data-seo-map-close].w-full,
+  [data-seo-station-map-close]
+) {
+  padding-top: 0.55rem !important;
+  padding-bottom: 0.55rem !important;
+}
+#community-composer,
+#community-guide-text,
+#community-suggest-context {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 #locate-btn,
 #planner-locate-btn,
 #planner-search-btn,
@@ -1167,9 +1282,12 @@ html.dark .nt-offline-strip {
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
 }
 
-/* In-flow yellow bar above #app-header — scrolls with the name. */
+/* In-flow bar above #app-header — scrolls with the name.
+   Each tone is a flat fill. Amber stays yellow so it cannot read as red. */
 #maintenance-banner,
-.nt-maint-strip {
+.nt-maint-strip,
+#maintenance-banner.nt-maint-tone-amber,
+.nt-maint-strip.nt-maint-tone-amber {
   flex-shrink: 0;
   width: 100%;
   position: relative;
@@ -1178,24 +1296,24 @@ html.dark .nt-offline-strip {
   align-items: center;
   justify-content: center;
   padding: 0.45rem 0.85rem;
-  background: linear-gradient(90deg, #fecb4c 0%, #f4b45c 52%, #ee9366 100%);
-  color: #4a3728;
+  background: #f5c400;
+  color: #3f2a00;
   pointer-events: none;
   box-shadow: none;
 }
 #maintenance-banner.nt-maint-tone-green,
 .nt-maint-strip.nt-maint-tone-green {
-  background: linear-gradient(90deg, #bbf7d0 0%, #4ade80 52%, #16a34a 100%);
-  color: #14532d;
+  background: #16a34a;
+  color: #f0fdf4;
 }
 #maintenance-banner.nt-maint-tone-blue,
 .nt-maint-strip.nt-maint-tone-blue {
-  background: linear-gradient(90deg, #bfdbfe 0%, #60a5fa 52%, #2563eb 100%);
-  color: #1e3a8a;
+  background: #2563eb;
+  color: #eff6ff;
 }
 #maintenance-banner.nt-maint-tone-red,
 .nt-maint-strip.nt-maint-tone-red {
-  background: linear-gradient(90deg, #f87171 0%, #ef4444 52%, #b91c1c 100%);
+  background: #dc2626;
   color: #fff7f7;
 }
 .nt-maint-inner {
@@ -1434,6 +1552,15 @@ html.dark .nt-brief-fact dd {
 .planner-trip-fare {
   line-height: 1.2;
 }
+/* Earthy dark remaps dark:text-blue-300 to olive. That ink disappears on the fare chip. */
+html[data-colour-pack="earthy"].dark .planner-trip-fare {
+  background-color: #3a342c !important;
+  border-color: #6a6458 !important;
+}
+html[data-colour-pack="earthy"].dark .planner-trip-fare .text-blue-700,
+html[data-colour-pack="earthy"].dark .planner-trip-fare .dark\:text-blue-300 {
+  color: #f5f1e9 !important;
+}
 #planner-input-section,
 #planner-from-search,
 #planner-to-search {
@@ -1514,6 +1641,21 @@ html.dark #admin-reply-guide-modal textarea,
 html.dark #admin-write-text {
   background-color: #243044 !important;
   border-color: #3d4f66;
+}
+/* In-app menus keep a native select for the value. It must not paint a second control on iPad. */
+select.nt-native-select {
+  display: none !important;
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+  appearance: none !important;
 }
 [data-nt-title-slot] [data-nt-title] {
   min-height: 2.4rem;
@@ -1822,6 +1964,7 @@ html.nt-full-overlay #sidenav-overlay {
   transition: none !important;
 }
 body.nav-bottom:not(.nt-immersive) #sidenav {
+  border-top-left-radius: 1.25rem;
   border-bottom-left-radius: 1.25rem;
   overflow: hidden;
 }
@@ -2008,6 +2151,70 @@ html.dark .nt-link-preview-desc { color: #aebac1; }
   text-transform: uppercase;
   color: #8696a0;
 }
+.nt-pdf-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.85rem;
+  text-decoration: none;
+  background: #f4f7fb;
+  border: 1px solid #d7e0ea;
+  color: #1e293b;
+}
+html.dark .nt-pdf-tile {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+.nt-pdf-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  width: 3.1rem;
+  height: 3.4rem;
+  flex-shrink: 0;
+  border-radius: 0.55rem;
+  background: #fff;
+  color: #b91c1c;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+html.dark .nt-pdf-badge {
+  background: #0f172a;
+  border-color: #334155;
+  color: #fca5a5;
+}
+.nt-pdf-badge svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.nt-pdf-badge span {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.nt-pdf-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.nt-pdf-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.nt-pdf-kind {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+}
+html.dark .nt-pdf-kind { color: #94a3b8; }
 .nt-link-preview-line {
   height: 0.72rem;
   border-radius: 0.3rem;
@@ -2251,12 +2458,49 @@ html.dark #mq-refresh-btn.mq-tools-refresh {
   border-color: #334155;
   color: #e2e8f0;
 }
+#dev-modal input[type="date"].nt-dev-date-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+#dev-modal button.nt-dev-date-face {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+#dev-modal button.nt-dev-date-face::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: 0.6rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-0.1rem);
+  opacity: 0.55;
+  flex: 0 0 auto;
+}
 #mq-body.mq-showing-thread {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 7.25rem);
-  max-height: calc(100dvh - 7.25rem);
+  margin-top: 0 !important;
+  height: calc(100dvh - 3.35rem);
+  max-height: calc(100dvh - 3.35rem);
+}
+#dev-modal:has(#mq-body.mq-showing-thread) .border-b.border-gray-200 {
+  margin-bottom: 0 !important;
+  padding-bottom: 0.15rem !important;
+}
+#mq-body.mq-showing-thread #mq-thread-held:empty {
+  display: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 #mq-body.mq-showing-thread #mq-tabbar,
 #mq-body.mq-showing-thread #mq-chats-home,
@@ -2265,10 +2509,69 @@ html.dark #mq-refresh-btn.mq-tools-refresh {
 #mq-body.mq-showing-thread .cm-thread-bar {
   display: none !important;
 }
+#dev-modal h3 #mq-thread-actions {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+#dev-modal:has(#mq-body.mq-message-selected) h3 span.truncate {
+  display: none;
+}
 #mq-body.mq-showing-thread #mq-chats-pane {
   display: flex !important;
   flex: 1 1 auto;
   min-height: 0;
+}
+/* Community Monitor fills the screen. The card padding was pushing the composer below the phone. */
+#dev-modal.nt-mq-flush {
+  padding: 0 !important;
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+#dev-modal.nt-mq-flush > div {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0 !important;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: none;
+}
+#dev-modal.nt-mq-flush > div > .border-b {
+  flex: 0 0 auto;
+  margin-bottom: 0 !important;
+  padding: 0.35rem 0.15rem !important;
+  padding-top: calc(0.35rem + env(safe-area-inset-top, 0px)) !important;
+}
+#dev-modal.nt-mq-flush #telemetry-panel {
+  display: none !important;
+}
+#dev-modal.nt-mq-flush #admin-modules-container,
+#dev-modal.nt-mq-flush #moderation-queue-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 !important;
+}
+#dev-modal.nt-mq-flush #mq-body,
+#dev-modal.nt-mq-flush #mq-body.mq-showing-thread {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  margin-top: 0 !important;
+}
+#dev-modal.nt-mq-flush .cm-thread {
+  min-height: 0;
+}
+#dev-modal.nt-mq-flush .cm-composer {
+  flex: 0 0 auto;
+  padding-bottom: calc(0.45rem + max(env(safe-area-inset-bottom, 0px), var(--nt-sys-bottom, 0px)));
 }
 .cm-earlier {
   align-self: center;
@@ -3313,6 +3616,7 @@ html.dark .community-avatar-disc {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  min-width: min(100%, max-content);
   padding: 0.3rem 0.65rem;
   font-size: 0.75rem;
   font-weight: 700;
@@ -3333,7 +3637,6 @@ html.dark .cm-thread .community-bubble-own .community-bubble-name-row {
 .cm-thread .community-bubble-name {
   min-width: 0;
   flex: 0 1 auto;
-  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3970,8 +4273,9 @@ select.text-base {
 }
 
 /* Phone width scale. Design 390. Floor 320 (SE). Do not raise rem on
-   tablets/desktop — #main-content stays max-w-md (28rem). Do not transform
-   #nt-shell (ads / fixed overlays). Planner toolbar stays 2rem / text-xs. */
+   tablets or desktop. From 640px the in-app shell fills the window
+   (Layout.astro). Do not transform #nt-shell (ads / fixed overlays).
+   Planner toolbar stays 2rem / text-xs. */
 @media (max-width: 639px) {
   html {
     font-size: clamp(13.12px, calc(100vw * 16 / 390), 16px);
@@ -4155,14 +4459,26 @@ html.dark:not([data-colour-pack]) #bottom-nav .bottom-nav-item.is-active {
 #profile-modal > div {
   max-height: min(85dvh, calc(var(--nt-app-h, 100dvh) - 1.5rem - var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)))) !important;
 }
-[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#nt-nearby-trains-modal):not(#community-reactions-modal):not(#community-attach-modal),
+[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#nt-nearby-trains-modal):not(#community-reactions-modal):not(#community-attach-modal):not(#inbox-reactions-modal),
 #nt-on-train-sheet {
   padding-bottom: calc(4.5rem + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)));
   box-sizing: border-box;
 }
-[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#community-reactions-modal):not(#community-attach-modal) > div,
+[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#community-reactions-modal):not(#community-attach-modal):not(#inbox-reactions-modal) > div,
 #nt-on-train-sheet > div {
   max-height: calc(var(--nt-app-h, 100dvh) - 5.5rem - var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px))) !important;
+}
+/* Feedback reactions cover the composer. The 4.5rem clearance left that field showing. */
+#inbox-reactions-modal {
+  padding: 0 !important;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+#inbox-reactions-modal > [data-sheet-card] {
+  margin-top: auto;
+  margin-bottom: 0;
+  width: 100%;
+  max-width: 28rem;
 }
 
 /* Live train card: community trust vote the viewer has cast. */
@@ -4292,4 +4608,117 @@ html.dark #nt-pull-refresh {
   width: 1.15rem;
   height: 1.15rem;
   margin-left: 0.12rem;
+}
+
+/* Train end labels and route stripe.
+   Red is only the caution line. Route colour is a mark (dot, stripe), never text. */
+.nt-end {
+  display: inline-flex;
+  max-width: 100%;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--nt-text);
+}
+.nt-end-right { justify-content: flex-end; }
+.nt-end-center { justify-content: center; }
+.nt-end-sm { font-size: 0.625rem; }
+.nt-end-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.nt-end-line > svg { flex: none; color: var(--nt-text-faint); }
+.nt-end-name { min-width: 0; overflow-wrap: anywhere; }
+.nt-end-from {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.12rem 0.55rem;
+  border: 1px solid var(--nt-border);
+  border-radius: 999px;
+}
+.nt-end-sm .nt-end-from { padding: 0.05rem 0.4rem; gap: 0.25rem; }
+.nt-end-word { font-weight: 500; color: var(--nt-text-muted); }
+.nt-end-dot {
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--nt-route, var(--nt-text-faint));
+}
+.nt-end-caution,
+.nt-end-caution .nt-end-line > svg { color: var(--nt-danger); }
+.nt-row-stripe { box-shadow: inset 3px 0 0 var(--nt-route, transparent); }
+
+/* Every dark pack: the time well is one step above the card, with a hairline.
+   First and last train tiles keep their own tint (they are not gray-900). */
+html.dark [data-nt-time-tile].dark\:bg-gray-900,
+html.dark .nt-time-well {
+  background-color: var(--nt-surface-raised) !important;
+  border: 1px solid var(--nt-border);
+  box-shadow: none;
+}
+.nt-time-sub {
+  color: color-mix(in srgb, var(--nt-text) 72%, var(--nt-surface)) !important;
+}
+html.dark .nt-time-sub,
+html.dark .nt-card-meta {
+  color: color-mix(in srgb, var(--nt-text) 84%, transparent) !important;
+}
+.nt-time-now {
+  color: var(--nt-now) !important;
+  font-weight: 700;
+}
+.nt-time-now::before {
+  content: "";
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-right: 0.3rem;
+  border-radius: 999px;
+  background: currentColor;
+  vertical-align: 0.05em;
+}
+[data-nt-time-tile] { container-type: inline-size; }
+.nt-upcoming-link {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0.28rem 0.35rem;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--nt-text) 16%, transparent);
+  border-radius: 0 0 0.5rem 0.5rem;
+  background: color-mix(in srgb, var(--nt-text) 7%, transparent);
+  color: var(--nt-text);
+  font-size: clamp(0.64rem, 8.8cqi, 0.92rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nt-upcoming-link svg { width: 0.7rem; height: 0.7rem; flex: none; }
+.nt-upcoming-link:hover,
+.nt-upcoming-link:focus-visible {
+  background: color-mix(in srgb, var(--nt-text) 12%, transparent);
+}
+html.dark:not([data-colour-pack]) [data-header-dest],
+html.dark[data-colour-pack="classic"] [data-header-dest] {
+  color: var(--nt-text) !important;
+}
+#modal-list > .flex {
+  border: 1px solid color-mix(in srgb, var(--nt-text) 14%, transparent);
 }

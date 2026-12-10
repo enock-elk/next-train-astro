@@ -395,7 +395,7 @@ export function renderBubbleMarksHtml(stateOrSnap) {
     if (!Number.isFinite(points)) return '';
     const tierId = stateOrSnap.tier || tierForPoints(points).id;
     const label = marksBubbleLabel({ points });
-    return `<span class="community-bubble-marks" aria-label="${escapeAttr(`${label} ${tierForPoints(points).label}`)}"><span>${escapeAttr(label)}</span> ${medalSvg(tierId)}</span>`;
+    return `<span class="community-bubble-marks" data-tier="${escapeAttr(tierId)}" aria-label="${escapeAttr(`${label} ${tierForPoints(points).label}`)}"><span>${escapeAttr(label)}</span>${medalSvg(tierId)}</span>`;
 }
 
 function escapeAttr(s) {
@@ -633,7 +633,7 @@ export function setAvatarEmoji(raw) {
     return clean;
 }
 
-/** Photo on public commuter surfaces is off until the rider opts in. */
+/** Off until this phone stores 1. A new account sets that on create. An existing account is not flipped here. */
 export function showPhotoInAlerts() {
     return safeStorage.getItem(PHOTO_PREF_KEY) === '1';
 }

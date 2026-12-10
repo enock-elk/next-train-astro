@@ -18,6 +18,10 @@ Everything else matches the live Guardian firewall worker (Referer fallback, `st
 3. Verify:
 
 ```bash
+# Probe — must be 200 and must not read Firebase. Deploy this worker first.
+curl -sS -D - -o /dev/null -H 'Origin: https://nexttrain.co.za' \
+  'https://cache.nexttrain.co.za/probe' | head -15
+
 # Preview origin — must be 200
 curl -sS -D - -o /dev/null -H 'Origin: https://enock-elk.github.io' \
   'https://nexttrain-cache.enock.workers.dev/schedules/gauteng.json' | head -15

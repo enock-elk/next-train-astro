@@ -314,6 +314,33 @@ ok(adminJs.includes("Admin._deSortMode = Admin._deSortMode || 'recent'"), 'plann
 ok(!adminJs.includes("Admin._deSortMode = 'count';"), 'opening planner telemetry does not reset sort to count');
 ok(adminJs.includes('expandFailCorridorHits'), 'Fails expand contributor user ids on click');
 ok(adminJs.includes('stackedContributorRowHtml'), 'planner contributor rows stack id above date');
+ok(adminJs.includes('metaHtml'), 'contributor rows can append a control without escaping it');
+ok(adminJs.includes('verBtn,'), 'trip hit history passes the version chip as html');
+ok(!/stackedContributorRowHtml\(\s*\n\s*h\.userId,\s*`\$\{Admin\.formatDate\(h\.timestamp\)\}[^`]*verBtn/.test(adminJs), 'trip hit history does not escape the version button');
+ok(adminJs.includes('type="hidden" id="maint-icon"'), 'maintenance icon value is a hidden field');
+ok(adminJs.includes('type="hidden" id="maint-tone"'), 'maintenance colour value is a hidden field');
+ok(!adminJs.includes('bindPremiumSelect(maintIcon)'), 'maintenance icon is not wrapped in a second menu');
+ok(!adminJs.includes('bindPremiumSelect(maintTone)'), 'maintenance colour is not wrapped in a second menu');
+ok(adminJs.includes('id="maint-icon-glyph"'), 'maintenance icon trigger shows the svg');
+ok(adminJs.includes("Admin.icon('wrench'"), 'maintenance icon list uses the wrench svg');
+ok(adminJs.includes('de-fare-reclass-save h-9'), 'fare Save matches the menu height');
+ok(adminJs.includes('de-fare-count'), 'fare cards show how many people sent a correction');
+ok(adminJs.includes('de-fare-split'), 'fare cards show a contradictory split');
+ok(adminJs.includes('maybeAutoApproveFares'), 'three matching Single corrections can publish from the fares tab');
+ok(adminJs.includes('prices.size !== 1'), 'a price split does not auto-approve');
+ok(adminJs.includes('pair[1].size < 3'), 'auto-approve waits for three devices');
+ok(adminJs.includes('de-fail-replay'), 'fail cards have Replay');
+ok(adminJs.includes('replayFailTrip'), 'Replay opens the recorded trip');
+ok(adminJs.includes('id="alert-options-body" class="hidden'), 'alert Options starts closed');
+ok(adminJs.includes('id="alert-source-body" class="hidden'), 'alert Data source starts closed');
+{
+    const plannerUi = readFileSync(join(ROOT, 'src/lib/planner-ui.js'), 'utf8');
+    const appearance = readFileSync(join(ROOT, 'src/styles/appearance.css'), 'utf8');
+    ok(plannerUi.includes('export function replayPlannerSearch'), 'Trip Planner can replay a recorded search');
+    ok(plannerUi.includes('window.replayPlannerSearch = replayPlannerSearch'), 'Replay is available to the admin panel');
+    ok(appearance.includes('select.nt-native-select'), 'native selects behind in-app menus stay off the layout');
+    ok(appearance.includes('display: none !important;'), 'the native select rule hides the control');
+}
 ok(!adminJs.includes("(h.userId || '').slice(0, 14)"), 'trip hit history does not slice user ids');
 ok(!/font-mono text-gray-500 truncate inline-flex[\s\S]{0,80}esc\(h\.userId\)/.test(adminJs), 'fail contributors no longer truncate user id against the date');
 ok(adminJs.includes('inferCommuterDefaultRoute'), 'fares infer a default/saved route');
@@ -580,6 +607,7 @@ ok(adminJs.includes('openGraphStats') && adminJs.includes('equivalentViewability
 ok(adminJs.includes('offerChartExport') && adminJs.includes("label: 'Excel (.csv)'") && adminJs.includes('exportAdRevenueSheet'), 'ad revenue and telemetry graphs export a graph or a spreadsheet');
 ok(adminJs.includes('openGraphLandscape') && adminJs.includes('_telemetryExportFrame(1100') && adminJs.includes('wide: true'), 'telemetry graphs open landscape and export that wide frame');
 ok(adminJs.includes("adChart.id = 'ad-impressions-panel'") && adminJs.includes('openAdImpressions'), 'the impressions graph opens full screen');
+ok(adminJs.includes('data-ad-unit="impressions"') && adminJs.includes('data-ad-unit="usd"') && adminJs.includes('data-ad-unit="zar"') && adminJs.includes('_adMoneySeries'), 'the ad graph can show impressions, dollars, or rands');
 ok(adminJs.includes("showToast(Admin._telemetryLoadToast") && adminJs.includes('untilDismiss: true') && adminJs.includes('hideToastIfMessage(Admin._telemetryLoadToast)'), 'telemetry load shows a dismissible toast and clears it on success');
 const bridgeJs = readFileSync(join(ROOT, 'src/lib/admin-bridge.js'), 'utf8');
 const toastJs = readFileSync(join(ROOT, 'src/lib/ui.js'), 'utf8');

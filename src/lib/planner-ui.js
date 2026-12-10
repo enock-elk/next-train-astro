@@ -1760,7 +1760,8 @@ function openPlannerDateSheet() {
         modal.id = 'planner-date-sheet';
         modal.className = 'fixed inset-0 bg-black/70 z-[210] hidden flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-sm';
         modal.innerHTML = `
-            <div class="bg-white dark:bg-gray-800 w-full sm:max-w-sm sm:rounded-2xl rounded-t-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-5 pb-8">
+            <div class="bg-white dark:bg-gray-800 w-full sm:max-w-sm sm:rounded-2xl rounded-t-2xl shadow-2xl border border-gray-200 dark:border-gray-700 px-5 pb-8 pt-2">
+                <div data-sheet-grab class="flex justify-center pb-2" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
                 <div class="flex items-center justify-between mb-3">
                     <div>
                         <p class="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">Travel Day</p>
@@ -1870,6 +1871,63 @@ export function selectMainDay(e, value, text) {
             }
         });
     }
+}
+
+function replayDayType(raw) {
+    const day = String(raw || '').toLowerCase();
+    if (day === 'weekday' || day === 'saturday' || day === 'sunday' || day === 'public_holiday') return day;
+    if (day.includes('sat')) return 'saturday';
+    if (day.includes('sun')) return 'sunday';
+    if (day.includes('holiday')) return 'public_holiday';
+    return '';
+}
+
+/** Open Trip Planner on a recorded fail: that calendar day in Johannesburg, and that clock. */
+export function replayPlannerSearch({ origin, destination, dayType, time, isoDate } = {}) {
+    const from = canonicalPlannerStation(origin);
+    const to = canonicalPlannerStation(destination);
+    if (!from || !to) {
+        if (typeof showToast === 'function') showToast('Could not resolve those stations.', 'error');
+        return false;
+    }
+    writePlannerStationField('planner-from-search', 'planner-from', from);
+    writePlannerStationField('planner-to-search', 'planner-to', to);
+    const dated = String(isoDate || '').trim();
+    const resolved = /^\d{4}-\d{2}-\d{2}$/.test(dated) ? resolveDayTypeFromIso(dated) : null;
+    if (resolved) {
+        selectedPlannerDate = dated;
+        rememberedPlannerDate = dated;
+        selectedPlannerDay = resolved.dayType;
+        if (typeof window !== 'undefined') {
+            window.selectedPlannerDay = selectedPlannerDay;
+            window.selectedPlannerDate = dated;
+        }
+        const display = document.getElementById('main-day-display');
+        if (display) display.textContent = plannerDayDisplayText('specific', dated);
+        const list = document.getElementById('main-day-list');
+        if (list) {
+            list.querySelectorAll('li[data-day]').forEach((li) => {
+                li.classList.remove('bg-blue-50', 'dark:bg-gray-700', 'text-blue-600', 'dark:text-blue-400');
+                if (li.getAttribute('data-day') === 'specific') {
+                    li.classList.add('bg-blue-50', 'dark:bg-gray-700', 'text-blue-600', 'dark:text-blue-400');
+                }
+            });
+        }
+    } else {
+        const day = replayDayType(dayType);
+        if (day) selectMainDay(null, day, plannerDayDisplayText(day));
+    }
+    let clock = String(time || '').trim();
+    if (/^\d{1,2}:\d{2}$/.test(clock)) clock = `${clock}:00`;
+    if (clock && /^\d{1,2}:\d{2}:\d{2}$/.test(clock)) {
+        const [h, m, s] = clock.split(':');
+        clock = `${String(h).padStart(2, '0')}:${m}:${s}`;
+    } else {
+        clock = null;
+    }
+    switchTab('trip-planner');
+    executeTripPlan(from, to, clock);
+    return true;
 }
 
 export function applyPlannerSpecificDate(isoDate) {
@@ -2025,6 +2083,17 @@ function writePlannerStationField(inputId, selectId, station) {
         input.value = plannerStationDisplayName(name);
         input.dataset.resolvedValue = name;
     }
+}
+
+/** Drop the last search when the region changes, so those stations are not written back. */
+export function clearPlannerStationMemory() {
+    plannerOrigin = null;
+    plannerDest = null;
+    lastPlannerSnapshot = null;
+    currentTripOptions = [];
+    currentPlannerStatus = 'NO_PATH';
+    currentPlannerErrorPayload = null;
+    try { sessionStorage.removeItem('nt_planner_snap'); } catch { /* ignore */ }
 }
 
 /** Put the stations from the search just run back on the form. */
@@ -4178,17 +4247,11 @@ export function initPlanner() {
     if (locateBtn) {
         locateBtn.addEventListener('click', () => {
             const icon = locateBtn.querySelector('svg');
-            if (icon) icon.classList.add('animate-spin'); 
-            
-            if (!navigator.geolocation) {
-                if (typeof showToast === 'function') showToast("Geolocation is not supported.", "error");
-                if (icon) icon.classList.remove('animate-spin');
-                return;
-            }
+            if (icon) icon.classList.add('animate-spin');
 
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    const { latitude: userLat, longitude: userLon } = position.coords;
+            import('./geo-watch.js').then(({ requestGeoLocateFix }) => requestGeoLocateFix({ purpose: 'planner' })).then((fix) => {
+                    const userLat = fix.lat;
+                    const userLon = fix.lng;
                     let candidates = [];
                     const globalIndex = $globalStationIndex.get();
                     const weekdaySheets = weekdaySheetsForRoute(
@@ -4226,12 +4289,14 @@ export function initPlanner() {
                         if (typeof showToast === 'function') showToast("No stations found nearby.", "error");
                     }
                     if (icon) icon.classList.remove('animate-spin');
-                },
-                () => {
+            }).catch((err) => {
+                    if (err?.cancelled || err?.code === 1) {
+                        if (icon) icon.classList.remove('animate-spin');
+                        return;
+                    }
                     if (typeof showToast === 'function') showToast("Could not retrieve location.", "error");
                     if (icon) icon.classList.remove('animate-spin');
-                }
-            );
+            });
         });
     }
 
@@ -5523,6 +5588,7 @@ if (typeof window !== 'undefined') {
     window.openPlannerTrainSheet = openPlannerTrainSheet;
     window.extractTripCoordinates = extractTripCoordinates;
     window.hidePlannerResults = hidePlannerResults;
+    window.clearPlannerStationMemory = clearPlannerStationMemory;
     window.openPlannerNetworkMap = openPlannerNetworkMap;
     window.restorePlannerResultsView = restorePlannerResultsView;
     window.planFromAlternateOrigin = planFromAlternateOrigin;
@@ -5530,6 +5596,7 @@ if (typeof window !== 'undefined') {
     window._selectCustomTrip = selectCustomTrip;
     window._toggleMainDayDropdown = toggleMainDayDropdown;
     window._selectMainDay = selectMainDay;
+    window.replayPlannerSearch = replayPlannerSearch;
     window._applyPlannerSpecificDate = applyPlannerSpecificDate;
     window._toggleHeaderDayDropdown = toggleHeaderDayDropdown;
     window._selectHeaderDay = selectHeaderDay;

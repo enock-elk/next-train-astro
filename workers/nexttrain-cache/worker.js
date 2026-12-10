@@ -75,6 +75,21 @@ export default {
       });
     }
 
+    // A reachability probe must not be an uncached Firebase read.
+    // config/maintenance.json is dynamic, so probing it waits on Firebase
+    // and a slow read looks like a dead edge.
+    if (request.method === 'GET' && (url.pathname === '/probe' || url.pathname === '/probe.json')) {
+      const returnOrigin = origin || 'https://nexttrain.co.za';
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': returnOrigin,
+        },
+      });
+    }
+
     // ==========================================
     // 2. ADMIN ON-DEMAND CACHE PURGE
     // ==========================================

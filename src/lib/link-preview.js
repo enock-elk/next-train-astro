@@ -291,9 +291,48 @@ function rememberLinkPreview(preview) {
     return clean;
 }
 
+function isPdfPreviewUrl(value) {
+    const href = cleanHttpUrl(value);
+    if (!href) return false;
+    let decoded = href;
+    try { decoded = decodeURIComponent(href); } catch { /* keep the raw address */ }
+    return /\.pdf(?:$|[?#])/i.test(decoded);
+}
+
+function pdfFileLabel(href) {
+    try {
+        const url = new URL(href);
+        let path = url.pathname || '';
+        try { path = decodeURIComponent(path); } catch { /* keep the raw path */ }
+        const name = path.split('/').filter(Boolean).pop() || '';
+        const file = name.replace(/\.pdf$/i, '').replace(/[_+]+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!file || file.length < 2) return '';
+        return file.slice(0, 48);
+    } catch {
+        return '';
+    }
+}
+
+const PDF_TILE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M14 3v6h6"></path><path stroke-linecap="round" stroke-linejoin="round" d="M8 13h8M8 17h5"></path></svg>`;
+
+function pdfTileMarkup(url) {
+    const href = cleanHttpUrl(url);
+    if (!href) return '';
+    const name = pdfFileLabel(href);
+    const title = name && !/^doc(?:ument)?$/i.test(name) ? name : 'PDF document';
+    return `<a class="nt-pdf-tile" data-link-preview-state="ready" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">
+        <span class="nt-pdf-badge">${PDF_TILE_ICON}<span>PDF</span></span>
+        <span class="nt-pdf-copy">
+            <span class="nt-pdf-title">${escapeText(title)}</span>
+            <span class="nt-pdf-kind">Document</span>
+        </span>
+    </a>`;
+}
+
 function readyMarkup(preview) {
     const card = normalizeLinkPreview(preview);
     if (!card) return '';
+    if (isPdfPreviewUrl(card.url)) return pdfTileMarkup(card.url);
     const holdImage = !!(card.image && shouldHoldPicture(card.image));
     if (card.image && !holdImage) rememberPicture(card.image);
     const media = !card.image
@@ -355,6 +394,7 @@ export function linkPreviewMarkup(notice) {
     return urls.map((url) => {
         const communityCard = communityShareCardHtml(url);
         if (communityCard) return communityCard;
+        if (isPdfPreviewUrl(url)) return pdfTileMarkup(url);
         if (stored && samePreviewUrl(stored.url, url)) return readyMarkup(stored);
         const peeked = peekLinkPreview(url);
         if (peeked) return readyMarkup(peeked);

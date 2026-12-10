@@ -25,6 +25,7 @@ import { $currentRouteId, $deviceId, $globalStationIndex } from '../store.js';
 import { $account, offerNextTrainAccount } from './account.js';
 import { showToast, triggerHaptic } from './ui.js';
 import { bootFirebase } from './firebase-boot.js';
+import { locationBlocksGps } from './permissions.js';
 import { FEATURE_KEYS, fetchFeatures, isFeatureEnabled, isRideCheckInPinned, relaxLiveShareGuards } from './features.js';
 import {
     expectedPosition,
@@ -62,7 +63,9 @@ import {
     formatGpsPingClock,
     formatLastSeenWithPingClock,
     gpsPingSuccessAt,
+    isRidePingCoastOver,
     isRidePingGpsStale,
+    RIDE_COAST_MAX_MS,
     RIDE_GPS_STALE_MS,
     RIDE_INTERPOLATION_MAX_MS,
 } from './gps-freshness.js';
@@ -90,7 +93,9 @@ export {
     formatGpsPingClock,
     formatLastSeenWithPingClock,
     gpsPingSuccessAt,
+    isRidePingCoastOver,
     isRidePingGpsStale,
+    RIDE_COAST_MAX_MS,
     RIDE_GPS_STALE_MS,
     RIDE_INTERPOLATION_MAX_MS,
 };
@@ -713,6 +718,32 @@ export function adaptiveOnboardPingMs(speedMps, trackingState = '') {
     return speed >= 3 ? ONBOARD_FAST_PING_MS : ONBOARD_MOVING_PING_MS;
 }
 
+/** One PUT of the latest pose. A hung socket is aborted. A failed try retries that same pose. */
+export const SHARE_UPLOAD_TIMEOUT_MS = 4 * 1000;
+/** No successful upload for this long: abort the stuck send and try the latest pose again. */
+export const SHARE_UPLOAD_STALL_MS = 20 * 1000;
+
+/**
+ * Successful writes stay on the adaptive cadence.
+ * The first failure may retry immediately. Later failures wait out the cadence
+ * so a dead radio does not write a burst when it returns.
+ */
+export function shareUploadDue({
+    now = Date.now(),
+    lastOkAt = 0,
+    lastAttemptAt = 0,
+    failStreak = 0,
+    intervalMs = ONBOARD_MOVING_PING_MS,
+    force = false,
+} = {}) {
+    if (force) return true;
+    const sinceOk = lastOkAt ? now - lastOkAt : Infinity;
+    const sinceTry = lastAttemptAt ? now - lastAttemptAt : Infinity;
+    if (failStreak <= 0 && sinceOk < intervalMs) return false;
+    if (failStreak >= 2 && sinceTry < intervalMs) return false;
+    return true;
+}
+
 /** Sustained mismatch detector. Stationary, inaccurate and interchange samples are not evidence. */
 export function updateDirectionObservation(previous = {}, {
     speedMps,
@@ -794,20 +825,12 @@ let shareIdleBound = false;
 let ridePingDisconnectPath = '';
 let ridePingDisconnectCancel = null;
 
-/** Arm RTDB onDisconnect so a killed tab clears ride_pings/{route}/{device}. */
-async function armRidePingOnDisconnect(routeId, deviceId) {
-    if (!routeId || !deviceId || typeof window === 'undefined') return;
-    if (!window.firebaseDb || !window.firebaseDbRef || !window.firebaseDbOnDisconnect) return;
-    const path = `ride_pings/${routeId}/${deviceId}`;
-    if (ridePingDisconnectPath === path && ridePingDisconnectCancel) return;
+/**
+ * A dropped socket must not delete the ping. expiresAt hides a share that has
+ * truly gone. This cancels any onDisconnect remove left from an older build.
+ */
+async function armRidePingOnDisconnect() {
     await cancelRidePingOnDisconnect();
-    try {
-        const ref = window.firebaseDbRef(window.firebaseDb, path);
-        const od = window.firebaseDbOnDisconnect(ref);
-        await od.remove();
-        ridePingDisconnectPath = path;
-        ridePingDisconnectCancel = od;
-    } catch { /* onDisconnect is best-effort */ }
 }
 
 async function cancelRidePingOnDisconnect() {
@@ -947,7 +970,7 @@ export async function compactPingsForMap(pings, { mineDeviceId = '', routeId = '
             .filter((p) =>
                 (
                     p.trackingState === TRACKING_STATE.PAUSED
-                    || (p.trackingState === TRACKING_STATE.ACTIVE && isRidePingGpsStale(p))
+                    || (p.trackingState === TRACKING_STATE.ACTIVE && isRidePingCoastOver(p))
                 )
                 && Number.isFinite(p.projectedProgress)
                 && Number.isFinite(p.lat)
@@ -1090,7 +1113,7 @@ export function blendSameTrainSharers(pings, trainId) {
 export function consensusProjectedPings(pings) {
     const valid = (pings || []).filter((p) =>
         p?.trackingState === TRACKING_STATE.ACTIVE
-        && !isRidePingGpsStale(p)
+        && !isRidePingCoastOver(p)
         && Number.isFinite(p.projectedProgress)
         && Number.isFinite(p.lat ?? p.projectedLat)
         && Number.isFinite(p.lng ?? p.projectedLng)
@@ -1182,7 +1205,7 @@ function pingTracksTrain(p, trainId, opts = {}) {
     const id = String(trainId || '');
     if (!id || String(p?.trainId || '') !== id) return false;
     if (relaxLiveShareGuards()) return true;
-    if (p.trackingState !== TRACKING_STATE.ACTIVE || isRidePingGpsStale(p)) return false;
+    if (p.trackingState !== TRACKING_STATE.ACTIVE || isRidePingCoastOver(p)) return false;
     const lat = typeof p.projectedLat === 'number' ? p.projectedLat : null;
     const lng = typeof p.projectedLng === 'number' ? p.projectedLng : null;
     if (lat == null || lng == null) return false;
@@ -1750,7 +1773,10 @@ export async function startRidePingsListener(routeId, { force = false } = {}) {
             if ($currentRouteId.get() === routeId) {
                 notifyPingsUpdated(routeId);
             }
-        }, () => stopRidePingsListener(routeId));
+        }, () => {
+            // Keep this listener. Firebase reconnects the socket.
+            // Unsubscribing left the map on the last picture.
+        });
         routeListeners[routeId] = typeof unsub === 'function' ? unsub : () => {};
     } catch (e) {
         console.warn('Ride pings listener failed', e);
@@ -1826,7 +1852,6 @@ async function expireRemoteShare(ping) {
     if (ping.waitingFor) payload.waitingFor = ping.waitingFor;
     if (ping.destination) payload.destination = ping.destination;
     if (ping.uid) payload.uid = ping.uid;
-    if (ping.email) payload.email = ping.email;
     if (typeof ping.coarseLat === 'number') payload.coarseLat = ping.coarseLat;
     if (typeof ping.coarseLng === 'number') payload.coarseLng = ping.coarseLng;
     if (typeof ping.heading === 'number') payload.heading = ping.heading;
@@ -2008,6 +2033,7 @@ export async function submitRideCheckIn({
     gpsFixAt = null,
     trainStatus = '',
     liveFix = true,
+    uploadSignal = null,
 } = {}) {
     await fetchFeatures();
     const trustedAdminOverride = isAdminAuthed() && (adminOverrideRole === 'train' || adminOverrideRole === 'person')
@@ -2041,9 +2067,10 @@ export async function submitRideCheckIn({
     }
     if (!st && relaxLiveShareGuards()) st = 'here';
     if (!st) return { ok: false, message: 'Pick a station or allow location.' };
-    if (!navigator.onLine) return { ok: false, message: 'You appear offline.' };
-
-    const heartbeatShare = String(source || '').startsWith('onboard_') || source === 'stop';
+    const heartbeatShare = String(source || '').startsWith('onboard_')
+        || source === 'stop'
+        || source === 'admin_override_train';
+    if (!navigator.onLine && !heartbeatShare) return { ok: false, message: 'You appear offline.' };
     if (!heartbeatShare && !trustedAdminOverride && $account.get()?.status !== 'signed-in') {
         const signed = await offerNextTrainAccount({
             title: 'Only signed-in users can share',
@@ -2151,7 +2178,6 @@ export async function submitRideCheckIn({
         at: now,
         expiresAt: now + RIDE_SHARE_IDLE_MS,
         uid,
-        email,
         coarseLat: typeof coarseLat === 'number' ? Math.round(coarseLat * 1000) / 1000 : null,
         coarseLng: typeof coarseLng === 'number' ? Math.round(coarseLng * 1000) / 1000 : null,
         heading: typeof heading === 'number' ? Math.round(heading) : (typeof previous?.heading === 'number' ? previous.heading : null),
@@ -2198,10 +2224,18 @@ export async function submitRideCheckIn({
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
+                signal: uploadSignal || AbortSignal.timeout(SHARE_UPLOAD_TIMEOUT_MS),
             }
         );
         if (!res.ok) throw new Error(permissionMessage(res.status));
         recordRtdbWrite('ridePing');
+        if (heartbeatShare) {
+            const sentAt = Date.now();
+            lastShareUploadOkAt = sentAt;
+            lastShareUploadAttemptAt = sentAt;
+            onboardLastBroadcastAt = sentAt;
+            shareUploadFailStreak = 0;
+        }
         if (source !== 'stop') {
             armRidePingOnDisconnect(routeId, deviceId).catch(() => {});
         } else {
@@ -2334,6 +2368,7 @@ export async function stopRideShare({ quiet = false, reason = '', waitForOnboard
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
                 keepalive: !!keepalive,
+                signal: keepalive ? undefined : AbortSignal.timeout(SHARE_UPLOAD_TIMEOUT_MS),
             }
         );
         if (!res.ok) throw new Error(permissionMessage(res.status));
@@ -2402,9 +2437,115 @@ let onboardWatchStartedAt = 0;
 let onboardGeneration = 0;
 let shareGpsMisses = 0;
 let onboardGpsDroughtSince = 0;
+let shareUploadPending = null;
+let shareUploadFlight = null;
+let shareUploadAbort = null;
+let shareUploadFailStreak = 0;
+let lastShareUploadOkAt = 0;
+let lastShareUploadAttemptAt = 0;
+let shareUploadRestartedAt = 0;
+let shareUploadForce = false;
+let shareUploadRecoveryBound = false;
+
+function clearShareUpload() {
+    try { shareUploadAbort?.abort(); } catch { /* already finished */ }
+    shareUploadAbort = null;
+    shareUploadFlight = null;
+    shareUploadPending = null;
+    shareUploadFailStreak = 0;
+    lastShareUploadOkAt = 0;
+    lastShareUploadAttemptAt = 0;
+    shareUploadRestartedAt = 0;
+    shareUploadForce = false;
+}
+
+function bindShareUploadRecovery() {
+    if (shareUploadRecoveryBound || typeof window === 'undefined') return;
+    shareUploadRecoveryBound = true;
+    window.addEventListener('online', () => { pumpShareUpload(true); });
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        if (lastShareUploadOkAt && Date.now() - lastShareUploadOkAt < SHARE_UPLOAD_TIMEOUT_MS) return;
+        pumpShareUpload(true);
+    });
+}
+
+function scheduleShareUpload(args) {
+    if (!args) return;
+    shareUploadPending = args;
+    bindShareUploadRecovery();
+    pumpShareUpload(false);
+}
+
+function pumpShareUpload(force) {
+    if (force) shareUploadForce = true;
+    if (shareUploadFlight || !shareUploadPending) return;
+    const active = getActiveShare();
+    const interval = adaptiveOnboardPingMs(
+        shareUploadPending.speedMps,
+        shareUploadPending.trackingState || active?.trackingState
+    );
+    if (!shareUploadDue({
+        lastOkAt: lastShareUploadOkAt,
+        lastAttemptAt: lastShareUploadAttemptAt,
+        failStreak: shareUploadFailStreak,
+        intervalMs: interval,
+        force: shareUploadForce,
+    })) return;
+    shareUploadForce = false;
+    const args = shareUploadPending;
+    shareUploadPending = null;
+    const generation = onboardGeneration;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => { try { ctrl.abort(); } catch { /* ignore */ } }, SHARE_UPLOAD_TIMEOUT_MS);
+    shareUploadAbort = ctrl;
+    const flightToken = ctrl;
+    shareUploadFlight = flightToken;
+    submitRideCheckIn({ ...args, uploadSignal: ctrl.signal }).then((result) => {
+        if (generation !== onboardGeneration) return;
+        lastShareUploadAttemptAt = Date.now();
+        if (result?.ok) {
+            shareUploadFailStreak = 0;
+            lastShareUploadOkAt = Date.now();
+            onboardLastBroadcastAt = lastShareUploadOkAt;
+        } else if (!shareUploadPending) {
+            shareUploadFailStreak += 1;
+            shareUploadPending = args;
+        } else {
+            shareUploadFailStreak += 1;
+        }
+    }).catch(() => {
+        if (generation !== onboardGeneration) return;
+        lastShareUploadAttemptAt = Date.now();
+        shareUploadFailStreak += 1;
+        if (!shareUploadPending) shareUploadPending = args;
+    }).finally(() => {
+        clearTimeout(timer);
+        if (shareUploadAbort === ctrl) shareUploadAbort = null;
+        if (shareUploadFlight === flightToken) shareUploadFlight = null;
+        if (generation === onboardGeneration && shareUploadPending) pumpShareUpload(false);
+    });
+}
+
+function restartStuckShareUpload() {
+    const now = Date.now();
+    if (onboardDrainRunning) return;
+    if (shareUploadRestartedAt && now - shareUploadRestartedAt < SHARE_UPLOAD_STALL_MS) return;
+    const lastOk = lastShareUploadOkAt || onboardWatchStartedAt;
+    if (!lastOk || now - lastOk < SHARE_UPLOAD_STALL_MS) return;
+    if (lastShareUploadOkAt && now - lastShareUploadOkAt < SHARE_UPLOAD_STALL_MS) return;
+    shareUploadRestartedAt = now;
+    try { shareUploadAbort?.abort(); } catch { /* ignore */ }
+    shareUploadAbort = null;
+    shareUploadFlight = null;
+    shareUploadFailStreak = 0;
+    if (onboardLatestFix) queueOnboardFix(onboardLatestFix, { forceBroadcast: true });
+    else pumpShareUpload(true);
+}
 
 export function stopOnboardPingLoop() {
     onboardGeneration++;
+    clearShareUpload();
     if (onboardPingTimer) {
         onboardPingTimer.stop();
         onboardPingTimer = 0;
@@ -2439,8 +2580,7 @@ async function pauseActiveTracker(active, reason, pos = null) {
         offTrackSince: active.offTrackSince || Date.now(),
     };
     safeStorage.setItem(ACTIVE_KEY, JSON.stringify(paused));
-    if (!navigator.onLine) return { ok: false, offline: true };
-    return submitRideCheckIn({
+    scheduleShareUpload({
         routeId: active.routeId,
         station: active.station,
         trainId: active.trainId,
@@ -2457,6 +2597,8 @@ async function pauseActiveTracker(active, reason, pos = null) {
         pauseReason: reason,
         adminOverrideRole: active.adminOverrideRole || '',
     });
+    pumpShareUpload(true);
+    return { ok: true, queued: true };
 }
 
 export async function pauseRideShare({ reason = 'user', quiet = false } = {}) {
@@ -2763,7 +2905,7 @@ async function processOnboardFix(pos, { forceBroadcast = false, generation = onb
         if (!due) return;
         if (generation !== onboardGeneration) return;
         if (await maybeAutoStopStationaryShare(active, pos)) return;
-        const result = await submitRideCheckIn({
+        scheduleShareUpload({
             routeId: active.routeId,
             station: near?.stationName || active.station,
             trainId: active.trainId,
@@ -2782,7 +2924,6 @@ async function processOnboardFix(pos, { forceBroadcast = false, generation = onb
             gpsFixAt: Number(pos.t || Date.now()),
             liveFix: pos.live !== false,
         });
-        if (result.ok) onboardLastBroadcastAt = Date.now();
         return;
     }
 
@@ -2937,9 +3078,9 @@ async function processOnboardFix(pos, { forceBroadcast = false, generation = onb
     const local = cacheLocalProjectedFix(active, pos, projection, near, observation);
     if (await maybeAutoStopStationaryShare(active, pos)) return;
     const interval = adaptiveOnboardPingMs(pos.speedMps, active.trackingState);
-    if (!navigator.onLine || (!forceBroadcast && !autoPaused && !resumeAfterPrompt && Date.now() - onboardLastBroadcastAt < interval)) return;
+    if (!forceBroadcast && !autoPaused && !resumeAfterPrompt && Date.now() - onboardLastBroadcastAt < interval) return;
     if (generation !== onboardGeneration) return;
-    const result = await submitRideCheckIn({
+    scheduleShareUpload({
         routeId: local.routeId,
         station: local.station,
         trainId: local.trainId,
@@ -2957,7 +3098,6 @@ async function processOnboardFix(pos, { forceBroadcast = false, generation = onb
         gpsFixAt: Number(pos.t || local.fixAt || Date.now()),
         liveFix: pos.live !== false,
     });
-    if (result.ok) onboardLastBroadcastAt = Date.now();
 }
 
 /**
@@ -3212,6 +3352,8 @@ function kickEagerShareGps() {
             shareGpsMisses = 0;
             onboardGpsDroughtSince = 0;
             onboardLatestFix = attempt.fix;
+        } else if (attempt?.denied || attempt?.needsPrompt) {
+            shareGpsMisses = 0;
         } else if (!stillOld) {
             shareGpsMisses = 0;
             onboardGpsDroughtSince = 0;
@@ -3237,10 +3379,8 @@ async function onboardLoopTick() {
     if (current.trackingState === TRACKING_STATE.PAUSED && current.pauseReason === 'user') {
         return;
     }
-    if (!navigator.onLine) {
-        await queueOnboardPause('offline');
-        return;
-    }
+    if (locationBlocksGps()) return;
+    restartStuckShareUpload();
     const lastFixAt = Number(onboardLatestFix?.t || 0);
     const age = lastFixAt ? Date.now() - lastFixAt : Infinity;
     if (age >= SHARE_EAGER_GPS_MS) kickEagerShareGps();

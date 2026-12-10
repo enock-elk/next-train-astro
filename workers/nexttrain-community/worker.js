@@ -6,7 +6,7 @@
  *   Body: { routeId, body, displayName?, photoURL?, deviceId?, category?, replyTo?, postId? }
  *
  * Cron (every 5 minutes): publish due scheduled alerts.
- * The phone listens to the newest 80 messages. Community Monitor pages the full log, so the hourly job does not delete messages.
+ * The phone opens the newest 20 messages. Community Monitor pages the full log. The badge reads community_index timestamps.
  * POST /community/message  { op:'delete', routeId, postId, replyId?, mode:'tombstone'|'purge', as?:'author'|'admin' }
  *
  * Secrets: FIREBASE_PRIVATE_KEY (PEM; \n escaped OK)
@@ -23,7 +23,9 @@ import {
     COMMUNITY_ADMIN_BODY_MAX,
     COMMUNITY_BODY_MAX,
     COMMUNITY_BUCKET_DEPTH,
+    COMMUNITY_INDEX_LIMIT,
     communityDeletedArchive,
+    communityIndexRow,
     communityTombstonePatch,
     sanitizeCommunityAttachments,
     sanitizeCommunityBucketImageUrl,
@@ -2195,8 +2197,6 @@ async function handlePost(request, env) {
         uid: user.uid,
         displayName: String(body.displayName || user.displayName || 'Passenger').slice(0, 80),
         photoURL: sanitizeCommunityPhotoUrl(body.photoURL || user.photoURL || '') || null,
-        email: String(body.email || user.email || '').slice(0, 120) || null,
-        deviceId: String(body.deviceId || 'unknown').slice(0, 120),
         timestamp: Date.now(),
         ...(String(body.station || '').replace(/\s+STATION\s*$/i, '').trim()
             ? {
@@ -2212,7 +2212,6 @@ async function handlePost(request, env) {
     const defaultRouteId = String(body.defaultRouteId || '').trim().slice(0, 40);
     if (defaultRouteId && isSafeRtdbKey(defaultRouteId)) payload.defaultRouteId = defaultRouteId;
     const diagnostics = communityDiagnostics(body.diagnostics);
-    if (diagnostics) payload.diagnostics = diagnostics;
     if (attachments.length) {
         payload.attachments = attachments.map((url) => ({ kind: 'image', url }));
     }
@@ -2230,6 +2229,8 @@ async function handlePost(request, env) {
         };
         if (quoteUid && isSafeRtdbKey(quoteUid)) payload.replyTo.uid = quoteUid;
     }
+    const contactEmail = String(body.email || user.email || '').slice(0, 120) || null;
+    const contactDevice = String(body.deviceId || '').slice(0, 120);
 
     try {
         if (heldForReview) {
@@ -2242,13 +2243,13 @@ async function handlePost(request, env) {
                 routeId,
                 targetUid: user.uid,
                 targetPostId: postId,
-                deviceId: payload.deviceId,
-                contact: payload.email,
+                deviceId: contactDevice || null,
+                contact: contactEmail,
                 snippet: text,
                 body: text,
                 publish: { kind: 'community_post', routeId, payload },
                 reportedByUid: user.uid,
-                reportedByDeviceId: payload.deviceId,
+                reportedByDeviceId: contactDevice || null,
                 timestamp: Date.now(),
                 status: 'open',
                 appVersion: payload.appVersion,
@@ -2265,17 +2266,28 @@ async function handlePost(request, env) {
             postId,
             uid: payload.uid,
             timestamp: payload.timestamp,
+            ...(contactEmail ? { email: contactEmail } : {}),
+            ...(contactDevice ? { deviceId: contactDevice } : {}),
+            ...(diagnostics ? { diagnostics } : {}),
         };
         if (hasFirebaseAdminEnv(env)) {
+            const indexRow = communityIndexRow(payload);
             await rtdbUpdate(env, {
                 [`route_community/${routeId}/posts/${postId}`]: payload,
                 [`community_activity/${routeId}/${postId}`]: activity,
+                ...(indexRow ? { [`community_index/${routeId}/${postId}`]: indexRow } : {}),
             });
         } else {
             await rtdbWriteWithUserToken(env, `route_community/${routeId}/posts/${postId}`, payload, idToken);
             try {
                 await rtdbWriteWithUserToken(env, `community_activity/${routeId}/${postId}`, activity, idToken);
             } catch { /* index is optional when Admin is unset */ }
+            const indexRow = communityIndexRow(payload);
+            if (indexRow) {
+                try {
+                    await rtdbWriteWithUserToken(env, `community_index/${routeId}/${postId}`, indexRow, idToken);
+                } catch { /* the phone writes the same row if this misses */ }
+            }
         }
         let publicPoints = null;
         try {
@@ -2345,8 +2357,11 @@ async function trimRouteBuckets(env) {
                 updates[`route_community/${routeId}/posts/${postId}`] = null;
                 updates[`route_community/${routeId}/post_reactions/${postId}`] = null;
                 updates[`community_activity/${routeId}/${postId}`] = null;
+                updates[`community_index/${routeId}/${postId}`] = null;
                 Object.keys(post?.replies || {}).forEach((replyId) => {
-                    if (isSafeRtdbKey(replyId)) updates[`community_activity/${routeId}/${replyId}`] = null;
+                    if (!isSafeRtdbKey(replyId)) return;
+                    updates[`community_activity/${routeId}/${replyId}`] = null;
+                    updates[`community_index/${routeId}/${replyId}`] = null;
                 });
             });
             await rtdbUpdate(env, updates);
@@ -2461,13 +2476,15 @@ async function handleCommunityDelete(request, env) {
                     throw new Error(`RTDB delete failed (${removed.status}): ${t.slice(0, 200)}`);
                 }
                 const extras = replyId
-                    ? [`community_activity/${routeId}/${replyId}`, archivePath]
+                    ? [`community_activity/${routeId}/${replyId}`, `community_index/${routeId}/${replyId}`, archivePath]
                     : [
                         `route_community/${routeId}/post_reactions/${postId}`,
                         `community_activity/${routeId}/${postId}`,
+                        `community_index/${routeId}/${postId}`,
                         archivePath,
                         ...Object.keys(current.replies || {}).filter((id) => isSafeRtdbKey(id)).flatMap((id) => [
                             `community_activity/${routeId}/${id}`,
+                            `community_index/${routeId}/${id}`,
                             `community_deleted/${routeId}/${id}`,
                         ]),
                     ];
@@ -2487,6 +2504,9 @@ async function handleCommunityDelete(request, env) {
                 const t = await patched.text();
                 throw new Error(`RTDB update failed (${patched.status}): ${t.slice(0, 200)}`);
             }
+            if (hasFirebaseAdminEnv(env)) {
+                await rtdbUpdate(env, { [`community_index/${routeId}/${archiveKey}`]: null }).catch(() => {});
+            }
             return json(env, request, 200, { ok: true, mode: 'tombstone', deletedBy: actor, body: patch.body });
         }
         if (mode === 'purge') {
@@ -2495,6 +2515,7 @@ async function handleCommunityDelete(request, env) {
         const patch = communityTombstonePatch(actor);
         const updates = {};
         if (archive) updates[archivePath] = archive;
+        updates[`community_index/${routeId}/${archiveKey}`] = null;
         Object.entries(patch).forEach(([key, value]) => {
             updates[`${path}/${key}`] = value;
         });
@@ -2525,6 +2546,244 @@ async function handlePublicJoined(request, env) {
         await rtdbUpdate(env, { [`public_profile/${uid}/createdAt`]: ms }).catch(() => {});
     }
     return json(env, request, 200, { createdAt: ms || 0 });
+}
+
+async function seedCommunityIndex(env) {
+    if (!hasFirebaseAdminEnv(env)) return;
+    const rooms = await rtdbQuery(env, 'route_community', { shallow: 'true' });
+    if (!rooms || typeof rooms !== 'object') return;
+    for (const routeId of Object.keys(rooms)) {
+        if (!isSafeRtdbKey(routeId)) continue;
+        let existing = null;
+        try {
+            existing = await rtdbQuery(env, `community_index/${routeId}`, { shallow: 'true' });
+        } catch {
+            continue;
+        }
+        if (existing && typeof existing === 'object' && Object.keys(existing).length) continue;
+        let posts = null;
+        try {
+            posts = await rtdbQuery(env, `route_community/${routeId}/posts`, {
+                orderBy: '"timestamp"',
+                limitToLast: String(COMMUNITY_INDEX_LIMIT),
+            });
+        } catch {
+            continue;
+        }
+        const stamps = [];
+        Object.entries(posts || {}).forEach(([postId, post]) => {
+            if (!isSafeRtdbKey(postId) || !post || typeof post !== 'object') return;
+            const postRow = communityIndexRow(post);
+            if (postRow) stamps.push([postId, postRow]);
+            Object.entries(post.replies || {}).forEach(([replyId, reply]) => {
+                if (!isSafeRtdbKey(replyId)) return;
+                const replyRow = communityIndexRow(reply, { replyToPostId: postId });
+                if (replyRow) stamps.push([replyId, replyRow]);
+            });
+        });
+        stamps.sort((a, b) => b[1].t - a[1].t);
+        const updates = {};
+        stamps.slice(0, COMMUNITY_INDEX_LIMIT).forEach(([id, row]) => {
+            updates[`community_index/${routeId}/${id}`] = row;
+        });
+        if (Object.keys(updates).length) await rtdbUpdate(env, updates);
+    }
+}
+
+const MESSAGE_PERSONAL_FIELDS = ['email', 'deviceId', 'diagnostics', 'contact', 'phone', 'accountUid', 'reportedByEmail'];
+const CONTACT_PERSONAL_FIELDS = ['email', 'contact', 'phone', 'reportedByEmail', 'diagnostics'];
+
+function personalKey(value) {
+    return typeof value === 'string' && value.length > 0 && value.length <= 512 && !/[.#$[\]/]/.test(value);
+}
+
+/** Paths whose current value is personal and should be deleted. Does not record the value. */
+function personalNulls(prefix, value, fields, out) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+    for (const [key, child] of Object.entries(value)) {
+        if (!personalKey(key) || key === 'replies') continue;
+        const path = `${prefix}/${key}`;
+        if (fields.includes(key) && child != null) out[path] = null;
+        else personalNulls(path, child, fields, out);
+    }
+}
+
+async function flushPersonalNulls(env, updates) {
+    const keys = Object.keys(updates);
+    for (let i = 0; i < keys.length; i += 80) {
+        const slice = {};
+        for (const key of keys.slice(i, i + 80)) slice[key] = null;
+        await rtdbUpdate(env, slice);
+    }
+}
+
+/**
+ * One pass over public rooms. Deletes email, phone id, and phone-model
+ * diagnostics. The account id on a message stays, because replies and
+ * reactions address that person by it. A clean pass records a marker so
+ * this does not download the rooms again.
+ */
+async function collectPublicPersonalUpdates(env) {
+    const updates = {};
+    const failed = [];
+    let posts = 0;
+    let replies = 0;
+    let reports = 0;
+    let pings = 0;
+    let votes = 0;
+    let profiles = 0;
+    let presence = 0;
+
+    const rooms = await rtdbGet(env, 'route_community').catch(() => { failed.push('route_community'); return null; });
+    if (rooms && typeof rooms === 'object') {
+        for (const [routeId, room] of Object.entries(rooms)) {
+            if (!personalKey(routeId) || !room || typeof room !== 'object') continue;
+            for (const bucket of ['presence', 'typing']) {
+                const rows = room[bucket];
+                if (!rows || typeof rows !== 'object' || !Object.keys(rows).length) continue;
+                updates[`route_community/${routeId}/${bucket}`] = null;
+                presence += Object.keys(rows).length;
+            }
+            if (!room.posts || typeof room.posts !== 'object') continue;
+            for (const [postId, post] of Object.entries(room.posts)) {
+                if (!personalKey(postId) || !post || typeof post !== 'object') continue;
+                const before = Object.keys(updates).length;
+                personalNulls(`route_community/${routeId}/posts/${postId}`, post, MESSAGE_PERSONAL_FIELDS, updates);
+                if (Object.keys(updates).length > before) posts += 1;
+                const replyMap = post.replies;
+                if (replyMap && typeof replyMap === 'object') {
+                    for (const replyId of Object.keys(replyMap)) {
+                        if (!personalKey(replyId)) continue;
+                        const replyBefore = Object.keys(updates).length;
+                        personalNulls(
+                            `route_community/${routeId}/posts/${postId}/replies/${replyId}`,
+                            replyMap[replyId],
+                            MESSAGE_PERSONAL_FIELDS,
+                            updates,
+                        );
+                        if (Object.keys(updates).length > replyBefore) replies += 1;
+                    }
+                }
+            }
+        }
+    }
+
+    const delays = await rtdbGet(env, 'delay_reports').catch(() => { failed.push('delay_reports'); return null; });
+    if (delays && typeof delays === 'object') {
+        for (const [reportId, report] of Object.entries(delays)) {
+            if (!personalKey(reportId)) continue;
+            const before = Object.keys(updates).length;
+            personalNulls(`delay_reports/${reportId}`, report, MESSAGE_PERSONAL_FIELDS, updates);
+            if (Object.keys(updates).length > before) reports += 1;
+        }
+    }
+
+    const rides = await rtdbGet(env, 'ride_pings').catch(() => { failed.push('ride_pings'); return null; });
+    if (rides && typeof rides === 'object') {
+        for (const [routeId, routePings] of Object.entries(rides)) {
+            if (!personalKey(routeId) || !routePings || typeof routePings !== 'object') continue;
+            for (const [pingId, ping] of Object.entries(routePings)) {
+                if (!personalKey(pingId)) continue;
+                const before = Object.keys(updates).length;
+                personalNulls(`ride_pings/${routeId}/${pingId}`, ping, CONTACT_PERSONAL_FIELDS, updates);
+                if (Object.keys(updates).length > before) pings += 1;
+            }
+        }
+    }
+
+    const rideVotes = await rtdbGet(env, 'ride_votes').catch(() => { failed.push('ride_votes'); return null; });
+    if (rideVotes && typeof rideVotes === 'object') {
+        for (const [routeId, sharers] of Object.entries(rideVotes)) {
+            if (!personalKey(routeId) || !sharers || typeof sharers !== 'object') continue;
+            for (const [sharerId, voters] of Object.entries(sharers)) {
+                if (!personalKey(sharerId) || !voters || typeof voters !== 'object') continue;
+                for (const [voterId, vote] of Object.entries(voters)) {
+                    if (!personalKey(voterId)) continue;
+                    personalNulls(`ride_votes/${routeId}/${sharerId}/${voterId}`, vote, CONTACT_PERSONAL_FIELDS, updates);
+                }
+            }
+        }
+    }
+
+    const polls = await rtdbGet(env, 'polls').catch(() => { failed.push('polls'); return null; });
+    if (polls && typeof polls === 'object') {
+        for (const [pollId, poll] of Object.entries(polls)) {
+            if (!personalKey(pollId) || !poll || typeof poll !== 'object') continue;
+            for (const [voteId, vote] of Object.entries(poll)) {
+                if (voteId === '_meta' || !personalKey(voteId)) continue;
+                const before = Object.keys(updates).length;
+                personalNulls(`polls/${pollId}/${voteId}`, vote, MESSAGE_PERSONAL_FIELDS, updates);
+                if (Object.keys(updates).length > before) votes += 1;
+            }
+        }
+    }
+
+    const profileMap = await rtdbGet(env, 'public_profile').catch(() => { failed.push('public_profile'); return null; });
+    if (profileMap && typeof profileMap === 'object') {
+        for (const [uid, profile] of Object.entries(profileMap)) {
+            if (!personalKey(uid)) continue;
+            const before = Object.keys(updates).length;
+            personalNulls(`public_profile/${uid}`, profile, MESSAGE_PERSONAL_FIELDS, updates);
+            if (Object.keys(updates).length > before) profiles += 1;
+        }
+    }
+
+    const index = await rtdbGet(env, 'community_index').catch(() => { failed.push('community_index'); return null; });
+    if (index && typeof index === 'object') {
+        for (const [routeId, rows] of Object.entries(index)) {
+            if (!personalKey(routeId) || !rows || typeof rows !== 'object') continue;
+            for (const [messageId, row] of Object.entries(rows)) {
+                if (!personalKey(messageId)) continue;
+                personalNulls(`community_index/${routeId}/${messageId}`, row, MESSAGE_PERSONAL_FIELDS, updates);
+            }
+        }
+    }
+
+    return {
+        updates,
+        posts,
+        replies,
+        reports,
+        pings,
+        votes,
+        profiles,
+        presence,
+        fields: Object.keys(updates).length,
+        failed,
+    };
+}
+
+async function stripPublicPersonalData(env) {
+    const marker = await rtdbGet(env, 'config/public_identity_stripped_v2').catch(() => null);
+    if (Number(marker) > 0) return { skipped: true };
+    let last = null;
+    for (let pass = 0; pass < 2; pass += 1) {
+        const found = await collectPublicPersonalUpdates(env);
+        last = found;
+        if (found.failed.length) {
+            if (found.fields) await flushPersonalNulls(env, found.updates);
+            console.log(JSON.stringify({ event: 'public_identity_strip_read_failed', pass, failed: found.failed, fields: found.fields }));
+            return { clean: false, pass, failed: found.failed };
+        }
+        if (!found.fields) {
+            await rtdbWrite(env, 'config/public_identity_stripped_v2', Date.now());
+            return { clean: true, pass };
+        }
+        await flushPersonalNulls(env, found.updates);
+        console.log(JSON.stringify({
+            event: 'public_identity_stripped',
+            pass,
+            posts: found.posts,
+            replies: found.replies,
+            reports: found.reports,
+            pings: found.pings,
+            votes: found.votes,
+            profiles: found.profiles,
+            presence: found.presence,
+            fields: found.fields,
+        }));
+    }
+    return last;
 }
 
 export default {
@@ -2644,6 +2903,8 @@ export default {
             console.error('Scheduled alerts skipped: FIREBASE_PRIVATE_KEY / Admin env incomplete');
             return;
         }
+        await stripPublicPersonalData(env).catch((e) => console.error('Public identity strip failed', String(e?.message || e).slice(0, 180)));
         await runScheduledAlerts(env).catch((e) => console.error('Scheduled alert run failed', e));
+        await seedCommunityIndex(env).catch((e) => console.error('Community index seed failed', e));
     },
 };

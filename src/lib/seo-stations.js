@@ -463,7 +463,11 @@ export function buildStationCorridorTimetables(station) {
       : [];
     if (listed && !stopOrder.some((n) => normalizeKey(n) === normalizeKey(name))) continue;
 
-    const stamp = (list) => list.map((train) => ({ ...train, sourceRouteId: routeId }));
+    const stamp = (list) => list.map((train) => ({
+      ...train,
+      sourceRouteId: routeId,
+      routeColorClass: ROUTES[routeId]?.colorClass || '',
+    }));
     cards.push({
       routeId,
       routeSlug: routeSeedSlug(routeId),
@@ -640,12 +644,14 @@ function mergeSharedCorridorCards(cards, db, station) {
                 badge: 'from',
                 badgeLabel: `From ${outerEndLabel(route, hubName)}`,
                 sourceRouteId: item.card.routeId,
+                routeColorClass: ROUTES[item.card.routeId]?.colorClass || '',
               }
               : {
                 ...train,
                 badge: 'short',
                 badgeLabel: `To ${train.actualDestination}`,
                 sourceRouteId: item.card.routeId,
+                routeColorClass: ROUTES[item.card.routeId]?.colorClass || '',
               };
             byTrain.set(String(train.trainId), next);
           }
@@ -668,6 +674,7 @@ function mergeSharedCorridorCards(cards, db, station) {
           byTrain.set(String(train.trainId), {
             ...train,
             sourceRouteId: train.sourceRouteId || item.card.routeId,
+            routeColorClass: train.routeColorClass || ROUTES[item.card.routeId]?.colorClass || '',
           });
         }
         if (item !== host) item.slot.trains = [];

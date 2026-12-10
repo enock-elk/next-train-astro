@@ -22,28 +22,214 @@
   html.nt-keyboard .nt-sheet-above-nav {
     bottom: var(--nt-kb-h, 0px);
   }
-  #community-composer.community-composer-with-clip {
-    padding-right: 2.75rem;
+  .community-composer-shell:focus-within {
+    box-shadow: 0 0 0 2px #3b82f6;
+  }
+  .community-composer-shell.is-quoting #community-composer {
+    padding-top: 0.4rem;
+  }
+  .community-reply-bar {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.15rem;
+    margin: 0.4rem 0.4rem 0;
+    padding: 0.35rem 0.15rem 0.35rem 0.5rem;
+    border-radius: 0.7rem;
+    background: color-mix(in srgb, var(--nt-text, #0f172a) 8%, transparent);
+  }
+  .community-reply-bar.hidden { display: none !important; }
+  .community-reply-bar-copy {
+    min-width: 0;
+    flex: 1;
+    border-left: 3px solid var(--nt-primary, #3b82f6);
+    padding-left: 0.5rem;
+  }
+  #community-reply-bar-clear {
+    flex-shrink: 0;
+    margin-top: -0.1rem;
+    padding: 0.2rem;
+    border-radius: 999px;
+  }
+  #community-reply-bar-clear svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  .community-composer-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.15rem;
+    padding: 0.3rem 0.3rem 0.3rem 0.35rem;
   }
   .community-composer-plus {
-    position: absolute;
-    right: 0.45rem;
-    bottom: 0.45rem;
+    position: static;
     z-index: 2;
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
     width: 2rem;
     height: 2rem;
+    margin: 0 0.1rem 0.2rem 0;
     border-radius: 999px;
     background: #111827;
     color: #fff;
   }
   .community-composer-plus.hidden { display: none; }
   html.dark .community-composer-plus { background: #f3f4f6; color: #111827; }
+  .community-composer-tools {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.1rem;
+    margin: 0 0.05rem 0.2rem 0;
+  }
+  .community-composer-tools:not(:has(button:not(.hidden))) { display: none; }
+  #community-composer-speak,
+  #community-composer-write {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    min-width: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #111827;
+    box-shadow: none;
+  }
+  #community-composer-speak.hidden,
+  #community-composer-write.hidden { display: none !important; }
+  #community-composer-write { color: #6d28d9; }
+  html.dark #community-composer-speak,
+  html.dark #community-composer-write { color: #f3f4f6; }
+  html.dark #community-composer-write { color: #c4b5fd; }
+  #community-composer-speak svg,
+  #community-composer-write svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
   #community-composer {
-    touch-action: pan-y;
+    touch-action: auto;
     -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+  }
+  .community-composer-row:not(:has(.community-composer-plus:not(.hidden))) #community-composer {
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+  }
+  #community-post-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    padding: 0;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #community-post-btn.is-save {
+    width: auto;
+    padding: 0 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  #community-post-btn svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+  .community-composer-notice:not(:empty) {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    margin-bottom: 0.45rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: 0.8rem;
+    background: color-mix(in srgb, #dc2626 12%, #fff);
+    color: #991b1b;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  html.dark .community-composer-notice:not(:empty) {
+    background: color-mix(in srgb, #f87171 16%, #111827);
+    color: #fecaca;
+  }
+  .community-composer-notice[data-tone="edit"]:not(:empty) {
+    background: color-mix(in srgb, #2563eb 12%, #fff);
+    color: #1e3a8a;
+  }
+  html.dark .community-composer-notice[data-tone="edit"]:not(:empty) {
+    background: color-mix(in srgb, #60a5fa 16%, #111827);
+    color: #dbeafe;
+  }
+  .community-composer-notice:not(:empty)::before {
+    content: "";
+    width: 0.85rem;
+    height: 0.85rem;
+    margin-top: 0.12rem;
+    flex-shrink: 0;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='2'/><path d='M12 8h.01M11 12h1v5h1' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/></svg>") center / contain no-repeat;
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='2'/><path d='M12 8h.01M11 12h1v5h1' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/></svg>") center / contain no-repeat;
+  }
+  .community-older-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.82);
+    color: #4b5563;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .community-older-loading[hidden] { display: none; }
+  html.dark .community-older-loading {
+    background: rgba(17, 24, 39, 0.82);
+    color: #d1d5db;
+  }
+  .community-older-spin {
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 999px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: community-older-spin 0.7s linear infinite;
+  }
+  @keyframes community-older-spin { to { transform: rotate(360deg); } }
+  .community-jump-latest {
+    position: absolute;
+    right: 0.85rem;
+    bottom: 0.85rem;
+    z-index: 3;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    color: #1f2937;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+  }
+  .community-jump-latest[hidden] { display: none; }
+  html.dark .community-jump-latest {
+    background: #1f2937;
+    color: #f9fafb;
+  }
+  .community-jump-latest svg {
+    width: 1.15rem;
+    height: 1.15rem;
   }
   #community-reply-bar-snippet {
     display: -webkit-box;
@@ -51,8 +237,9 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .community-bubble.nt-community-force-flash {
-        animation: nt-alert-force-flash 1.5s ease-out 1;
+  .community-bubble.nt-community-force-flash,
+  .community-bubble.nt-quote-flash {
+        animation: nt-quote-flash 1.4s ease-out 1;
     }
     .community-quote-jump {
         display: block;
@@ -67,12 +254,9 @@
         color: inherit;
         cursor: pointer;
     }
-    .community-bubble.nt-quote-flash {
-        animation: nt-quote-flash 1.2s ease-out 1;
-    }
     @keyframes nt-quote-flash {
-        0% { box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.45); }
-        100% { box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0); }
+        0%, 45% { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--nt-primary, #2563eb) 34%, transparent); }
+        100% { box-shadow: inset 0 0 0 999px transparent; }
     }
     .community-post-row.is-selected .community-bubble::after {
         content: "";
@@ -162,9 +346,16 @@
         <!-- Wallpaper lives on the pane so IME / composer resize does not retile it -->
         <div class="community-feed-slot relative z-[1] flex flex-1 basis-0 min-h-[8rem] min-h-0 flex-col">
             <div class="community-feed-scroll relative z-[1] flex-1 basis-0 min-h-0 overflow-y-auto px-3 sm:px-4 pt-3 pb-4 custom-scrollbar bg-transparent is-parking">
+                <div id="community-older-loading" class="community-older-loading" role="status" aria-live="polite" hidden>
+                    <span class="community-older-spin" aria-hidden="true"></span>
+                    Loading earlier messages
+                </div>
                 <div id="community-feed-empty" class="hidden py-10 px-2 text-center"></div>
                 <div id="community-feed-list" class="pb-2 space-y-2.5"></div>
             </div>
+            <button type="button" id="community-jump-latest" class="community-jump-latest" hidden aria-label="Latest messages">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l5 5 5-5"/><path d="M7 13l5 5 5-5"/></svg>
+            </button>
             <div id="community-feed-loading" class="community-feed-loading hidden absolute inset-0 z-[2] px-6 text-center pointer-events-none" role="status" aria-live="polite">
                 <svg class="w-10 h-10 animate-spin mx-auto text-blue-500 mb-4" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                 <p class="text-sm font-bold text-gray-600 dark:text-gray-400 animate-pulse">Opening this room...</p>
@@ -174,21 +365,12 @@
         <div id="community-composer-dock" class="relative z-[1] shrink-0 px-3 pt-2 pb-2 bg-transparent">
             <div id="community-attach-preview" class="mb-1.5 flex flex-wrap gap-1.5 empty:hidden"></div>
             <div id="community-link-preview" class="mb-1.5 empty:hidden"></div>
-            <p id="community-error" class="text-xs font-bold text-red-600 dark:text-red-400 mb-1 empty:hidden empty:mb-0"></p>
+            <p id="community-error" class="community-composer-notice mb-1 empty:hidden empty:mb-0" role="status"></p>
             <p id="community-char-hint" hidden class="mb-1 text-left text-[11px] leading-snug text-gray-500 dark:text-gray-400"></p>
             <button type="button" id="community-quota-hint" hidden class="mb-1 bg-transparent p-0 text-left text-[11px] leading-snug text-gray-500 underline decoration-dotted underline-offset-2 focus:outline-none dark:text-gray-400"></button>
             <p id="community-quota-note" hidden class="mb-2 text-[13px] font-normal leading-snug text-gray-600 dark:text-gray-300"></p>
             <div class="flex gap-2 items-end">
                 <div class="relative flex-1 min-w-0">
-                    <div id="community-reply-bar" class="hidden mb-1.5 px-3 py-2 rounded-xl bg-white/95 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 flex items-start gap-2 shadow-sm">
-                        <div class="min-w-0 flex-1 border-l-[3px] border-blue-500 pl-2">
-                            <p id="community-reply-bar-name" class="text-[11px] font-bold text-blue-600 dark:text-blue-400 truncate"></p>
-                            <p id="community-reply-bar-snippet" class="text-[11px] text-gray-600 dark:text-gray-300 leading-snug line-clamp-2"></p>
-                        </div>
-                        <button type="button" id="community-reply-bar-clear" class="shrink-0 p-1 rounded-md text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none" aria-label="Cancel reply">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                        </button>
-                    </div>
                     <div id="community-copilot" class="hidden mb-1.5 space-y-1.5">
                         <div id="community-suggest-halt" class="hidden rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 p-2.5">
                             <div class="flex items-start justify-between gap-2">
@@ -203,19 +385,35 @@
                             <p id="community-suggest-status-text" class="text-[11px] font-bold text-indigo-950 dark:text-indigo-100"></p>
                         </div>
                     </div>
-                    <div class="relative">
-                    <textarea id="community-composer" rows="2" maxlength="8000" class="block w-full min-h-[3.75rem] max-h-[10rem] py-2.5 pl-3.5 pr-3 rounded-[1.35rem] bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-sm leading-5 text-left text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none overflow-y-auto" placeholder="Please be kind and respectful."></textarea>
-                    <button type="button" id="community-attach-btn" class="community-composer-plus hidden" aria-label="Attach">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    </button>
+                    <div id="community-composer-shell" class="community-composer-shell relative rounded-[1.35rem] border border-gray-300 bg-gray-50 dark:border-gray-600 dark:bg-gray-900">
+                        <div id="community-reply-bar" class="community-reply-bar hidden">
+                            <div class="community-reply-bar-copy">
+                                <p id="community-reply-bar-name" class="truncate text-[11px] font-bold leading-tight text-blue-600 dark:text-blue-400"></p>
+                                <p id="community-reply-bar-snippet" class="mt-0.5 text-[11px] leading-snug text-gray-600 dark:text-gray-300"></p>
+                            </div>
+                            <button type="button" id="community-reply-bar-clear" class="text-gray-400 hover:text-gray-700 focus:outline-none dark:hover:text-gray-200" aria-label="Cancel reply">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                        <div class="community-composer-row">
+                            <button type="button" id="community-attach-btn" class="community-composer-plus hidden" aria-label="Attach">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                            </button>
+                            <textarea id="community-composer" rows="2" maxlength="8000" class="block min-h-[3.75rem] max-h-[10rem] border-0 bg-transparent py-2.5 text-sm leading-5 text-left text-gray-900 shadow-none focus:outline-none focus:ring-0 dark:text-white resize-none overflow-y-auto" placeholder="Please be kind and respectful."></textarea>
+                            <div class="community-composer-tools">
+                                <button type="button" id="community-composer-speak" data-speech="toggle" class="hidden focus:outline-none" aria-label="Play">
+                                    <svg data-speech-icon viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                                </button>
+                                <button type="button" id="community-composer-write" class="hidden focus:outline-none" aria-label="Write">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="13" r="1" fill="currentColor" stroke="none"/><path d="M9 16.5h6"/></svg>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="flex shrink-0 flex-col justify-end gap-1">
-                    <button type="button" id="community-composer-speak" data-speech="toggle" class="hidden h-8 w-8 rounded-xl border border-gray-300 bg-white text-gray-800 shadow-sm focus:outline-none dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100" aria-label="Play">
-                        <svg data-speech-icon class="mx-auto h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                    </button>
                     <button type="button" id="community-guide-open" class="hidden h-8 rounded-xl border border-gray-300 bg-white px-3 text-xs font-bold text-gray-800 shadow-sm focus:outline-none dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">Guide</button>
-                    <button type="button" id="community-post-btn" class="h-[2.75rem] px-3.5 min-w-[3.25rem] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm focus:outline-none disabled:opacity-50">Post</button>
+                    <button type="button" id="community-post-btn" class="bg-blue-600 hover:bg-blue-700 text-white shadow-sm focus:outline-none disabled:opacity-50" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg></button>
                 </div>
             </div>
         </div>
@@ -241,14 +439,17 @@
 </div>
 
 <div id="community-attach-modal" class="nt-sheet-above-nav fixed inset-x-0 top-0 z-[140] hidden flex flex-col justify-end bg-black/50">
-    <div id="community-attach-tray" class="w-full max-w-md space-y-2 rounded-t-2xl border-t border-gray-200 bg-white px-4 pb-4 pt-3 shadow-2xl dark:border-gray-700 dark:bg-gray-800">
+    <div id="community-attach-tray" class="w-full space-y-2 rounded-t-2xl border-t border-gray-200 bg-white px-4 pb-4 pt-3 shadow-2xl dark:border-gray-700 dark:bg-gray-800">
         <div class="mx-auto mb-1 h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600" aria-hidden="true"></div>
         <p class="text-sm font-black text-gray-900 dark:text-white">Attach</p>
-        <label for="community-attach-file" class="flex min-h-[2.25rem] cursor-pointer items-center justify-center rounded-xl bg-blue-600 text-xs font-bold text-white">Photo</label>
         <input id="community-attach-file" type="file" accept="image/jpeg,image/png,image/gif,image/webp" class="sr-only" />
-        <select id="community-poster-select" class="w-full min-h-[2.25rem] rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs text-gray-900 dark:text-white px-2 focus:outline-none">
-            <option value="">Service alert poster…</option>
-        </select>
+        <div class="community-attach-grid">
+            <label for="community-attach-file" class="community-attach-photo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.2"/></svg>
+                Photo
+            </label>
+            <div id="community-poster-grid" aria-label="Service alert posters"></div>
+        </div>
         <div class="flex gap-2">
             <input id="community-attach-url" type="url" inputmode="url" maxlength="400" class="flex-1 min-w-0 min-h-[2.25rem] rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs px-2 text-gray-900 dark:text-white focus:outline-none" placeholder="https link or image address" />
             <button type="button" id="community-attach-add" class="shrink-0 px-3 rounded-xl bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-xs font-bold focus:outline-none">Add</button>
@@ -258,6 +459,7 @@
 
 <div id="community-deleted-sheet" class="fixed inset-0 z-[160] hidden flex items-end justify-center bg-black/50 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="community-deleted-sheet-title">
     <div class="flex max-h-[min(70vh,32rem)] w-full max-w-md flex-col rounded-t-2xl bg-white shadow-2xl dark:bg-gray-900 sm:rounded-2xl">
+        <div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
         <div class="flex items-center gap-2 border-b border-gray-100 px-4 py-3 dark:border-gray-800">
             <h3 id="community-deleted-sheet-title" class="flex-1 text-sm font-black text-gray-900 dark:text-white">Deleted message</h3>
             <button type="button" id="community-deleted-sheet-close" class="rounded-full p-2 text-gray-500 hover:bg-gray-100 focus:outline-none dark:hover:bg-gray-800" aria-label="Close">
@@ -539,6 +741,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
+    min-width: min(100%, max-content);
     padding: 0.3rem 0.65rem;
     font-size: 0.75rem;
     font-weight: 700;
@@ -549,7 +752,6 @@
   .community-bubble-name {
     min-width: 0;
     flex: 0 1 auto;
-    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -566,16 +768,50 @@
   .community-bubble-marks {
     display: inline-flex;
     align-items: center;
-    gap: 0.2rem;
+    gap: 0.18rem;
     flex-shrink: 0;
+    margin-left: auto;
+    padding: 0.12rem 0.38rem 0.12rem 0.46rem;
+    border-radius: 999px;
+    background: #f3d7b0;
     font-size: 0.62rem;
     font-weight: 800;
     letter-spacing: 0.01em;
-    color: #b45309;
+    color: #7c4a12;
     line-height: 1;
   }
-  .dark .community-bubble-marks {
-    color: #fcd34d;
+  .community-bubble-marks[data-tier="bronze"] {
+    background: #f3d7b0;
+    color: #7c4a12;
+  }
+  .community-bubble-marks[data-tier="silver"] {
+    background: #e4e4e7;
+    color: #3f3f46;
+  }
+  .community-bubble-marks[data-tier="gold"] {
+    background: #fde68a;
+    color: #92400e;
+  }
+  .community-bubble-marks[data-tier="platinum"] {
+    background: #dbe4ee;
+    color: #334155;
+  }
+  .dark .community-bubble-marks,
+  .dark .community-bubble-marks[data-tier="bronze"] {
+    background: #6b4423;
+    color: #fde7c7;
+  }
+  .dark .community-bubble-marks[data-tier="silver"] {
+    background: #3f3f46;
+    color: #f4f4f5;
+  }
+  .dark .community-bubble-marks[data-tier="gold"] {
+    background: #854d0e;
+    color: #fef3c7;
+  }
+  .dark .community-bubble-marks[data-tier="platinum"] {
+    background: #334155;
+    color: #e2e8f0;
   }
   .community-bubble-medal {
     display: block;
@@ -750,12 +986,122 @@
   }
   .community-attach-chip {
     max-width: 100%;
+    align-self: center;
     border-radius: 999px;
     padding: 0.2rem 0.55rem;
     font-size: 0.68rem;
     font-weight: 700;
     background: #eef2ff;
     color: #3730a3;
+  }
+  .community-attach-thumb {
+    position: relative;
+    width: 3.4rem;
+    height: 3.4rem;
+    flex: 0 0 auto;
+  }
+  .community-attach-thumb-open {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    border: 1px solid #e5e7eb;
+    background: #f3f4f6;
+  }
+  html.dark .community-attach-thumb-open {
+    border-color: #374151;
+    background: #111827;
+  }
+  .community-attach-thumb-open img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .community-attach-thumb-x {
+    position: absolute;
+    top: -0.35rem;
+    right: -0.35rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 999px;
+    background: #111827;
+    color: #fff;
+    font-size: 0.8rem;
+    line-height: 1;
+  }
+  .community-attach-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 0.45rem;
+    max-height: min(48vh, 26rem);
+    overflow-y: auto;
+    padding: 0.1rem 0.1rem 0.2rem;
+  }
+  #community-poster-grid { display: contents; }
+  .community-attach-photo {
+    grid-column: 3;
+    grid-row: 1;
+    display: flex;
+    aspect-ratio: 1;
+    cursor: pointer;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    border-radius: 0.9rem;
+    background: #2563eb;
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+  .community-attach-photo svg {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+  .community-poster-tile {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 0.9rem;
+    border: 1px solid #e5e7eb;
+    background: #f3f4f6;
+    padding: 0;
+  }
+  html.dark .community-poster-tile {
+    border-color: #374151;
+    background: #111827;
+  }
+  .community-poster-tile img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .community-poster-tile span {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 0.7rem 0.3rem 0.28rem;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
+    color: #fff;
+    font-size: 0.58rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: left;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .community-msg-time {
     float: right;
@@ -841,23 +1187,29 @@
   html:has(#community-reactions-modal:not(.hidden)) #bottom-nav.bottom-nav-bar {
     z-index: 160;
   }
-  .community-reaction-pill {
+  .community-reaction-pill,
+  button.community-reaction-pill {
     font-size: 0.7rem;
     line-height: 1;
     padding: 0.15rem 0.35rem;
     border-radius: 999px;
     background: #fff;
+    background-color: #fff;
     border: 1px solid #e5e7eb;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
-    color: inherit;
+    box-shadow: none;
+    color: #111827;
     font: inherit;
-  }
-  button.community-reaction-pill {
+    -webkit-appearance: none;
+    appearance: none;
     cursor: pointer;
   }
-  .dark .community-reaction-pill {
+  .dark .community-reaction-pill,
+  .dark button.community-reaction-pill {
     background: #111827;
+    background-color: #111827;
     border-color: #374151;
+    color: #f3f4f6;
+    box-shadow: none;
   }
   .community-room-unread {
     margin-left: auto;

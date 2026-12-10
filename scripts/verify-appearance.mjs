@@ -46,19 +46,30 @@ assert(css.includes('--nt-canvas'), 'appearance defines --nt-canvas');
 assert(css.includes('--nt-chrome-header-border'), 'appearance defines --nt-chrome-header-border');
 assert(css.includes('--nt-chrome-nav-border'), 'appearance defines --nt-chrome-nav-border');
 assert(css.includes('#0b1f3a'), 'Classic dark header is navy ~#0b1f3a');
-assert(css.includes('#061428') || css.includes('#0d2444'), 'Classic dark nav is navy family, not gray-800');
+assert(css.includes('#0a1426'), 'Classic dark nav is the darker navy bar');
 assert(css.includes('--nt-canvas: #07090d'), 'Classic dark canvas is near-black, not the same navy as cards');
 assert(!css.includes('--nt-canvas: #071526'), 'Classic dark no longer uses #071526 canvas');
 assert(css.includes('--nt-surface: #1a2d4a'), 'Classic dark cards are lifted navy, distinct from canvas');
+assert(css.includes('--nt-surface-raised: #2c4474'), 'Classic dark has a raised navy step above the card');
+assert(/--nt-danger:[^;]+;[\s\S]{0,400}--nt-warn:[^;]+;[\s\S]{0,80}--nt-ok:/.test(css), 'status tokens danger, warn, and ok exist');
+assert(css.includes('--nt-now: #166534') && css.includes('--nt-now: #86efac'), 'departing now is a darker green in light and a light mint in dark');
+assert(/html\.dark \[data-nt-time-tile\]\.dark\\:bg-gray-900[\s\S]{0,200}var\(--nt-surface-raised\)/.test(css), 'every dark pack lifts the time tile off the canvas');
+assert(css.includes('.nt-upcoming-link') && css.includes('.nt-time-now'), 'the time tile has a departing-now state and a tappable upcoming row');
+assert(/\.nt-upcoming-link\s*\{[^}]*white-space:\s*nowrap/.test(css), 'See upcoming trains stays on one line');
+assert(/\.nt-end-caution[\s\S]{0,120}var\(--nt-danger\)/.test(css), 'only the caution end label paints danger red');
+assert(!/\.nt-end-from\s*\{[^}]*background/.test(css), 'the From chip is an outline with no fill');
+assert(css.includes('#modal-list > .flex') && css.includes('color-mix(in srgb, var(--nt-text) 14%, transparent)'), 'upcoming rows have a faint outline around the whole entry');
 assert(css.includes('--nt-chrome-header: #1d4ed8'), 'Classic light header is blue #1d4ed8');
-assert(css.includes('--nt-chrome-nav: #ffffff'), 'Classic light nav is a light bar');
-assert(!css.includes('--nt-chrome-nav: #163d96'), 'Classic light nav is no longer the dark blue bar');
-assert(css.includes('--nt-nav-fg: #111827'), 'Classic light active tab is near-black');
-assert(css.includes('--nt-nav-fg-idle: #6b7280'), 'Classic light idle tabs are gray');
+assert(css.includes('--nt-chrome-nav: #1e3a8a'), 'Classic light nav is the navy bar');
+assert(!css.includes('--nt-chrome-nav: #ffffff'), 'Classic light nav is not the white bar');
+assert(!css.includes('--nt-chrome-nav: #163d96'), 'Classic light nav is not the old #163d96 bar');
+assert(css.includes('--nt-nav-fg: #ffffff'), 'Classic light active tab is white');
+assert(css.includes('--nt-nav-fg-idle: #d3deff'), 'Classic light idle tabs are pale blue');
 assert(css.includes('--nt-chrome-fg: #ffffff'), 'Classic light header title stays white');
 assert(css.includes('color: var(--nt-chrome-fg) !important'), 'title uses --nt-chrome-fg (white on Classic light)');
 assert(css.includes('html[data-colour-pack="classic"] #bottom-nav'), 'Classic bottom-nav items use chrome tokens');
-assert(css.includes('--nt-chrome-nav: #0e0d0c'), 'Earthy dark nav is near-black, distinct from header');
+assert(css.includes('--nt-chrome-header: #32302b'), 'Earthy dark header stays charcoal');
+assert(css.includes('--nt-chrome-nav: #0e0d0c'), 'Earthy dark nav is the near-black bar');
 assert(!/html\.dark #app-header\.nt-maint-active \{\s*background-color: rgb\(31 41 55\)/.test(css), 'maint header must not hardcode gray-800');
 assert(css.includes('#grid-trigger-container'), 'timetable CTA has extra canvas gap');
 assert(css.includes('.nt-board-footer.mt-auto'), 'board footer padding stays on nt-board-footer mt-auto');
@@ -69,6 +80,9 @@ assert(css.includes('--nt-nav-h: 3.6rem'), 'bottom nav is 10% shorter than the p
 assert(!css.includes('--nt-nav-active-grow'), 'bottom nav tabs do not grow the active column');
 assert(/#bottom-nav-grid \{\s*display: grid/.test(css), 'bottom nav uses equal grid columns');
 assert(/#bottom-nav \.bottom-nav-item\.is-active \.nt-nav-glyph \{\s*background: var\(--nt-chrome-nav-active/.test(css), 'active tab icon sits on the pack chip');
+assert(css.includes('#bottom-nav .bottom-nav-item.is-active .nt-nav-icon-line { display: none;'), 'active tab hides the outline icon');
+assert(css.includes('#bottom-nav .bottom-nav-item.is-active .nt-nav-icon-fill { display: block;'), 'active tab fills the icon');
+assert(css.includes('#bottom-nav .nt-nav-icon-fill { display: none;'), 'idle tabs keep the outline icon');
 assert(css.includes('color-mix(in srgb, var(--nt-chrome-fg) 45%, transparent)'), 'inactive tabs fall back to a dimmer mix when a pack has no idle ink');
 assert(!css.includes('color-mix(in srgb, var(--nt-chrome-fg) 70%, transparent)'), 'inactive tabs are not 70% white');
 assert(!css.includes('#bottom-nav .bottom-nav-item.is-active::before'), 'active tab has no top bar');
@@ -367,16 +381,22 @@ assert(css.includes(':not(#planner-train-sheet-modal):not(#help-modal):not(#sche
 assert(css.includes('--nt-sys-bottom'), 'appearance defines --nt-sys-bottom');
 assert(css.includes('max-height: 620px'), 'very short screens ease the bottom nav');
 assert(css.includes('--nt-chrome-nav-active'), 'active tab uses --nt-chrome-nav-active');
-assert(css.includes('--nt-chrome-nav-active: #e5e7eb'), 'Classic light tab chip is a light gray capsule');
-assert(css.includes('color-mix(in srgb, #93c5fd 24%, var(--nt-chrome-nav))'), 'Classic dark tab chip is a visible blue wash');
-assert(css.includes('--nt-nav-fg: #93c5fd'), 'Classic dark active tab stays light blue');
-assert(css.includes('--nt-nav-fg-idle: #7d92ad'), 'Classic dark idle tabs are dimmer than the active blue');
-assert(css.includes('color-mix(in srgb, #fff 12%, var(--nt-chrome-nav))'), 'Earthy dark tab chip is a quiet lift, not a loud ring');
-assert(css.includes('color-mix(in srgb, var(--nt-chrome-fg) 16%, var(--nt-chrome-nav))'), 'Earthy light tab chip is an ink wash');
+assert(css.includes('--nt-chrome-nav-active: rgba(255, 255, 255, 0.2)'), 'Light navy active chip is a white wash');
+assert(css.includes('--nt-chrome-nav-active: #1e2f52'), 'Dark navy active chip is a lifted navy');
+assert(css.includes('--nt-nav-fg: #9cc2ff'), 'Dark navy active tab is light blue');
+assert(css.includes('--nt-nav-fg-idle: #9fb0d4'), 'Dark navy idle tabs are dimmer than the active blue');
+assert(css.includes('--nt-chrome-nav-border: #1f2f50'), 'Dark navy bar keeps a navy top edge');
+assert(css.includes('0 -2px 10px rgba(15, 23, 42, 0.12)'), 'Light navy bar has the upward edge shadow');
+assert(css.includes('border-radius: 0'), 'bottom nav stays a full-width bar');
+assert(css.includes('--nt-chrome-nav: #ecebe6'), 'Earthy light nav is the cream bar');
+assert(css.includes('--nt-chrome-nav-border: #d8d6ce'), 'Earthy light nav edge is warm');
 assert(css.includes('--nt-nav-fg: #2c2822'), 'Earthy light active tab is ink');
-assert(css.includes('--nt-nav-fg-idle: #6f675c'), 'Earthy light idle tabs are quieter than the active ink');
-assert(css.includes('--nt-nav-fg: #f5f1e9'), 'Earthy dark active tab is warm paper');
-assert(css.includes('--nt-nav-fg-idle: #a89f91'), 'Earthy dark idle tabs are dimmer than the active paper');
+assert(css.includes('--nt-nav-fg-idle: #6f675c'), 'Earthy light idle tabs are warm gray');
+assert(css.includes('--nt-nav-fg: #f5f1e9'), 'Earthy dark active tab is cream');
+assert(css.includes('--nt-nav-fg-idle: #a89f91'), 'Earthy dark idle tabs are muted');
+assert(css.includes('color-mix(in srgb, var(--nt-chrome-fg) 16%, var(--nt-chrome-nav))'), 'Earthy light active chip is a warm wash');
+assert(css.includes('color-mix(in srgb, #fff 12%, var(--nt-chrome-nav))'), 'Earthy dark active chip is a light wash on the near-black bar');
+assert(!css.includes('html[data-colour-pack="earthy"]:not(.dark) #bottom-nav.bottom-nav-bar'), 'Earthy light nav does not take the navy edge shadow');
 const legal = readFileSync(new URL('../src/components/LegalArticle.astro', import.meta.url), 'utf8');
 assert(legal.includes('background: var(--nt-chrome-header, #1d4ed8)'), 'guide open bar stays on the header colour');
 assert(!legal.includes('background: var(--nt-chrome-nav'), 'guide open bar does not follow the nav fill');
@@ -457,6 +477,11 @@ assert(/#messages-thread-modal \{\s*align-items: stretch;/.test(hubModals), 'Fee
 assert(/#messages-thread-modal \{\s*align-items: stretch;\s*justify-content: center;/.test(hubModals), 'Feedback Hub CSS centers the sheet horizontally');
 assert(!/#messages-thread-modal \{\s*align-items: flex-end;/.test(hubModals), 'Feedback Hub CSS no longer docks with flex-end');
 assert(hubModals.includes('id="cache-clear-modal"'), 'Check for Updates has a confirm modal');
+assert(hubModals.includes('id="phone-reset-modal"') && hubModals.indexOf('phone-reset-modal') < hubModals.indexOf('M19 7l-.867 12.142A2'), 'Reset this App uses the same icon sheet as Check for Updates');
+assert(hubModals.includes('id="account-signout-modal"'), 'Sign out opens a confirm sheet');
+assert(!hubModals.includes('id="account-signout-confirm"'), 'Sign out no longer expands inside Account');
+assert(css.includes('html[data-colour-pack="earthy"].dark .planner-trip-fare'), 'Earthy dark Trip Fare chip stays readable');
+assert(css.includes('html[data-colour-pack="earthy"].dark .planner-trip-fare .dark\\:text-blue-300'), 'Earthy dark Trip Fare label is cream');
 assert(hubModals.includes('id="cache-clear-confirm-btn"'), 'Check for Updates confirm has Update');
 assert(hubModals.includes('This downloads the latest app onto this phone, then restarts Next Train.'), 'Check for Updates confirm explains the restart');
 assert(hubModals.includes('Your pinned route stays.'), 'Check for Updates confirm says the pinned route stays');
@@ -530,6 +555,17 @@ assert(!sidenavShare.includes('Earthy is cream paper'), 'Earthy blurb removed fr
 assert(sidenavShare.includes('setPrefsOpen(false, false)'), 'Theme accordion starts collapsed');
 
 const uiJs = readFileSync(new URL('../src/lib/ui.js', import.meta.url), 'utf8');
+assert(uiJs.includes('export function triggerNavTick'), 'bottom-nav tap has its own short tick');
+assert(uiJs.includes('navigator.vibrate(10)'), 'the tab tick is a 10ms vibration');
+assert(indexPage.includes('window.triggerNavTick?.()'), 'bottom-nav taps use the short tick');
+assert(!indexPage.includes('window.triggerHaptic?.()'), 'bottom-nav taps do not use the longer haptic');
+{
+    const finishAt = uiJs.indexOf('const finish = (e) =>');
+    const endAt = uiJs.indexOf("contentArea.addEventListener('touchend', finish");
+    const swipeFinish = finishAt >= 0 && endAt > finishAt ? uiJs.slice(finishAt, endAt) : '';
+    assert(swipeFinish.includes('switchTab(nextTab)') && !swipeFinish.includes('triggerNavTick') && !swipeFinish.includes('triggerHaptic'), 'a horizontal swipe does not vibrate');
+}
+assert(layout.includes('#view-community.view-section.active {\n        padding-bottom: calc(var(--nt-nav-h, 4rem) + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)));'), 'Community padding meets the bottom bar without a canvas strip');
 assert(uiJs.includes('safeCur === lastTab'), 'last content tab swipe-left opens Options');
 assert(uiJs.includes('canAccessPilotSurface'), 'swipe and hash restore respect pin-gated Map/Community');
 assert(uiJs.includes("m.openAppHub"), 'planner swipe-left calls openAppHub');
@@ -538,6 +574,12 @@ assert(uiJs.includes("modalId === 'route-modal' && !$currentRouteId.get()"), 'Se
 const hubJs = readFileSync(new URL('../src/lib/hub.js', import.meta.url), 'utf8');
 assert(hubJs.includes('openInboxReactionsModal(row, listOf())'), 'a Feedback Hub reaction chip opens who reacted');
 assert(hubJs.includes('inbox-reactions-modal'), 'Feedback Hub who-reacted sheet is a modal');
+assert(hubJs.includes('mt-auto flex max-h-[78vh]'), 'Feedback Hub reactions sit on the bottom edge');
+assert(css.includes(':not(#inbox-reactions-modal)'), 'Feedback Hub reactions are not lifted by the bottom-nav clearance');
+assert(css.includes('#inbox-reactions-modal {\n  padding: 0 !important;'), 'Feedback Hub reactions have no padding under the card');
+assert(uiJs.includes('function ensureSheetGrab'), 'a pull-down sheet grows the grab line');
+assert(uiJs.includes('ensureSheetGrab(modal)'), 'opening a sheet adds the grab line');
+assert(readFileSync(new URL('../src/components/PlannerModals.astro', import.meta.url), 'utf8').includes('data-sheet-grab'), 'Trip fare shows the pull-down line');
 assert(uiJs.includes("'inbox-reactions-modal': '#inbox-reactions'"), 'Feedback Hub reactions close on Back');
 assert(hubJs.includes('collapsePrefsAccordion'), 'opening Options collapses Theme & Preferences');
 assert(hubJs.includes('autosizeMessagesThreadInput'), 'Feedback Hub composer grows before scrolling');
@@ -630,6 +672,8 @@ assert(/<body[^>]*>\s*<RecoveryLifeline \/>/.test(layout), 'lifeline stays the f
 assert(layout.includes('--nt-shell-top'), 'shell is pinned below overlay chrome');
 assert(layout.includes('--nt-shell-h'), 'shell height follows the visible hole');
 assert(layout.includes('missing < 180'), 'URL-bar overlay uses the missing layout strip, not an invented tray');
+assert(layout.includes('var tabletWide = (window.innerWidth || 0) >= 768'), 'iPad does not treat a bottom toolbar gap as a top inset');
+assert(layout.includes('if (!tabletWide && shellTop < 1 && layoutH > shellH + 8)'), 'phones still lift the shell under a top URL bar');
 assert(layout.includes('Pin #nt-shell to the LIVE visual hole'), 'keyboard sizes the shell to the live visual hole');
 assert(layout.includes('#app-scroll:has(#view-map.active)'), 'Map still locks #app-scroll');
 assert(layout.includes('#view-community.view-section.active'), 'Community composer sits above the IME');
@@ -650,6 +694,7 @@ assert(layout.includes('body.modal-active #dev-modal > div'), 'admin canvas grow
 assert(layout.includes('background-color: #f9fafb'), 'admin overlay canvas is gray-50, not black');
 assert(layout.includes('classList.toggle(\'nt-keyboard\''), 'keyboard class is stamped on html');
 assert(layout.includes('var keyboard = !embedded && gap > 140'), 'Android keyboard test is still the gap');
+assert(layout.includes('if (pinch && !editing) keyboard = false'), 'pinch zoom does not hide the bottom bar');
 assert(layout.includes('function isIOS()'), 'iPhone keyboard pan has its own check');
 assert(layout.includes("iosKbMode = 'pan'"), 'an iPhone pan docks from offsetTop only');
 assert(layout.includes("iosKbMode = 'flush'"), 'an already-shrunk iPhone layout does not add a second inset');
@@ -662,6 +707,9 @@ assert(css.includes('#bottom-nav .bottom-nav-item.is-active'), 'active tab has a
 assert(css.includes('--nt-chrome-nav-active'), 'active tab highlight uses the pack token');
 assert(!css.includes("color-mix(in srgb, #fff 16%, var(--nt-chrome-nav))"), 'active tab dropped the loud 16% mix');
 assert(css.includes('border-bottom-left-radius: 1.25rem'), 'sidenav bottom-left is rounded above the oval');
+assert(css.includes('border-top-left-radius: 1.25rem'), 'sidenav top-left matches the bottom curve');
+assert(layout.includes('border-top-left-radius: 1.25rem'), 'sidenav top curve is in the shell rule');
+assert(layout.includes('top: env(safe-area-inset-top, 0px)'), 'sidenav top curve clears the status bar');
 assert(layout.includes('body.nav-bottom:not(.nt-immersive) #sidenav-overlay'), 'Options overlay has a dedicated rule');
 assert(/#sidenav-overlay \{\s*inset:\s*0;/.test(layout), 'Options scrim covers the full viewport including under the oval');
 
@@ -692,6 +740,8 @@ assert(!plannerModals.includes('Germiston or Koedoespoort'), 'planner instructio
 assert(!css.includes('th.nt-excl-head'), 'NO SVC header does not shift the train number with extra padding');
 
 const rendererGrid = readFileSync(new URL('../src/lib/renderer.js', import.meta.url), 'utf8');
+assert(rendererGrid.includes('See upcoming trains') && rendererGrid.includes('class="nt-upcoming-link"'), 'See upcoming trains is sentence case with a chevron row');
+assert(!rendererGrid.includes('See Upcoming Trains'), 'the old all-caps upcoming strip is gone');
 assert(rendererGrid.includes("isExport ? '' : 'border-gray-300 dark:border-gray-700'"), 'export grid skips pack border classes; in-app borders stay');
 assert(rendererGrid.includes("const borderColor = '#e5e7eb'"), 'export grid lines stay light grey');
 assert(rendererGrid.includes('isExport ? " font-mono font-bold" : " font-mono font-medium"'), 'export times are bold; in-app grid times stay medium');
@@ -699,6 +749,9 @@ assert(rendererGrid.includes("isExport ? '21px' : '14px'") && rendererGrid.inclu
 assert(rendererGrid.includes('font-size:18px') && rendererGrid.includes('font-weight:400') && rendererGrid.includes('line-height:14px;'), 'export train IDs are larger and regular weight; in-app IDs stay 14px');
 assert(!rendererGrid.includes('nt-station-col, th:first-child'), 'export snapshot does not restyle the station column beyond the old renderer');
 assert(css.includes('data-pilot-map'), 'bottom nav grows when Map is pin-gated on');
+assert(css.includes('#bottom-nav-map:not(.hidden)'), 'a cached Map pilot flag cannot force the tab visible');
+assert(css.includes('--nt-nav-h: 4.15rem'), 'five open tabs use a taller bar');
+assert(css.includes('clamp(10.5px, 3vw, 12.5px)'), 'five-tab labels stay readable and on one line');
 assert(css.includes('data-pilot-community'), 'bottom nav grows when Community is on');
 
 const adminChrome = readFileSync(new URL('../src/lib/admin-chrome.js', import.meta.url), 'utf8');

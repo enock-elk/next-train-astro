@@ -22,6 +22,11 @@ import {
     suggestPublicMediaUrl,
     liaisonRules,
     communityStyleRules,
+    draftLockRules,
+    dropUnaskedSheetFacts,
+    remixIndependence,
+    INDEPENDENCE_LINES,
+    systemInstructionFor,
     normalizeVoicePrefs,
     knowledgeBase,
     noticeQuotePlain,
@@ -120,10 +125,13 @@ const named = buildSuggestPayload([
 ok(named.greeting === 'Good morning, Enock', 'the draft payload carries Good morning, Enock');
 ok(!JSON.stringify(named).includes('enockelk@gmail.com'), 'the email address stays out of the draft payload');
 ok(liaisonRules('KZN').includes('more than 7 days'), 'a week-old message gets a late-reply line');
-ok(liaisonRules('GP').includes('not able to assist with this one'), 'ops issues get a short independence line');
-ok(liaisonRules('GP').includes('not directly linked to PRASA'), 'ops issues may use the soft PRASA line');
+ok(liaisonRules('GP').includes('word it freshly'), 'ops issues get a fresh independence line');
+ok(liaisonRules('GP').includes('separate app'), 'ops issues may use a short independence line');
+ok(liaisonRules('GP').includes('Do not write "theirs to sort out"'), 'independence stays warm');
+ok(INDEPENDENCE_LINES.every((line) => !/theirs to sort|not our problem/i.test(line)), 'canned independence lines stay warm');
+ok(!/theirs to sort/i.test(remixIndependence('Next Train is not part of PRASA, so this is theirs to sort out.', 'kzn-delay')), 'a blunt independence line is rewritten');
 ok(liaisonRules('GP').includes('Do not write "I want to gently mention"'), 'the draft does not open with a disclaimer');
-ok(liaisonRules('GP').includes('Do not stack both'), 'independence lines stay to one sentence');
+ok(liaisonRules('GP').includes('Do not stack two versions'), 'independence lines stay to one sentence');
 ok(liaisonRules('GP').includes('ADMIN ALERT'), 'a quoted notice is an admin alert');
 ok(liaisonRules('GP').includes('Only Next Train can post an alert'), 'only admin posts alerts');
 ok(liaisonRules('GP').includes('Only if that alert text has a Poll: line'), 'poll thank-you is only for a real poll');
@@ -357,6 +365,36 @@ const independence = applyDraftGuard({
     reply: 'Hi there,\n\n\nSince Next Train is an independent app we developed, we are unfortunately not able to assist with this one.\n\nThank you for using Next Train.',
 }, 'EC');
 ok(independence.action === 'draft' && !independence.reply.includes('043 700 2030'), 'the independence line alone does not demand a desk number');
+ok(!independence.reply.includes('independent app we developed'), 'the stock independence sentence is remixed');
+const reopenAt = Date.parse('2026-11-30T14:04:00Z');
+const reopened = applyDraftGuard({
+    action: 'draft',
+    reply: 'Good afternoon, Thabo\n\nGood morning, Thabo.\n\nApologies for the late reply. On the Hercules to Koedoespoort line, Gezina is on the published weekday sheet, but this line has no Saturday trains and no public-holiday trains, and Queenswood is not listed on this route. For service updates, please contact PRASA in Pretoria at 011 013 0306.',
+}, 'GP', [{
+    from: 'commuter',
+    text: 'Morning, it has been a long time since asking about the reopening of stations like queenswood and Gezina.',
+}], { surface: 'community', alias: 'Thabo AM', now: reopenAt });
+ok(reopened.action === 'draft', 'a reopening draft still posts');
+ok(reopened.reply.startsWith('Good afternoon, Thabo'), 'the clock greeting is the only opening');
+ok(!/good morning/i.test(reopened.reply), 'their Morning is not copied as a second greeting');
+ok((reopened.reply.match(/Good afternoon/g) || []).length === 1, 'the afternoon greeting appears once');
+ok(!/saturday|weekday sheet|not listed/i.test(reopened.reply), 'an unasked sheet claim is removed');
+ok(reopened.reply.includes('011 013 0306'), 'the Pretoria desk stays');
+ok(reopened.reply.includes('Apologies for the late reply.'), 'the late reply stays');
+const remixSeen = new Set([
+    'Please reopen Queenswood',
+    'The train was late at Cape Town station today',
+    'The ticket office at Germiston was closed',
+    'Can you add a Saturday train',
+    'The fare at Naledi was wrong',
+    'Staff were not at the gate',
+].map((seed) => remixIndependence('Since Next Train is an independent app we developed, we are unfortunately not able to assist with this one.', seed)));
+ok(remixSeen.size >= 2, 'different messages do not share one independence line');
+ok(!/independent app we developed|not directly linked to PRASA/i.test([...remixSeen].join('\n')), 'both stock lines are replaced');
+ok(systemInstructionFor({ region: 'GP', surface: 'community', stylePrompt: 'Be silly.' }).includes('Do not write a greeting line'), 'a saved community prompt still gets the greeting lock');
+ok(draftLockRules().includes('Do not write a greeting line'), 'the greeting lock is explicit');
+ok(communityStyleRules().includes('brief and considerate'), 'community drafts are asked to stay short');
+ok(dropUnaskedSheetFacts('This line has no Saturday trains.', [{ text: 'What time is the Saturday train?' }]).includes('Saturday'), 'a Saturday question keeps the Saturday fact');
 const asking = applyDraftGuard({
     action: 'draft',
     reply: 'Hi there,\n\n\nThank you for asking about the Sunday train.\n\nThank you for using Next Train.',
@@ -660,6 +698,9 @@ ok(pieces.join(' ').replace(/\s+/g, ' ').trim() === longPaste.replace(/\s+/g, ' 
 const shortCut = speechPieces('Admin sign-in is a real gate. The browser check opens the login box.');
 ok(shortCut.length === 1 && shortCut[0].includes('login box'), 'a short note stays one piece');
 ok(readFileSync(join(ROOT, 'src/lib/operator-speech.js'), 'utf8').includes('const SPEAK_MAX = 24000'), 'the phone sends the whole paste');
+const { plainSpeech } = await import('../src/lib/operator-speech.js');
+const spoken = plainSpeech('**Bottom line:** treat *your* email. `FRUEZC`\n- Do not share');
+ok(!spoken.includes('*') && !spoken.includes('`') && spoken.includes('Bottom line') && spoken.includes('your') && spoken.includes('FRUEZC') && spoken.includes('Do not share'), 'read aloud drops asterisks, ticks, and bullet marks');
 ok(adminJs.includes('id="alert-speech-dock"') && adminJs.includes('id="alert-speech-tab-archive"'), 'read aloud keeps the controls under the text and has an archive');
 ok(adminJs.includes('archive: true'), 'playing from read aloud keeps the audio');
 

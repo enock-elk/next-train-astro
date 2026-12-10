@@ -46,7 +46,7 @@ import ZoomControls from './ZoomControls.astro';
      The picture fills the screen. Close is a small control. Reactions sit on a bottom dock when the picture belongs to an alert. Pinch/pan lives on the stage. -->
 <div id="alert-image-lightbox" class="fixed inset-0 bg-black z-[160] hidden flex-col [touch-action:none]" role="dialog" aria-modal="true" aria-label="Image Preview">
     <div id="alert-image-lightbox-stage" class="relative flex-1 min-h-0 overflow-hidden flex items-center justify-center [touch-action:none]">
-        <img id="alert-image-lightbox-img" alt="Image Preview" draggable="false" decoding="sync" class="max-w-full max-h-full object-contain select-none pointer-events-none">
+        <img id="alert-image-lightbox-img" alt="Image Preview" draggable="false" decoding="sync" class="max-w-full max-h-full object-contain select-none pointer-events-none [touch-action:none]">
         <ZoomControls />
     </div>
     <button type="button" id="alert-image-lightbox-download" class="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 z-20 w-11 h-11 rounded-full bg-black/55 text-white flex items-center justify-center border border-white/20 focus:outline-none [touch-action:manipulation]" aria-label="Download">
@@ -229,6 +229,7 @@ import ZoomControls from './ZoomControls.astro';
 <!-- PLANNER FARE BREAKDOWN (beta / admin) -->
 <div id="planner-fare-breakdown-sheet" class="fixed inset-0 left-0 right-0 bg-gray-900/60 z-[135] hidden flex items-end justify-center p-0 backdrop-blur-md transition-opacity duration-300">
     <div class="bg-white dark:bg-gray-900 rounded-t-2xl shadow-2xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden border border-gray-200 dark:border-gray-700 border-b-0 transform transition-transform duration-300 scale-95">
+        <div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
         <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-start shrink-0 gap-3">
             <div class="min-w-0">
                 <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">

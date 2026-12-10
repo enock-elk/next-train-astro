@@ -46,6 +46,15 @@ export function triggerHaptic() {
     } catch(e) {}
 }
 
+/** Bottom-nav tap only. Shorter than a button haptic. A horizontal swipe does not call this. */
+export function triggerNavTick() {
+    try {
+        if (hapticsAreEnabled() && navigator.vibrate) {
+            navigator.vibrate(10);
+        }
+    } catch (e) {}
+}
+
 /** Let the next frame paint before heavy DOM work (INP). */
 export function yieldToPaint() {
     const sched = typeof globalThis !== 'undefined' ? globalThis.scheduler : undefined;
@@ -435,6 +444,7 @@ export function openSmoothModal(modalId, customOrigin = null, opts = null) {
         }
         lockBackgroundScroll();
         syncFullOverlayChrome();
+        ensureSheetGrab(modal);
     }
 
     if (modalId === 'route-modal') {
@@ -956,7 +966,7 @@ function toastAllowsShow(message, type, options = {}) {
 export function showToast(message, type = 'info', duration = 2500, actionHTML = '', options = {}) { 
     const plainToast = String(message || '').replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
     if (type === 'error' && plainToast) console.error('Toast:', plainToast);
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined') return false;
     const toastEl = document.getElementById('toast');
     const errorToast = type === 'error';
     const center = options.center === true;
@@ -969,9 +979,9 @@ export function showToast(message, type = 'info', duration = 2500, actionHTML = 
     // Debounce spamming. Ignore if the exact same message is already visible.
     // A new tap or send (options.action) may show that line again.
     if (!options.refresh && !options.action && toastEl && toastEl.classList.contains('show') && toastEl.innerText.includes(message.replace(/<[^>]*>?/gm, '').trim())) {
-        return;
+        return true;
     }
-    if (!toastAllowsShow(message, type, options)) return;
+    if (!toastAllowsShow(message, type, options)) return false;
 
     if (toastTimeout) clearTimeout(toastTimeout);
     toastTimeout = null;
@@ -1003,7 +1013,7 @@ export function showToast(message, type = 'info', duration = 2500, actionHTML = 
         document.head.appendChild(style);
     }
 
-    if (!toastEl) return;
+    if (!toastEl) return false;
 
     let bgClass = "bg-gray-900/90 dark:bg-gray-800/95";
     let textClass = "text-white";
@@ -1115,6 +1125,7 @@ export function showToast(message, type = 'info', duration = 2500, actionHTML = 
     if (safeDuration > 0) {
         toastTimeout = setTimeout(() => { toastEl.classList.remove('show'); }, safeDuration);
     }
+    return true;
 }
 
 /** Short "Copied" confirmation. Shows again if the same line is already up. */
@@ -1216,6 +1227,8 @@ let lbTracking = false;
 let lbLastTap = 0;
 let lbTapX = 0;
 let lbTapY = 0;
+/* iPad fires a click after the touch double tap. That second call toggles the zoom straight back off. */
+let lbTouchZoomUntil = 0;
 let lbSlides = [];
 let lbSlide = 0;
 let lbDragX = 0;
@@ -1243,6 +1256,7 @@ function resetAlertLightboxTransform() {
     lbMoved = false;
     lbTracking = false;
     lbLastTap = 0;
+    lbTouchZoomUntil = 0;
     const { img, overlay } = lightboxEls();
     if (img) {
         img.style.transition = '';
@@ -1271,6 +1285,15 @@ function lightboxState() {
     return { scale: lbScale, x: lbX, y: lbY };
 }
 
+/** Clamp to the picture. The stage is much larger than a letterboxed photo on iPad. */
+function lightboxFrameSize() {
+    const { img, stage } = lightboxEls();
+    return {
+        w: img?.offsetWidth || stage?.clientWidth || 0,
+        h: img?.offsetHeight || stage?.clientHeight || 0,
+    };
+}
+
 function applyLightboxState(next, animate) {
     lbScale = next.scale;
     lbX = next.x;
@@ -1291,14 +1314,15 @@ function zoomLightboxAt(clientX, clientY, nextScale = LB_ZOOM) {
         return;
     }
     const rect = img.getBoundingClientRect();
+    const frame = lightboxFrameSize();
     applyLightboxState(zoomAboutPoint(
         lightboxState(),
         clientX,
         clientY,
         rect,
         nextScale,
-        stage?.clientWidth || img.clientWidth,
-        stage?.clientHeight || img.clientHeight,
+        frame.w,
+        frame.h,
     ), true);
 }
 
@@ -1315,10 +1339,10 @@ function snapLightboxDismiss() {
 }
 
 function clampAlertLightboxPan() {
-    const { stage } = lightboxEls();
-    if (!stage) return;
-    const limitX = Math.max(0, (stage.offsetWidth * lbScale - stage.offsetWidth) / 2);
-    const limitY = Math.max(0, (stage.offsetHeight * lbScale - stage.offsetHeight) / 2);
+    const frame = lightboxFrameSize();
+    if (!(frame.w > 0) || !(frame.h > 0)) return;
+    const limitX = Math.max(0, (frame.w * lbScale - frame.w) / 2);
+    const limitY = Math.max(0, (frame.h * lbScale - frame.h) / 2);
     if (lbX > limitX) lbX = limitX;
     if (lbX < -limitX) lbX = -limitX;
     if (lbY > limitY) lbY = limitY;
@@ -1758,14 +1782,15 @@ function bindAlertImageLightbox() {
         const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
         const { img } = lightboxEls();
         const rect = (img || stage).getBoundingClientRect();
+        const frame = lightboxFrameSize();
         applyLightboxState(zoomAboutPoint(
             lightboxState(),
             e.clientX,
             e.clientY,
             rect,
             lbScale * Math.exp(-delta * 0.0016),
-            stage.clientWidth,
-            stage.clientHeight,
+            frame.w,
+            frame.h,
         ), false);
     }, { passive: false });
     stage.addEventListener('mousedown', (e) => {
@@ -1812,6 +1837,7 @@ function bindAlertImageLightbox() {
     });
     stage.addEventListener('dblclick', (e) => {
         e.preventDefault();
+        if (Date.now() < lbTouchZoomUntil) return;
         zoomLightboxAt(e.clientX, e.clientY);
     });
     stage.addEventListener('touchstart', (e) => {
@@ -1833,6 +1859,9 @@ function bindAlertImageLightbox() {
             if (lbStepping) return;
             lbRawX = e.touches[0].clientX;
             lbRawY = e.touches[0].clientY;
+            if (Date.now() - lbLastTap < 420 && Math.hypot(lbRawX - lbTapX, lbRawY - lbTapY) < 56) {
+                e.preventDefault();
+            }
             lbStartX = lbRawX - lbX;
             lbStartY = lbRawY - lbY;
             lbPanning = lbScale > 1;
@@ -1848,12 +1877,13 @@ function bindAlertImageLightbox() {
             e.preventDefault();
             lbMoved = true;
             const { img } = lightboxEls();
+            const frame = lightboxFrameSize();
             const next = pinchGestureMove(
                 lbPinch,
                 e.touches[0],
                 e.touches[1],
-                stage.clientWidth,
-                stage.clientHeight,
+                frame.w,
+                frame.h,
             );
             lbScale = next.scale;
             lbX = next.x;
@@ -1936,9 +1966,13 @@ function bindAlertImageLightbox() {
         const tx = t ? t.clientX : lbRawX;
         const ty = t ? t.clientY : lbRawY;
         const now = Date.now();
-        if (now - lbLastTap < 280 && Math.hypot(tx - lbTapX, ty - lbTapY) < 36) {
+        const coarse = window.matchMedia('(pointer: coarse)').matches;
+        const windowMs = coarse ? 420 : 280;
+        const slop = coarse ? 56 : 36;
+        if (now - lbLastTap < windowMs && Math.hypot(tx - lbTapX, ty - lbTapY) < slop) {
             e.preventDefault();
             lbLastTap = 0;
+            lbTouchZoomUntil = Date.now() + 700;
             zoomLightboxAt(tx, ty);
             return;
         }
@@ -2566,9 +2600,11 @@ export function switchTab(tab, opts = null) {
     // Presence only while Community is visible. Bind first so a cold Community
     // tab (before hub idle-import) still has click handlers.
     if (tab === 'community') {
-        document.querySelector('#view-community .community-feed-scroll')?.classList.add('is-parking');
-        document.getElementById('community-feed-loading')?.classList.remove('hidden');
-        if (typeof window.parkCommunityOpen === 'function') window.parkCommunityOpen();
+        const cachedOpen = typeof window.parkCommunityOpen === 'function' && window.parkCommunityOpen();
+        if (!cachedOpen) {
+            document.querySelector('#view-community .community-feed-scroll')?.classList.add('is-parking');
+            document.getElementById('community-feed-loading')?.classList.remove('hidden');
+        }
         import('./community.js').then((m) => {
             m.bindCommunityUi?.();
             m.openRouteCommunity?.();
@@ -2684,7 +2720,7 @@ export function setupSwipeNavigation() {
     };
 
     const swipeIgnoreFrom = (target) => !!target?.closest?.(
-        'input, textarea, select, [contenteditable="true"], #account-modal, .community-post-row, #community-reaction-sheet, #community-reactions-modal, #community-route-list, #community-reply-bar, #map-tab-frame, .map-tab-pane, iframe'
+        'input, textarea, select, [contenteditable="true"], #account-modal, .community-post-row, #community-reaction-sheet, #community-reactions-modal, #community-route-list, #community-composer-shell, #community-reply-bar, #map-tab-frame, .map-tab-pane, iframe'
     );
 
     const clearSwipe = () => {
@@ -3003,15 +3039,22 @@ function armOfflineChromeReshow() {
  * exists. Campus firewalls often blackhole workers.dev while GitHub / Firebase
  * still answer — do not paint "You are offline" in that case.
  */
-async function probeReachabilityUrl(url, timeoutMs = OFFLINE_CHROME_CONFIRM_MS) {
+async function probeReachabilityUrl(url, timeoutMs = OFFLINE_CHROME_CONFIRM_MS, parentSignal) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const onParent = () => controller.abort();
+    if (parentSignal) {
+        if (parentSignal.aborted) controller.abort();
+        else parentSignal.addEventListener('abort', onParent, { once: true });
+    }
     try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
         await fetch(url, { signal: controller.signal, cache: 'no-store' });
-        clearTimeout(timer);
         return true;
     } catch {
         return false;
+    } finally {
+        clearTimeout(timer);
+        if (parentSignal) parentSignal.removeEventListener('abort', onParent);
     }
 }
 
@@ -3025,24 +3068,26 @@ async function confirmBrowserOffline() {
     if (document.visibilityState !== 'visible' || navigator.onLine) return false;
     const stamp = Date.now();
     const probes = [
-        `https://cache.nexttrain.co.za/config/maintenance.json?offlineChrome=${stamp}`,
-        `https://nexttrain-cache.enock.workers.dev/config/maintenance.json?offlineChrome=${stamp}`,
+        `https://cache.nexttrain.co.za/schedules/easterncape.json?offlineChrome=${stamp}`,
+        `https://nexttrain-cache.enock.workers.dev/schedules/easterncape.json?offlineChrome=${stamp}`,
         `https://metrorail-next-train-default-rtdb.firebaseio.com/.json?shallow=true&offlineChrome=${stamp}`,
         `https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/app-version.json?offlineChrome=${stamp}`,
     ];
     try { console.log('NT OfflineChrome: confirm start (OS offline, visible tab)'); } catch { /* ignore */ }
+    const stopProbes = new AbortController();
     const answered = await new Promise((resolve) => {
         let pending = probes.length;
         let settled = false;
         const finish = (value) => {
             if (settled) return;
             settled = true;
+            stopProbes.abort();
             resolve(value);
         };
         for (const url of probes) {
             let host = url;
             try { host = new URL(url).hostname; } catch { /* ignore */ }
-            probeReachabilityUrl(url).then((ok) => {
+            probeReachabilityUrl(url, OFFLINE_CHROME_CONFIRM_MS, stopProbes.signal).then((ok) => {
                 pending -= 1;
                 if (document.visibilityState !== 'visible' || navigator.onLine) {
                     finish(false);
@@ -3319,7 +3364,7 @@ function maintenanceToneClass(raw) {
     if (key === 'green') return 'nt-maint-tone-green';
     if (key === 'blue') return 'nt-maint-tone-blue';
     if (key === 'red') return 'nt-maint-tone-red';
-    return '';
+    return 'nt-maint-tone-amber';
 }
 
 function maintenanceIconHtml(iconKey) {
@@ -3812,9 +3857,47 @@ function sheetCardFromHost(host) {
     return host.querySelector(':scope > div:not([aria-hidden]):not([data-breakdown-scrim])') || host.firstElementChild;
 }
 
+const SHEET_GRAB_HTML = '<div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>';
+
+function cardHasSheetGrab(card) {
+    if (!card) return true;
+    if (card.querySelector('[data-sheet-grab]')) return true;
+    return /h-1 w-10 rounded-full|w-10 h-1 rounded-full/.test(card.innerHTML.slice(0, 700));
+}
+
+function ensureSheetGrab(host) {
+    if (!host || host.nodeType !== 1 || host.classList.contains('hidden')) return;
+    if (!isBottomSheetHost(host)) return;
+    const card = sheetCardFromHost(host);
+    if (!card || card === host || cardHasSheetGrab(card)) return;
+    card.insertAdjacentHTML('afterbegin', SHEET_GRAB_HTML);
+}
+
+function watchBottomSheetGrabs() {
+    if (typeof document === 'undefined' || window.__ntSheetGrabWatch || typeof MutationObserver === 'undefined') return;
+    window.__ntSheetGrabWatch = true;
+    const paint = (el) => {
+        if (!el || el.nodeType !== 1 || !el.id || el.classList.contains('hidden')) return;
+        ensureSheetGrab(el);
+    };
+    const obs = new MutationObserver((records) => {
+        records.forEach((rec) => {
+            if (rec.type === 'attributes') paint(rec.target);
+            rec.addedNodes?.forEach((node) => paint(node));
+        });
+    });
+    obs.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class'],
+        childList: true,
+        subtree: true,
+    });
+}
+
 function bindBottomSheetPullDismiss() {
     if (typeof document === 'undefined' || window.__ntSheetPullBound) return;
     window.__ntSheetPullBound = true;
+    watchBottomSheetGrabs();
     let drag = null;
 
     const resolveHost = (target) => {
@@ -3915,6 +3998,7 @@ function bindBottomSheetPullDismiss() {
 // --- ATTACH EXPORTS TO WINDOW FOR GLOBAL HTML ACCESS ---
 if (typeof window !== 'undefined') {
     window.triggerHaptic = triggerHaptic;
+    window.triggerNavTick = triggerNavTick;
     window.hapticsAreEnabled = hapticsAreEnabled;
     window.bindPasswordReveal = bindPasswordReveal;
     window.openSmoothModal = openSmoothModal;

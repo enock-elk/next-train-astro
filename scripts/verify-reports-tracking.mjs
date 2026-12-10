@@ -23,6 +23,9 @@ import {
 } from '../src/lib/rail-tracks.js';
 import {
     adaptiveOnboardPingMs,
+    shareUploadDue,
+    SHARE_UPLOAD_TIMEOUT_MS,
+    SHARE_UPLOAD_STALL_MS,
     compactPingsForMap,
     consensusProjectedPings,
     isRidePingGpsStale,
@@ -58,8 +61,10 @@ import {
     formatGpsPingClock,
     formatLastSeenWithPingClock,
     gpsPingSuccessAt,
+    RIDE_COAST_MAX_MS,
     RIDE_GPS_STALE_MS,
     RIDE_INTERPOLATION_MAX_MS,
+    isRidePingCoastOver,
 } from '../src/lib/gps-freshness.js';
 import { refineMotionFix, confirmStationaryWatchTick, reusableGeoFix, locateFixOrLast, GEO_REUSE_MAX_AGE_MS } from '../src/lib/geo-watch.js';
 import { $globalExclusions } from '../src/store.js';
@@ -263,7 +268,14 @@ assert(
     )?.lat === -25.751,
     'trusted high-accuracy locate wins over the map pin'
 );
-assert(RIDE_GPS_STALE_MS === 18000 && RIDE_INTERPOLATION_MAX_MS === 18000, 'grey pause and interpolation share an 18 second window');
+assert(RIDE_GPS_STALE_MS === 18000 && RIDE_INTERPOLATION_MAX_MS === 18000, 'sharer GPS loss and interpolation stay on an 18 second window');
+assert(RIDE_COAST_MAX_MS === 60000, 'receivers coast for a minute between uploads');
+assert(!isRidePingCoastOver({ acceptedAt: Date.now() - 20000 }), 'a 20 second gap is still on the map');
+assert(isRidePingCoastOver({ acceptedAt: Date.now() - 60000 }), 'a minute without a fix ends the coast');
+assert(SHARE_UPLOAD_TIMEOUT_MS === 4000 && SHARE_UPLOAD_STALL_MS === 20000, 'upload abort is 4s and the internal restart is 20s');
+assert(shareUploadDue({ now: 10000, lastOkAt: 6000, failStreak: 0, intervalMs: 5000 }) === false, 'a successful share does not write again inside the cadence');
+assert(shareUploadDue({ now: 10000, lastOkAt: 0, lastAttemptAt: 9000, failStreak: 1, intervalMs: 5000 }) === true, 'the first failed upload may retry');
+assert(shareUploadDue({ now: 10000, lastOkAt: 0, lastAttemptAt: 8000, failStreak: 2, intervalMs: 5000 }) === false, 'later failures wait out the cadence');
 assert(ONBOARD_FAST_PING_MS === 5000 && ONBOARD_MOVING_PING_MS === 6000 && ONBOARD_STATIONARY_PING_MS === 8000, 'onboard bands publish on the slower RTDB cadence');
 assert(SHARE_EAGER_GPS_MS === 3000 && SHARE_GPS_MISS_LIMIT === 6, 'GPS is tried every 3 seconds and pauses after 6 misses');
 assert(SHARE_EAGER_GPS_MS * SHARE_GPS_MISS_LIMIT === RIDE_GPS_STALE_MS, 'six 3 second misses are the 18 second pause');
@@ -796,7 +808,12 @@ assert(mapAppSource.includes('STATION_APPROACH_M'), 'trains slow approaching a s
 assert(mapAppSource.includes('STATION_DWELL_SEC'), 'trains dwell when GPS is at a station');
 assert(mapAppSource.includes('RIDE_INTERPOLATION_MAX_MS = 18000'), 'map interpolation caps at 18 seconds');
 assert(mapAppSource.includes('A successful GPS ping always cancels'), 'a new GPS ping retargets and cancels the previous glide');
-assert(mapAppSource.includes('applyRideTrainStalePause'), 'receivers grey the glyph after 18s without a ping');
+assert(mapAppSource.includes('applyRideTrainStalePause'), 'receivers grey the glyph when the coast window ends');
+assert(mapAppSource.includes('RIDE_COAST_MAX_MS = 60000'), 'receivers coast on the rail for up to a minute');
+assert(mapAppSource.includes('function coastRideMarker'), 'receivers slide along the rail between uploads');
+assert(ridePingsSource.includes('SHARE_UPLOAD_TIMEOUT_MS = 4 * 1000'), 'a share upload aborts after 4 seconds');
+assert(ridePingsSource.includes('function scheduleShareUpload'), 'GPS does not wait on the upload');
+assert(ridePingsSource.includes('export function shareUploadDue'), 'a failed upload retries one pose on the same cadence');
 assert(mapAppSource.includes('updateStationCallouts(pts)'), 'station callouts follow the moving train between pings');
 assert(mapPageSource.includes('transition: none !important'), 'the sharing station callout does not fade');
 assert(mapViewSource.includes('id="map-tracking-join"'), 'a receiver can join the train from the tracking card');
@@ -814,7 +831,7 @@ assert(ridePingsSource.includes('The live position is a moment behind.'), 'viewe
 assert(!ridePingsSource.includes('from the sharer'), 'pause copy does not call the person sharing a sharer');
 assert(mapTabSource.includes('pauseReasonCopy(pauseReason, owner)'), 'tracking card picks pause copy for the person looking');
 assert(mapTabSource.includes('nt-tracking-viewer'), 'viewer tracking card uses the compact viewer layout');
-assert(mapTabSource.includes('owner && isAdminAuthed()'), 'speed and GPS age stay on the sharer card');
+assert(mapTabSource.includes('owner && isAdminAuthed()'), 'direction warning stays on the admin sharer card');
 assert(mapViewSource.includes('nt-tracking-viewer'), 'viewer card style is in the map markup');
 assert(mapViewSource.includes('Join this share'), 'viewer card offers a button to join the share');
 assert(ridePingsSource.includes('SHARE_GPS_MISS_LIMIT'), 'the share pauses after six missed GPS tries');
@@ -860,7 +877,10 @@ assert(mapViewSource.includes('id="map-tracking-card"'), 'current contributor ha
 assert(mapViewSource.includes('id="map-tracking-dest"'), 'tracking card destination sits under the train number');
 assert(mapTabSource.includes('MAP_CARD_POS_KEY'), 'open tracking card remembers where it was dragged');
 assert(mapTabSource.includes('applyTrackingCardPos'), 'open tracking card does not snap back to the pill after a drag');
-assert(mapTabSource.includes('`Train ${trainId} ${stateLabel}`'), 'tracking card title is Train number then state');
+assert(mapTabSource.includes('`Train ${trainId}`'), 'tracking card title is the train number');
+assert(mapTabSource.includes('function trackingDisplayState'), 'a fresh stop is Stationary and a missing fix is GPS lost');
+assert(mapTabSource.includes("return 'Stationary'"), 'zero speed is not labelled paused');
+assert(mapTabSource.includes("return 'GPS lost'"), 'a missing fix is not labelled paused');
 assert(mapViewSource.includes('Real-Time:'), 'tracking status line labels Real-Time');
 assert(mapViewSource.includes('id="map-tracking-timetable-label"'), 'timetable label sits above the late line');
 assert(mapTabSource.includes('trackingTimetableLabel'), 'late line spells minutes on the tracking card');

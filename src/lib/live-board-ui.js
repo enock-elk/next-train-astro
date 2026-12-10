@@ -3,7 +3,7 @@
  * Thin controller bridging DOM ↔ live-board.js engine ↔ Renderer
  */
 import { ROUTES, FARE_CONFIG, fareMultiplierForListedTicket, getCorridorLabel } from './config.js';
-import { normalizeStationName, timeToSeconds, safeStorage, escapeHTML, formatTimeDisplay, formatRouteLabelPlain, formatRouteLabelHtml, expandJhbLabel, applyFittedLabel, fitRouteNameNodes, fitJhbNodes, isRealTime, shortSharedSourceLabel, warningTriangleSvg, schedulesBelongToRoute, commuterStationName, sheetStationTitle } from './utils.js';
+import { normalizeStationName, timeToSeconds, safeStorage, escapeHTML, formatTimeDisplay, formatRouteLabelPlain, formatRouteLabelHtml, expandJhbLabel, applyFittedLabel, fitRouteNameNodes, fitJhbNodes, isRealTime, shortSharedSourceLabel, routeInkClass, trainEndLabelHtml, schedulesBelongToRoute, commuterStationName, sheetStationTitle } from './utils.js';
 import { $currentRouteId, $userRegion, $userProfile, $fullDatabase, $schedules } from '../store.js';
 import { currentTime, loadAllSchedules, processRouteDataFromDBAsync } from './logic.js';
 import { showToast, triggerHaptic, openSmoothModal, closeSmoothModal, yieldToPaint } from './ui.js';
@@ -468,9 +468,9 @@ export function openFareModal(fareDetails, routeIdOverride) {
     if (!modal) {
         modal = document.createElement('div');
         modal.id = 'fare-modal';
-        modal.className = 'fixed inset-0 bg-black/80 z-[140] hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300';
+        modal.className = 'fixed inset-0 bg-black/80 z-[140] hidden flex items-center justify-center p-2 backdrop-blur-sm transition-opacity duration-300';
         modal.innerHTML = `
-            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-sm flex flex-col transform transition-transform duration-300 scale-95 max-h-[85vh]">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md flex flex-col transform transition-transform duration-300 scale-95 max-h-[85vh]">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-white dark:bg-gray-800 rounded-t-2xl shrink-0">
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white flex flex-col items-start justify-center" id="fare-zone-badge">Ticket Prices</h3>
                     <button type="button" id="fare-modal-x-btn" class="p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none" aria-label="Close">
@@ -510,8 +510,7 @@ export function openFareModal(fareDetails, routeIdOverride) {
             <div class="flex justify-between items-center py-3 border-b border-dashed border-gray-300 dark:border-gray-600"><span class="text-gray-600 dark:text-gray-400 text-sm font-bold">Return Trip</span><span class="font-black text-gray-900 dark:text-white text-lg">R${calc(prices.return, 'return')}</span></div>
             <div class="flex justify-between items-center py-3 border-b border-dashed border-gray-300 dark:border-gray-600"><span class="text-gray-600 dark:text-gray-400 text-sm font-bold">Weekly <span class="opacity-70 font-normal">(Mon-Fri)</span></span><span class="font-black text-gray-900 dark:text-white text-lg">R${calc(prices.weekly_mon_fri, 'pass')}</span></div>
             <div class="flex justify-between items-center py-3 border-b border-dashed border-gray-300 dark:border-gray-600"><span class="text-gray-600 dark:text-gray-400 text-sm font-bold">Weekly <span class="opacity-70 font-normal">(Mon-Sat)</span></span><span class="font-black text-gray-900 dark:text-white text-lg">R${calc(prices.weekly_mon_sat, 'pass')}</span></div>
-            <div class="flex justify-between items-center py-3"><span class="text-gray-600 dark:text-gray-400 text-sm font-bold">Monthly Pass</span><span class="font-black text-gray-900 dark:text-white text-lg">R${calc(prices.monthly, 'pass')}</span></div>
-            <p class="text-[10px] text-gray-500 dark:text-gray-400 text-center mt-2">Monthly fares apply from 1 December 2026.</p>`;
+            <div class="flex justify-between items-center py-3"><span class="text-gray-600 dark:text-gray-400 text-sm font-bold">Monthly Pass</span><span class="font-black text-gray-900 dark:text-white text-lg">R${calc(prices.monthly, 'pass')}</span></div>`;
     }
 
     const noteEl = document.getElementById('fare-confirm-note');
@@ -807,7 +806,7 @@ export function openScheduleModal(destination, dayOverride = null) {
         let isPassed = false;
         if (!dayOverride) isPassed = depSeconds < nowSeconds;
 
-        let divClass = 'p-3 rounded shadow-sm flex justify-between items-center transition-opacity duration-300';
+        let divClass = 'p-3 rounded flex justify-between items-center gap-3 transition-opacity duration-300';
         if (exclusionType && exclusionType !== 'special') {
             divClass += ' bg-red-50 dark:bg-red-900/20 opacity-90';
         } else if (exclusionType === 'special') {
@@ -825,15 +824,27 @@ export function openScheduleModal(destination, dayOverride = null) {
             firstNextTrainFound = true;
         }
 
+        const ink = routeInkClass(ROUTES, j.sourceRoute) || ROUTES[routeId]?.colorClass || '';
+        const listedEnd = toTitleCase(String(destination || '').replace(/ STATION/gi, ''));
         let sharedTag = '';
         if (j.isShared && j.sourceRoute) {
             const routeName = shortSharedSourceLabel(j.sourceRoute);
 
             if (j.isDivergent) {
-                const divDest = window.Renderer?._applyUIIntercepts(j.actualDestName) || j.actualDestName;
-                sharedTag = `<span class="inline-flex items-center text-[9px] font-bold text-red-600 bg-red-100 dark:text-red-300 dark:bg-red-900 px-1.5 py-0.5 rounded uppercase ml-2 border border-red-200 dark:border-red-800">${warningTriangleSvg()} To ${escapeHTML(toTitleCase(divDest))}</span>`;
+                const divDest = toTitleCase(window.Renderer?._applyUIIntercepts(j.actualDestName) || j.actualDestName || '');
+                sharedTag = trainEndLabelHtml({
+                    kind: 'caution',
+                    name: divDest,
+                    colorClass: ink,
+                    spoken: `Does not continue to ${listedEnd}. Goes to ${divDest}.`,
+                });
             } else {
-                sharedTag = `<span class="text-[9px] font-bold text-purple-600 bg-purple-100 dark:text-purple-300 dark:bg-purple-900 px-1.5 py-0.5 rounded uppercase ml-2">From ${escapeHTML(toTitleCase(routeName))}</span>`;
+                sharedTag = trainEndLabelHtml({
+                    kind: 'from',
+                    name: toTitleCase(routeName),
+                    colorClass: ink,
+                    spoken: `From ${toTitleCase(routeName)}`,
+                });
             }
         }
 
@@ -851,37 +862,50 @@ export function openScheduleModal(destination, dayOverride = null) {
             }
         }
 
-        if (exclusionType === 'special') {
-            rightPillHTML = '<span class="text-[10px] font-bold text-green-700 bg-green-100 dark:text-green-300 dark:bg-green-900 px-2 py-0.5 rounded-full uppercase whitespace-nowrap">Special</span>';
-        } else if (exclusionType) {
-            rightPillHTML = '<span class="text-[10px] font-bold text-red-600 bg-red-100 dark:text-red-300 dark:bg-red-900 px-2 py-0.5 rounded-full uppercase whitespace-nowrap border border-red-200 dark:border-red-800">No service</span>';
+        if (exclusionType && exclusionType !== 'special') {
+            rightPillHTML = '<span class="text-sm font-semibold text-red-600 dark:text-red-400">No service</span>';
         } else if (sharedTag) {
             rightPillHTML = sharedTag;
         } else if (type === 'Direct') {
             const terminusLabel = isShortTrip
                 ? shortDestName
                 : toTitleCase(String(destination || j.actualDestination || '').replace(/ STATION/gi, ''));
-            const terminusPillClass = isShortTrip
-                ? 'text-[10px] font-bold text-orange-700 bg-orange-100 dark:text-orange-300 dark:bg-orange-900 px-2 py-0.5 rounded-full uppercase whitespace-nowrap'
-                : 'text-[10px] font-bold text-green-700 bg-green-100 dark:text-green-300 dark:bg-green-900 px-2 py-0.5 rounded-full uppercase whitespace-nowrap';
             rightPillHTML = terminusLabel
-                ? `<span class="${terminusPillClass}">To ${escapeHTML(terminusLabel)}</span>`
-                : `<span class="${terminusPillClass}">To terminus</span>`;
+                ? (isShortTrip
+                    ? trainEndLabelHtml({
+                        kind: 'caution',
+                        name: terminusLabel,
+                        colorClass: ink,
+                        spoken: `Does not continue to ${listedEnd}. Goes to ${terminusLabel}.`,
+                    })
+                    : trainEndLabelHtml({
+                        kind: 'to',
+                        name: terminusLabel,
+                        colorClass: ink,
+                        spoken: `To ${terminusLabel}`,
+                    }))
+                : trainEndLabelHtml({ kind: 'to', name: 'terminus', colorClass: ink, spoken: 'To terminus' });
         } else {
-            let transferLabel = '';
+            let transferName = '';
             if (j.train1?.headboardDestination) {
-                transferLabel = `To ${toTitleCase(String(j.train1.headboardDestination).replace(/ STATION/gi, ''))}`;
+                transferName = toTitleCase(String(j.train1.headboardDestination).replace(/ STATION/gi, ''));
+                rightPillHTML = trainEndLabelHtml({
+                    kind: 'to',
+                    name: transferName,
+                    colorClass: ink,
+                    spoken: `To ${transferName}`,
+                });
             } else if (j.train1?.terminationStation) {
-                transferLabel = `Transfer @ ${toTitleCase(String(j.train1.terminationStation).replace(/ STATION/gi, ''))}`;
+                transferName = toTitleCase(String(j.train1.terminationStation).replace(/ STATION/gi, ''));
+                rightPillHTML = `<span class="text-sm font-semibold text-gray-500 dark:text-gray-400">Transfer at ${escapeHTML(transferName)}</span>`;
             } else {
-                transferLabel = 'Transfer';
+                rightPillHTML = '<span class="text-sm font-semibold text-gray-500 dark:text-gray-400">Transfer</span>';
             }
-            rightPillHTML = `<span class="text-[10px] font-bold text-orange-700 bg-orange-100 dark:text-orange-300 dark:bg-orange-900 px-2 py-0.5 rounded-full uppercase text-right leading-tight whitespace-nowrap">${escapeHTML(transferLabel)}</span>`;
         }
 
-        if (!exclusionType && j.isLastTrain) {
-            rightPillHTML += ' <span class="text-[10px] font-bold text-red-600 bg-red-100 dark:text-red-300 dark:bg-red-900 px-2 py-0.5 rounded-full uppercase border border-red-200 dark:border-red-800 ml-1">LAST TRAIN</span>';
-        }
+        let metaNote = '';
+        if (exclusionType === 'special') metaNote = ' \u00b7 Special';
+        if (!exclusionType && j.isLastTrain) metaNote = ' \u00b7 Last train';
 
         const trainLabelClass = exclusionType && exclusionType !== 'special'
             ? 'text-xs text-red-600 dark:text-red-400'
@@ -891,12 +915,12 @@ export function openScheduleModal(destination, dayOverride = null) {
             : 'text-lg font-bold text-gray-900 dark:text-white';
 
         div.innerHTML = `
-            <div>
-                <span class="${depClass}">${escapeHTML(formattedDep)}</span>
-                <div class="${trainLabelClass}">Train ${escapeHTML(String(trainName || ''))}</div>
+            <div class="min-w-0">
+                <span class="${depClass} tabular-nums">${escapeHTML(formattedDep)}</span>
             </div>
-            <div class="flex flex-col items-end gap-1 text-right shrink-0">
+            <div class="flex flex-col items-end gap-0.5 text-right min-w-0">
                 ${rightPillHTML}
+                <div class="${trainLabelClass}">Train ${escapeHTML(String(trainName || ''))}${metaNote}</div>
             </div>
         `;
         if (exclusionType && exclusionType !== 'special') {

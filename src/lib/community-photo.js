@@ -30,3 +30,26 @@ export function sanitizeCommunityPhotoUrl(url) {
         return null;
     }
 }
+
+/** Largest picture the stored address can ask for. The disc can stay small. */
+export function highestCommunityPhotoUrl(url) {
+    const safe = sanitizeCommunityPhotoUrl(url);
+    if (!safe) return '';
+    try {
+        const u = new URL(safe);
+        const host = u.hostname.toLowerCase();
+        if (host.endsWith('.googleusercontent.com') || host.endsWith('.ggpht.com')) {
+            return safe.replace(/=s\d+(-[a-z0-9-]*)?(?=$|[?#])/i, '=s0');
+        }
+        if (host === 'graph.facebook.com' || host.endsWith('.facebook.com') || host.endsWith('.fbcdn.net') || host.endsWith('.fbsbx.com')) {
+            u.searchParams.delete('type');
+            u.searchParams.set('width', '2048');
+            u.searchParams.set('height', '2048');
+            const next = u.href;
+            return next.length > MAX_PHOTO_URL ? safe : next;
+        }
+        return safe;
+    } catch {
+        return safe;
+    }
+}

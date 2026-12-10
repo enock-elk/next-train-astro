@@ -3692,6 +3692,10 @@
                 var at = Number(ping && (ping.fixAt || ping.acceptedAt || ping.lastPingAt || ping.at) || 0);
                 return !at || ((now || Date.now()) - at) >= RIDE_GPS_STALE_MS;
             }
+            function isPingCoastOver(ping, now) {
+                var at = Number(ping && (ping.fixAt || ping.acceptedAt || ping.lastPingAt || ping.at) || 0);
+                return !at || ((now || Date.now()) - at) >= RIDE_COAST_MAX_MS;
+            }
             function applyShareHidesUserDot(hide) {
                 hideUserDotForShare = !!hide;
                 var el = userMarker && userMarker.getElement && userMarker.getElement();
@@ -3719,7 +3723,7 @@
                 var z = typeof zoom === 'number' ? zoom : 12;
                 var far = z < 11;
                 var compact = z < 13;
-                var paused = !!(ping && ping.trackingState === 'paused') || isPingGpsStale(ping);
+                var paused = !!(ping && ping.trackingState === 'paused') || isPingCoastOver(ping);
                 var stuck = !!(ping && ping.trainStatus === 'stuck');
                 var box = far ? 36 : (compact ? 48 : 64);
                 var bearing = ping && Number.isFinite(ping.bearing) ? ping.bearing : 0;
@@ -3903,17 +3907,50 @@
                     updateStationCallouts(pts);
                 }, 200);
             }
+            function coastRideMarker(marker, now) {
+                var ping = marker && marker._ntRidePing;
+                if (!ping || marker._ntRideFrame) return;
+                if (ping.motionClass === 'still') return;
+                var speed = Number(ping.speedMps);
+                if (!Number.isFinite(speed) || speed < 1.5) return;
+                var routeId = ping.routeId || marker._ntRailRouteId;
+                var path = ridePathForRoute(routeId);
+                if (!path || path.length < 2) return;
+                var along = Number(marker._ntRailAlongM);
+                if (!Number.isFinite(along)) return;
+                var dest = Number(marker._ntCoastDestAlong);
+                var bearing = Number.isFinite(Number(ping.bearing)) ? Number(ping.bearing) : marker._ntRailBearing;
+                var dir = rideTravelDirAlongPath(path, along, dest, bearing);
+                var prev = Number(marker._ntCoastAt) || (now - 1000);
+                var dt = Math.min(1.2, Math.max(0, (now - prev) / 1000));
+                marker._ntCoastAt = now;
+                if (dt <= 0) return;
+                var next = along + speed * dt * dir;
+                if (Number.isFinite(dest)) {
+                    if (dir > 0 && along <= dest && next > dest) next = dest;
+                    if (dir < 0 && along >= dest && next < dest) next = dest;
+                }
+                var pos = pointAtRideAlongM(path, next);
+                if (!pos) return;
+                var facing = rideFacingAlongPath(path, next, dest, bearing);
+                commitRailPose(marker, pos[0], pos[1], Number.isFinite(facing) ? facing : bearing, next, routeId);
+            }
             function applyRideTrainStalePause() {
                 var now = Date.now();
                 Object.keys(rideTrainMarkers).forEach(function (trainId) {
                     var marker = rideTrainMarkers[trainId];
                     var ping = marker && marker._ntRidePing;
                     if (!marker || !ping) return;
-                    var stale = ping.trackingState === 'paused' || isPingGpsStale(ping, now);
-                    if (!stale || marker._ntRideGrey) return;
+                    var held = ping.trackingState === 'paused';
+                    var coastOver = isPingCoastOver(ping, now);
+                    if (!held && !coastOver) {
+                        coastRideMarker(marker, now);
+                        return;
+                    }
+                    if (marker._ntRideGrey) return;
                     marker._ntRideGrey = true;
                     ping.trackingState = 'paused';
-                    ping.pauseReason = ping.pauseReason || 'staleGps';
+                    ping.pauseReason = held ? (ping.pauseReason || 'user') : 'staleGps';
                     stopRideMarkerInterpolation(marker, marker._ntRideTarget);
                     paintLiveTrainIcon(marker, trainId, Number(marker._ntRideN) || 1, !!marker._ntRideMine, ping);
                 });
@@ -3939,9 +3976,11 @@
                     commitRailPose(marker, hold.lat, hold.lng, marker._ntRailBearing, marker._ntRailAlongM, marker._ntRailRouteId);
                 }
             }
-            // Keep in sync with src/lib/gps-freshness.js (RIDE_GPS_STALE_MS / RIDE_INTERPOLATION_MAX_MS).
+            // Keep in sync with src/lib/gps-freshness.js.
+            // 18s is the sharer's own GPS-loss window. Receivers coast for a minute.
             var RIDE_GPS_STALE_MS = 18000;
             var RIDE_INTERPOLATION_MAX_MS = 18000;
+            var RIDE_COAST_MAX_MS = 60000;
             var STATION_APPROACH_M = 160;
             var STATION_DWELL_SEC = 0.7;
             var STATION_CRAWL_SEC = 0.22;
@@ -4589,7 +4628,7 @@
                     const accuracyValue = firstFinitePingField('accuracy');
                     const railDistanceValue = firstFinitePingField('railDistanceM');
                     const pingAtValue = Number(newest.fixAt || newest.acceptedAt || newest.lastPingAt || newest.at || 0) || firstFinitePingField('fixAt') || firstFinitePingField('acceptedAt') || firstFinitePingField('at');
-                    const paused = newest.trackingState === 'paused' || isPingGpsStale(newest);
+                    const paused = newest.trackingState === 'paused' || isPingCoastOver(newest);
                     const dest = String(newest.destination || '').replace(/\s+STATION$/i, '').trim();
                     const spec = liveTrainIconSpec(map.getZoom(), trainId, Object.assign({}, newest, { bearing: row.bearing }));
                     const icon = L.divIcon({
@@ -4656,6 +4695,8 @@
                     marker._ntRideN = n;
                     marker._ntRideMine = mine;
                     marker._ntRideGrey = paused;
+                    marker._ntCoastDestAlong = row.destAlong;
+                    marker._ntCoastAt = Date.now();
                     interpolateRideMarkerLatLng(marker, [lat, lng], paused || motionClass === 'still', {
                         routeId: newest.routeId || list[0].routeId,
                         speedMps: speed,

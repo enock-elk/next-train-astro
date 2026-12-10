@@ -4,14 +4,21 @@
  * The phone listens to a fixed number of messages. Firebase bills Realtime
  * Database for bytes downloaded. limitToLast(N) is a count, so N messages is
  * the cap a phone can actually enforce. The database keeps the older messages
- * so Community Monitor can page through the full log. Each message is already
- * capped at 4000 characters. The bubble folds at the same length as an
- * alert (See more...), so a real note is stored whole and a pasted essay is not.
+ * so Community Monitor can page through the full log. A badge, a preload, or
+ * a public page must not poll that window. The badge reads community_index
+ * timestamps only. Message text is fetched when that room is opened. Each
+ * message is already capped at 4000 characters. The bubble folds at the same
+ * length as an alert (See more...), so a real note is stored whole and a
+ * pasted essay is not.
  */
 import { ALERT_SEE_MORE_WINDOW, isNextTrainAlertImageHost, sanitizeInlineAlertImageUrl } from './alerts-feed.js';
 
-/** Newest messages a phone listens to. The database keeps the rest. */
+/** Newest messages the worker keeps in one trim window. The database keeps the rest. */
 export const COMMUNITY_BUCKET_DEPTH = 80;
+/** Newest messages a phone fetches when a room opens. Older ones load on scroll up. */
+export const COMMUNITY_OPEN_DEPTH = 20;
+/** Timestamp rows the badge reads per room. Not the message text. */
+export const COMMUNITY_INDEX_LIMIT = 8;
 /** Hard send cap. A normal message fits. A pasted essay does not. */
 export const COMMUNITY_BODY_MAX = 4000;
 export const COMMUNITY_ADMIN_BODY_MAX = 4000;
@@ -68,6 +75,37 @@ export function isCommunityTombstone(post) {
     if (post.deleted === true) return true;
     const body = String(post.body || '');
     return body === DELETED_MESSAGE || body === DELETED_BY_ADMIN;
+}
+
+/**
+ * One public timestamp row. No message text. A deleted, hidden, or held
+ * message is left out so it cannot raise the badge.
+ * replyToPostId is the parent post when this row is a reply.
+ */
+export function communityIndexRow(message, { replyToPostId = '' } = {}) {
+    if (!message || typeof message !== 'object') return null;
+    if (message.hidden === true || message.pendingReview === true || message.shadowOnly === true) return null;
+    if (isCommunityTombstone(message)) return null;
+    const t = Number(message.timestamp) || 0;
+    const u = String(message.uid || '');
+    if (!(t > 0) || !u) return null;
+    const row = { t, u };
+    const parent = String(replyToPostId || '').trim();
+    if (parent) row.p = parent;
+    return row;
+}
+
+/** How many indexed timestamps are newer than this phone's cursor, excluding its own. */
+export function countCommunityIndexUnread(rows, myUid, lastSeen) {
+    const seen = Number(lastSeen) || 0;
+    let total = 0;
+    Object.values(rows || {}).forEach((row) => {
+        const t = Number(row?.t) || 0;
+        if (!(t > seen)) return;
+        if (myUid && row.u === myUid) return;
+        total += 1;
+    });
+    return total;
 }
 
 /**

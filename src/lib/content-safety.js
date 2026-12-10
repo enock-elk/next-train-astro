@@ -7,9 +7,10 @@
  *   review — hold for admin (moderation tab); do not show publicly
  *
  * nexttrain.co.za links are allowed. Other URLs are blocked, including
- * spaced evasions (www.nexttrain .co.za). Scam / selling packs are blocked
- * without catching ordinary commute notes. Profanity lists cover English
- * plus common ZA slang. Masked / lookalike forms match. Weak matches → review.
+ * spaced evasions (www.nexttrain .co.za). Scam packs and priced utility
+ * sales are blocked. Sell, electricity, and city power on their own are
+ * not. Profanity lists cover English plus common ZA slang. Masked /
+ * lookalike forms match. Weak matches → review.
  */
 import {
     ALLOWED_LINK_HOST,
@@ -52,10 +53,11 @@ export function checkContentSafety(text, { live = false, allowLinks = false } = 
     const probe = live ? raw.replace(/\S+$/, (last) => (/\s$/.test(raw) ? last : '')) : raw;
     const scam = classifyScamContent(live ? probe : raw);
     if (scam.block.length) {
+        const commerceOnly = scam.block.every((label) => label === 'commerce');
         return {
             ok: false,
             verdict: 'block',
-            reason: 'scam',
+            reason: commerceOnly ? 'commerce' : 'scam',
             message: "Couldn't post that.",
         };
     }

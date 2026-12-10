@@ -5,6 +5,138 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.10.6': [
+        'A live share keeps GPS and the on-screen marker moving while the upload is separate. One current ride_pings point is still the only write, on the same 5/6/8 second cadence (20 seconds while paused). A send aborts after 4 seconds and retries that one pose, on the timer, when the phone says it is online, and when the app is visible again. It does not upload a trail. If nothing has uploaded for 20 seconds, that send is dropped and the latest pose is tried again. The GPS watch stays up. A dropped database socket no longer deletes the ping. expiresAt still hides a share that has truly stopped. The map listener stays subscribed if the socket errors, and it still stops when you leave the map. Between uploads the train slides along the rail at the last speed for up to a minute, and the card keeps showing how old the fix is. A 20 second gap stays on the map. Location, motion, and the screen wake lock are asked from the share, map, or planner tap. A denial does not call GPS again. A grant from settings resumes the watch. Motion counts only after a real sensor event. One open phone for an hour is still about 450 to 720 small writes while moving, and one listener on that route’s pings while the map is open. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.10.5': [
+        'The live train card is the same for the person sharing and the person watching. It shows the next stop, where the train is along the route, speed, timing, how many riders are watching, and the GPS signal. A fresh fix at 0 km/h reads Stationary. A missing fix reads GPS lost. Paused is only when sharing is held. Refresh GPS, pause, and stop stay with the person sharing. A watcher can still join and say whether the train is really there. The distance off the line stays with the person sharing. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.10.4': [
+        'System Health has a Timetables and posters accordion. It stays closed until it is opened. Timetables are the printed sheets filed with this build. Posters are the service alert pictures on hand. Thumbnails or a list. A tap opens the picture. The two catalogues are read once, from this build, when the accordion opens. No database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.10.3': [
+        'On Community, Attach sits on the left of the message field. Play and Write sit on the right of that field. Write is a robot icon. Attach opens a poster grid, with Photo in the top right. A chosen poster shows as a small picture above the field, and a tap opens it full size. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.10.2': [
+        'Black box and DevTools lines use a plain job name. A host, a full address, a database path, and a sign-in token are left out. A community post read is "community room". A killswitch read is "killswitch". Lines already stored on the phone are cleaned the next time the app opens. No new read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.10.1': [
+        'Black box and DevTools lines name the job and the path: database, cache, telemetry, timetable copy. They do not include a host, a full address, or a sign-in token. Lines already stored on the phone are cleaned the next time the app opens. A reachability check that the cache already answered is not written down as a database failure. The timetable path is unchanged: paint the saved copy, read the small stamps, and skip the timetable download when that copy is current. The database timetable stays last, and only when nothing is painted. No new read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.09.8': [
+        'Tapping a community notice opens that notice\'s picture in full view. A different poster that finished downloading first was replacing it, so the Randfontein notice could show the network stoning poster. The saved picture is still used when it is the one already on screen. No new read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.09.7': [
+        'An older app can still send a community message that includes an email or a phone id. The message is kept. The email and phone id are removed from the public message on that write. If the phone still writes its own community_activity row, that row is left in place and only filled in. If it does not, the operator row and the unread mark are written once, about eight seconds later. That is one read of the operator row for that message, not a timer. A clean message does not write again. Opening a person still reads users/{uid}/email, then one community_activity row when the message has one. That row supplies the email if the account has none, and the phone id used to reply in Feedback. users/ and account_directory are unchanged. A live share from an older app that still includes an email is refused, so that email is not saved on the public ping. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.09.6': [
+        'One admin pass deletes email, phone id, and phone-model diagnostics from public community posts and replies, phone ids from delay reports and poll votes, and emails from public ride pings. It also clears Community room-count rows, because that session address was the phone id. It reads those rooms once, a few hundred messages, then again only if something was still there. A clean pass writes config/public_identity_stripped_v2 and does not read them again. It is not a timer. New public writes cannot store an email, a phone id, or those diagnostics. The account id stays on a message so a reply and a reaction still reach that person. A name and a photo the person chose stay. Operator-only community_activity and the moderation queue still keep the email and the phone id. Feedback threads are not deleted. A live share is still stored under the phone id, because that is the address the map already uses, and the email is not on it. Deploy firebase-database.rules.json and the community worker before the site, or the current site can still write the old fields until this build is on nexttrain.co.za. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.09.5': [
+        'A community message no longer stores the email or the phone id on the public room. The same send still writes that email and phone id on community_activity, which only an operator can read. A held message keeps them on the moderation queue and strips them from the copy that can be published. Opening a person from a message that has no email is one read of users/{uid}/email. A signed-in person cannot change their own ban, role, message allowance, or trust score. A feedback edit cannot change who the message is from. Feedback text is sanitized before it is shown. A live train share no longer writes the email onto the public ping. New phones mint the phone id with a random UUID. No new timer. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.09.4': [
+        'An operator Community name shows the build on other people\'s messages when that message stored one, or when that account has one. A missing message build is one read of users/{uid}/appVersion, and if that leaf is empty one read of account_directory/{uid}/appVersion. A refused read is tried again, up to five times, while that room stays open. It is not a timer. A pull-down sheet shows the same grab line as reactions. Feedback Hub reactions sit on the bottom edge, over the composer. One toast covers every waiting reaction, including two messages and an admin reaction on Feedback. A tap opens the newest of those messages, then the toast offers the next. Feedback notices are one small read of inbox_react_notice/{deviceId} on the same pass as the community reaction inbox, about every 5 minutes, a few hundred bytes until the row is deleted. Deploy firebase-database.rules.json so an admin reaction can write that notice. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.09.3': [
+        'Reset this App uses the same icon sheet as Check for Updates, from Options and from Account. Sign out opens that same kind of sheet instead of expanding inside Account. Maintenance icon and colour keep one menu: the extra premium menu is no longer wrapped around them, and the value is a hidden field so a phone cannot paint a native menu beside it. Community no longer leaves a canvas strip between the composer and the bottom bar. A bottom-bar tap uses a 10ms tick when Haptic feedback is on. A horizontal swipe does not. Earthy dark Trip Fare stays cream on the fare chip. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.09.2': [
+        'The What\'s New dot stays off when this build has no new public listing. It lights only when this version\'s card has notes and this phone has not opened them. The Options menu curves at the top the same way it curves above the bottom bar, on a phone, a tablet, and a desktop. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.09.1': [
+        'A quoted community message sits inside the composer, above the words being typed. On Edit profile the avatar choices grey out while Show my photo is on and a photo is saved, because that photo is what Community shows. Turning the photo off brings the avatar choice back. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.08.1': [
+        'Maintenance icon and colour are one menu each, and the icon is on the row. The native menu no longer paints beside them. Planner telemetry shows the version as a chip. Fare Save sits on the same row as the two menus. A correction shows how many people sent it, and a split when the prices disagree. Three phones that agree on one Single price, with no other Single price for that trip, publish that fare from this tab. Weekly and monthly stay collect-only. A commuter phone does not write the live fare. Replay on a fail opens Trip Planner on that day and clock. Alert Options and Data source start closed. The fares tab already downloads the votes. Auto-approve is one write of the live fare and one patch of that vote, only while this tab is open. No new commuter read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.07.10': [
+        'On a tablet only the Next Train board uses the 42rem column. Trip Planner, Community, and Alerts stay full width, as they were before V10_12.07.9. The header and the bottom bar stay full width. A phone and a desktop are unchanged. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.07.9': [
+        'On a tablet the home board, Trip Planner, Community, and Alerts use the same 42rem column as a desktop. The header and the bottom bar stay full width. The time sits with the train name. A phone stays full width, including in landscape. The full timetable, maps, and image preview stay full width. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.07.8': [
+        'Maintenance colours are flat and match the colour that was saved. Amber stays yellow. Editing an expired banner sets the expiry to today at 23:59 Johannesburg time. Alert severity is a one-line menu. A PDF is a document tile, not a storage address. Community shows Loading earlier messages while older posts arrive, and a down chevron jumps to the latest message. Composer notices sit in a small chip. Send is a round up arrow. A refused community message, including a link or a priced electricity sale, is held for an admin and is not posted. Sell, electricity, and city power on their own still post. One small moderation write per refused send, and no extra read. Fare corrections use the in-app menus, and Save sits at the bottom right. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.07.7': [
+        'On a desktop the home board, Trip Planner, Community, and Alerts use the same 42rem column as the route pages. The header and the bottom bar stay full width. The full timetable, maps, and image preview stay full width. A phone and a tablet keep the layout they already had. The next-train time and the train name sit together. What\'s New matches the ticket sheet, and Got it uses the shorter bar. The December monthly-fare line is gone from Ticket Prices. Image zoom sits clear of the reactions. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.07.6': [
+        'Close, Close Map, and Close Timetable sit in a shorter bar. The button stays full width. Each post stays live uses the same in-app menu as the alert severity picker. Operators get Write on the community composer, and that field can take a caret. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.07.5': [
+        'On a tablet the welcome route list uses the same 42rem column as the train sheets. Phones stay the narrow column. Ticket Prices uses that same sheet width as See upcoming trains, on a phone and on a tablet. See upcoming trains stays on one line, scales with the time box, and sits in a shorter strip. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.07.4': [
+        'See upcoming trains stays on one line inside the time box, on a narrow phone and on a tablet. The time box is a little wider so the words and the chevron fit. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.07.3': [
+        'The home time box is one step lighter than the card in every dark theme. Departing now is a green dot and green words. The countdown and the arrival line are lighter so they hold up in sunlight. See upcoming trains is a sentence-case row with a chevron. The warning triangle on a train that ends short stays, on the card and in the list. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.07.2': [
+        'The selected Next Train tab fills the same house, and Community fills the same two bubbles. The header no longer asks for a frosted blur. On an iPad in Safari the strip above the blue bar is Safari\'s own toolbar. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.07.1': [
+        'The upcoming list no longer paints a line-colour stripe on a train from another line. Each row has a faint outline around the whole entry, so one train is easy to tell from the next. Station pages that mix routes still use the stripe. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.06.7': [
+        'Train rows lead with the destination and put the train number under it. A train that reaches the listed end shows an arrow. A joining train shows an outline chip with a dot in its line colour. A train that does not reach the listed end shows the warning triangle and the real last stop in red, and nothing else on the row is red. Line colour is a 3px stripe on a train from another line, never the text. Classic dark: the board time wells sit on a raised navy step with a hairline instead of the near-black canvas, the direction names use the body ink, and danger, warn, and ok status tokens exist. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.06.6': [
+        'Upcoming trains and station pages label a destination with an arrow, a joining train with From, and a train that peels off with the warning triangle. The station name is the route line colour, with no filled pill. The upcoming list puts the time on the left and the train number with that label on the right. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.06.5': [
+        'The selected bottom-nav tab draws the filled icon. Idle tabs stay the outline. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.06.4': [
+        'On an iPad, sheets sit in a wider centred card and a short train list hugs its rows instead of filling the screen. A quick double tap on a picture zooms that picture and stays zoomed. The frosted band under the status bar was this app: a bottom toolbar gap was treated as a top inset, and the sheet blur smeared into that strip. Phones keep the same sheets and the same top inset. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.06.3': [
+        'A reaction on your own community message toasts once. The inbox row used to stay until that room was opened, and the seen flag lived only in memory, so every new visit showed the same notice again. The toast now stores that reaction on this phone and deletes the inbox row. A newer reaction on the same message can toast once. The read is still the badge poll, about every 5 minutes, a few hundred bytes until the row is gone, then an empty inbox. One phone on the home board stays under a few hundred kilobytes an hour. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.06.2': [
+        'On a tablet and a desktop the home board, Community, and the bottom bar fill the window, the same way Account and Alerts already do. The phone frame stays the 28rem column. Pinch zoom keeps the bottom bar on screen. Opening reactions keeps the dimmed sheet on that column: the sheet adds the visual viewport offset only while the page is zoomed. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.06.1': [
+        'The community badge orders community_index by the timestamp field through URLSearchParams, so the quotes are encoded once. A denied index read is traced once in the black box. The badge still reads timestamps only, once when the app opens and about every 5 minutes, a few hundred bytes per room. One phone on the home board stays under a few hundred kilobytes an hour. Deploy firebase-database.rules.json or that read stays permission denied and the badge stays at 0. The guide, About, and homepage name Best Township Solution at the FNB App of the Year Awards 2026, with the Hypertext and Stokvel Talk listings. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.04.2': [
+        'The community badge reads a timestamp index for every room in the region, once when the app opens and about every 5 minutes. It does not download message text. Opening a room paints the saved messages, and if the new copy is slow a toast says it is still fetching. The first fetch is the newest screenful. Older messages load when you scroll up. A deleted or hidden message is not in the index. One phone on the home board reads a few hundred bytes per room every 5 minutes, and the message window only when a room is opened. Deploy firebase-database.rules.json and the community worker or older rooms stay at 0 until a new message is posted. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.04.1': [
+        'A deleted community message does not light the unread badge on its own. Changing region clears the trip planner stations from the previous region. Read aloud sends the words without asterisks, bold marks, or bullet marks. After the board is up, the last community room this phone already opened refreshes once, so opening Community paints that copy. The live listener still starts only when Community is open, and a room this phone has never opened is not downloaded. One phone on the home board still stays under a few hundred kilobytes an hour, plus that one window when a room was opened before. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.02.3': [
+        'Community opens from the messages already on this phone, then the live room updates behind that. It scrolls once, onto new messages when those were already detected, and stays still while the reader is looking. A picture, a reaction, or a fresh copy of the same messages does not move the list. The open room listens for one changed post at a time instead of downloading the window again. Leaving the tab drops that listener. Presence writes once a minute and downloads that one session. A cache-edge answer cancels the Firebase reachability read. One phone on the home board stays under a few hundred kilobytes an hour. One phone sitting in a room reads the first window, then one post per new message. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.02.2': [
+        'A pressed bottom-nav tab keeps the same icon and draws it a little heavier. The shuttle card writes At Koedoespoort in the same white as the shuttle title, at the same small size. Independence lines in a draft stay warm. The ad graph can show impressions, dollars, or rands. Community Monitor says Photo when the newest message is a picture with no text. A shared alert from another region opens with that region\'s alerts in the sheet and leaves the board on the region already selected. Closing the sheet returns the bell to that board. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.02.1': [
+        'Community unread no longer reads every room every 20 seconds. A room this phone has not opened is not downloaded. Other tabs check at most every 10 minutes, and only rooms already opened. Community itself checks about every 3 minutes. The home board does not preload the room. A route page loads the room once. A cache-edge miss still tries the edge, then the GitHub dump, and does not download the timetable from Firebase when one is already painted. The probe reads the cached Eastern Cape file, which the live edge already stores, instead of an uncached Firebase config path. One phone left on the home board stays under a few hundred kilobytes an hour. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_11.30.1': [
+        'Community and feedback drafts use one greeting, the time of day now, and do not copy Morning or Afternoon from the message. A station reopening is not answered with Saturday or weekday sheet facts the message did not ask. Community drafts stay short. The independence line changes with the message. An admin tap on a profile photo opens the full picture. New accounts start with profile photo visibility on. Existing accounts stay as they are. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_11.29.2': [
+        'Community Monitor sits flush to the screen, and the message field stays above the bottom edge. Holding a message keeps the selection instead of flashing and clearing. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_11.29.1': [
+        'Five bottom-nav tabs are a bit taller, and Trip Planner stays on one line. Map no longer paints from a saved pilot flag before the live check. Sign-out drops the admin chrome. Experimental features has a People with access accordion. It lists each device grant, the account name when one is linked, and the features that are on. Clear removes that grant. Sign-out and Reset this App keep the device id, so a Map grant stays until it is cleared. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_11.28.15': [
+        'Community avatars stay as a letter until the public profile says the photo is on, or until this session is an admin. A photo on an older message no longer flashes and then disappears. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_11.28.14': [
+        'Community Monitor drops the empty band under the route header. Hold a message to put the SVG actions in that header. A tap no longer selects it. Back clears the selection before leaving the thread. Read aloud Archive lists saved readings with a play button and no player. Play opens Current and uses the stored audio. Playing a community message, an inbox message, or a Co-Pilot draft is kept in that archive. Five bottom-nav tabs stay on one row, and the icons and labels shrink to fit. A quoted community message highlights in blue when the scroll arrives. Admins see a community profile photo when one is stored, even if the rider turned photos off. Other people still follow that setting. The account card shows Profile photo On or Off, and Delete account removes the live profile. The points and star sit in one oval shaded bronze, silver, gold, or platinum. Dev Mode date fields read 01 Nov 2026. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_11.28.13': [
+        'Earthy bottom nav is earthy again. Light Earthy is the cream bar, with warm gray idle tabs and ink on a warm chip. Dark Earthy is the near-black bar, with a cream active tab. Classic stays the navy bar. Community reaction chips all use the same white fill. The light-nav to-do now says Classic only. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_11.28.12': [
+        'Classic and Earthy bottom nav is the navy bar. Light mode is navy, with pale blue idle tabs and a white active tab on a white wash. Dark mode is the darker navy, with a lighter blue active tab. The header and the Community icon stay as they are. The roadmap has a to-do to bring the light bar back later. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_11.28.11': [
         'Community message times sit the same distance above the bottom corner of the bubble. The Per day tile shows the average rand amount for this month as soon as Live Telemetry opens. Tapping it still lists impressions, dollars, and rands. The ad graph opens on this month. No commuter What\'s New. forceShow stays false.',
     ],

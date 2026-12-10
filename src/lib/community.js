@@ -7,6 +7,7 @@
  *   route_community/{routeId}/post_reactions/{postId}/{uid} = { emoji, at }
  *   reaction_inbox/{authorUid}/{postId} = { emoji, at, from, routeId, name }
  *   community_deleted/{routeId}/{messageId}  admin-only copy of a removed message
+ *   community_index/{routeId}/{messageId} = { t, u, p? }  public timestamps, no message text
  *   moderation_queue/{reportId}
  *
  * Shadow-ban policy: rules reject writes; client still shows the author's
@@ -15,7 +16,7 @@
 import { APP_VERSION, COMMUNITY_WORKER_FALLBACK_URL, COMMUNITY_WORKER_URL, DYNAMIC_BASE_URL, REPLY_WORKER_URL, ROUTES } from './config.js';
 import { formatAccountDisplayName } from './display-name.js';
 import { safeStorage, escapeHTML, expandJhbLabel, applyFittedLabel, applyFittedLabels, formatRouteLabelPlain, commuterStationName } from './utils.js';
-import { sanitizeCommunityPhotoUrl } from './community-photo.js';
+import { highestCommunityPhotoUrl, sanitizeCommunityPhotoUrl } from './community-photo.js';
 import { profilePhotosOn, settleDeferredPictures } from './data-saver.js';
 import { renderTextWithShareChips } from './share-chips.js';
 import { hydrateAlertPosterImages, renderSharedMediaHtml } from './alerts-channel.js';
@@ -23,7 +24,7 @@ import { fetchLinkPreview, hydrateLinkPreviews, isOwnSiteUrl, storedLinkPreviewM
 import { $currentRouteId, $schedules, $userRegion, $deviceId } from '../store.js';
 import { captureSenderStation } from './auto-locate.js';
 import { formatFeedbackDiagLine } from './feedback-diag-line.js';
-import { feedbackDiagnostics } from './hub.js';
+import { feedbackDiagnostics, focusFeedbackReaction } from './hub.js';
 import { $account, offerNextTrainAccount } from './account.js';
 import { isAdminAuthed } from './admin-chrome.js';
 import { speakOperatorCopy } from './operator-speech.js';
@@ -62,7 +63,11 @@ import {
     COMMUNITY_ADMIN_IMAGE_MAX,
     COMMUNITY_BODY_MAX,
     COMMUNITY_BUCKET_DEPTH,
+    COMMUNITY_INDEX_LIMIT,
+    COMMUNITY_OPEN_DEPTH,
     COMMUNITY_SEE_MORE_WINDOW,
+    communityIndexRow,
+    countCommunityIndexUnread,
     clipCommunityText,
     communityTextLength,
     DELETED_BY_ADMIN,
@@ -80,8 +85,8 @@ const COMPOSER_HOLD_MAX = 8000;
 function communityTooLongMessage() {
     return 'That message is too long for one post. Shorten it a little. Your text is still in the box.';
 }
-/** Phone listeners share this count. The database keeps older messages for Community Monitor. */
-const FEED_LIMIT = COMMUNITY_BUCKET_DEPTH;
+/** First window when a room opens. Older messages load on scroll up. Monitor still pages the full log. */
+const FEED_LIMIT = COMMUNITY_OPEN_DEPTH;
 const RATE_KEY = 'communityPostRateV1';
 const AUTH_GLOBAL_MS = 30 * 60 * 1000;
 const AUTH_GLOBAL_MAX = 8;
@@ -97,6 +102,12 @@ let postsListenRouteId = null;
 let postsSnapSeen = false;
 /** Resolves when that snapshot arrives, or false after a short wait. */
 let postsReady = Promise.resolve(false);
+/** Child events for the open room. A change downloads that post, not the window. */
+let postsListenMap = new Map();
+let postsFlushTimer = 0;
+let postsEmptyTimer = 0;
+let postsSawLive = false;
+let postsReadyFinish = null;
 /** @type {(() => void) | null} */
 let reactionsUnsub = null;
 /** @type {string | null} */
@@ -144,11 +155,14 @@ let unreadPollTimer = null;
 let quotaHintTimer = null;
 const UNREAD_SEEN_PREFIX = 'communityLastSeen_';
 const LAST_ROOM_PREFIX = 'communityLastRoom_';
-const UNREAD_POLL_MS = 45 * 1000;
-/** Home, planner, and map have no live room. This is the only new-message signal. */
-const UNREAD_AWAY_MS = 20 * 1000;
+/**
+ * Timestamps only, for every room in the region. Five minutes is the cap.
+ * A 20 second poll of message text was the November 2026 download bill.
+ */
+const UNREAD_POLL_MS = 5 * 60 * 1000;
+const UNREAD_AWAY_MS = 5 * 60 * 1000;
 const UNREAD_RETRY_MS = 2500;
-const UNREAD_RESUME_MS = 12 * 1000;
+const UNREAD_RESUME_MS = 5 * 60 * 1000;
 let unreadPolledAt = 0;
 let unreadCountedAt = 0;
 let unreadRetryTimer = 0;
@@ -272,26 +286,40 @@ async function authQuery() {
     return token ? `?auth=${encodeURIComponent(token)}` : '';
 }
 
-function communityActivityPayload(payload, kind) {
+function communityActivityPayload(payload, kind, contact = null) {
+    const email = String(contact?.email || '').trim().slice(0, 120);
+    const deviceId = String(contact?.deviceId || '').trim().slice(0, 120);
     return {
         kind,
         postId: payload.postId,
         ...(kind === 'reply' ? { replyId: payload.replyId } : {}),
         uid: payload.uid,
         timestamp: payload.timestamp,
+        ...(email ? { email } : {}),
+        ...(deviceId ? { deviceId } : {}),
     };
 }
 
-async function writeCommunityActivity(routeId, messageId, payload, kind, q) {
+async function writeCommunityActivity(routeId, messageId, payload, kind, q, contact = null) {
     const res = await fetch(
         `${DYNAMIC_BASE_URL}community_activity/${encodeURIComponent(routeId)}/${encodeURIComponent(messageId)}.json${q}`,
         {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(communityActivityPayload(payload, kind)),
+            body: JSON.stringify(communityActivityPayload(payload, kind, contact)),
         }
     );
     if (!res.ok) throw new Error(`Activity index failed (${res.status})`);
+    const row = communityIndexRow(payload, { replyToPostId: kind === 'reply' ? payload.postId : '' });
+    if (!row) return;
+    await fetch(
+        `${DYNAMIC_BASE_URL}community_index/${encodeURIComponent(routeId)}/${encodeURIComponent(messageId)}.json${q}`,
+        {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(row),
+        }
+    ).catch(() => {});
 }
 
 export { isShadowBanned };
@@ -473,10 +501,11 @@ function renderAvatarHtml(photoURL, name, color, emoji, large = false) {
         ? `<span class="community-avatar-emoji" style="font-size:${large ? '1.75rem' : '0.95rem'}" aria-hidden="true">${escapeHTML(face)}</span>`
         : avatarMarkHtml(name, color, large);
     const size = large ? '3.25rem' : '1.625rem';
-    const safePhoto = profilePhotosOn() ? sanitizeCommunityPhotoUrl(photoURL) : '';
+    const safePhoto = (isAdminAuthed() || profilePhotosOn()) ? sanitizeCommunityPhotoUrl(photoURL) : '';
     if (safePhoto) {
+        const fullPhoto = highestCommunityPhotoUrl(safePhoto) || safePhoto;
         return `<span class="relative inline-flex shrink-0" style="width:${size};height:${size}">
-            <img src="${escapeHTML(safePhoto)}" alt="" class="rounded-full object-cover bg-gray-200 dark:bg-gray-700" style="width:${size};height:${size}" loading="lazy" onerror="this.classList.add('hidden');const f=this.parentElement.querySelector('.avatar-fallback');if(f)f.classList.remove('hidden');"/>
+            <img src="${escapeHTML(safePhoto)}" data-full-photo="${escapeHTML(fullPhoto)}" alt="" class="rounded-full object-cover bg-gray-200 dark:bg-gray-700" style="width:${size};height:${size}" loading="lazy" onerror="this.classList.add('hidden');const f=this.parentElement.querySelector('.avatar-fallback');if(f)f.classList.remove('hidden');"/>
             <span class="avatar-fallback community-avatar-disc hidden absolute inset-0 rounded-full flex items-center justify-center" style="--nt-avatar:${ink};width:${size};height:${size}">${mark}</span>
         </span>`;
     }
@@ -531,8 +560,10 @@ function setReplyDraft(post, routeId) {
 
 function paintReplyBar() {
     const bar = document.getElementById('community-reply-bar');
+    const shell = document.getElementById('community-composer-shell');
     if (!replyDraft) {
         bar?.classList.add('hidden');
+        shell?.classList.remove('is-quoting');
         return;
     }
     const nameEl = document.getElementById('community-reply-bar-name');
@@ -540,6 +571,7 @@ function paintReplyBar() {
     if (nameEl) nameEl.textContent = replyDraft.displayName;
     if (snipEl) snipEl.textContent = replyDraft.body;
     bar?.classList.remove('hidden');
+    shell?.classList.add('is-quoting');
 }
 
 function clearReplyDraft() {
@@ -681,12 +713,22 @@ function receiptMarkHtml(pending) {
 }
 
 function stopRealtimePosts() {
+    if (postsFlushTimer) {
+        clearTimeout(postsFlushTimer);
+        postsFlushTimer = 0;
+    }
+    if (postsEmptyTimer) {
+        clearTimeout(postsEmptyTimer);
+        postsEmptyTimer = 0;
+    }
     if (typeof postsUnsub === 'function') {
         try { postsUnsub(); } catch { /* ignore */ }
     }
     postsUnsub = null;
     postsListenRouteId = null;
     postsSnapSeen = false;
+    postsSawLive = false;
+    postsListenMap = new Map();
     postsReady = Promise.resolve(false);
     stopRealtimeReactions();
 }
@@ -818,15 +860,75 @@ function communityRoomAllowed(routeId) {
     return isListedCommunityRoute(routeId);
 }
 
+function livePostFromSnap(snap) {
+    const val = snap?.val?.();
+    if (!val || typeof val !== 'object') return null;
+    const postId = String(val.postId || snap.key || '');
+    if (!postId) return null;
+    return { ...val, postId };
+}
+
+function flushLivePosts(routeId) {
+    if (postsListenRouteId !== routeId) return;
+    const acct = $account.get();
+    const myUid = acct.status === 'signed-in' ? acct.uid : null;
+    const list = postsVisibleFilter([...postsListenMap.values()], myUid);
+    const merged = mergeOverlayPosts(routeId, list);
+    if (!merged.length && communityIsOffline() && cachedFeedPosts.length) return;
+    cachedFeedPosts.forEach((old) => {
+        const now = merged.find((row) => String(row?.postId) === String(old?.postId));
+        if (old && now && !isCommunityTombstone(old) && isCommunityTombstone(now)) noteDeletedOwnPost(old);
+    });
+    const liveIds = new Set(merged.map((row) => String(row?.postId || '')));
+    let oldestLive = Infinity;
+    merged.forEach((row) => {
+        const t = Number(row?.timestamp) || 0;
+        if (t > 0 && t < oldestLive) oldestLive = t;
+    });
+    const olderKept = merged.length
+        ? cachedFeedPosts.filter((row) => {
+            const id = String(row?.postId || '');
+            const t = Number(row?.timestamp) || 0;
+            return id && !liveIds.has(id) && t > 0 && t < oldestLive;
+        })
+        : [];
+    cachedFeedPosts = olderKept.length ? [...olderKept, ...merged].sort(compareCommunityPosts) : merged;
+    writeRoomCache(routeId, cachedFeedPosts);
+    communityRoomSynced = routeId;
+    clearCommunityFetchToast();
+    postsSnapSeen = true;
+    postsSawLive = true;
+    if (reactionsListenRouteId === routeId) syncVisibleReactionListeners(routeId);
+    feedSilentRepaint = true;
+    applyFeedFilter(routeId);
+    feedSilentRepaint = false;
+    if (postsReadyFinish) {
+        const finish = postsReadyFinish;
+        postsReadyFinish = null;
+        finish(true);
+    }
+}
+
+function scheduleLiveFlush(routeId) {
+    if (postsFlushTimer) clearTimeout(postsFlushTimer);
+    const wait = postsSawLive ? 40 : 120;
+    postsFlushTimer = setTimeout(() => {
+        postsFlushTimer = 0;
+        flushLivePosts(routeId);
+    }, wait);
+}
+
 async function startRealtimePosts(routeId) {
-    stopRealtimePosts();
     if (!routeId) return false;
+    if (postsListenRouteId === routeId && typeof postsUnsub === 'function') return true;
+    stopRealtimePosts();
     await fetchFeatures();
     if (!communityRoomAllowed(routeId)) return false;
     if (!isFeatureEnabled(FEATURE_KEYS.COMMUNITY_REALTIME, routeId)) return false;
 
     await bootFirebase();
-    if (!window.firebaseDb || !window.firebaseDbRef || !window.firebaseDbOnValue) return false;
+    const childEvents = window.firebaseDbOnChildAdded && window.firebaseDbOnChildChanged && window.firebaseDbOnChildRemoved;
+    if (!window.firebaseDb || !window.firebaseDbRef || (!childEvents && !window.firebaseDbOnValue)) return false;
 
     // Guests need anonymous auth for some SDK paths; posts node is public-read.
     if (window.firebaseAuth && !window.firebaseAuth.currentUser && window.firebaseSignInAnonymously) {
@@ -848,46 +950,71 @@ async function startRealtimePosts(routeId) {
 
         postsListenRouteId = routeId;
         postsSnapSeen = false;
+        postsSawLive = false;
+        postsListenMap = new Map();
         postsReady = new Promise((resolve) => {
-            const timer = setTimeout(() => resolve(false), 4000);
-            postsUnsub = window.firebaseDbOnValue(q, (snap) => {
-                postsSnapSeen = true;
+            let settled = false;
+            const finish = (ok) => {
+                if (settled) return;
+                settled = true;
+                postsReadyFinish = null;
                 clearTimeout(timer);
-                if (postsListenRouteId !== routeId) {
-                    resolve(true);
-                    return;
-                }
-                const data = snap?.val?.() || null;
-                const acct = $account.get();
-                const myUid = acct.status === 'signed-in' ? acct.uid : null;
-                const list = data
-                    ? postsVisibleFilter(Object.values(data), myUid)
-                    : [];
-                const merged = mergeOverlayPosts(routeId, list);
-                if (!merged.length && communityIsOffline() && cachedFeedPosts.length) {
-                    resolve(true);
-                    return;
-                }
-                cachedFeedPosts.forEach((old) => {
-                    const now = merged.find((row) => String(row?.postId) === String(old?.postId));
-                    if (old && now && !isCommunityTombstone(old) && isCommunityTombstone(now)) noteDeletedOwnPost(old);
-                });
-                cachedFeedPosts = merged;
-                writeRoomCache(routeId, cachedFeedPosts);
-                communityRoomSynced = routeId;
-                if (reactionsListenRouteId === routeId) syncVisibleReactionListeners(routeId);
-                feedSilentRepaint = true;
-                applyFeedFilter(routeId);
-                feedSilentRepaint = false;
-                resolve(true);
-            }, (err) => {
+                resolve(ok);
+            };
+            postsReadyFinish = finish;
+            const timer = setTimeout(() => finish(false), 4000);
+            const fail = (err) => {
                 console.warn('Community realtime listener failed; falling back to REST', err);
-                clearTimeout(timer);
                 const hadSnapshot = postsSnapSeen;
                 stopRealtimePosts();
-                resolve(false);
+                finish(false);
                 if (hadSnapshot) renderCommunityFeed(routeId, { forceRest: true });
-            });
+            };
+            const note = (snap, removed) => {
+                clearTimeout(postsEmptyTimer);
+                postsEmptyTimer = 0;
+                if (postsListenRouteId !== routeId) {
+                    finish(true);
+                    return;
+                }
+                const post = livePostFromSnap(snap);
+                const key = String(snap?.key || post?.postId || '');
+                if (removed) postsListenMap.delete(key);
+                else if (post) postsListenMap.set(post.postId, post);
+                scheduleLiveFlush(routeId);
+            };
+            if (childEvents) {
+                const unsubs = [
+                    window.firebaseDbOnChildAdded(q, (snap) => note(snap, false), fail),
+                    window.firebaseDbOnChildChanged(q, (snap) => note(snap, false), fail),
+                    window.firebaseDbOnChildRemoved(q, (snap) => note(snap, true), fail),
+                ];
+                postsUnsub = () => {
+                    unsubs.forEach((fn) => { try { fn(); } catch { /* already gone */ } });
+                };
+                postsEmptyTimer = setTimeout(() => {
+                    postsEmptyTimer = 0;
+                    if (postsListenRouteId !== routeId || postsSawLive) return;
+                    flushLivePosts(routeId);
+                }, 500);
+            } else {
+                postsUnsub = window.firebaseDbOnValue(q, (snap) => {
+                    if (postsListenRouteId !== routeId) {
+                        finish(true);
+                        return;
+                    }
+                    postsListenMap = new Map();
+                    const data = snap?.val?.() || null;
+                    if (data && typeof data === 'object') {
+                        Object.entries(data).forEach(([key, val]) => {
+                            if (!val || typeof val !== 'object') return;
+                            const postId = String(val.postId || key);
+                            postsListenMap.set(postId, { ...val, postId });
+                        });
+                    }
+                    flushLivePosts(routeId);
+                }, fail);
+            }
         });
         return true;
     } catch (e) {
@@ -895,6 +1022,111 @@ async function startRealtimePosts(routeId) {
         stopRealtimePosts();
         return false;
     }
+}
+
+function clearCommunityFetchToast() {
+    if (!communityFetchToastTimer) return;
+    clearTimeout(communityFetchToastTimer);
+    communityFetchToastTimer = 0;
+}
+
+function armCommunityFetchToast(routeId) {
+    clearCommunityFetchToast();
+    if (!routeId) return;
+    communityFetchToastTimer = setTimeout(() => {
+        communityFetchToastTimer = 0;
+        if (postsSnapSeen && postsListenRouteId === routeId) return;
+        if (communityRoomSynced === routeId) return;
+        if (safeStorage.getItem('activeTab') !== 'community') return;
+        if (communityOpenAnchor?.routeId && communityOpenAnchor.routeId !== routeId) return;
+        showToast('Still fetching new messages.', 'info', 3500, '', { dismissible: true });
+    }, 1200);
+}
+
+async function loadOlderCommunityPosts(routeId) {
+    if (!routeId || communityOlderDone.has(routeId) || communityOlderFlight || communityIsOffline()) return;
+    const oldest = (cachedFeedPosts || []).reduce((min, row) => {
+        const t = Number(row?.timestamp) || 0;
+        return t > 0 && t < min ? t : min;
+    }, Infinity);
+    if (!Number.isFinite(oldest)) return;
+    communityOlderFlight = routeId;
+    setCommunityOlderLoading(true);
+    try {
+        const q = await authQuery();
+        const endAt = oldest - 1;
+        if (!(endAt > 0)) {
+            communityOlderDone.add(routeId);
+            return;
+        }
+        const res = await fetch(
+            `${DYNAMIC_BASE_URL}route_community/${encodeURIComponent(routeId)}/posts.json${q ? `${q}&` : '?'}orderBy="timestamp"&endAt=${endAt}&limitToLast=${FEED_LIMIT}`
+        );
+        if (!res.ok || paintedCommunityRouteId !== routeId) return;
+        const data = await res.json();
+        const rows = data && typeof data === 'object' ? Object.values(data) : [];
+        if (rows.length < FEED_LIMIT) communityOlderDone.add(routeId);
+        if (!rows.length) {
+            communityOlderDone.add(routeId);
+            return;
+        }
+        const acct = $account.get();
+        const myUid = acct.status === 'signed-in' ? acct.uid : null;
+        const known = new Set((cachedFeedPosts || []).map((row) => String(row?.postId || '')));
+        const older = mergeOverlayPosts(routeId, postsVisibleFilter(rows, myUid))
+            .filter((row) => row?.postId && !known.has(String(row.postId)));
+        if (!older.length) {
+            communityOlderDone.add(routeId);
+            return;
+        }
+        const scroller = communityFeedScroller();
+        const hold = scroller ? captureFeedViewport(scroller) : communityHoldPost;
+        communityScrollGuardUntil = Date.now() + 500;
+        communityHoldPost = hold;
+        communityFeedPinned = false;
+        cachedFeedPosts = [...older, ...cachedFeedPosts].sort(compareCommunityPosts);
+        writeRoomCache(routeId, cachedFeedPosts);
+        feedSilentRepaint = true;
+        applyFeedFilter(routeId);
+        feedSilentRepaint = false;
+        if (hold && scroller) restoreFeedViewport(scroller, hold);
+    } catch {
+        /* another scroll up can try again */
+    } finally {
+        if (communityOlderFlight === routeId) communityOlderFlight = '';
+        setCommunityOlderLoading(false);
+        syncCommunityJump();
+    }
+}
+
+function setCommunityOlderLoading(on) {
+    const el = document.getElementById('community-older-loading');
+    if (el) el.hidden = !on;
+}
+
+function syncCommunityJump() {
+    const btn = document.getElementById('community-jump-latest');
+    const scroller = communityFeedScroller();
+    if (!btn) return;
+    if (!scroller) {
+        btn.hidden = true;
+        return;
+    }
+    const gap = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+    btn.hidden = !(gap >= 160 && !scroller.classList.contains('is-parking'));
+}
+
+function jumpCommunityToLatest() {
+    const scroller = communityFeedScroller();
+    if (!scroller) return;
+    communityFeedPinned = true;
+    communityHoldPost = null;
+    communityScrollGuardUntil = Date.now() + 450;
+    communityLastScrollTop = scroller.scrollHeight;
+    scroller.scrollTop = scroller.scrollHeight;
+    if (communityOpenAnchor) communityOpenAnchor.scrollTop = scroller.scrollTop;
+    communityTailGap = 0;
+    syncCommunityJump();
 }
 
 export async function fetchRoutePosts(routeId) {
@@ -1102,6 +1334,87 @@ export async function editCommunityMessage({ routeId, postId, body } = {}) {
     return { ok: true, body: next };
 }
 
+const blockedHoldKeys = new Set();
+const HELD_BLOCK_REASONS = new Set(['url', 'scam', 'commerce', 'profanity']);
+
+function heldQuote(raw) {
+    const quote = raw?.replyTo;
+    if (!quote || typeof quote !== 'object') return null;
+    const quoteId = String(quote.postId || '').slice(0, 80);
+    const displayName = String(quote.displayName || '').slice(0, 80);
+    const snippet = String(quote.body || '').slice(0, 120);
+    if (!quoteId && !displayName && !snippet) return null;
+    return {
+        ...(quoteId ? { postId: quoteId } : {}),
+        ...(displayName ? { displayName } : {}),
+        ...(snippet ? { body: snippet } : {}),
+    };
+}
+
+/** One moderation write for a refused send. The room stays empty until an admin approves it. */
+async function holdBlockedCommunityDraft({ kind, reason, body, routeId, postId, replyToPayload }) {
+    const key = `${kind}|${routeId || ''}|${postId || ''}|${body}`;
+    if (blockedHoldKeys.has(key)) return;
+    blockedHoldKeys.add(key);
+    try {
+        const acct = $account.get();
+        if (acct.status !== 'signed-in' || !acct.uid) {
+            blockedHoldKeys.delete(key);
+            return;
+        }
+        const isReply = kind === 'community_reply';
+        const name = String(communityNameFor(acct) || 'Commuter').slice(0, 80);
+        const photo = isReply ? '' : await publicCommuterPhoto(acct);
+        const quote = heldQuote(replyToPayload);
+        const payload = isReply
+            ? {
+                replyId: newId('cr'),
+                postId,
+                routeId,
+                body,
+                uid: acct.uid,
+                displayName: name,
+                deviceId: getDeviceId(),
+                timestamp: Date.now(),
+                hidden: false,
+                appVersion: APP_VERSION,
+            }
+            : {
+                postId: newId('cp'),
+                routeId,
+                region: String($userRegion.get() || 'GP').slice(0, 8),
+                body,
+                category: 'general',
+                uid: acct.uid,
+                displayName: name,
+                photoURL: typeof photo === 'string' && photo.length <= 500 ? photo : null,
+                email: acct.email ? String(acct.email).slice(0, 120) : null,
+                deviceId: getDeviceId(),
+                timestamp: Date.now(),
+                hidden: false,
+                replyCount: 0,
+                appVersion: APP_VERSION,
+                ...(quote ? { replyTo: quote } : {}),
+            };
+        const held = await queueAutoModeration({
+            source: kind,
+            reason: reason || 'block',
+            body,
+            routeId,
+            targetUid: acct.uid,
+            publish: {
+                kind,
+                routeId,
+                ...(isReply ? { postId } : {}),
+                payload,
+            },
+        });
+        if (!held?.ok) blockedHoldKeys.delete(key);
+    } catch {
+        blockedHoldKeys.delete(key);
+    }
+}
+
 export async function submitCommunityPost(body, routeId = $currentRouteId.get(), options = {}) {
     const text = (body || '').trim();
     const acct = $account.get();
@@ -1142,7 +1455,18 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
         },
     } : {};
     const safety = text ? checkContentSafety(text) : { verdict: 'allow' };
-    if (!operator && safety.verdict === 'block') return { ok: false, message: safety.message, reason: safety.reason };
+    if (!operator && safety.verdict === 'block') {
+        if (HELD_BLOCK_REASONS.has(safety.reason)) {
+            await holdBlockedCommunityDraft({
+                kind: 'community_post',
+                reason: safety.reason,
+                body: text,
+                routeId,
+                replyToPayload,
+            });
+        }
+        return { ok: false, message: safety.message, reason: safety.reason };
+    }
     if (operator && safety.verdict === 'block' && safety.reason !== 'url') {
         return { ok: false, message: safety.message, reason: safety.reason };
     }
@@ -1197,8 +1521,6 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
         category: COMMUNITY_CATEGORIES[category] ? category : 'general',
         uid: acct.uid,
         displayName: communityNameFor(acct),
-        email: acct.email || null,
-        deviceId: getDeviceId(),
         timestamp: Date.now(),
         hidden: false,
         replyCount: 0,
@@ -1247,6 +1569,9 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
                 },
                 body: JSON.stringify({
                     ...payload,
+                    email: acct.email ? String(acct.email).slice(0, 120) : null,
+                    deviceId: getDeviceId(),
+                    diagnostics: feedbackDiagnostics(),
                     region: $userRegion.get() || 'GP',
                     ...communityPointsSnapshot(),
                 }),
@@ -1327,7 +1652,10 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
         // The message body remains authoritative. Indexing follows the accepted
         // write so rules can verify this user owns the published message.
         try {
-            await writeCommunityActivity(routeId, postId, payload, 'post', q);
+            await writeCommunityActivity(routeId, postId, payload, 'post', q, {
+                email: acct.email ? String(acct.email).slice(0, 120) : '',
+                deviceId: getDeviceId(),
+            });
         } catch (e) {
             console.warn('Community activity indexing failed', e);
         }
@@ -1371,7 +1699,19 @@ export async function submitCommunityReply(postId, body, routeId = $currentRoute
         ? { station: place.station, stationAutoLocated: place.stationAutoLocated === true }
         : {};
     const safety = checkContentSafety(text);
-    if (safety.verdict === 'block') return { ok: false, message: safety.message, reason: safety.reason };
+    if (safety.verdict === 'block') {
+        if (!isAdminAuthed() && HELD_BLOCK_REASONS.has(safety.reason)) {
+            await holdBlockedCommunityDraft({
+                kind: 'community_reply',
+                reason: safety.reason,
+                body: text,
+                routeId,
+                postId,
+                placeFields,
+            });
+        }
+        return { ok: false, message: safety.message, reason: safety.reason };
+    }
     if (safety.verdict === 'review') {
         const held = await queueAutoModeration({
             source: 'community_reply',
@@ -1413,7 +1753,6 @@ export async function submitCommunityReply(postId, body, routeId = $currentRoute
         body: text,
         uid: acct.uid,
         displayName: communityNameFor(acct),
-        deviceId: getDeviceId(),
         timestamp: Date.now(),
         hidden: false,
         appVersion: APP_VERSION,
@@ -1447,7 +1786,10 @@ export async function submitCommunityReply(postId, body, routeId = $currentRoute
             throw new Error(`Reply failed (${res.status})`);
         }
         try {
-            await writeCommunityActivity(routeId, replyId, payload, 'reply', q);
+            await writeCommunityActivity(routeId, replyId, payload, 'reply', q, {
+                email: acct.email ? String(acct.email).slice(0, 120) : '',
+                deviceId: getDeviceId(),
+            });
         } catch (e) {
             console.warn('Community reply activity indexing failed', e);
         }
@@ -1649,18 +1991,99 @@ export function reactionSpeakerName(raw) {
     return name.split(' ').slice(0, 2).join(' ');
 }
 
+const REACTION_INBOX_ACK_PREFIX = 'ntReactionInboxAck:';
+const REACTION_INBOX_ACK_CAP = 40;
+
+export function reactionRowAt(row) {
+    const at = Number(row?.at);
+    return Number.isFinite(at) ? at : 0;
+}
+
+function reactionInboxAckKey(uid) {
+    return `${REACTION_INBOX_ACK_PREFIX}${uid}`;
+}
+
+/** Reactions this phone has already toasted, or seen by opening that room. */
+export function readReactionInboxAck(uid) {
+    if (!uid) return {};
+    try {
+        const raw = safeStorage.getItem(reactionInboxAckKey(uid));
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+        const out = {};
+        Object.entries(parsed).forEach(([id, at]) => {
+            const n = Number(at);
+            if (id && Number.isFinite(n)) out[id] = n;
+        });
+        return out;
+    } catch {
+        return {};
+    }
+}
+
+export function rememberReactionInboxAck(uid, updates) {
+    if (!uid || !updates) return readReactionInboxAck(uid);
+    const next = { ...readReactionInboxAck(uid) };
+    Object.entries(updates).forEach(([id, at]) => {
+        const n = Number(at);
+        if (!id || !Number.isFinite(n)) return;
+        next[id] = n;
+    });
+    const entries = Object.entries(next);
+    const trimmed = entries.length > REACTION_INBOX_ACK_CAP
+        ? entries.slice(entries.length - REACTION_INBOX_ACK_CAP)
+        : entries;
+    try {
+        safeStorage.setItem(reactionInboxAckKey(uid), JSON.stringify(Object.fromEntries(trimmed)));
+    } catch { /* the inbox delete is the other stop */ }
+    return Object.fromEntries(trimmed);
+}
+
+/**
+ * Rows on the open room are cleared quietly. An acknowledged `at` is stale.
+ * Anything else still needs one toast.
+ */
+export function partitionReactionInbox(data, { uid = '', viewingRouteId = '', acked = {}, feedbackOpen = false } = {}) {
+    const here = [];
+    const fresh = [];
+    const stale = [];
+    Object.entries(data && typeof data === 'object' ? data : {}).forEach(([postId, row]) => {
+        if (!postId || !row || typeof row !== 'object' || Array.isArray(row)) return;
+        if (row.from && uid && row.from === uid) return;
+        const at = reactionRowAt(row);
+        const feedback = row.kind === 'feedback';
+        if (feedback && feedbackOpen) {
+            here.push(postId);
+            return;
+        }
+        if (!feedback && viewingRouteId && row.routeId === viewingRouteId) {
+            here.push(postId);
+            return;
+        }
+        if (acked[postId] === at) {
+            stale.push(postId);
+            return;
+        }
+        fresh.push([postId, row]);
+    });
+    return { here, fresh, stale };
+}
+
 /** Toast copy for reactions on the signed-in person's own messages. */
 export function reactionNoticeLine(rows) {
+    const list = Array.isArray(rows) ? rows : [];
     const names = [];
-    (rows || []).forEach((row) => {
+    list.forEach((row) => {
         const name = reactionSpeakerName(row?.name);
         if (name && !names.includes(name)) names.push(name);
     });
-    if (!names.length) return 'Someone reacted to your message';
-    if (names.length === 1) return `${names[0]} reacted to your message`;
-    if (names.length === 2) return `${names[0]} and ${names[1]} reacted to your messages`;
+    const count = list.length;
+    const target = count > 1 ? `${count} of your messages` : 'your message';
+    if (!names.length) return count > 1 ? `Someone reacted to ${target}` : 'Someone reacted to your message';
+    if (names.length === 1) return `${names[0]} reacted to ${target}`;
+    if (names.length === 2) return `${names[0]} and ${names[1]} reacted to ${target}`;
     const extra = names.length - 1;
-    return `${names[0]} and ${extra} others reacted to your messages`;
+    return `${names[0]} and ${extra} others reacted to ${target}`;
 }
 
 function ownPostReactionAdded(routeId, postId, prev, next) {
@@ -1726,47 +2149,135 @@ async function clearReactionInboxForRoute(routeId) {
         const res = await fetch(`${DYNAMIC_BASE_URL}reaction_inbox/${encodeURIComponent(acct.uid)}.json${q}`);
         if (!res.ok) return;
         const data = await res.json();
-        const ids = Object.entries(data && typeof data === 'object' ? data : [])
-            .filter(([, row]) => row && row.routeId === routeId)
-            .map(([id]) => id);
-        ids.forEach((id) => reactionInboxSeen.delete(id));
-        await clearReactionInboxRows(acct.uid, ids);
+        const entries = Object.entries(data && typeof data === 'object' ? data : {})
+            .filter(([, row]) => row && row.routeId === routeId);
+        const updates = {};
+        entries.forEach(([id, row]) => { updates[id] = reactionRowAt(row); });
+        rememberReactionInboxAck(acct.uid, updates);
+        await clearReactionInboxRows(acct.uid, entries.map(([id]) => id));
     } catch { /* the next unread pass can try again */ }
 }
 
+let reactionInboxFlight = null;
+
 async function pullOwnReactionInbox() {
-    const acct = $account.get();
-    if (acct?.status !== 'signed-in' || !acct.uid) return;
-    const q = await authQuery();
-    if (!q) return;
-    let data = null;
-    try {
-        const res = await fetch(`${DYNAMIC_BASE_URL}reaction_inbox/${encodeURIComponent(acct.uid)}.json${q}`);
-        if (!res.ok) return;
-        data = await res.json();
-    } catch { return; }
-    if (!data || typeof data !== 'object') return;
-    const viewing = viewingCommunityRouteId();
-    const here = [];
-    const away = [];
-    Object.entries(data).forEach(([postId, row]) => {
-        if (!row || typeof row !== 'object') return;
-        if (row.from && row.from === acct.uid) return;
-        if (viewing && row.routeId === viewing) here.push(postId);
-        else away.push([postId, row]);
+    if (reactionInboxFlight) return reactionInboxFlight;
+    reactionInboxFlight = pullOwnReactionInboxNow().finally(() => {
+        reactionInboxFlight = null;
     });
-    if (here.length) void clearReactionInboxRows(acct.uid, here);
-    const fresh = away.filter(([id, row]) => reactionInboxSeen.get(id) !== Number(row.at));
-    if (!fresh.length) return;
-    fresh.forEach(([id, row]) => reactionInboxSeen.set(id, Number(row.at)));
-    const newest = fresh.slice().sort((a, b) => Number(b[1].at) - Number(a[1].at))[0];
-    showToast(reactionNoticeLine(fresh.map(([, row]) => row)), 'info', 5000, '', {
+    return reactionInboxFlight;
+}
+
+function feedbackThreadIsOpen() {
+    const el = typeof document !== 'undefined' ? document.getElementById('messages-thread-modal') : null;
+    return !!(el && !el.classList.contains('hidden'));
+}
+
+async function readFeedbackReactionNotices(deviceId) {
+    if (!deviceId || deviceId === 'unknown') return {};
+    try {
+        const res = await fetch(`${DYNAMIC_BASE_URL}inbox_react_notice/${encodeURIComponent(deviceId)}.json`);
+        if (!res.ok) return {};
+        const data = await res.json();
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+        const out = {};
+        Object.entries(data).forEach(([id, row]) => {
+            if (!id || !row || typeof row !== 'object' || Array.isArray(row)) return;
+            out[id] = { ...row, kind: 'feedback', messageId: row.messageId || id, deviceId };
+        });
+        return out;
+    } catch {
+        return {};
+    }
+}
+
+async function clearFeedbackReactionRows(deviceId, ids) {
+    if (!deviceId || deviceId === 'unknown' || !ids?.length) return;
+    const q = await authQuery();
+    await Promise.all(ids.map((id) => fetch(
+        `${DYNAMIC_BASE_URL}inbox_react_notice/${encodeURIComponent(deviceId)}/${encodeURIComponent(id)}.json${q}`,
+        { method: 'DELETE' }
+    ).catch(() => {})));
+}
+
+function openReactionTarget(id, row) {
+    if (row?.kind === 'feedback') {
+        focusFeedbackReaction(row.messageId || id).catch(() => {});
+        return;
+    }
+    queueCommunityFocus(row?.routeId, id);
+    if (typeof window.switchTab === 'function') window.switchTab('community');
+}
+
+/** One toast. A tap opens the newest message, then the toast offers the next. */
+function presentReactionToasts(rows) {
+    const ordered = rows.slice().sort((a, b) => reactionRowAt(b[1]) - reactionRowAt(a[1]));
+    if (!ordered.length) return false;
+    return showToast(reactionNoticeLine(ordered.map(([, row]) => row)), 'info', 7000, '', {
         action: true,
         onClick: () => {
-            queueCommunityFocus(newest[1].routeId, newest[0]);
-            if (typeof window.switchTab === 'function') window.switchTab('community');
+            const [first, ...rest] = ordered;
+            openReactionTarget(first[0], first[1]);
+            if (rest.length) presentReactionToasts(rest);
         },
+    }) === true;
+}
+
+async function pullOwnReactionInboxNow() {
+    const acct = $account.get();
+    const uid = acct?.status === 'signed-in' && acct.uid ? acct.uid : '';
+    const deviceId = getDeviceId();
+    const ackKey = uid || (deviceId && deviceId !== 'unknown' ? deviceId : '');
+    if (!ackKey) return;
+    const data = {};
+    if (uid) {
+        const q = await authQuery();
+        if (q) {
+            try {
+                const res = await fetch(`${DYNAMIC_BASE_URL}reaction_inbox/${encodeURIComponent(uid)}.json${q}`);
+                if (res.ok) {
+                    const community = await res.json();
+                    if (community && typeof community === 'object' && !Array.isArray(community)) {
+                        Object.assign(data, community);
+                    }
+                }
+            } catch { /* a feedback notice can still toast */ }
+        }
+    }
+    const feedback = await readFeedbackReactionNotices(deviceId);
+    Object.entries(feedback).forEach(([id, row]) => {
+        if (!data[id]) data[id] = row;
     });
+    if (!Object.keys(data).length) return;
+    const { here, fresh, stale } = partitionReactionInbox(data, {
+        uid,
+        viewingRouteId: viewingCommunityRouteId(),
+        acked: readReactionInboxAck(ackKey),
+        feedbackOpen: feedbackThreadIsOpen(),
+    });
+    const quiet = [...here, ...stale];
+    const clearQuiet = (ids) => {
+        const communityIds = ids.filter((id) => data[id]?.kind !== 'feedback');
+        const feedbackIds = ids.filter((id) => data[id]?.kind === 'feedback');
+        if (uid && communityIds.length) void clearReactionInboxRows(uid, communityIds);
+        if (feedbackIds.length) void clearFeedbackReactionRows(deviceId, feedbackIds);
+    };
+    if (quiet.length) {
+        const updates = {};
+        quiet.forEach((id) => { updates[id] = reactionRowAt(data[id]); });
+        rememberReactionInboxAck(ackKey, updates);
+        clearQuiet(quiet);
+    }
+    if (!fresh.length) return;
+    const shown = presentReactionToasts(fresh);
+    if (shown !== true) return;
+    const updates = {};
+    fresh.forEach(([id, row]) => { updates[id] = reactionRowAt(row); });
+    rememberReactionInboxAck(ackKey, updates);
+    const communityFresh = fresh.filter(([, row]) => row?.kind !== 'feedback').map(([id]) => id);
+    const feedbackFresh = fresh.filter(([, row]) => row?.kind === 'feedback').map(([id]) => id);
+    if (uid && communityFresh.length) void clearReactionInboxRows(uid, communityFresh);
+    if (feedbackFresh.length) void clearFeedbackReactionRows(deviceId, feedbackFresh);
 }
 
 function summarizeReactions(postId) {
@@ -1953,13 +2464,31 @@ function syncCommunitySelectActions(post) {
  * innerHeight can be taller than that visible hole (browser chrome on github.io),
  * and reserving innerHeight minus the visual top lifts the sheet so the composer
  * shows between the card and the bar.
+ *
+ * Pinch zoom is the other case. getBoundingClientRect is visual-viewport
+ * relative, and position:fixed is layout-viewport relative, so a left taken
+ * straight from the rect lands the scrim beside the column. Add
+ * visualViewport.offsetLeft / offsetTop only while scale is above 1.
  */
+function sheetViewport() {
+    const vv = window.visualViewport;
+    return {
+        left: vv?.offsetLeft || 0,
+        top: vv?.offsetTop || 0,
+        height: vv?.height || window.innerHeight,
+        scale: vv?.scale || 1,
+    };
+}
+
 function pinSheetToAppColumn(sheet) {
     const frame = document.getElementById('main-content');
     if (!frame) return;
     const box = frame.getBoundingClientRect();
     if (box.width < 40) return;
-    sheet.style.left = `${Math.round(box.left)}px`;
+    const vv = sheetViewport();
+    const zoomed = vv.scale > 1.01;
+    sheet.style.left = `${Math.round(box.left + (zoomed ? vv.left : 0))}px`;
+    sheet.style.top = zoomed ? `${Math.round(vv.top)}px` : '0px';
     sheet.style.right = 'auto';
     sheet.style.width = `${Math.round(box.width)}px`;
 }
@@ -1968,9 +2497,16 @@ function placeSheetAboveNav(sheet) {
     if (!sheet || sheet.classList.contains('hidden')) return;
     pinSheetToAppColumn(sheet);
     const root = document.documentElement;
+    const vv = sheetViewport();
+    const zoomed = vv.scale > 1.01;
     if (root.classList.contains('nt-keyboard')) {
         const kb = parseFloat(getComputedStyle(root).getPropertyValue('--nt-kb-h')) || 0;
-        sheet.style.bottom = `${Math.round(kb)}px`;
+        if (!zoomed) {
+            sheet.style.bottom = `${Math.round(kb)}px`;
+            return;
+        }
+        const layoutBottomGap = Math.max(0, window.innerHeight - (vv.top + vv.height));
+        sheet.style.bottom = `${Math.round(Math.max(layoutBottomGap, kb))}px`;
         return;
     }
     const nav = document.getElementById('bottom-nav');
@@ -1981,8 +2517,12 @@ function placeSheetAboveNav(sheet) {
         return;
     }
     const rect = nav.getBoundingClientRect();
-    const viewH = window.visualViewport?.height || window.innerHeight;
-    sheet.style.bottom = `${Math.max(0, Math.round(viewH - rect.top))}px`;
+    if (!zoomed) {
+        sheet.style.bottom = `${Math.max(0, Math.round(vv.height - rect.top))}px`;
+        return;
+    }
+    const navTopLayout = rect.top + vv.top;
+    sheet.style.bottom = `${Math.max(0, Math.round(window.innerHeight - navTopLayout))}px`;
 }
 
 function openReactionChooser(postId, anchorEl) {
@@ -2037,21 +2577,43 @@ const COMMUNITY_REACT_ALL = `<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none
 
 let communityReactFilter = 'all';
 
+function allowedPublicPhoto(uid) {
+    const profile = publicProfiles.get(uid);
+    if (!profile || profile.missing || profile.showPhoto !== true) return '';
+    const direct = sanitizeCommunityPhotoUrl(profile.photoURL || '');
+    if (direct) return direct;
+    const rows = cachedFeedPosts || [];
+    for (let i = rows.length - 1; i >= 0; i -= 1) {
+        if (rows[i]?.uid === uid && rows[i].photoURL) {
+            return sanitizeCommunityPhotoUrl(rows[i].photoURL) || '';
+        }
+    }
+    return '';
+}
+
 function reactorPhoto(uid) {
     const acct = $account.get();
+    const admin = isAdminAuthed();
+    const profile = publicProfiles.get(uid);
+    if (admin) {
+        const stored = sanitizeCommunityPhotoUrl(profile?.adminPhotoURL || '');
+        if (stored) return stored;
+        if (acct?.status === 'signed-in' && acct.uid === uid) {
+            const own = sanitizeCommunityPhotoUrl(acct.photoURL || '');
+            if (own) return own;
+        }
+        if (profile && !profile.missing && profile.photoURL) return profile.photoURL;
+        const rows = cachedFeedPosts || [];
+        for (let i = rows.length - 1; i >= 0; i -= 1) {
+            if (rows[i]?.uid === uid && rows[i].photoURL) return rows[i].photoURL;
+        }
+        return '';
+    }
     if (acct?.status === 'signed-in' && acct.uid === uid && showPhotoInAlerts()) {
         const own = sanitizeCommunityPhotoUrl(acct.photoURL || '');
         if (own) return own;
     }
-    const profile = publicProfiles.get(uid);
-    if (profile && !profile.missing && profile.showPhoto === true && profile.photoURL) {
-        return profile.photoURL;
-    }
-    const rows = cachedFeedPosts || [];
-    for (let i = rows.length - 1; i >= 0; i -= 1) {
-        if (rows[i]?.uid === uid && rows[i].photoURL) return rows[i].photoURL;
-    }
-    return '';
+    return allowedPublicPhoto(uid);
 }
 
 function reactorEmoji(uid) {
@@ -2146,6 +2708,7 @@ function ensurePublicProfileCard() {
                 <div class="min-w-0">
                     <p data-profile-name class="truncate text-base font-bold text-gray-900 dark:text-white"></p>
                     <p data-profile-joined class="mt-0.5 text-sm text-gray-500 dark:text-gray-400"></p>
+                    <p data-profile-photo-setting class="mt-0.5 hidden text-sm text-gray-500 dark:text-gray-400"></p>
                 </div>
             </div>
         </div>`;
@@ -2179,6 +2742,20 @@ function paintPublicProfileCard(uid) {
     if (joinedEl) {
         joinedEl.textContent = joined ? `Joined ${joined}` : '';
         joinedEl.classList.toggle('hidden', !joined);
+    }
+    let settingEl = sheet.querySelector('[data-profile-photo-setting]');
+    if (!settingEl && joinedEl?.parentElement) {
+        settingEl = document.createElement('p');
+        settingEl.setAttribute('data-profile-photo-setting', '');
+        settingEl.className = 'mt-0.5 hidden text-sm text-gray-500 dark:text-gray-400';
+        joinedEl.parentElement.appendChild(settingEl);
+    }
+    if (settingEl) {
+        const choice = !own && isAdminAuthed()
+            ? (profile?.showPhoto === true ? 'On' : (profile?.showPhoto === false ? 'Off' : ''))
+            : '';
+        settingEl.textContent = choice ? `Profile photo: ${choice}` : '';
+        settingEl.classList.toggle('hidden', !choice);
     }
 }
 
@@ -2242,7 +2819,7 @@ function ensureCommunityReactionsModal() {
     sheet.id = 'community-reactions-modal';
     sheet.className = 'nt-sheet-above-nav fixed inset-x-0 top-0 z-[85] hidden flex flex-col justify-end bg-black/50';
     sheet.innerHTML = `
-        <div data-sheet-card class="mx-auto flex max-h-[78vh] w-full max-w-md flex-col rounded-t-2xl border-t border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800">
+        <div data-sheet-card class="mx-auto flex max-h-[78vh] w-full flex-col rounded-t-2xl border-t border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800">
             <div class="flex justify-center pt-2" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
             <p class="px-4 pb-2 pt-3 text-base font-black text-gray-900 dark:text-white" data-community-react-title>Reactions</p>
             <div class="flex gap-2 overflow-x-auto px-4 pb-2" data-community-react-chips></div>
@@ -2610,7 +3187,10 @@ function setCommunitySelecting(on) {
 
 function clearCommunitySelection() {
     selectedCommunity = null;
-    document.querySelectorAll('.community-post-row.is-selected').forEach((el) => el.classList.remove('is-selected'));
+    document.querySelectorAll('.community-post-row.is-selected').forEach((el) => {
+        if (el.closest('#mq-thread, #moderation-queue-panel')) return;
+        el.classList.remove('is-selected');
+    });
     document.getElementById('community-chrome-home')?.classList.remove('hidden');
     const bar = document.getElementById('community-select-bar');
     bar?.classList.add('hidden');
@@ -2647,7 +3227,6 @@ function communitySenderContext(roomRouteId) {
     const defaultRouteId = communityDefaultRouteId(roomRouteId);
     return {
         ...(defaultRouteId ? { defaultRouteId } : {}),
-        diagnostics: feedbackDiagnostics(),
     };
 }
 
@@ -2658,9 +3237,36 @@ function cleanAppVersion(raw) {
 
 const accountVersionByUid = new Map();
 const accountVersionPending = new Set();
+let accountVersionRetries = 0;
 
 function versionForPost(post) {
     return cleanAppVersion(post?.appVersion) || accountVersionByUid.get(post?.uid) || '';
+}
+
+function versionFromJson(raw) {
+    return cleanAppVersion(typeof raw === 'string' ? raw : '');
+}
+
+/** Leaf read. null means the sign-in was not ready, so try again. */
+async function fetchAccountVersion(uid, q) {
+    const userRes = await fetch(`${DYNAMIC_BASE_URL}users/${encodeURIComponent(uid)}/appVersion.json${q}`);
+    if (userRes.status === 401 || userRes.status === 403) return null;
+    let version = '';
+    if (userRes.ok) version = versionFromJson(await userRes.json());
+    if (version) return version;
+    const dirRes = await fetch(`${DYNAMIC_BASE_URL}account_directory/${encodeURIComponent(uid)}/appVersion.json${q}`);
+    if (dirRes.status === 401 || dirRes.status === 403) return null;
+    if (!dirRes.ok) return '';
+    return versionFromJson(await dirRes.json());
+}
+
+function retryAccountVersions(routeId) {
+    if (accountVersionRetries >= 5) return;
+    accountVersionRetries += 1;
+    setTimeout(() => {
+        const openId = document.getElementById('community-route-select')?.value || '';
+        if (openId === routeId) queueAccountVersions(routeId, cachedFeedPosts);
+    }, 800);
 }
 
 /** One lookup per person when the post itself has no build. Operators only. */
@@ -2680,21 +3286,30 @@ function queueAccountVersions(routeId, posts) {
         const q = await authQuery();
         if (!q) {
             unique.forEach((uid) => accountVersionPending.delete(uid));
+            retryAccountVersions(routeId);
             return;
         }
+        let retry = false;
+        let found = false;
         await Promise.all(unique.map(async (uid) => {
             try {
-                const res = await fetch(`${DYNAMIC_BASE_URL}users/${encodeURIComponent(uid)}/appVersion.json${q}`);
-                const raw = res.ok ? await res.json() : '';
-                accountVersionByUid.set(uid, cleanAppVersion(typeof raw === 'string' ? raw : ''));
+                const version = await fetchAccountVersion(uid, q);
+                if (version == null) {
+                    retry = true;
+                    return;
+                }
+                accountVersionByUid.set(uid, version);
+                if (version) found = true;
             } catch {
                 accountVersionByUid.set(uid, '');
             } finally {
                 accountVersionPending.delete(uid);
             }
         }));
+        if (retry) retryAccountVersions(routeId);
+        else accountVersionRetries = 0;
         const openId = document.getElementById('community-route-select')?.value || '';
-        if (openId === routeId) applyFeedFilter(routeId);
+        if (found && openId === routeId) applyFeedFilter(routeId);
     })();
 }
 
@@ -2718,6 +3333,7 @@ function selectCommunityPost(postId, routeId) {
     if (!post) return;
     selectedCommunity = { post, routeId };
     document.querySelectorAll('.community-post-row').forEach((el) => {
+        if (el.closest('#mq-thread, #moderation-queue-panel')) return;
         el.classList.toggle('is-selected', el.getAttribute('data-post-id') === String(postId));
     });
     document.getElementById('community-chrome-home')?.classList.remove('hidden');
@@ -2763,14 +3379,19 @@ let feedAuthorMeta = new Map();
 let communityFeedPinned = true;
 /** Last post id we already followed to the bottom. Image growth must not count. */
 let communityFollowedTailId = '';
-const reactionInboxSeen = new Map();
 let reactionInboxClearedRoute = '';
 /** Gap above the bottom at the last scroll, before a later resize. */
 let communityTailGap = 0;
 let communityEasePostId = '';
 let communitySendHoldId = '';
 let communityScrollGuardUntil = 0;
+let communityOlderFlight = '';
+const communityOlderDone = new Set();
+let communityFetchToastTimer = 0;
 let communityScrollGeneration = 0;
+let communityLastScrollTop = -1;
+/** The message under the reader's eye after they leave the tail. */
+let communityHoldPost = null;
 let communityOpenAnchor = null;
 let communityPreloadRoute = '';
 let communityPreloadReady = '';
@@ -2890,7 +3511,7 @@ let lastRoomCacheSig = '';
 
 function writeRoomCache(routeId, posts) {
     if (!routeId) return;
-    const slim = (posts || []).map(slimCachedPost).filter(Boolean).slice(-FEED_LIMIT);
+    const slim = (posts || []).map(slimCachedPost).filter(Boolean).slice(-COMMUNITY_BUCKET_DEPTH);
     if (!slim.length && communityIsOffline()) return;
     const confirmedEmpty = slim.length === 0 && !communityIsOffline() && communityRoomSynced === routeId;
     const sig = `${routeId}:${confirmedEmpty ? 'empty' : ''}:${slim.map((post) => `${post.postId}|${post.timestamp}|${post.deleted ? 1 : 0}|${String(post.body || '').length}`).join(';')}`;
@@ -2947,10 +3568,9 @@ function settleCommunityRoomSeen(routeId) {
     clearTimeout(unreadDividerTimer);
     unreadDividerTimer = 0;
     if (communityUnreadBanner?.routeId === routeId) communityUnreadBanner.cleared = true;
-    if (communityOpenAnchor?.routeId === routeId) {
+    if (communityOpenAnchor?.routeId === routeId && communityOpenAnchor.placed) {
         communityOpenAnchor.mode = 'latest';
         communityOpenAnchor.taken = true;
-        communityOpenAnchor.placed = true;
     }
     if (routeId) markCommunityRouteSeen(routeId);
 }
@@ -3128,7 +3748,7 @@ function authorPresentation(post, isOwn) {
         const acct = $account.get();
         return {
             displayName: 'You',
-            photoURL: showPhotoInAlerts() ? (acct?.photoURL || '') : '',
+            photoURL: (isAdminAuthed() || showPhotoInAlerts()) ? (acct?.photoURL || '') : '',
             emoji: readAvatarEmoji(),
             marks: showMarksInCommunity() ? marksPublicSnapshot(readMarks()) : null,
         };
@@ -3136,23 +3756,26 @@ function authorPresentation(post, isOwn) {
     const profile = post?.uid ? publicProfiles.get(post.uid) : null;
     const latest = post?.uid ? feedAuthorMeta.get(post.uid) : null;
     if (profile && !profile.missing) {
+        const admin = isAdminAuthed();
         const showPhoto = profile.showPhoto === true;
         const showMarks = profile.showMarks !== false;
         const points = showMarks ? bestKnownPoints(post.uid, profile, post, latest) : 0;
         if (showMarks && points > Number(profile.points || 0)) hintPublicPoints(post.uid, points);
+        const publicPhoto = showPhoto ? (profile.photoURL || post.photoURL || latest?.photoURL || '') : '';
         return {
             displayName: syncedDisplayName(post.uid, profile, post, latest),
-            photoURL: showPhoto ? (profile.photoURL || post.photoURL || latest?.photoURL || '') : '',
+            photoURL: admin
+                ? (profile.adminPhotoURL || profile.photoURL || post.photoURL || latest?.photoURL || '')
+                : publicPhoto,
             emoji: sanitizeAvatarEmoji(profile.avatarEmoji || ''),
             marks: showMarks && points > 0
                 ? { points, tier: profile.tier || latest?.tier || post?.marks?.tier || '' }
                 : null,
         };
     }
-    const newestHidPhoto = latest && !latest.photoURL && (post.photoURL || latest.photoURL);
     return {
         displayName: syncedDisplayName(post.uid, null, post, latest),
-        photoURL: newestHidPhoto ? '' : (post.photoURL || ''),
+        photoURL: isAdminAuthed() ? (latest?.photoURL || post.photoURL || '') : '',
         emoji: '',
         marks: publicMarksFromPost(post, latest),
     };
@@ -3166,12 +3789,20 @@ async function loadPublicProfiles(uids) {
         const freshFor = (Number(hit?.points) === 0 || waitingForPhoto) ? 60 * 1000 : 10 * 60 * 1000;
         return !hit || now - hit.fetchedAt > freshFor;
     });
-    if (!need.length) return false;
+    if (!need.length) {
+        return attachAdminPhotos([...new Set((uids || []).filter(Boolean))]);
+    }
     let changed = false;
     await Promise.all(need.slice(0, 40).map(async (uid) => {
         try {
             const res = await fetch(`${DYNAMIC_BASE_URL}public_profile/${encodeURIComponent(uid)}.json`);
-            if (!res.ok) return;
+            if (!res.ok) {
+                if (!publicProfiles.get(uid)) {
+                    publicProfiles.set(uid, { missing: true, fetchedAt: Date.now(), adminPhotoChecked: false });
+                    changed = true;
+                }
+                return;
+            }
             const data = await res.json();
             const row = data && typeof data === 'object' ? data : {};
             loadBestPublicPoints();
@@ -3181,6 +3812,8 @@ async function loadPublicProfiles(uids) {
             const prev = publicProfiles.get(uid);
             publicProfiles.set(uid, {
                 ...row,
+                adminPhotoURL: prev?.adminPhotoURL || '',
+                adminPhotoChecked: false,
                 createdAt: Number(row.createdAt) || Number(prev?.createdAt) || 0,
                 missing: !data,
                 fetchedAt: Date.now(),
@@ -3188,6 +3821,40 @@ async function loadPublicProfiles(uids) {
             changed = true;
         } catch {
             /* keep the message snapshot */
+        }
+    }));
+    const adminChanged = await attachAdminPhotos([...new Set((uids || []).filter(Boolean))]);
+    return changed || adminChanged;
+}
+
+/** Admins read users/{uid}/photoURL even when the commuter hid it on the public profile. */
+async function attachAdminPhotos(uids) {
+    if (!isAdminAuthed() || !uids?.length) return false;
+    const pending = uids.filter((uid) => {
+        const hit = publicProfiles.get(uid);
+        return hit && !hit.adminPhotoChecked;
+    });
+    if (!pending.length) return false;
+    const q = await authQuery();
+    if (!q) return false;
+    let changed = false;
+    await Promise.all(pending.slice(0, 40).map(async (uid) => {
+        try {
+            const res = await fetch(`${DYNAMIC_BASE_URL}users/${encodeURIComponent(uid)}.json${q}`);
+            const user = res.ok ? await res.json() : null;
+            const prev = publicProfiles.get(uid) || {};
+            const photo = sanitizeCommunityPhotoUrl(user?.photoURL || '') || prev.photoURL || prev.adminPhotoURL || '';
+            const pref = user?.prefs?.showPhotoInAlerts;
+            publicProfiles.set(uid, {
+                ...prev,
+                adminPhotoURL: photo,
+                adminPhotoChecked: true,
+                showPhoto: pref === true || pref === false ? pref : prev.showPhoto,
+            });
+            if (photo && photo !== prev.adminPhotoURL) changed = true;
+        } catch {
+            const prev = publicProfiles.get(uid);
+            if (prev) publicProfiles.set(uid, { ...prev, adminPhotoChecked: true });
         }
     }));
     return changed;
@@ -3276,6 +3943,24 @@ function pinCommunityFeedToLatest() {
     scroller.scrollTop = scroller.scrollHeight;
 }
 
+/** Keep the latest message in view when the reader is already there. Pictures must not move them. */
+function stickCommunityTail(scroller) {
+    if (!scroller || !communityFeedPinned) return false;
+    if (Date.now() < communityScrollGuardUntil) return false;
+    const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    if (Math.abs(scroller.scrollTop - max) < 2) {
+        communityTailGap = 0;
+        return false;
+    }
+    communityScrollGuardUntil = Date.now() + 120;
+    communityLastScrollTop = max;
+    scroller.scrollTop = max;
+    if (communityOpenAnchor) communityOpenAnchor.scrollTop = max;
+    communityTailGap = 0;
+    communityHoldPost = null;
+    return true;
+}
+
 /** Follow a new last message only when the reader was already near the bottom. */
 function followCommunityTailIfNew(listEl, scroller) {
     if (!listEl || !scroller || !communityFeedPinned) return false;
@@ -3325,9 +4010,11 @@ function placeCommunityOpen(routeId, listEl) {
     anchor.mode = target.mode;
     anchor.scrollTop = scroller.scrollTop;
     anchor.placed = true;
+    communityLastScrollTop = scroller.scrollTop;
     const tail = listEl.querySelector('.community-post-row:last-of-type')?.getAttribute('data-post-id') || '';
     if (tail) communityFollowedTailId = tail;
     communityTailGap = Math.max(0, scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight);
+    communityHoldPost = target.pinned ? null : captureFeedViewport(scroller);
     return true;
 }
 
@@ -3352,6 +4039,7 @@ function revealCommunityOpen(routeId) {
     communityRevealTries = 0;
     scroller.classList.remove('is-parking');
     setCommunityRoomLoading(false);
+    syncCommunityJump();
 }
 
 /** Paint the saved room and drop the cover. A live sync still follows. */
@@ -3378,7 +4066,7 @@ function paintCachedRoomNow(routeId) {
 /** Set the open position in this turn, before the tab paints. */
 export function parkCommunityOpen() {
     const scroller = communityFeedScroller();
-    if (!scroller) return;
+    if (!scroller) return false;
     const routeId = communityOpenAnchor?.routeId
         || communityPreloadRoute
         || document.getElementById('community-route-select')?.value
@@ -3387,11 +4075,12 @@ export function parkCommunityOpen() {
     try {
         if (routeId && (isCommunityWarm(routeId) || paintCachedRoomNow(routeId))) {
             if (isCommunityWarm(routeId)) revealCommunityOpen(routeId);
-            return;
+            return true;
         }
     } catch { /* a bad saved room still opens from the live sync */ }
     scroller.classList.add('is-parking');
     setCommunityRoomLoading(true);
+    return false;
 }
 
 function bindCommunityFeedPin() {
@@ -3399,24 +4088,29 @@ function bindCommunityFeedPin() {
     if (!scroller || scroller.dataset.pinBound === '1') return;
     scroller.dataset.pinBound = '1';
     scroller.addEventListener('scroll', () => {
+        const top = scroller.scrollTop;
+        const moved = communityLastScrollTop >= 0 && Math.abs(top - communityLastScrollTop) > 1;
+        communityLastScrollTop = top;
         if (communitySendHoldId) {
             communityFeedPinned = true;
+            communityHoldPost = null;
             return;
         }
         if (Date.now() < communityScrollGuardUntil) return;
+        if (!moved) return;
         const anchor = communityOpenAnchor;
         if (anchor && anchor.routeId === paintedCommunityRouteId && !anchor.taken) {
             const parked = Number(anchor.scrollTop) || 0;
-            if (Math.abs(scroller.scrollTop - parked) > 80) anchor.taken = true;
-            if (anchor.placed && !anchor.taken) return;
+            if (Math.abs(top - parked) > 80) anchor.taken = true;
         }
-        if (communityUnreadBanner && !communityUnreadBanner.cleared && communityUnreadBanner.routeId === paintedCommunityRouteId) {
-            communityFeedPinned = false;
-            return;
-        }
-        const gap = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+        const gap = scroller.scrollHeight - top - scroller.clientHeight;
         communityTailGap = gap;
         communityFeedPinned = gap < 160;
+        syncCommunityJump();
+        communityHoldPost = communityFeedPinned ? null : captureFeedViewport(scroller);
+        if (!communityFeedPinned && top < 48 && paintedCommunityRouteId && !scroller.classList.contains('is-parking')) {
+            loadOlderCommunityPosts(paintedCommunityRouteId);
+        }
     }, { passive: true });
     if (scroller.dataset.sizeBound === '1' || typeof ResizeObserver === 'undefined') return;
     scroller.dataset.sizeBound = '1';
@@ -3429,14 +4123,18 @@ function bindCommunityFeedPin() {
         }
         const anchor = communityOpenAnchor;
         if (scroller.classList.contains('is-parking')) return;
-        // Park once. A later image, font, or reaction pill must not move a room
-        // that is already placed, including a room where everything is read.
+        // One open position. A picture, a font, or a reaction must not scroll a room
+        // the reader is already looking at.
         if (anchor && !anchor.placed) {
             placeCommunityOpen(paintedCommunityRouteId, list);
             return;
         }
-        if (!communityFeedPinned || !anchor?.placed) return;
-        followCommunityTailIfNew(list, scroller);
+        if (!anchor?.placed) return;
+        if (communityFeedPinned) {
+            stickCommunityTail(scroller);
+            return;
+        }
+        if (communityHoldPost) restoreFeedViewport(scroller, communityHoldPost);
     });
     watcher.observe(list);
 }
@@ -3778,15 +4476,15 @@ function applyFeedFilter(routeId) {
     else if (heldRow && Date.now() < communityFocusHold) revealCommunityRow(heldRow, { keepHold: true });
     else if (!communityFeedIsOpen() || scroller?.classList.contains('is-parking')) {
         /* Preload, or the first open, paints here and parks once when the tab is shown. */
-    } else if (anchor && anchor.placed && anchor.taken) {
-        if (scroller) {
-            communityScrollGeneration += 1;
-            communityScrollGuardUntil = Date.now() + 400;
-            restoreFeedViewport(scroller, viewport);
-        }
     } else if (anchor && anchor.placed) {
-        followCommunityTailIfNew(listEl, scroller);
-    } else if (!anchor) pinCommunityFeedToLatest();
+        if (communityFeedPinned) followCommunityTailIfNew(listEl, scroller);
+        else if (anchor.taken && scroller) {
+            communityScrollGuardUntil = Date.now() + 200;
+            restoreFeedViewport(scroller, viewport);
+            communityHoldPost = captureFeedViewport(scroller);
+            communityLastScrollTop = scroller.scrollTop;
+        }
+    }
     rememberPaintedCommunityRoute(routeId);
     if (profileRepaintRoute === routeId) return;
     const uids = posts.map((p) => p.uid);
@@ -3998,6 +4696,9 @@ export function communityUnreadMayCount(status, opts = {}) {
 function communityMessageCountsAsUnread(message, myUid, lastSeen) {
     const ts = Number(message?.timestamp) || 0;
     if (ts <= lastSeen) return false;
+    if (message?.deleted === true) return false;
+    const body = String(message?.body || '');
+    if (body === 'Deleted message' || body === 'Deleted by an Admin') return false;
     if (message?.pendingReview || message?.shadowOnly) return false;
     if (message?.hidden && message.uid !== myUid) return false;
     if (myUid && message.uid === myUid) return false;
@@ -4149,12 +4850,27 @@ function paintCommunityUnreadBadge(count, rooms = []) {
     }
 }
 
-async function fetchPostsNewerThan(routeId, lastSeen) {
-    const q = await authQuery();
-    const joiner = q ? `${q}&` : '?';
-    const url = `${DYNAMIC_BASE_URL}route_community/${encodeURIComponent(routeId)}/posts.json${joiner}orderBy=%22timestamp%22&startAt=${Number(lastSeen) + 1}&limitToLast=20`;
+let indexUnreadTraceStatus = 0;
+
+async function fetchIndexNewerThan(routeId, lastSeen) {
+    const token = await ensureAuthToken();
+    const params = new URLSearchParams();
+    if (token) params.set('auth', token);
+    params.set('orderBy', '"t"');
+    const seen = Number(lastSeen) || 0;
+    if (seen > 0) params.set('startAt', String(seen + 1));
+    params.set('limitToLast', String(COMMUNITY_INDEX_LIMIT));
+    const url = `${DYNAMIC_BASE_URL}community_index/${encodeURIComponent(routeId)}.json?${params.toString()}`;
     const res = await fetch(url);
-    if (!res.ok) return null;
+    if (!res.ok) {
+        const code = Number(res.status) || 0;
+        if (code && code !== indexUnreadTraceStatus && typeof window !== 'undefined' && typeof window.ntTrace === 'function') {
+            indexUnreadTraceStatus = code;
+            window.ntTrace('warn', `NT Waterfall: community index unread HTTP ${code}`);
+        }
+        return null;
+    }
+    if (indexUnreadTraceStatus) indexUnreadTraceStatus = 0;
     const data = await res.json();
     if (!data || typeof data !== 'object') return [];
     return Object.values(data);
@@ -4179,7 +4895,7 @@ export function mergeUnreadCounts(prev, routeIds, counted, viewingId = '') {
     return next;
 }
 
-/** How long to wait before the next badge read. Other tabs wait less: nothing else is listening. */
+/** How long to wait before the next badge read. Other tabs wait longer. */
 export function communityUnreadPollWait(onCommunity) {
     return onCommunity ? UNREAD_POLL_MS : UNREAD_AWAY_MS;
 }
@@ -4193,12 +4909,11 @@ async function countUnreadOnRoute(routeId, viewingId, accountSeen) {
             accountSeen ? accountSeen[routeId] : null
         );
         const lastSeen = cursor.established ? cursor.lastSeen : 0;
-        let posts = await fetchPostsNewerThan(routeId, lastSeen);
-        if (posts == null) posts = await fetchRoutePosts(routeId, { strict: true });
-        if (posts == null) return null;
+        const rows = await fetchIndexNewerThan(routeId, lastSeen);
+        if (rows == null) return null;
         const acct = $account.get();
         const myUid = acct?.status === 'signed-in' ? (acct.uid || '') : '';
-        return countCommunityUnreadPosts(posts, myUid, lastSeen);
+        return countCommunityIndexUnread(rows, myUid, lastSeen);
     } catch {
         return null;
     }
@@ -4319,7 +5034,7 @@ export function startCommunityUnreadWatch() {
     unreadPollTimer = setInterval(() => {
         if (document.hidden || !unreadPollDue()) return;
         refreshCommunityUnreadBadge();
-    }, UNREAD_AWAY_MS);
+    }, 60 * 1000);
     window.addEventListener('focus', resumeUnread);
     document.addEventListener('visibilitychange', resumeUnread);
     window.addEventListener('nt-tab-changed', () => {
@@ -4354,6 +5069,12 @@ function seenCursorForRoute(routeId) {
     return cursor.established ? cursor.lastSeen : 0;
 }
 
+function detectedCommunityUnread(routeId, seen) {
+    if ((Number(cachedUnreadByRoute[routeId]) || 0) > 0) return true;
+    if (!(seen > 0)) return false;
+    return readRoomCache(routeId).some((post) => postCarriesUnread(post, myCommunityUid(), seen));
+}
+
 function prepareCommunityOpen(routeId) {
     const seen = seenCursorForRoute(routeId);
     const anchor = communityOpenAnchor;
@@ -4362,15 +5083,26 @@ function prepareCommunityOpen(routeId) {
         if (communityOpenAnchor) communityOpenAnchor.seen = seen;
         return;
     }
-    const seenChanged = anchor.seen !== seen;
-    if (seenChanged || anchor.taken || anchor.placed) {
-        anchor.seen = seen;
-        anchor.placed = false;
-        anchor.taken = false;
-        anchor.mode = 'latest';
-        anchor.scrollTop = 0;
-        if (seenChanged) communityUnreadBanner = null;
-    }
+    anchor.seen = seen;
+    if (!detectedCommunityUnread(routeId, seen)) return;
+    anchor.placed = false;
+    anchor.taken = false;
+    anchor.mode = 'latest';
+    anchor.scrollTop = 0;
+    communityUnreadBanner = null;
+    communityHoldPost = null;
+    communityFeedPinned = false;
+}
+
+let lastCommunityWarmAt = 0;
+
+/**
+ * Kept so startup does not download a room. The badge reads community_index.
+ * Message text waits until that room is opened.
+ */
+function warmLastCommunityRoom() {
+    if (lastCommunityWarmAt) return;
+    lastCommunityWarmAt = 0;
 }
 
 export function preloadCommunityRoom(routeId) {
@@ -4477,6 +5209,7 @@ async function renderCommunityFeedNow(routeId, opts, els) {
         if (!cachedFeedPosts.length) applyFeedFilter(routeId);
         return;
     }
+    if (stored.length) armCommunityFetchToast(routeId);
 
     // Prefer the live window. A second REST download of the same posts is skipped
     // once that snapshot has arrived.
@@ -4485,6 +5218,7 @@ async function renderCommunityFeedNow(routeId, opts, els) {
         if (live) {
             const saw = await postsReady;
             if (saw && postsSnapSeen && postsListenRouteId === routeId) {
+                clearCommunityFetchToast();
                 startRealtimeReactions(routeId);
                 return;
             }
@@ -4502,6 +5236,7 @@ async function renderCommunityFeedNow(routeId, opts, els) {
     const reactionsMap = await fetchPostReactions(routeId, posts.map((p) => p.postId));
     cachedReactionsByPost = reactionsMap && typeof reactionsMap === 'object' ? reactionsMap : {};
     communityRoomSynced = routeId;
+    clearCommunityFetchToast();
     applyFeedFilter(routeId);
 }
 
@@ -4635,12 +5370,20 @@ const ACCOUNT_POST_PROMPT = {
     body: 'Would you like to quickly create a Next Train account so you can post and open more features?',
 };
 
+function posterDisplaySrc(url) {
+    const path = String(url || '');
+    if (path.startsWith('/') && typeof window.withBase === 'function') return window.withBase(path);
+    return path;
+}
+
 function paintAdminAttachPreview() {
     const box = document.getElementById('community-attach-preview');
     if (!box) return;
-    const images = adminImages.map((url) => (
-        `<button type="button" class="community-attach-chip" data-remove-image="${escapeHTML(url)}">Image <span aria-hidden="true">×</span></button>`
-    )).join('');
+    const images = adminImages.map((url) => {
+        const raw = escapeHTML(url);
+        const src = escapeHTML(posterDisplaySrc(url));
+        return `<div class="community-attach-thumb"><button type="button" class="community-attach-thumb-open" data-attach-open="${raw}" data-alert-ready="1" aria-label="View attachment"><img src="${src}" alt="" draggable="false"></button><button type="button" class="community-attach-thumb-x" data-remove-image="${raw}" aria-label="Remove attachment"><span aria-hidden="true">×</span></button></div>`;
+    }).join('');
     const link = adminLinkUrl
         ? `<button type="button" class="community-attach-chip" data-remove-link="1">${escapeHTML(adminLinkUrl.replace(/^https:\/\//, '').slice(0, 42))} <span aria-hidden="true">×</span></button>`
         : '';
@@ -4722,7 +5465,7 @@ function syncComposerChrome() {
     const operator = isAdminAuthed();
     composer.maxLength = COMPOSER_HOLD_MAX;
     document.getElementById('community-attach-btn')?.classList.toggle('hidden', !operator);
-    composer.classList.toggle('community-composer-with-clip', operator);
+    document.getElementById('community-composer-write')?.classList.toggle('hidden', !operator);
     syncCommunityCopilot();
     restoreComposerDraft(composer);
     syncComposerSpeak();
@@ -4732,21 +5475,23 @@ function syncComposerChrome() {
     paintAdminAttachPreview();
 }
 
-async function fillCommunityPosterSelect() {
-    const sel = document.getElementById('community-poster-select');
-    if (!sel || sel.dataset.loaded === '1') return;
+async function fillCommunityPosterGrid() {
+    const grid = document.getElementById('community-poster-grid');
+    if (!grid || grid.dataset.loaded === '1') return;
     try {
         const base = typeof window.withBase === 'function' ? window.withBase('/images/alerts/manifest.json') : '/images/alerts/manifest.json';
         const res = await fetch(base);
         if (!res.ok) return;
         const data = await res.json();
         const posters = Array.isArray(data?.posters) ? data.posters : [];
-        sel.innerHTML = `<option value="">Service alert poster…</option>${posters.map((p) => {
+        grid.innerHTML = posters.map((p) => {
             const file = String(p?.file || '').trim();
-            if (!file) return '';
-            return `<option value="${escapeHTML(`/images/alerts/${file}`)}">${escapeHTML(p.label || file)}</option>`;
-        }).join('')}`;
-        sel.dataset.loaded = '1';
+            if (!file || !/^[A-Za-z0-9._-]+$/.test(file)) return '';
+            const path = `/images/alerts/${file}`;
+            const label = String(p.label || file);
+            return `<button type="button" class="community-poster-tile" data-poster-url="${escapeHTML(path)}" aria-label="${escapeHTML(label)}"><img src="${escapeHTML(posterDisplaySrc(path))}" alt="" draggable="false"><span>${escapeHTML(label)}</span></button>`;
+        }).join('');
+        grid.dataset.loaded = '1';
     } catch {
         /* the image address field still works */
     }
@@ -5139,7 +5884,10 @@ async function openRouteCommunityNow(opts = {}) {
     revealSeoCommunityGuestHint(guestHint);
     prepareCommunityOpen(activeRoute);
     const warm = isCommunityWarm(activeRoute);
-    if (warm) {
+    const settled = communityOpenAnchor?.routeId === activeRoute && communityOpenAnchor.placed;
+    if (settled) {
+        revealCommunityOpen(activeRoute);
+    } else if (warm) {
         applyFeedFilter(activeRoute);
         revealCommunityOpen(activeRoute);
     } else if (!paintCachedRoomNow(activeRoute)) {
@@ -5149,7 +5897,7 @@ async function openRouteCommunityNow(opts = {}) {
     publishOwnCommunityName();
 
     triggerHaptic();
-    if (!warm) renderCommunityFeed(activeRoute);
+    renderCommunityFeed(activeRoute);
     joinCommunityPresence(activeRoute);
     refreshCommunitySendMax().finally(() => paintCommunityQuotaHint());
     startQuotaHintWatch();
@@ -5163,14 +5911,11 @@ export function leaveCommunityRoom() {
     if (paintedCommunityRouteId) settleCommunityRoomSeen(paintedCommunityRouteId);
     dismissCommunitySuggest();
     leaveCommunityPresence();
-    armCommunityParking();
-    if (communityOpenAnchor) {
-        communityOpenAnchor.placed = false;
-        communityOpenAnchor.taken = false;
-    }
+    stopRealtimePosts();
+    stopRealtimeReactions();
 }
 
-/** Stop the room listener when the app is backgrounded. Leaving the tab keeps the preloaded room. */
+/** Stop the room listener when the app is backgrounded. Coming back does not preload the room. */
 function bindCommunityVisibilityTeardown() {
     if (typeof document === 'undefined' || window.__ntCommunityVisBound) return;
     window.__ntCommunityVisBound = true;
@@ -5189,8 +5934,6 @@ function bindCommunityVisibilityTeardown() {
                 startRealtimeReactions(rid);
                 joinCommunityPresence(rid);
             }
-        } else {
-            preloadCommunityRoom();
         }
     });
     if (!window.__ntCommunityNetBound) {
@@ -5290,6 +6033,7 @@ function liveModerateComposer() {
     if (!composer || !errEl) return;
     const safety = checkContentSafety(composer.value, { live: true });
     if (safety.verdict === 'block' && safety.reason !== 'url') {
+        delete errEl.dataset.tone;
         errEl.textContent = safety.message;
         if (btn) btn.disabled = true;
         return;
@@ -5303,17 +6047,34 @@ function liveModerateComposer() {
 let communityPostBusy = false;
 let communityEditTarget = null;
 
+const COMMUNITY_SEND_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>';
+
+function setCommunitySendMode(mode) {
+    const btn = document.getElementById('community-post-btn');
+    if (!btn) return;
+    const save = mode === 'save';
+    btn.classList.toggle('is-save', save);
+    btn.setAttribute('aria-label', save ? 'Save' : 'Send');
+    if (save) {
+        btn.textContent = 'Save';
+        return;
+    }
+    if (btn.querySelector('svg')) return;
+    btn.innerHTML = COMMUNITY_SEND_SVG;
+}
+
 function clearCommunityEdit() {
     communityEditTarget = null;
-    const btn = document.getElementById('community-post-btn');
-    if (btn && btn.textContent !== 'Post') btn.textContent = 'Post';
+    setCommunitySendMode('post');
     const errEl = document.getElementById('community-error');
-    if (errEl && errEl.textContent === 'Editing your message') errEl.textContent = '';
+    if (errEl && errEl.textContent === 'Editing your message') {
+        errEl.textContent = '';
+        delete errEl.dataset.tone;
+    }
 }
 
 function armCommunityEdit(post) {
     const composer = document.getElementById('community-composer');
-    const btn = document.getElementById('community-post-btn');
     const errEl = document.getElementById('community-error');
     if (!composer || !post?.postId || !isAdminAuthed()) return;
     const acct = $account.get();
@@ -5322,8 +6083,11 @@ function armCommunityEdit(post) {
     composer.value = communityCaptionText(post);
     fitCommunityComposer(composer);
     rememberComposerDraft(composer.value);
-    if (btn) btn.textContent = 'Save';
-    if (errEl) errEl.textContent = 'Editing your message';
+    setCommunitySendMode('save');
+    if (errEl) {
+        errEl.dataset.tone = 'edit';
+        errEl.textContent = 'Editing your message';
+    }
     composer.focus();
 }
 
@@ -5338,7 +6102,10 @@ async function handlePostSubmit() {
     const routeId = routeSel?.value || $currentRouteId.get();
     const body = composer?.value || '';
 
-    if (errEl) errEl.textContent = '';
+    if (errEl) {
+        errEl.textContent = '';
+        delete errEl.dataset.tone;
+    }
     if ($account.get().status !== 'signed-in') {
         if (btn) btn.disabled = false;
         const restore = keepComposerText(composer);
@@ -5360,7 +6127,7 @@ async function handlePostSubmit() {
             }
             rememberComposerDraft('');
             if (btn) {
-                btn.textContent = 'Post';
+                setCommunitySendMode('post');
                 btn.disabled = false;
             }
             return;
@@ -5372,7 +6139,7 @@ async function handlePostSubmit() {
                 clearCommunityEdit();
                 if (errEl) errEl.textContent = '';
                 if (btn) {
-                    btn.textContent = 'Post';
+                    setCommunitySendMode('post');
                     btn.disabled = false;
                 }
                 showToast('That message was removed. Post sends a new one.', 'info');
@@ -5389,7 +6156,7 @@ async function handlePostSubmit() {
         }
         rememberComposerDraft('');
         if (btn) {
-            btn.textContent = 'Post';
+            setCommunitySendMode('post');
             btn.disabled = false;
         }
         showToast('Message saved.', 'success');
@@ -5557,6 +6324,7 @@ export function bindCommunityUi() {
     startCommunityUnreadWatch();
     if (window.__ntCommunityBound) return;
     window.__ntCommunityBound = true;
+    warmLastCommunityRoom();
     bindCommunityVisibilityTeardown();
     import('./rider-marks.js').then((m) => m.paintCommunityMarksChip?.()).catch(() => {});
     $account.subscribe(() => {
@@ -5590,6 +6358,20 @@ export function bindCommunityUi() {
     document.getElementById('community-deleted-sheet')?.addEventListener('click', (e) => {
         if (e.target?.id === 'community-deleted-sheet') closeDeletedCommunitySheet();
     });
+    document.getElementById('community-composer-write')?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!isAdminAuthed()) return;
+        try {
+            if (typeof window.Admin?.openWriteAssist !== 'function') {
+                const { ensureAdminLoaded } = await import('./admin-bridge.js');
+                await ensureAdminLoaded();
+            }
+            window.Admin?.openWriteAssist?.('community-composer');
+        } catch {
+            showToast('Write could not open.', 'error');
+        }
+    });
     document.getElementById('community-composer-speak')?.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -5604,7 +6386,7 @@ export function bindCommunityUi() {
             window.ntResumeOperatorSpeech?.();
             return;
         }
-        speakOperatorCopy(words).then((result) => {
+        speakOperatorCopy(words, { archive: true }).then((result) => {
             if (result?.hidden) return;
             if (!result?.ok && result?.message) showToast(result.message, 'error');
         });
@@ -5624,7 +6406,7 @@ export function bindCommunityUi() {
             window.ntResumeOperatorSpeech?.();
             return;
         }
-        speakOperatorCopy(communityCaptionText(post)).then((result) => {
+        speakOperatorCopy(communityCaptionText(post), { archive: true }).then((result) => {
             if (result?.hidden) return;
             if (!result?.ok && result?.message) showToast(result.message, 'error');
         });
@@ -5675,6 +6457,7 @@ export function bindCommunityUi() {
     });
 
     document.getElementById('community-post-btn')?.addEventListener('click', () => handlePostSubmit());
+    document.getElementById('community-jump-latest')?.addEventListener('click', () => jumpCommunityToLatest());
     document.getElementById('community-suggest-again')?.addEventListener('click', () => { suggestCommunityReply(); });
     document.getElementById('community-composer')?.addEventListener('input', () => {
         paintCommunityCharHint();
@@ -5704,7 +6487,7 @@ export function bindCommunityUi() {
         modal.classList.remove('hidden');
         placeSheetAboveNav(modal);
         requestAnimationFrame(() => placeSheetAboveNav(modal));
-        fillCommunityPosterSelect();
+        fillCommunityPosterGrid();
     });
     document.getElementById('community-attach-modal')?.addEventListener('click', (e) => {
         if (e.target === e.currentTarget) closeCommunityAttach();
@@ -5731,10 +6514,11 @@ export function bindCommunityUi() {
         const url = await uploadCommunityPhoto(file);
         if (url && addAdminImage(url)) closeCommunityAttach();
     });
-    document.getElementById('community-poster-select')?.addEventListener('change', (e) => {
-        const value = e.target.value;
+    document.getElementById('community-attach-tray')?.addEventListener('click', (e) => {
+        const tile = e.target.closest?.('[data-poster-url]');
+        if (!tile) return;
+        const value = tile.getAttribute('data-poster-url');
         if (value && addAdminImage(value)) closeCommunityAttach();
-        e.target.value = '';
     });
     document.getElementById('community-attach-preview')?.addEventListener('click', (e) => {
         const image = e.target.closest?.('[data-remove-image]');
@@ -5743,6 +6527,13 @@ export function bindCommunityUi() {
             const idx = adminImages.indexOf(url);
             if (idx >= 0) adminImages.splice(idx, 1);
             paintAdminAttachPreview();
+            return;
+        }
+        const open = e.target.closest?.('[data-attach-open]');
+        if (open) {
+            e.preventDefault();
+            const src = open.getAttribute('data-attach-open') || '';
+            if (src) openLightbox(src, open);
             return;
         }
         if (e.target.closest?.('[data-remove-link]')) {
@@ -5908,6 +6699,18 @@ export function bindCommunityUi() {
             return;
         }
 
+        const avatarImg = t.closest?.('img');
+        const inAvatar = avatarImg && avatarImg.closest?.('.community-avatar, .ut-avatar-photo');
+        if (inAvatar && isAdminAuthed() && !t.closest?.('.cm-options-toggle, .cm-message-tools, .fb-version-chip, [data-admin-changelog]') && Date.now() >= reactionGuardUntil) {
+            const src = avatarImg.getAttribute('data-full-photo') || highestCommunityPhotoUrl(avatarImg.getAttribute('src') || '');
+            if (src) {
+                e.preventDefault();
+                e.stopPropagation();
+                openLightbox(src);
+                return;
+            }
+        }
+
         const profileHit = t.closest?.('#community-profile-card')
             ? null
             : t.closest?.('.community-avatar:not(.community-avatar-spacer), .community-bubble-name, [data-community-react-person]');
@@ -5972,6 +6775,7 @@ export function bindCommunityUi() {
         }
 
         const selectedRow = t.closest?.('.community-post-row.is-selected');
+        if (selectedRow?.closest('#mq-thread, #moderation-queue-panel')) return;
         if (selectedRow && !t.closest('button, a') && Date.now() >= reactionGuardUntil) {
             clearCommunitySelection();
             return;
@@ -6122,7 +6926,29 @@ export function bindCommunityUi() {
             if (!isAdminAuthed()) return;
             const target = communityActionTarget();
             const uid = target.uid || '';
-            const email = target.email || '';
+            let email = target.email || '';
+            let replyDeviceId = '';
+            try {
+                const q = await authQuery();
+                if (!email && uid) {
+                    const res = await fetch(`${DYNAMIC_BASE_URL}users/${encodeURIComponent(uid)}/email.json${q}`);
+                    if (res.ok) {
+                        const value = await res.json();
+                        if (typeof value === 'string') email = value;
+                    }
+                }
+                const messageId = target.post?.replyId || target.postId;
+                if (target.routeId && messageId) {
+                    const actRes = await fetch(`${DYNAMIC_BASE_URL}community_activity/${encodeURIComponent(target.routeId)}/${encodeURIComponent(messageId)}.json${q}`);
+                    if (actRes.ok) {
+                        const activity = await actRes.json();
+                        if (activity && typeof activity === 'object') {
+                            if (!email && typeof activity.email === 'string') email = activity.email;
+                            if (typeof activity.deviceId === 'string') replyDeviceId = activity.deviceId;
+                        }
+                    }
+                }
+            } catch { /* the lookup still has the account id */ }
             closeReactionSheet();
             document.getElementById('community-select-menu')?.classList.add('hidden');
             const { ensureAdminLoaded, openDevHubUi } = await import('./admin-bridge.js');
@@ -6134,7 +6960,7 @@ export function bindCommunityUi() {
             openDevHubUi();
             try { Admin.setupUserTrustManager?.(); } catch { /* ignore */ }
             setTimeout(() => {
-                Admin.openUserTrustLookup?.({ uid, email });
+                Admin.openUserTrustLookup?.({ uid: uid || replyDeviceId, email, deviceId: replyDeviceId });
             }, 80);
             return;
         }
@@ -6211,16 +7037,6 @@ export function bindCommunityUi() {
 }
 
 if (typeof window !== 'undefined') {
-    if (!window.__ntCommunityPreloadRoute) {
-        window.__ntCommunityPreloadRoute = true;
-        let communityPreloadTimer = 0;
-        $currentRouteId.subscribe((id) => {
-            if (!window._appStabilized) return;
-            if (safeStorage.getItem('activeTab') === 'community') return;
-            clearTimeout(communityPreloadTimer);
-            communityPreloadTimer = setTimeout(() => preloadCommunityRoom(id), 400);
-        });
-    }
     window.addEventListener('nt-features-updated', () => {
         if (safeStorage.getItem('activeTab') !== 'community') return;
         const routeId = document.getElementById('community-route-select')?.value || '';

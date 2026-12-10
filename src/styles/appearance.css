@@ -30,23 +30,24 @@
  */
 
 :root {
-  /* Classic light. Blue header, white title, navy bottom nav. */
+  /* Classic light. Canvas-first: the header sits on the page grey with a dark
+     title, the nav is a white bar with a hairline. Blue is for actions. */
   --nt-primary: #2563eb;
   --nt-primary-hover: #1d4ed8;
   --nt-primary-fg: #ffffff;
-  --nt-primary-soft: #eef3fa;
-  --nt-canvas: #e8eef4;
+  --nt-primary-soft: #e8f0fe;
+  --nt-canvas: #f4f6f9;
   --nt-surface: #ffffff;
-  --nt-surface-muted: #f3f6f9;
-  --nt-chrome-header: #1d4ed8;
-  --nt-chrome-header-border: #1e40af;
-  --nt-chrome-fg: #ffffff;
-  --nt-chrome-muted: rgba(255, 255, 255, 0.82);
-  --nt-text: #1e293b;
-  --nt-text-muted: #475569;
-  --nt-text-faint: #64748b;
-  --nt-border: #e2e8f0;
-  --nt-theme-meta: #1d4ed8;
+  --nt-surface-muted: #f3f5f8;
+  --nt-chrome-header: #f4f6f9;
+  --nt-chrome-header-border: #e6e9ef;
+  --nt-chrome-fg: #0f172a;
+  --nt-chrome-muted: #4b5563;
+  --nt-text: #111827;
+  --nt-text-muted: #4b5563;
+  --nt-text-faint: #6b7280;
+  --nt-border: #e5e7eb;
+  --nt-theme-meta: #f4f6f9;
   --nt-env-bottom: env(safe-area-inset-bottom, 0px);
   --nt-sys-bottom: var(--nt-env-bottom);
   --nt-app-h: 100svh;
@@ -54,11 +55,11 @@
   --nt-shell-top: 0px;
   /* 10% shorter than the prior 4rem bar. Tab columns stay equal. */
   --nt-nav-h: 3.6rem;
-  --nt-chrome-nav: #1e3a8a;
-  --nt-chrome-nav-border: #1e3a8a;
-  --nt-nav-fg: #ffffff;
-  --nt-nav-fg-idle: #d3deff;
-  --nt-chrome-nav-active: rgba(255, 255, 255, 0.2);
+  --nt-chrome-nav: #ffffff;
+  --nt-chrome-nav-border: #e5e7eb;
+  --nt-nav-fg: #2563eb;
+  --nt-nav-fg-idle: #6b7280;
+  --nt-chrome-nav-active: #e8f0fe;
 
   --nt-blue-50: 239 246 255;
   --nt-blue-100: 219 234 254;
@@ -94,30 +95,30 @@ html.dark {
 html.dark:not([data-colour-pack]),
 html.dark[data-colour-pack="classic"],
 html[data-colour-pack="classic"].dark {
-  /* Title stays pack blue; header + nav are the same dark-navy family, not gray-800 */
+  /* Neutral graphite, not navy. The header sits on the canvas with a light
+     title; cards are one step up with a quiet hairline. Blue stays the accent. */
   --nt-primary: #3b82f6;
   --nt-primary-hover: #60a5fa;
   --nt-primary-fg: #ffffff;
-  --nt-primary-soft: rgba(11, 31, 58, 0.55);
-  /* Near-black canvas; navy cards sit above it. Header/nav stay Classic blue. */
-  --nt-canvas: #07090d;
-  --nt-surface: #1a2d4a;
-  --nt-surface-raised: #2c4474;
-  --nt-surface-muted: #101827;
-  --nt-chrome-header: #0b1f3a;
-  --nt-chrome-header-border: #163258;
-  --nt-chrome-nav: #0a1426;
-  --nt-chrome-nav-border: #1f2f50;
-  --nt-chrome-fg: #93c5fd;
-  --nt-nav-fg: #9cc2ff;
-  --nt-nav-fg-idle: #9fb0d4;
-  --nt-chrome-muted: #9fb4cc;
-  --nt-text: #e8eef6;
-  --nt-text-muted: #9fb0c8;
-  --nt-text-faint: #7d8fa6;
-  --nt-border: #2a3d5c;
-  --nt-theme-meta: #0b1f3a;
-  --nt-chrome-nav-active: #1e2f52;
+  --nt-primary-soft: rgba(59, 130, 246, 0.16);
+  --nt-canvas: #0b0d12;
+  --nt-surface: #161a22;
+  --nt-surface-raised: #222834;
+  --nt-surface-muted: #0f1218;
+  --nt-chrome-header: #0b0d12;
+  --nt-chrome-header-border: #1c212b;
+  --nt-chrome-nav: #11141a;
+  --nt-chrome-nav-border: #232936;
+  --nt-chrome-fg: #f1f5f9;
+  --nt-nav-fg: #7cb2ff;
+  --nt-nav-fg-idle: #949eae;
+  --nt-chrome-muted: #a3acb9;
+  --nt-text: #e8ecf2;
+  --nt-text-muted: #a8b1be;
+  --nt-text-faint: #87909e;
+  --nt-border: #272d39;
+  --nt-theme-meta: #0b0d12;
+  --nt-chrome-nav-active: rgba(96, 165, 250, 0.16);
 }
 
 /* Explicit classic light (optional clarity) */
@@ -125,24 +126,24 @@ html[data-colour-pack="classic"]:not(.dark) {
   --nt-primary: #2563eb;
   --nt-primary-hover: #1d4ed8;
   --nt-primary-fg: #ffffff;
-  --nt-primary-soft: #eef3fa;
-  --nt-canvas: #e8eef4;
+  --nt-primary-soft: #e8f0fe;
+  --nt-canvas: #f4f6f9;
   --nt-surface: #ffffff;
-  --nt-surface-muted: #f3f6f9;
-  --nt-chrome-header: #1d4ed8;
-  --nt-chrome-header-border: #1e40af;
-  --nt-chrome-nav: #1e3a8a;
-  --nt-chrome-nav-border: #1e3a8a;
-  --nt-chrome-fg: #ffffff;
-  --nt-nav-fg: #ffffff;
-  --nt-nav-fg-idle: #d3deff;
-  --nt-chrome-muted: rgba(255, 255, 255, 0.82);
-  --nt-text: #1e293b;
-  --nt-text-muted: #475569;
-  --nt-text-faint: #64748b;
-  --nt-border: #e2e8f0;
-  --nt-theme-meta: #1d4ed8;
-  --nt-chrome-nav-active: rgba(255, 255, 255, 0.2);
+  --nt-surface-muted: #f3f5f8;
+  --nt-chrome-header: #f4f6f9;
+  --nt-chrome-header-border: #e6e9ef;
+  --nt-chrome-nav: #ffffff;
+  --nt-chrome-nav-border: #e5e7eb;
+  --nt-chrome-fg: #0f172a;
+  --nt-nav-fg: #2563eb;
+  --nt-nav-fg-idle: #6b7280;
+  --nt-chrome-muted: #4b5563;
+  --nt-text: #111827;
+  --nt-text-muted: #4b5563;
+  --nt-text-faint: #6b7280;
+  --nt-border: #e5e7eb;
+  --nt-theme-meta: #f4f6f9;
+  --nt-chrome-nav-active: #e8f0fe;
   --nt-blue-50: 239 246 255;
   --nt-blue-100: 219 234 254;
   --nt-blue-200: 191 219 254;
@@ -478,11 +479,12 @@ html, body, #nt-shell {
   overflow: hidden;
   background-clip: padding-box;
 }
-/* Light Classic uses the navy bar. The shadow sits on the full-width edge.
-   Earthy stays a flat cream bar. Dark bars stay flat. */
+/* Light Classic is a white bar on a grey canvas. A soft lift above the
+   hairline separates it from the cards. Earthy stays a flat cream bar.
+   Dark bars stay flat. */
 html:not(.dark):not([data-colour-pack]) #bottom-nav.bottom-nav-bar,
 html[data-colour-pack="classic"]:not(.dark) #bottom-nav.bottom-nav-bar {
-  box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.04);
 }
 
 #bottom-nav-grid {
@@ -4417,25 +4419,22 @@ a.nt-alert-source:focus-visible {
   transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* Idle/info bell: a real disc on every pack. Classic dark used
-   --nt-primary-soft navy on a navy header so the circle vanished.
-   Earthy used --nt-surface on a matching header. Light disc +
-   dark ink matches Classic light. Critical/warning stay red/amber. */
+/* Idle/info bell: a monochrome icon on a quiet wash of the header ink, so it
+   reads on every header (light canvas, graphite, cream, charcoal) without a
+   white disc. Critical/warning keep their red/amber fills: those mean a
+   notice is live. No bell state casts a shadow. */
+#notice-bell {
+  box-shadow: none !important;
+}
 #notice-bell.nt-bell-info {
-  background-color: #ffffff !important;
-  color: #1e3a5f !important;
-  box-shadow: 0 0 0 1px color-mix(in srgb, #000 16%, transparent), 0 1px 2px color-mix(in srgb, #000 12%, transparent);
+  background-color: color-mix(in srgb, var(--nt-chrome-fg) 8%, transparent) !important;
+  color: var(--nt-chrome-fg) !important;
 }
-html.dark #notice-bell.nt-bell-info {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  box-shadow: 0 0 0 1px color-mix(in srgb, #fff 28%, transparent), 0 1px 2px color-mix(in srgb, #000 40%, transparent);
+#notice-bell.nt-bell-info:hover {
+  background-color: color-mix(in srgb, var(--nt-chrome-fg) 14%, transparent) !important;
 }
-html[data-colour-pack="midnight"] #notice-bell.nt-bell-info,
-html[data-colour-pack="contrast"] #notice-bell.nt-bell-info,
-html[data-colour-pack="signal"] #notice-bell.nt-bell-info,
-html[data-colour-pack="earthy"] #notice-bell.nt-bell-info {
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, #000 26%, transparent), 0 1px 3px color-mix(in srgb, #000 14%, transparent);
+#notice-dot {
+  --tw-ring-color: var(--nt-chrome-header) !important;
 }
 
 
@@ -4543,8 +4542,8 @@ html:not([data-admin-authed="1"]) #ride-nearby-btn {
   color: var(--nt-text) !important;
 }
 
-/* Classic: white title on blue (light); pack-blue title on navy (dark).
-   Nav items must not stay slate/gray on a blue bar. */
+/* Classic: dark title on the canvas (light); light title on graphite (dark).
+   The schedule words sit in a soft tonal capsule because the day opens a note. */
 html[data-colour-pack="classic"] #current-day,
 html:not([data-colour-pack]) #current-day {
   color: var(--nt-chrome-muted) !important;
@@ -4557,11 +4556,11 @@ html:not([data-colour-pack]) #current-day span:not(.text-red-600):not(.dark\:tex
    Sunday / closed Saturday use .nt-day-quiet: an amber capsule, not a red pill. */
 html[data-colour-pack="classic"] button#current-day:not(.nt-day-quiet) span:not(.text-red-600):not(.dark\:text-red-400),
 html:not([data-colour-pack]) button#current-day:not(.nt-day-quiet) span:not(.text-red-600):not(.dark\:text-red-400) {
-  color: var(--nt-chrome-fg) !important;
-  margin-left: 0.12rem;
-  padding: 0.05rem 0.42rem;
+  color: var(--nt-tonal-fg) !important;
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.5rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--nt-chrome-fg) 16%, transparent);
+  background: var(--nt-tonal);
 }
 /* Earthy: same day + schedule capsule as Classic, taupe wash on cream/charcoal. */
 html[data-colour-pack="earthy"] #current-day {
@@ -4586,10 +4585,17 @@ html[data-colour-pack="classic"] button#current-day.nt-day-quiet span.text-red-6
 html[data-colour-pack="classic"] button#current-day.nt-day-quiet span.dark\:text-red-400,
 html:not([data-colour-pack]) button#current-day.nt-day-quiet span.text-red-600,
 html:not([data-colour-pack]) button#current-day.nt-day-quiet span.dark\:text-red-400 {
-  color: #fcd34d !important;
-  margin-left: 0.12rem;
-  padding: 0.05rem 0.42rem;
+  color: #92400e !important;
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.5rem;
   border-radius: 999px;
+  background: color-mix(in srgb, #f59e0b 18%, transparent);
+}
+html.dark[data-colour-pack="classic"] button#current-day.nt-day-quiet span.text-red-600,
+html.dark[data-colour-pack="classic"] button#current-day.nt-day-quiet span.dark\:text-red-400,
+html.dark:not([data-colour-pack]) button#current-day.nt-day-quiet span.text-red-600,
+html.dark:not([data-colour-pack]) button#current-day.nt-day-quiet span.dark\:text-red-400 {
+  color: #fcd34d !important;
   background: color-mix(in srgb, #fcd34d 16%, transparent);
 }
 html[data-colour-pack="earthy"] button#current-day.nt-day-quiet span.text-red-600,

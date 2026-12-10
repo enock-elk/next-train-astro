@@ -88,19 +88,23 @@ const links = [
   }
   .seo-open-bar {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 1rem;
+    right: 1rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
     z-index: 40;
     display: flex;
     align-items: center;
     justify-content: center;
+    max-width: 28rem;
     min-height: 3.25rem;
-    padding: 0.85rem 1rem calc(0.85rem + env(safe-area-inset-bottom));
-    background: var(--nt-chrome-header, #1d4ed8);
-    color: var(--nt-chrome-fg, #fff);
+    margin-inline: auto;
+    padding: 0.85rem 1.25rem;
+    border-radius: 999px;
+    background: var(--nt-primary, #2563eb);
+    color: var(--nt-primary-fg, #fff);
     font-weight: 800;
     letter-spacing: -0.01em;
     text-decoration: none;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
   }
 </style>

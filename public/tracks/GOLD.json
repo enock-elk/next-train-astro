@@ -1,8 +1,8 @@
 {
   "branch": "map-gold",
-  "frozenAt": "02251c89e1fc34f9780ca28b114e763c1a7749ac",
+  "frozenAt": "f67a17597e0c4079853af8287cfd1d42cd08bfb2",
   "version": "V9_09.20.11",
-  "note": "Gold snapshot: receivers coast a live train along the rail for up to a minute between uploads, and the map asks for location from a tap. Rail geometry, station pins, and advert handling are unchanged. Fast-forward map-gold to the commit that records this lockfile. Never force-push map-gold.",
+  "note": "Gold snapshot: the live train card and the join-train checks rise from the bottom. Rail geometry, station pins, and advert handling are unchanged. Fast-forward map-gold to the commit that records this lockfile. Never force-push map-gold.",
   "files": {
     "public/tracks/rail-tracks-EC.geojson": {
       "md5": "43409bfd05405205e596f0d03345ab18",
@@ -29,16 +29,16 @@
       "sha256": "9ce2f354e7fac025ce111898ef55e9a0af8b0e0ef8e3e7a927c11a345606e54e"
     },
     "src/components/MapView.astro": {
-      "md5": "d1d38c57942cb5133a8acfc488691a8e",
-      "sha256": "05d76f61c9db80173cada37ad19e0ef1fab28cf9b1099f4a6f6e07b7aea03750"
+      "md5": "bff57f1357f3de3171db2805a8937de1",
+      "sha256": "754c2e829d10fe7c6b5cc53a9e2692f38dd1a9822c37b0c543d063f39231b459"
     },
     "src/lib/rail-tracks.js": {
       "md5": "4d01be4e4e6347559351a8d039770d3d",
       "sha256": "e7385a8e07415f0862e983a5ffca225fc23e68c22f550ee13bc84ffdb52cf3dc"
     },
     "src/lib/map-tab.js": {
-      "md5": "e4f07ba5e82df2869cedeb4071967375",
-      "sha256": "b3d4f455acd4da482bddb7b0ffcb0b5db027a48f9c05bf2e8fdd22baa120820b"
+      "md5": "7e40118ce2278868acd28d9bcea89f28",
+      "sha256": "9502725f2413e4d604ef8412a8f3a59aa8f809948cc79e7f315ccd0dbc57d6b2"
     },
     "src/lib/clever-ads.js": {
       "md5": "c048ebcc86be6be60709d1a56b899393",

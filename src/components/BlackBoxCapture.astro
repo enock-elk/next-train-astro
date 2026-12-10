@@ -50,12 +50,75 @@
         || low.indexOf('failed to fetch') !== -1
         || low.indexOf('authentication required') !== -1;
     }
+    function roleForHost(hostname) {
+      var host = String(hostname || '').toLowerCase();
+      if (!host) return 'network';
+      if (host.indexOf('firebaseio.com') !== -1) return 'database';
+      if (host.indexOf('jsdelivr.net') !== -1) return 'timetable copy';
+      if (host === 'cache.nexttrain.co.za' || host.slice(-22) === '.cache.nexttrain.co.za') return 'cache';
+      if (host.indexOf('workers.dev') !== -1) {
+        if (host.indexOf('telemetry') !== -1) return 'telemetry';
+        if (host.indexOf('cache') !== -1) return 'cache backup';
+        if (host.indexOf('community') !== -1) return 'community';
+        if (host.indexOf('reply') !== -1) return 'replies';
+        if (host.indexOf('-og') !== -1) return 'preview';
+        return 'worker';
+      }
+      if (host.indexOf('googleapis.com') !== -1 || host.indexOf('securetoken') !== -1) return 'sign-in';
+      if (host.indexOf('googleusercontent.com') !== -1) return 'photo';
+      if (host === 'nexttrain.co.za' || host.slice(-16) === '.nexttrain.co.za') return 'site';
+      return 'network';
+    }
+    function labelAddress(raw) {
+      var body = String(raw || '');
+      var suffix = '';
+      var loc = body.match(/^(.*):(\d+:\d+)([),.;\]]*)$/);
+      if (loc && loc[1].indexOf('://') !== -1) {
+        body = loc[1];
+        suffix = ':' + loc[2] + loc[3];
+      }
+      var trimmed = body.replace(/[),.;\]]+$/, '');
+      var tail = body.slice(trimmed.length);
+      try {
+        var url = new URL(trimmed);
+        var path = url.pathname.replace(/\.json$/i, '').replace(/\/+$/, '');
+        var role = roleForHost(url.hostname);
+        if (path && path !== '/') return role + path + tail + suffix;
+        return role + tail + suffix;
+      } catch (e) {
+        return 'network' + tail + suffix;
+      }
+    }
+    function scrubLog(value) {
+      try {
+        var text = String(value == null ? '' : value);
+        if (!text) return text;
+        text = text.replace(/https?:\/\/[^\s"'<>\\]+/gi, function (raw) { return labelAddress(raw); });
+        text = text.replace(/eyJ[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]+){1,2}/g, '[token]');
+        text = text.replace(/\b(auth|token|access_token|id_token|refresh_token|api_key)=([^&\s"'\\]+)/gi, '$1=[token]');
+        text = text.replace(/[a-z0-9.-]*firebaseio\.com/gi, 'database');
+        text = text.replace(/[a-z0-9.-]*workers\.dev/gi, 'worker');
+        text = text.replace(/cdn\.jsdelivr\.net/gi, 'timetable copy');
+        text = text.replace(/cache\.nexttrain\.co\.za/gi, 'cache');
+        text = text.replace(/securetoken\.googleapis\.com/gi, 'sign-in');
+        text = text.replace(/[a-z0-9.-]*googleusercontent\.com/gi, 'photo');
+        text = text.replace(/[?&](?:auth|token|access_token|id_token|refresh_token|api_key)=[^&\s"'\\]*/gi, '');
+        text = text.replace(/\.json\b/gi, '');
+        return text;
+      } catch (e) {
+        return 'log redacted';
+      }
+    }
+    function textFromArgs(args) {
+      return scrubLog(Array.prototype.map.call(args, function (a) {
+        if (a instanceof Error) return a.message + ' ' + (a.stack || '');
+        try { return typeof a === 'object' ? JSON.stringify(a) : String(a); }
+        catch (e) { return String(a); }
+      }).join(' '));
+    }
     function saveLog(type, args) {
       try {
-        var msg = Array.prototype.map.call(args, function (a) {
-          if (a instanceof Error) return a.message + ' ' + (a.stack || '');
-          return typeof a === 'object' ? JSON.stringify(a) : String(a);
-        }).join(' ');
+        var msg = textFromArgs(args);
         var cap = type === 'ERROR' ? MAX_ERROR_LINE : MAX_LINE;
         if (msg.indexOf('NT Waterfall:') !== -1 && cap < 480) cap = 480;
         if (msg.length > cap) msg = msg.slice(0, cap);
@@ -84,12 +147,39 @@
         localStorage.setItem(LOG_KEY, JSON.stringify(logs));
       } catch (e) { /* quota */ }
     }
+    try {
+      var stored = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+      if (Array.isArray(stored)) {
+        var changed = false;
+        for (var i = 0; i < stored.length; i++) {
+          if (!stored[i] || typeof stored[i].msg !== 'string') continue;
+          var cleaned = scrubLog(stored[i].msg);
+          if (cleaned !== stored[i].msg) {
+            stored[i].msg = cleaned;
+            changed = true;
+          }
+        }
+        if (changed) localStorage.setItem(LOG_KEY, JSON.stringify(stored));
+      }
+    } catch (e) { /* keep the box usable */ }
     var origLog = console.log, origWarn = console.warn, origError = console.error;
-    console.log = function () { saveLog('LOG', arguments); return origLog.apply(console, arguments); };
-    console.warn = function () { saveLog('WARN', arguments); return origWarn.apply(console, arguments); };
-    console.error = function () { saveLog('ERROR', arguments); return origError.apply(console, arguments); };
+    console.log = function () {
+      var text = textFromArgs(arguments);
+      saveLog('LOG', [text]);
+      return origLog.call(console, text);
+    };
+    console.warn = function () {
+      var text = textFromArgs(arguments);
+      saveLog('WARN', [text]);
+      return origWarn.call(console, text);
+    };
+    console.error = function () {
+      var text = textFromArgs(arguments);
+      saveLog('ERROR', [text]);
+      return origError.call(console, text);
+    };
     window.ntTrace = function (level, msg) {
-      var text = String(msg == null ? '' : msg);
+      var text = scrubLog(String(msg == null ? '' : msg));
       var type = level === 'error' ? 'ERROR' : (level === 'warn' ? 'WARN' : 'LOG');
       saveLog(type, [text]);
       try {

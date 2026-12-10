@@ -12,12 +12,21 @@ import { escapeHTML } from './utils.js';
 import { $deviceId } from '../store.js';
 import { openSmoothModal, closeSmoothModal, showToast, triggerHaptic } from './ui.js';
 import { rtdbAuthQuery } from './rtdb-auth.js';
+import { scrubInfraLog } from './log-scrub.js';
 
 const LOG_KEY = 'nt_blackbox_logs';
 const AUTH_KEY = 'nt_bb_session_authed';
 const PIN = '10101';
 /** Hard cap so one export cannot blow RTDB / admin fetch. */
 const MAX_UPLOAD_LINES = 600;
+
+function cleanEntries(logs) {
+    return (Array.isArray(logs) ? logs : []).map((entry) => (
+        entry && typeof entry === 'object'
+            ? { ...entry, msg: scrubInfraLog(entry.msg) }
+            : entry
+    ));
+}
 
 function getDeviceId() {
     try {
@@ -70,7 +79,7 @@ export function summarizeBlackBoxLogs(logs) {
             signal.push({
                 t: l?.t || 0,
                 type: t,
-                msg: String(l?.msg || '').slice(0, 220),
+                msg: scrubInfraLog(l?.msg).slice(0, 220),
             });
         }
     }
@@ -78,7 +87,7 @@ export function summarizeBlackBoxLogs(logs) {
     const recentTail = arr.slice(-12).map((l) => ({
         t: l?.t || 0,
         type: String(l?.type || 'LOG'),
-        msg: String(l?.msg || '').slice(0, 180),
+        msg: scrubInfraLog(l?.msg).slice(0, 180),
     }));
     return {
         lineCount: arr.length,
@@ -137,7 +146,7 @@ export function renderBlackBoxLogs() {
             let color = 'text-blue-400';
             if (l.type === 'WARN') color = 'text-yellow-400';
             if (l.type === 'ERROR') color = 'text-red-400';
-            return `<div class="mb-1.5 border-b border-gray-800/50 pb-1.5"><span class="text-gray-500">[${timeStr}]</span> <span class="${color} font-bold">${escapeHTML(l.type)}</span>: ${escapeHTML(l.msg)}</div>`;
+            return `<div class="mb-1.5 border-b border-gray-800/50 pb-1.5"><span class="text-gray-500">[${timeStr}]</span> <span class="${color} font-bold">${escapeHTML(l.type)}</span>: ${escapeHTML(scrubInfraLog(l.msg))}</div>`;
         }).join('');
 
         bbConsole.innerHTML = header + body;
@@ -154,12 +163,13 @@ export function clearBlackBoxLogs() {
 }
 
 export function copyBlackBoxLogs() {
-    const rawLogs = localStorage.getItem(LOG_KEY) || '[]';
+    let parsed = [];
+    try { parsed = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch { parsed = []; }
     const payload = JSON.stringify({
         deviceId: getDeviceId(),
         appVersion: APP_VERSION,
         exportedAt: Date.now(),
-        logs: JSON.parse(rawLogs),
+        logs: cleanEntries(parsed),
     }, null, 2);
     navigator.clipboard?.writeText(payload).then(() => {
         showToast('Full log copied', 'success');
@@ -181,7 +191,7 @@ export async function sendBlackBoxLogsToCloud() {
         let parsed = [];
         try { parsed = JSON.parse(rawLogs); } catch { parsed = []; }
 
-        const selected = selectLogsForUpload(parsed);
+        const selected = selectLogsForUpload(cleanEntries(parsed));
         const summary = summarizeBlackBoxLogs(selected.logs);
         const deviceId = getDeviceId();
         const crashId = `bb_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;

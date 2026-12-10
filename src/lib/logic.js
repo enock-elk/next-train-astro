@@ -28,6 +28,7 @@ import {
     parseStationLatLon, coordsFromTimetableSheets
 } from './utils.js';
 import { showToast, hideOfflineChrome, scheduleOfflineChrome, openSmoothModal, closeSmoothModal, nudgeHomeAutoNotices } from './ui.js';
+import { roleForHost } from './log-scrub.js';
 import { resolveHolidayDayType } from './holiday-approvals.js';
 import {
     fetchScheduleOverride,
@@ -568,24 +569,44 @@ function waterfallWarn(msg) {
 }
 
 function shortHost(url) {
-    try { return new URL(url).hostname; } catch { return String(url || '').slice(0, 40); }
+    if (!url || url === 'skipped') return 'skipped';
+    try { return roleForHost(new URL(url, 'https://nexttrain.local').hostname); } catch { return 'network'; }
 }
 
-function probeErrorText(err) {
-    const name = String(err?.name || 'error');
-    const message = String(err?.message || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-    if (!message || message === name) return name;
-    return `${name}: ${message}`;
-}
-
-/** Host + path for blackbox lines. Query strings stay off the log. */
+/** Job and path only. No host, no query, no token. */
 function netLabel(url) {
     try {
         const u = new URL(url, 'https://nexttrain.local');
-        return `${u.hostname}${u.pathname}`.replace(/\.json$/i, '').slice(0, 96);
+        const path = u.pathname.replace(/\.json$/i, '').replace(/\/+$/, '');
+        const role = roleForHost(u.hostname);
+        return `${role}${path && path !== '/' ? path : ''}`.slice(0, 96);
     } catch {
-        return String(url || '').split('?')[0].slice(0, 96);
+        return 'network';
     }
+}
+
+/** Failure text for the black box. Never the thrown message: that can carry the request address. */
+function safeNetReason(error, timedOut, timeoutMs, elapsed) {
+    if (timedOut) {
+        if (elapsed > timeoutMs + 1500) return `paused timer woke after ${elapsed}ms (limit ${timeoutMs}ms)`;
+        return `timeout ${timeoutMs}ms`;
+    }
+    const name = String(error?.name || '');
+    const message = String(error?.message || '');
+    if (name === 'AbortError') return 'cancelled';
+    if (name === 'TimeoutError' || /timeout/i.test(message)) return 'timeout';
+    if (/respondWith|no-response/i.test(message)) return 'service worker did not answer';
+    if (/failed to fetch|load failed|networkerror|network error/i.test(message)) return 'no response';
+    if (/^HTTP \d+$/.test(message)) return message;
+    return 'no response';
+}
+
+function safeErrorText(error) {
+    const message = String(error?.message || error?.name || 'error').replace(/\s+/g, ' ').trim();
+    if (!message || /https?:\/\/|firebaseio\.com|workers\.dev|jsdelivr|eyJ/i.test(message)) {
+        return safeNetReason(error, false, 0, 0);
+    }
+    return message.slice(0, 80);
 }
 
 /** Public hosts used when navigator.onLine lies (campus Wi‑Fi / captive radios). */
@@ -608,15 +629,25 @@ function isPublicProbeUrl(url) {
 
 async function fetchReachabilityProbe(url, timeoutMs, parentSignal) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    const onParent = () => controller.abort();
+    let abortReason = '';
+    const timer = setTimeout(() => {
+        abortReason = abortReason || 'timeout';
+        controller.abort();
+    }, timeoutMs);
+    const onParent = () => {
+        abortReason = 'cancelled';
+        controller.abort();
+    };
     if (parentSignal) {
-        if (parentSignal.aborted) controller.abort();
+        if (parentSignal.aborted) onParent();
         else parentSignal.addEventListener('abort', onParent, { once: true });
     }
     try {
         const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-        return res;
+        return { res, abortReason };
+    } catch (err) {
+        if (err && typeof err === 'object') err.ntAbortReason = abortReason;
+        throw err;
     } finally {
         clearTimeout(timer);
         if (parentSignal) parentSignal.removeEventListener('abort', onParent);
@@ -625,12 +656,20 @@ async function fetchReachabilityProbe(url, timeoutMs, parentSignal) {
 
 async function settleReachabilityProbe(url, timeoutMs, parentSignal) {
     try {
-        const res = await fetchReachabilityProbe(url, timeoutMs, parentSignal);
+        const { res, abortReason } = await fetchReachabilityProbe(url, timeoutMs, parentSignal);
         const ct = res.headers.get('content-type') || '';
         const html = res.ok && ct.includes('text/html');
-        return { url, res, html, answered: true, httpOk: res.ok && !html };
+        return { url, res, html, answered: true, httpOk: res.ok && !html, abortReason };
     } catch (err) {
-        return { url, res: null, html: false, answered: false, httpOk: false, err };
+        return {
+            url,
+            res: null,
+            html: false,
+            answered: false,
+            httpOk: false,
+            err,
+            abortReason: err?.ntAbortReason || '',
+        };
     }
 }
 
@@ -694,13 +733,14 @@ export async function probeReachability(timeoutMs = 3500) {
                 const host = shortHost(result.url);
                 if (result.answered) {
                     waterfallLog(`probe ${host} HTTP ${result.res.status} html=${result.html}`);
+                } else if (result.abortReason === 'cancelled') {
+                    // The cache already answered. This check was stopped on purpose.
                 } else if (!onLine) {
-                    waterfallWarn(`OS offline — ${host} failed: ${probeErrorText(result.err)}`);
+                    waterfallWarn(`OS offline — ${host} did not answer`);
+                } else if (result.abortReason === 'timeout' || result.err?.name === 'AbortError') {
+                    waterfallWarn(`probe ${host} timed out`);
                 } else {
-                    const probeWhy = result.err?.name === 'AbortError'
-                        ? 'timed out'
-                        : 'no HTTP response: DNS, certificate, or CORS';
-                    waterfallWarn(`probe ${host} failed: ${probeErrorText(result.err)} (${probeWhy})`);
+                    waterfallWarn(`probe ${host} did not answer`);
                 }
                 const cachesDone = urls.every((url, i) => !isCacheProbeUrl(url) || settled[i]);
                 const cacheUsable = settled.some((row) => row?.httpOk && isCacheProbeUrl(row.url));
@@ -979,9 +1019,8 @@ export async function guardianFetch(url, options = {}, timeoutMs = 8000) {
 
         if (error.message === 'Captive Portal Detected') throw error;
 
-        waterfallWarn(
-            `net fail ${label} ${timedOut ? `timeout ${timeoutMs}ms` : (error?.message || error?.name || 'error')} in ${Date.now() - startedAt}ms`
-        );
+        const elapsed = Date.now() - startedAt;
+        waterfallWarn(`net fail ${label} ${safeNetReason(error, timedOut, timeoutMs, elapsed)} in ${elapsed}ms`);
 
         // Per-attempt timeout must NOT surface as AbortError — callers that
         // treat AbortError as "cancel the whole waterfall" would skip GitHub.
@@ -992,7 +1031,7 @@ export async function guardianFetch(url, options = {}, timeoutMs = 8000) {
                 _networkStruggleCount++;
                 noteStruggleAttempt();
                 if (typeof navigator !== 'undefined' && navigator.onLine) {
-                    console.warn(`🛡️ Guardian: Request to ${url} timed out while OS reports online.`);
+                    console.warn(`🛡️ Guardian: ${netLabel(url)} timed out while the phone still says it is online.`);
                     const failThreshold = (typeof window !== 'undefined' && !window._appStabilized) ? 1 : 3;
                     if (_networkStruggleCount >= failThreshold) {
                         const hasRamCache = !!$fullDatabase.get();
@@ -1027,7 +1066,7 @@ export async function guardianFetch(url, options = {}, timeoutMs = 8000) {
             const failThreshold = (typeof window !== 'undefined' && !window._appStabilized) ? 1 : 3;
             // OS may still report online for Wi‑Fi/mobile without a usable internet path
             if (typeof navigator !== 'undefined' && navigator.onLine) {
-                console.warn(`🛡️ Guardian: Request to ${url} timed out / failed while OS reports online (possible Lie-Fi).`);
+                console.warn(`🛡️ Guardian: ${netLabel(url)} failed while the phone still says it is online (possible Lie-Fi).`);
                 if (_networkStruggleCount >= failThreshold) {
                     const hasRamCache = !!$fullDatabase.get();
                     const hasDiskCache = !!safeStorage.getItem(`full_db_${$userRegion.get() || 'GP'}`);
@@ -1322,7 +1361,7 @@ export async function loadFromLocalCache(key, signal = null) {
         }
         waterfallLog(`cache miss idb key=${key}`);
     } catch (e) {
-        waterfallWarn(`cache idb unavailable key=${key} reason=${e?.message || e?.name || 'error'}`);
+        waterfallWarn(`cache idb unavailable key=${key} reason=${safeErrorText(e)}`);
     }
     // IDB open success with a missing key used to skip localStorage entirely —
     // that broke offline relaunch when only the localStorage fallback was written.
@@ -1695,7 +1734,7 @@ async function loadBundledScheduleDump(signal = null) {
         waterfallLog(`bundled dump hit HTTP ${res.status} via=${via} in ${Date.now() - startedAt}ms`);
         return body;
     } catch (err) {
-        waterfallWarn(`bundled dump fail ${err?.name === 'AbortError' ? 'timeout 4000ms' : (err?.message || err?.name || 'error')} in ${Date.now() - startedAt}ms`);
+        waterfallWarn(`bundled dump fail ${err?.name === 'AbortError' ? 'timeout 4000ms' : safeErrorText(err)} in ${Date.now() - startedAt}ms`);
         return null;
     } finally {
         clearTimeout(timer);
@@ -1913,7 +1952,7 @@ async function loadAllSchedulesInner(force = false) {
             return;
         }
         // 'timeout' / weak: still attempt waterfall — schedules may load slowly
-        waterfallLog(`preflight ok to continue (reach=${reach}) — overlays then CLOUDFLARE→FIREBASE→GITHUB`);
+        waterfallLog(`preflight ok to continue (reach=${reach}) — overlays, then cache, timetable copy, database`);
 
         const burstRegion = $userRegion.get() || '';
         const burstAt = configBurstAtByRegion.get(burstRegion) || 0;
@@ -2161,7 +2200,7 @@ async function loadAllSchedulesInner(force = false) {
                         throw e;
                     }
                     sourceOutcomes.push(`${sourceKey}:fail`);
-                    waterfallWarn(`fail ${sourceKey}: ${e?.message || e?.name || 'error'} — trying next`);
+                    waterfallWarn(`fail ${sourceKey}: ${safeErrorText(e)} — trying next`);
                 }
             }
             sourceChain = sourceOutcomes.join('>') || 'none';
@@ -2181,7 +2220,7 @@ async function loadAllSchedulesInner(force = false) {
                             waterfallLog('success BUNDLED same-origin dump');
                         }
                     } catch (bundleErr) {
-                        waterfallWarn(`bundled dump failed: ${bundleErr?.message || bundleErr?.name || 'error'}`);
+                        waterfallWarn(`bundled dump failed: ${safeErrorText(bundleErr)}`);
                     }
                 }
             }
@@ -2193,7 +2232,7 @@ async function loadAllSchedulesInner(force = false) {
                     waterfallWarn('all remotes failed — keeping the timetable already painted');
                 } else {
                     sourceChain = `${sourceChain}>BUNDLED:fail`;
-                    waterfallWarn('all sources failed (CLOUDFLARE→FIREBASE→GITHUB→BUNDLED)');
+                    waterfallWarn('all sources failed (cache, timetable copy, database, bundled)');
                     throw new Error("All data pipeline endpoints failed");
                 }
             }
@@ -2241,7 +2280,7 @@ async function loadAllSchedulesInner(force = false) {
         }
     } catch (error) {
         if (error.name === 'AbortError') return;
-        waterfallWarn(`sync error: ${error?.message || error?.name || 'error'}`);
+        waterfallWarn(`sync error: ${safeErrorText(error)}`);
         console.error("Fetch Error:", error);
         const hasUsableData = !!$fullDatabase.get();
         // Fetch errors on a slow-but-online radio must not flash the dock.

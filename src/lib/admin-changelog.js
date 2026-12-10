@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.10.10': [
+        'The timetable bar keeps the pill row, with the day and Download and Share written in full on a narrow phone. The direction name uses the space that is left. The grid itself is unchanged. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.10.9': [
         'The Community field stays the same height when it is empty. Attach sits under the first word. Write and Play stay on the right, and only when the field has text. A short message grows wide enough for the name and the version chip, so a points badge cannot cover the chip. A new post that arrives without a build reads that person\'s account build once, on that write only, and stores it on the message. An old message still uses the account read already on the operator phone. The timetable viewer closes on the first X. A double tap or a pinch zooms the sheet. An ended alert card says This alert has expired. The in-app timetable bar is a row of pills: day, direction, Download, and Share. The grid itself is unchanged. No timer and no extra read on an open phone. No commuter What\'s New. forceShow stays false.',
     ],

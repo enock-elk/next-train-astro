@@ -704,7 +704,7 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
                 </div>
-                <div id="grid-controls" class="px-2 py-2 bg-[#071526] flex items-center gap-1.5 relative z-10 shrink-0 min-w-0"></div>
+                <div id="grid-controls" class="px-1.5 py-1.5 bg-[#071526] flex items-center gap-1 relative z-10 shrink-0 min-w-0"></div>
                 <div class="nt-grid-frame relative flex-1 min-h-0">
                     <div id="grid-container" class="h-full overflow-auto bg-white dark:bg-gray-900 relative z-10"></div>
                     <div class="nt-grid-edge-fade" aria-hidden="true"></div>
@@ -822,12 +822,11 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
                     <li data-day="public_holiday" role="option" class="px-4 py-4 text-sm sm:text-base font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors flex items-center ${isPub ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">
                         ${pubLabel}
                     </li>` : '';
-        controlsDiv.className = 'px-2 py-2 bg-[#071526] flex items-center gap-1.5 relative z-10 shrink-0 min-w-0';
+        controlsDiv.className = 'px-1.5 py-1.5 bg-[#071526] flex items-center gap-1 relative z-10 shrink-0 min-w-0';
         controlsDiv.innerHTML = `
-            <div class="flex items-center gap-1.5 min-w-0 flex-1 relative" id="grid-day-dropdown-container">
-                <button type="button" id="grid-day-trigger" class="flex items-center gap-1 text-[11px] font-semibold text-white bg-white/5 border border-white/25 rounded-full px-2.5 py-1.5 focus:outline-none shrink-0 max-w-[42%]">
-                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3M4 11h16M6 5h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2z"></path></svg>
-                    <span id="grid-day-display" class="truncate">${dayDisplay}</span>
+            <div class="flex items-center gap-1 min-w-0 flex-1 relative" id="grid-day-dropdown-container">
+                <button type="button" id="grid-day-trigger" class="flex items-center gap-1 text-[10px] font-bold text-white bg-white/5 border border-white/25 rounded-full px-2 py-1 focus:outline-none shrink-0 whitespace-nowrap">
+                    <span id="grid-day-display">${dayDisplay}</span>
                     <svg id="grid-day-chevron" class="w-3 h-3 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                 </button>
                 <ul id="grid-day-list" class="absolute z-[200] top-[115%] left-0 mt-1 bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 rounded-xl shadow-2xl hidden flex-col overflow-hidden text-left min-w-[170px]">
@@ -839,17 +838,17 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
                     </li>
                     ${pubOption}
                 </ul>
-                <button type="button" id="grid-swap-dir-btn" class="min-w-0 flex-1 inline-flex items-center justify-center gap-1 text-[12px] font-black tracking-wide text-white bg-blue-600 rounded-full px-2.5 py-1.5 focus:outline-none" title="Swap direction">
-                    ${routeArrowSvg('inline-block w-3.5 h-3.5 shrink-0 text-white')} <span class="truncate">${escapeHTML(oppositeDestName)}</span>
+                <button type="button" id="grid-swap-dir-btn" class="inline-flex items-center justify-center gap-0.5 text-[10px] font-bold text-white bg-blue-600 rounded-full px-2 py-1 focus:outline-none shrink-0 whitespace-nowrap max-w-[11rem]" title="Swap direction">
+                    ${routeArrowSvg('inline-block w-3 h-3 shrink-0 text-white')} <span class="truncate">${escapeHTML(oppositeDestName)}</span>
                 </button>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" id="grid-export-btn" ${noServiceSheet ? 'disabled aria-disabled="true"' : ''} class="flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-white/25 text-white text-[11px] font-semibold focus:outline-none ${noServiceSheet ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}" title="${noServiceSheet ? 'Download unavailable (no weekend timetable)' : 'Download'}">
-                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            <div class="flex items-center gap-1 shrink-0">
+                <button type="button" id="grid-export-btn" ${noServiceSheet ? 'disabled aria-disabled="true"' : ''} class="flex items-center gap-0.5 px-1.5 py-1 rounded-full border border-white/25 text-white text-[10px] font-bold whitespace-nowrap focus:outline-none ${noServiceSheet ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}" title="${noServiceSheet ? 'Download unavailable (no weekend timetable)' : 'Download'}">
+                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                     <span>Download</span>
                 </button>
-                <button type="button" id="grid-share-btn" ${noServiceSheet ? 'disabled aria-disabled="true"' : ''} class="flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-white/25 text-white text-[11px] font-semibold focus:outline-none ${noServiceSheet ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}" title="${noServiceSheet ? 'Share unavailable (no weekend timetable)' : 'Share Link'}">
-                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
+                <button type="button" id="grid-share-btn" ${noServiceSheet ? 'disabled aria-disabled="true"' : ''} class="flex items-center gap-0.5 px-1.5 py-1 rounded-full border border-white/25 text-white text-[10px] font-bold whitespace-nowrap focus:outline-none ${noServiceSheet ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}" title="${noServiceSheet ? 'Share unavailable (no weekend timetable)' : 'Share Link'}">
+                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
                     <span>Share</span>
                 </button>
             </div>`;

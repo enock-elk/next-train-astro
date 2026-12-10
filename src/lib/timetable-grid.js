@@ -839,7 +839,7 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
                     ${pubOption}
                 </ul>
                 <button type="button" id="grid-swap-dir-btn" class="inline-flex items-center justify-center gap-0.5 text-[10px] font-bold rounded-full px-2 py-1 focus:outline-none shrink-0 whitespace-nowrap max-w-[11rem]" title="Swap direction">
-                    ${routeArrowSvg('inline-block w-3 h-3 shrink-0 text-white')} <span class="truncate">${escapeHTML(oppositeDestName)}</span>
+                    ${routeArrowSvg('inline-block w-3 h-3 shrink-0')} <span class="truncate">${escapeHTML(oppositeDestName)}</span>
                 </button>
             </div>
             <div class="flex items-center gap-1 shrink-0">

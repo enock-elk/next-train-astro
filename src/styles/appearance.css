@@ -937,10 +937,14 @@ html[data-colour-pack="earthy"].dark #planner-swap-btn {
   color: var(--nt-text);
   border-color: var(--nt-border);
 }
-#grid-swap-dir-btn {
+#grid-swap-dir-btn,
+#grid-swap-dir-btn svg {
   background: var(--nt-primary);
   color: var(--nt-primary-fg);
   border-color: transparent;
+}
+#grid-swap-dir-btn svg {
+  background: transparent;
 }
 #grid-day-list {
   background: var(--nt-surface) !important;
@@ -957,16 +961,21 @@ html[data-colour-pack="earthy"].dark #planner-swap-btn {
   color: var(--nt-text) !important;
 }
 html[data-colour-pack="earthy"]:not(.dark) #grid-swap-dir-btn,
+html[data-colour-pack="earthy"]:not(.dark) #grid-swap-dir-btn svg,
 html[data-colour-pack="earthy"]:not(.dark) #grid-share-btn {
   background-color: #e7e1d4 !important;
   color: #2a261f !important;
   border-color: #cfc6b4 !important;
 }
 html[data-colour-pack="earthy"].dark #grid-swap-dir-btn,
+html[data-colour-pack="earthy"].dark #grid-swap-dir-btn svg,
 html[data-colour-pack="earthy"].dark #grid-share-btn {
   background-color: #efeae0 !important;
   color: #2a261f !important;
   border-color: #d8d0c2 !important;
+}
+html[data-colour-pack="earthy"] #grid-swap-dir-btn svg {
+  background-color: transparent !important;
 }
 html[data-colour-pack="earthy"] #pinned-section {
   border-color: #cfc6b4;

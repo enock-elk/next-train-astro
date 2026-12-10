@@ -1224,7 +1224,7 @@ export const Renderer = {
                                 bgClass = noteHeadClass;
                                 if (!isExport && isHighlight) bgClass += ' font-bold';
                             } else if (!isExport && isHighlight) {
-                                bgClass = 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-300 font-bold';
+                                bgClass = 'bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 font-bold';
                             }
 
                             const exclHeadAttrs = (!isExport && paintExclusion && exclusionType !== 'special')
@@ -1346,7 +1346,8 @@ export const Renderer = {
                                 if (isExport) cellClass += " export-disrupted-cell";
                                 else cellClass += " text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 opacity-50";
                             } else if (!isExport) {
-                                cellClass += " text-gray-300 dark:text-gray-700"; 
+                                cellClass += " text-gray-300 dark:text-gray-700";
+                                if (isHighlight) cellClass += " bg-blue-50 dark:bg-blue-900/20";
                             }
                         }
                         

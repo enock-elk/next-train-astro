@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.10.13': [
+        'On Earthy, the timetable direction arrow uses the same ink as the station name. The current train column uses one quiet tint, including the train number and the cells that only show a dash. The downloaded sheet is unchanged. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.10.12': [
         'The timetable bar and the day menu use the colour pack. Light stays light. Dark stays dark. Earthy keeps its paper chips. The chosen day is a tint of the pack colour with the pack ink, so the label is not white on white. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

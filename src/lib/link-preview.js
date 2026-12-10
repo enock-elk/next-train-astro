@@ -64,6 +64,11 @@ export function previewUrlKey(value) {
         const host = url.hostname.toLowerCase().replace(/\.$/, '').replace(/^(?:www|m)\./, '');
         let path = url.pathname || '/';
         if (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
+        // A WhatsApp channel and one of its status links are the same card.
+        const channel = path.match(/^\/channel(?:_status)?\/([A-Za-z0-9]+)/);
+        if ((host === 'whatsapp.com' || host === 'wa.me') && channel) {
+            return `whatsapp.com/channel/${channel[1].toLowerCase()}`;
+        }
         return `${host}${path}${url.search}`.toLowerCase();
     } catch {
         return '';
@@ -79,8 +84,9 @@ export function samePreviewUrl(a, b) {
 function pinPreviewUrl(preview, requested) {
     if (!preview || typeof preview !== 'object') return preview;
     const req = cleanHttpUrl(requested);
-    if (req && samePreviewUrl(preview.url, req)) return { ...preview, url: req };
-    return preview;
+    if (!req) return preview;
+    // Keep the address the operator pasted. A redirect must not become a second card.
+    return { ...preview, url: req };
 }
 
 /** https pages a preview worker may open. Blocks local and private hosts. */
@@ -157,10 +163,10 @@ export function externalVideoPageUrl(value) {
     const path = url.pathname || '';
     if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) return href;
     if (host === 'fb.watch') return href;
-    if (host === 'facebook.com' || host === 'fb.com') {
-        if (/\/(videos|watch|reel|reels)(\/|$)/i.test(path) || url.searchParams.has('v')) return href;
+    if (host === 'facebook.com' || host === 'fb.com' || host.endsWith('.facebook.com')) {
+        if (/\/(videos|watch|reel|reels)(\/|$)/i.test(path) || /\/share\/(?:v|r)\//i.test(path) || url.searchParams.has('v')) return href;
     }
-    if (host === 'instagram.com' && /\/(reel|reels|tv)\//i.test(path)) return href;
+    if (host === 'instagram.com' && /\/(reel|reels|tv|share\/reel|share\/reels)\//i.test(path)) return href;
     if (host === 'dailymotion.com' || host === 'dai.ly') return href;
     if (host === 'streamable.com') return href;
     return '';
@@ -378,6 +384,17 @@ function suppressedPreview(notice, url) {
     return list.some((item) => samePreviewUrl(item, url));
 }
 
+/** A card already painted inside the message. The notice slot is the one card. */
+export function stripInlineLinkPreviews(html) {
+    const raw = String(html || '');
+    if (!raw || !/nt-link-preview|nt-composer-preview/.test(raw)) return raw;
+    if (typeof document === 'undefined') return raw;
+    const holder = document.createElement('div');
+    holder.innerHTML = raw;
+    holder.querySelectorAll('.nt-composer-preview, a.nt-link-preview').forEach((el) => el.remove());
+    return holder.innerHTML;
+}
+
 export function linkPreviewMarkup(notice) {
     if (!linkCardsOn()) return '';
     if (notice?.suppressLinkPreview) return '';
@@ -388,14 +405,14 @@ export function linkPreviewMarkup(notice) {
         if (urls.some((have) => samePreviewUrl(have, url))) return;
         urls.push(url);
     };
-    if (stored?.url) push(stored.url);
     listHttpUrls(notice).forEach(push);
+    if (stored?.url) push(stored.url);
     if (!urls.length) return '';
     return urls.map((url) => {
         const communityCard = communityShareCardHtml(url);
         if (communityCard) return communityCard;
         if (isPdfPreviewUrl(url)) return pdfTileMarkup(url);
-        if (stored && samePreviewUrl(stored.url, url)) return readyMarkup(stored);
+        if (stored && samePreviewUrl(stored.url, url)) return readyMarkup({ ...stored, url });
         const peeked = peekLinkPreview(url);
         if (peeked) return readyMarkup(peeked);
         return loadingMarkup(url);

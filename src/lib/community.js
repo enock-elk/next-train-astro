@@ -3237,10 +3237,34 @@ function cleanAppVersion(raw) {
 
 const accountVersionByUid = new Map();
 const accountVersionPending = new Set();
+const roomVersionByUid = new Map();
 let accountVersionRetries = 0;
 
+function rememberVersionRow(row) {
+    const uid = String(row?.uid || '').trim();
+    const version = cleanAppVersion(row?.appVersion);
+    if (!uid || !version) return;
+    const at = Number(row?.timestamp) || 0;
+    const prev = roomVersionByUid.get(uid);
+    if (!prev || at >= prev.at) roomVersionByUid.set(uid, { version, at });
+}
+
+/** Newest build already on a loaded message or reply. No extra read. */
+function rememberRoomVersions(posts) {
+    roomVersionByUid.clear();
+    (posts || []).forEach((post) => {
+        rememberVersionRow(post);
+        const replies = post?.replies && typeof post.replies === 'object' ? Object.values(post.replies) : [];
+        replies.forEach(rememberVersionRow);
+    });
+}
+
 function versionForPost(post) {
-    return cleanAppVersion(post?.appVersion) || accountVersionByUid.get(post?.uid) || '';
+    const uid = String(post?.uid || '');
+    return cleanAppVersion(post?.appVersion)
+        || roomVersionByUid.get(uid)?.version
+        || accountVersionByUid.get(uid)
+        || '';
 }
 
 function versionFromJson(raw) {
@@ -3273,11 +3297,16 @@ function retryAccountVersions(routeId) {
 function queueAccountVersions(routeId, posts) {
     if (!isAdminAuthed() || !routeId) return;
     const need = [];
-    (posts || []).forEach((post) => {
-        const uid = String(post?.uid || '');
-        if (!uid || cleanAppVersion(post?.appVersion)) return;
+    const consider = (row) => {
+        const uid = String(row?.uid || '');
+        if (!uid || cleanAppVersion(row?.appVersion) || roomVersionByUid.get(uid)?.version) return;
         if (accountVersionByUid.has(uid) || accountVersionPending.has(uid)) return;
         need.push(uid);
+    };
+    (posts || []).forEach((post) => {
+        consider(post);
+        const replies = post?.replies && typeof post.replies === 'object' ? Object.values(post.replies) : [];
+        replies.forEach(consider);
     });
     const unique = [...new Set(need)];
     if (!unique.length) return;
@@ -4152,7 +4181,7 @@ function communityMediaParts(post) {
     const extras = communityImageUrls(post);
     const link = sanitizeCommunityLinkUrl(post?.linkUrl);
     if (link) extras.push(link);
-    const laid = renderSharedMediaHtml(String(post?.body || ''), extras);
+    const laid = renderSharedMediaHtml(String(post?.body || ''), extras, post?.linkPreview);
     let media = laid.media || '';
     if (laid.imageUrls.length && media) {
         const layout = laid.imageUrls.length === 1 ? ' is-single' : laid.imageUrls.length === 2 ? ' is-pair' : '';
@@ -4416,6 +4445,7 @@ function applyFeedFilter(routeId) {
     }
     if (emptyEl) emptyEl.classList.add('hidden');
 
+    rememberRoomVersions(posts);
     queueAccountVersions(routeId, posts);
     let html = '';
     let lastDate = '';
@@ -4430,7 +4460,7 @@ function applyFeedFilter(routeId) {
         const dayKey = new Date(p.timestamp || 0).toDateString();
         if (dayKey && dayKey !== lastDate) {
             html += `<div class="flex justify-center w-full my-3">
-                <span class="text-[9px] font-bold text-gray-500 dark:text-gray-400 bg-gray-200/70 dark:bg-gray-800/70 px-3 py-1 rounded-full uppercase tracking-widest shadow-sm border border-gray-200 dark:border-gray-700">${escapeHTML(formatDayDivider(p.timestamp))}</span>
+                <span class="nt-chip community-day-chip">${escapeHTML(formatDayDivider(p.timestamp))}</span>
             </div>`;
             lastDate = dayKey;
             prevUid = '';
@@ -5451,11 +5481,11 @@ function paintCommunityCharHint() {
 }
 
 function syncComposerSpeak() {
-    const btn = document.getElementById('community-composer-speak');
     const composer = document.getElementById('community-composer');
-    if (!btn || !composer) return;
-    const words = String(composer.value || '').trim();
-    btn.classList.toggle('hidden', !isAdminAuthed() || words.length < 2);
+    const words = String(composer?.value || '').trim();
+    const show = isAdminAuthed() && words.length > 0;
+    document.getElementById('community-composer-speak')?.classList.toggle('hidden', !show);
+    document.getElementById('community-composer-write')?.classList.toggle('hidden', !show);
 }
 
 function syncComposerChrome() {
@@ -5465,7 +5495,6 @@ function syncComposerChrome() {
     const operator = isAdminAuthed();
     composer.maxLength = COMPOSER_HOLD_MAX;
     document.getElementById('community-attach-btn')?.classList.toggle('hidden', !operator);
-    document.getElementById('community-composer-write')?.classList.toggle('hidden', !operator);
     syncCommunityCopilot();
     restoreComposerDraft(composer);
     syncComposerSpeak();
@@ -5611,6 +5640,7 @@ function closeCommunityAttach() {
     const url = document.getElementById('community-attach-url');
     if (url && document.activeElement === url) url.blur();
 }
+if (typeof window !== 'undefined') window.__ntCloseCommunityAttach = closeCommunityAttach;
 
 function communityPreviewUrl() {
     const composer = document.getElementById('community-composer');
@@ -5713,7 +5743,7 @@ async function suggestCommunityReply(focusPostId = '') {
             const loaded = await loadSharedNotice(ref.source, ref.id);
             const plain = noticeQuotePlain(loaded?.notice);
             if (!plain) continue;
-            const ended = loaded.ended ? '\nThis notice has ended.' : '';
+            const ended = loaded.ended ? '\nThis alert has expired.' : '';
             thread.unshift({
                 from: 'admin',
                 role: 'alert',

@@ -701,6 +701,39 @@ export function alertVideoPosterUrl(url) {
     return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '';
 }
 
+/** Site name on a play card that has no picture yet. */
+export function alertVideoSiteLabel(url) {
+    const kind = alertVideoKind(url);
+    if (kind === 'youtube') return 'YouTube';
+    if (kind === 'vimeo') return 'Vimeo';
+    let host = '';
+    try { host = new URL(String(url || '')).hostname.toLowerCase().replace(/\.$/, '').replace(/^(www|m)\./, ''); } catch { return 'Video'; }
+    if (host === 'fb.watch' || host === 'facebook.com' || host === 'fb.com' || host.endsWith('.facebook.com')) return 'Facebook';
+    if (host === 'instagram.com') return 'Instagram';
+    if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) return 'TikTok';
+    if (host === 'dailymotion.com' || host === 'dai.ly') return 'Dailymotion';
+    if (host === 'streamable.com') return 'Streamable';
+    return 'Video';
+}
+
+/**
+ * Picture already saved with the message. Same video only.
+ * Nothing is fetched.
+ */
+export function videoPosterMap(linkPreview, urls) {
+    const image = String(linkPreview?.image || '').trim();
+    const previewUrl = String(linkPreview?.url || '').trim();
+    if (!image || !isPublicPreviewUrl(image) || !previewUrl || !alertVideoKind(previewUrl)) return null;
+    const want = sanitizeAlertVideoUrl(previewUrl);
+    if (!want) return null;
+    const map = {};
+    (Array.isArray(urls) ? urls : []).forEach((url) => {
+        const clean = sanitizeAlertVideoUrl(url);
+        if (clean && clean === want) map[clean] = image;
+    });
+    return Object.keys(map).length ? map : null;
+}
+
 /** Player address. Only used after the commuter taps Play. */
 export function alertVideoEmbedUrl(url) {
     const yt = youtubeVideoId(url);
@@ -970,24 +1003,29 @@ export function renderAlertPdfMarkup(urls) {
     )).join('');
 }
 
-export function renderAlertVideoMarkup(urls) {
+export function renderAlertVideoMarkup(urls, posters = null) {
     const list = (Array.isArray(urls) ? urls : []).map((u) => sanitizeAlertVideoUrl(u)).filter(Boolean);
     if (!list.length) return '';
+    const stored = posters && typeof posters === 'object' ? posters : null;
     const cells = list.map((href) => {
         const src = escapeAlertAttr(href);
         const kind = alertVideoKind(href);
-        const poster = alertVideoPosterUrl(href);
+        const saved = stored ? String(stored[href] || '').trim() : '';
+        const poster = (saved && isPublicPreviewUrl(saved) ? saved : '') || alertVideoPosterUrl(href);
         const picture = poster
             ? `<img alt="" src="${escapeAlertAttr(poster)}" referrerpolicy="no-referrer" draggable="false" class="absolute inset-0 h-full w-full object-cover" data-alert-video-poster>`
             : ((kind === 'vimeo' || kind === 'page')
                 ? `<img alt="" referrerpolicy="no-referrer" draggable="false" class="absolute inset-0 h-full w-full object-cover" data-alert-video-poster data-alert-video-poster-pending data-alert-video-page="${src}">`
                 : '');
+        const plate = !poster && (kind === 'page' || kind === 'vimeo')
+            ? `<span data-alert-video-label class="pointer-events-none absolute inset-x-0 bottom-0 z-0 px-3 py-2 text-left text-xs font-semibold text-white">${escapeAlertAttr(alertVideoSiteLabel(href))}</span>`
+            : '';
         const file = kind === 'file'
             ? `<video controls playsinline preload="none" class="hidden max-h-72 w-full bg-black" data-alert-video-el></video>`
             : '';
         return `<div class="relative overflow-hidden rounded-xl border border-gray-200 bg-gray-900 dark:border-gray-700" data-alert-video data-alert-video-kind="${kind}">
             ${file}
-            <button type="button" data-alert-video-play data-alert-video-src="${src}" class="relative flex min-h-[10rem] w-full items-center justify-center focus:outline-none">${picture}<span data-alert-video-play-chip class="relative z-[1] flex items-center gap-2 rounded-full bg-black/55 px-3 py-2 font-bold text-white">${ALERT_VIDEO_PLAY_ICON}<span>Play video</span></span></button>
+            <button type="button" data-alert-video-play data-alert-video-src="${src}" class="relative flex min-h-[10rem] w-full items-center justify-center focus:outline-none">${picture}${plate}<span data-alert-video-play-chip class="relative z-[1] flex items-center gap-2 rounded-full bg-black/55 px-3 py-2 font-bold text-white">${ALERT_VIDEO_PLAY_ICON}<span>Play video</span></span></button>
         </div>`;
     }).join('');
     return `<div class="mb-1 mt-2 grid grid-cols-1 gap-2" data-alert-media>${cells}</div>`;

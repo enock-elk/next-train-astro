@@ -466,6 +466,11 @@ export function formatRouteLabelHtml(raw) {
 }
 
 /** Visible "JHB" stands for Johannesburg. Ids such as JHB_WEST are left alone. */
+/** Corridor group names in sentence case ("Northern corridor"). Line names stay proper nouns. */
+export function corridorEyebrowLabel(label) {
+    return String(label || '').replace(/\b(Corridor|Routes)\b/g, (w) => w.toLowerCase());
+}
+
 export function expandJhbLabel(text) {
     return String(text ?? '').replace(/\bJHB\b/g, 'Johannesburg');
 }
@@ -905,9 +910,37 @@ export function commuterStationName(raw) {
  * case as Belle-Ombre. Board pickers stay on commuterStationName.
  */
 export function sheetStationTitle(raw) {
+    return displayStationName(raw);
+}
+
+const STATION_ACRONYMS = new Set(['CBD', 'UJ', 'UWC', 'CPUT', 'TUT']);
+const STATION_LOWER_PARTICLES = new Set(['der', 'den']);
+
+function titleStationWord(word, index) {
+    if (!word) return word;
+    if (STATION_ACRONYMS.has(word.toUpperCase())) return word.toUpperCase();
+    // Dump spelling kwaMASHU / kwaNDENGEZI: keep the lower kwa prefix.
+    const kwa = word.match(/^kwa([A-Z].*)$/);
+    if (kwa) return `kwa${kwa[1].charAt(0)}${kwa[1].slice(1).toLowerCase()}`;
+    const lower = word.toLowerCase();
+    if (index > 0 && STATION_LOWER_PARTICLES.has(lower)) return lower;
+    // Only the first letter rises. Duff's stays Duff's, not Duff'S.
+    return lower.replace(/[a-z]/, (ch) => ch.toUpperCase());
+}
+
+/**
+ * Commuter-facing station name in normal case (Atteridgeville, Duff's Road,
+ * kwaMashu, Van der Stel). Display only: keys, lookups and the timetable
+ * grid / PNG export keep their stored capitals (timetableStationName).
+ */
+export function displayStationName(raw) {
     const named = commuterStationName(raw);
     if (!named) return '';
-    return named.toLowerCase().replace(/(^|[^A-Za-z0-9])([a-z])/g, (_all, sep, ch) => sep + ch.toUpperCase());
+    let index = 0;
+    return named.split(/(\s+|-)/).map((part) => {
+        if (!part || /^(\s+|-)$/.test(part)) return part;
+        return titleStationWord(part, index++);
+    }).join('');
 }
 
 /**
@@ -923,9 +956,9 @@ export function timetableStationName(raw) {
     return named;
 }
 
-/** Visible station text. Same capitals as the rest of the board list. */
+/** Visible station text in the planner fields. Lookups use the stored key. */
 export function plannerStationDisplayName(canonical) {
-    return commuterStationName(canonical);
+    return displayStationName(canonical);
 }
 
 /**

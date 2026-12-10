@@ -12,6 +12,8 @@ This is a **commuter PWA**. Prefer small, reversible changes. Do not “clean up
 
 **Keep the UI consistent.** A confirm is the same sheet: an icon, a title, one line of what happens, Cancel, and the action. One field has one control. A corner, icon, or button that already exists on a sibling surface is the pattern to copy. Do not invent a second look for the same job.
 
+**Check every theme when the look changes.** A visual change is not done after Classic dark. Check Classic, Midnight, Contrast, Signal, and Earthy, each in light and in dark. Paint from the pack tokens (`--nt-surface`, `--nt-text`, `--nt-primary`, `--nt-border`). Do not pin a navy bar, white card, or `text-white` on one pack. `bg-white`, `text-gray-900`, and the blue scale are remapped per pack, so a pair that is readable in Classic can be white on white, or cream on cream, in Earthy. The downloaded timetable sheet stays light. The on-screen grid and its menus follow the pack.
+
 **Grid exports are light mode only.** The downloaded timetable (html2canvas export in `src/lib/renderer.js`) is always the light sheet: white and light blue (`#eff6ff`) rows, with light grey right and bottom edges (`#e5e7eb`). Do not paint it from the commuter's dark, Classic, or Earthy pack. Dark pack tokens must not leak into the PNG.
 
 **Do not edit timetable extracts unless the owner asks.** Time-cell backgrounds, zebra rows, borders, footer, and the data-source line are locked. Do not restyle extract cells, margins, or colours while doing other work. The in-app grid is a separate surface.

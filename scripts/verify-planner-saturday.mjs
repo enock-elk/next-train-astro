@@ -52,7 +52,7 @@ if (!ui.includes('on Saturdays')) fail('dest-on-stub must say cannot reach on Sa
 if (!ui.includes('Showing trains terminating at')) fail('dest-on-stub must keep terminating-at copy');
 if (!ui.includes('Cannot depart from')) fail('origin-on-stub must keep boarding-blocked copy');
 if (!ui.includes('Showing trains from')) fail('origin-on-stub must show trains from the junction');
-if (!ui.includes('See Next Available Day')) fail('no-service card must offer weekday rollover');
+if (!ui.includes('See next available day')) fail('no-service card must offer weekday rollover');
 if (!ui.includes('syncPlannerDayControls')) fail('next available day must sync the day dropdown');
 if (!ui.includes('presentedPlannerDayType')) fail('dropdown uses the presented result day type');
 if (ui.includes("display.textContent = 'Weekday (Mon-Fri)'")) fail('must not paint Weekday on the dropdown before results exist');
@@ -70,9 +70,9 @@ if (ui.includes('planner-notice-details-row flex justify-end mt-1.5')) fail('Det
 if (!ui.includes('planner-notice-aside')) fail('banner SVG lives in a top-right aside column');
 if (!ui.includes('trainTerminatesRuleHtml')) fail('TRAIN TERMINATES is a reusable clickable rule');
 if (!ui.includes('openDisruptionModal')) fail('TRAIN TERMINATES / Details open the Line Severed modal');
-if (!ui.includes('Departed:')) fail('Departed stays a status above Show Next Train');
-if (!ui.includes('Departs:')) fail('upcoming trips label the wait as Departs');
-if (!ui.includes('Total Time:')) fail('duration is labelled Total Time');
+if (!ui.includes('>Departed</p>')) fail('Departed stays a status above Show Next Train');
+if (!ui.includes('>Departs</p>')) fail('upcoming trips label the wait as Departs');
+if (!ui.includes('>Total time</p>')) fail('duration is labelled Total Time');
 if (!ui.includes('plannerClock24')) fail('planner times use a 24-hour clock');
 if (!ui.includes('1 change')) fail('a single transfer is called 1 change');
 if (!ui.includes('Trip with ${n} changes')) fail('multi-change trips are not called bridge trips');
@@ -82,14 +82,14 @@ if (ui.includes('· Earlier')) fail('departure rows do not say Earlier');
 if (ui.includes('>Later</li>')) fail('departure rows do not say Later');
 if (!ui.includes('decoration-dotted')) fail('planner train names use a dotted underline');
 if (!ui.includes('planner-departed-next')) fail('Show Next Train is its own button');
-if (!ui.includes('Show Next Train')) fail('departed card still offers Show Next Train');
+if (!ui.includes('Show next train')) fail('departed card still offers Show next train');
 if (ui.includes('getInjectionHtml(0) ?')) fail('must not double-call getInjectionHtml(0)');
 if (!ui.includes('const injAtOrigin = getInjectionHtml(0)')) fail('TRAIN TERMINATES at origin is injected once');
 if (ui.includes('allowedDisrIds.size && !allowedDisrIds.has')) fail('empty allow-set must not paint every incident on the trip map');
 if (!ui.includes('!allowedDisrIds.has(d.id)')) fail('trip map paints only disruptions that hit this trip');
 if (!ui.includes('stopOnTripPath')) fail('trip map requires zone ends on this trip path');
 if (!ui.includes('planner-notice-copy')) fail('notice body copy must be fittable');
-if (!ui.includes('Trip Fare')) fail('planner fare is a single Trip Fare line');
+if (!ui.includes('Trip fare')) fail('planner fare is a single Trip Fare line');
 if (ui.includes("switchTab('map'")) fail('Open Network Map must not switch to the live Map tab');
 if (!ui.includes('__ntOpenNetworkMapSheet')) fail('Open Network Map opens the sidenav GPS network map sheet');
 {

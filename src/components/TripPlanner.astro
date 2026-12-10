@@ -4,10 +4,10 @@
 
 <div id="view-trip-planner" class="view-section p-4 pb-6 bg-gray-50 dark:bg-gray-900/50 flex flex-col flex-grow min-h-0">
     <div class="planner-title-block text-center mb-3 flex flex-col justify-center items-center w-full shrink-0">
-        <button id="planner-info-btn" class="w-full grid grid-cols-[3rem_1fr_3rem] items-stretch bg-white dark:bg-gray-800 min-h-[2.875rem] rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors overflow-hidden group focus:outline-none">
+        <button id="planner-info-btn" class="nt-card w-full grid grid-cols-[3rem_1fr_3rem] items-stretch min-h-[2.875rem] hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors overflow-hidden group focus:outline-none">
             <div class="w-full h-full"></div>
-            <h2 class="flex items-center justify-center w-full h-full min-w-0 px-1 text-sm sm:text-base font-medium text-gray-700 dark:text-gray-200 group-hover:opacity-80 transition-colors text-center leading-tight">
-                <span class="min-w-0 break-words">Advanced Multi-Transfer Routing</span>
+            <h2 class="flex items-center justify-center w-full h-full min-w-0 px-1 text-sm sm:text-base font-semibold text-gray-900 dark:text-white group-hover:opacity-80 transition-colors text-center leading-tight">
+                <span class="min-w-0 break-words">Advanced multi-transfer routing</span>
             </h2>
             <div class="w-full h-full flex items-center justify-center">
                 <svg class="w-5 h-5 text-blue-500 group-hover:translate-y-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -20,8 +20,8 @@
         <div class="mb-3 relative z-20" id="planner-from-field-hit">
             <label for="planner-from-search" class="sr-only">From Station</label>
             <div class="flex items-center gap-2">
-                <div class="relative flex-grow shadow-sm rounded-xl" id="planner-from-field-wrap">
-                    <input type="text" id="planner-from-search" name="planner_origin_search_ignore" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Select From Station..." class="block w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white rounded-xl shadow-sm p-3 text-lg font-medium focus:ring-blue-500 focus:border-blue-500 transition-colors h-[3.375rem] appearance-none pr-12 truncate">
+                <div class="relative flex-grow rounded-2xl" id="planner-from-field-wrap">
+                    <input type="text" id="planner-from-search" name="planner_origin_search_ignore" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="From station" class="block w-full bg-white dark:bg-gray-800 border border-transparent text-gray-900 dark:text-white rounded-2xl p-3 pl-4 text-lg font-semibold focus:ring-blue-500 focus:border-blue-500 transition-colors h-[3.375rem] appearance-none pr-12 truncate">
                     <select id="planner-from" class="hidden w-full p-4 rounded-xl bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 text-lg font-medium text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 transition-colors">
                         <option value="">Loading stations...</option>
                     </select>
@@ -29,7 +29,7 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                     </div>
                 </div>
-                <button id="planner-locate-btn" class="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-xl shadow-md transition-colors flex-shrink-0 h-[3.375rem] w-[3.375rem] flex items-center justify-center focus:outline-none" title="Find my nearest station" aria-label="Find Nearest Station">
+                <button id="planner-locate-btn" class="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-2xl transition-colors flex-shrink-0 h-[3.375rem] w-[3.375rem] flex items-center justify-center focus:outline-none" title="Find my nearest station" aria-label="Find Nearest Station">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
                 </button>
             </div>
@@ -37,7 +37,7 @@
 
         <!-- SWAP BUTTON -->
         <div class="flex justify-center -my-2 relative z-10">
-            <button id="planner-swap-btn" type="button" class="bg-blue-100 dark:bg-blue-900 p-2.5 rounded-full text-blue-600 dark:text-blue-400 border-4 border-gray-50 dark:border-gray-900 shadow-md hover:scale-110 transition-transform focus:outline-none" aria-label="Swap Stations">
+            <button id="planner-swap-btn" type="button" class="nt-planner-swap p-2.5 rounded-full border-4 hover:scale-110 transition-transform focus:outline-none" aria-label="Swap stations">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l-4-4m4 4l4-4"></path></svg>
             </button>
         </div>
@@ -45,14 +45,14 @@
         <!-- TO SECTION -->
         <div class="relative">
             <label for="planner-to-search" class="sr-only">To Station</label>
-            <input type="text" id="planner-to-search" name="planner_dest_search_ignore" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Select To Station..." class="w-full mb-2 p-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-lg font-medium shadow-sm h-[3.375rem] pr-12 truncate">
+            <input type="text" id="planner-to-search" name="planner_dest_search_ignore" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="To station" class="w-full mb-2 p-3 pl-4 rounded-2xl bg-white dark:bg-gray-800 border border-transparent text-gray-900 dark:text-white text-lg font-semibold h-[3.375rem] pr-12 truncate">
             <select id="planner-to" class="hidden w-full p-4 rounded-xl bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 text-lg font-medium text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 transition-colors">
                 <option value="">Loading stations...</option>
             </select>
         </div>
 
-        <button id="planner-search-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg text-lg transition-transform active:scale-95 flex justify-center items-center focus:outline-none">
-            Plan Trip
+        <button id="planner-search-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl text-lg transition-transform active:scale-95 flex justify-center items-center focus:outline-none">
+            Plan trip
         </button>
     </div>
 
@@ -60,7 +60,7 @@
     <div id="planner-results-section" class="hidden mt-0 space-y-3 shrink-0">
         <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 mb-3 min-h-[32px]">
             <div class="justify-self-start">
-                <button id="planner-back-btn" type="button" class="inline-flex items-center text-xs font-bold text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 px-2 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors group shadow-sm border border-blue-100 dark:border-blue-800 focus:outline-none h-8">
+                <button id="planner-back-btn" type="button" class="inline-flex items-center text-xs font-bold rounded-full transition-colors group focus:outline-none h-8">
                     <svg class="w-4 h-4 mr-1 transform group-hover:-translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7-7h18"></path></svg>
                     Back
                 </button>

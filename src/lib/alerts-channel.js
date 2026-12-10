@@ -3,7 +3,7 @@
  */
 import { DYNAMIC_BASE_URL, REPLY_WORKER_URL, REGIONS, ROUTES, withBase } from './config.js';
 import { noticeQuotePlain } from './feedback-quote.js';
-import { fetchLinkPreview, hydrateLinkPreviews, linkPreviewMarkup } from './link-preview.js';
+import { fetchLinkPreview, hydrateLinkPreviews, linkPreviewMarkup, stripInlineLinkPreviews } from './link-preview.js';
 import { safeStorage, escapeHTML, repairMojibake, formatAppTime, formatThreadDateLabel } from './utils.js';
 import { prepareRichHtml, injectRichTextStyles, linkedPlainHtml } from './rich-text.js';
 import { isPublicPreviewUrl } from './link-preview.js';
@@ -44,6 +44,7 @@ import {
     alertVideoEmbedUrl,
     alertVideoKind,
     renderAlertVideoMarkup,
+    videoPosterMap,
     renderAlertPdfMarkup,
     collectNoticeImageUrls,
     hoistAlertImagesFromHtml,
@@ -290,7 +291,7 @@ function renderDateChip(ts) {
     const label = formatThreadDateLabel(ts);
     if (!label) return '';
     return `<div class="flex justify-center w-full my-3" data-alert-date-chip>
-        <span class="text-[9px] font-bold text-gray-500 dark:text-gray-400 bg-gray-200/50 dark:bg-gray-800/50 px-3 py-1 rounded-full uppercase tracking-widest shadow-sm border border-gray-200 dark:border-gray-700">${escapeHTML(label)}</span>
+        <span class="nt-chip community-day-chip">${escapeHTML(label)}</span>
     </div>`;
 }
 
@@ -472,12 +473,12 @@ function releaseHeldPosters(root) {
     });
 }
 
-export function renderSharedMediaHtml(text, extraUrls = []) {
+export function renderSharedMediaHtml(text, extraUrls = [], linkPreview = null) {
     const laid = layoutMessageMedia(text, extraUrls);
     const posters = laid.imageUrls.length ? renderLazyPosterHtml(laid.imageUrls) : '';
     return {
         ...laid,
-        media: `${posters}${renderAlertVideoMarkup(laid.videoUrls)}${renderAlertPdfMarkup(laid.pdfUrls)}`,
+        media: `${posters}${renderAlertVideoMarkup(laid.videoUrls, videoPosterMap(linkPreview, laid.videoUrls))}${renderAlertPdfMarkup(laid.pdfUrls)}`,
     };
 }
 
@@ -973,13 +974,13 @@ function renderPostCard(notice, opts = {}) {
     const layout = layoutAlertPost(notice);
     const highlight = opts.highlight && String(notice.id) === String(opts.highlight);
     const communityPreview = linkPreviewMarkup(notice).includes('nt-community-share-card');
-    const body = communityPreview
+    const body = stripInlineLinkPreviews(communityPreview
         ? stripCommunityShareUrls(prepareRichHtml(stripAlertSignoffHtml(layout.body)))
-        : embedCommunityShareCards(prepareRichHtml(stripAlertSignoffHtml(layout.body)));
+        : embedCommunityShareCards(prepareRichHtml(stripAlertSignoffHtml(layout.body))));
     const titleHtml = layout.title
         ? `<h3 class="text-base font-black text-gray-900 dark:text-white leading-snug mb-2" data-alert-title>${linkedPlainHtml(layout.title)}</h3>`
         : '';
-    const mediaHtml = `${renderPosterHtml(layout.imageUrls, notice)}${renderAlertVideoMarkup(layout.videoUrls)}${renderAlertPdfMarkup(layout.pdfUrls)}`;
+    const mediaHtml = `${renderPosterHtml(layout.imageUrls, notice)}${renderAlertVideoMarkup(layout.videoUrls, videoPosterMap(notice?.linkPreview, layout.videoUrls))}${renderAlertPdfMarkup(layout.pdfUrls)}`;
     const bodyHtml = body
         ? (alertCopyNeedsSeeMore(body)
             ? buildAlertSeeMoreMarkup(body, { className: mediaHtml ? 'mt-3' : '' })
@@ -987,7 +988,7 @@ function renderPostCard(notice, opts = {}) {
         : '';
     let extra = '';
     if (notice.ctaUrl && notice.ctaText && !sanitizeAlertVideoUrl(notice.ctaUrl) && !sanitizeAlertPdfUrl(notice.ctaUrl)) {
-        extra += `<a href="${escapeHTML(notice.ctaUrl)}" target="_blank" rel="noopener" class="mt-3 inline-flex items-center justify-center w-full bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-bold py-2 px-3 rounded-lg text-xs uppercase tracking-wide border border-blue-200 dark:border-blue-800">${escapeHTML(notice.ctaText)}</a>`;
+        extra += `<a href="${escapeHTML(notice.ctaUrl)}" target="_blank" rel="noopener" class="mt-3 nt-btn-tonal w-full">${escapeHTML(notice.ctaText)}</a>`;
     }
     const rawHtml = repairMojibake(notice.message || notice.text || '');
     const snippet = htmlToPlainSnippet(rawHtml, 6).replace(/[—–].*/, '').trim();
@@ -1029,7 +1030,7 @@ function renderPostCard(notice, opts = {}) {
             <span class="nt-alert-signoff text-xs font-semibold leading-none tracking-wide">${escapeHTML(signoff)}</span>
             <span class="nt-alert-chip-wrap inline-flex items-center gap-1.5 shrink-0">
                 ${isNoticePinned(notice) ? `<span class="nt-alert-pin" title="Pinned" aria-label="Pinned">${ALERT_PIN_SVG}<span class="nt-alert-pin-label">Pinned</span></span>` : ''}
-                <span class="nt-alert-chip inline-flex items-center shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider leading-none ${chrome.chip}">${chrome.emoji ? `${chrome.emoji} ` : ''}${chrome.label}</span>
+                <span class="nt-alert-chip inline-flex items-center shrink-0 px-1.5 py-0.5 rounded-full text-[11px] font-bold leading-none ${chrome.chip}">${chrome.emoji ? `${chrome.emoji} ` : ''}${chrome.label}</span>
             </span>
         </div>
         <div class="px-4 pt-3 pb-4">
@@ -1082,7 +1083,7 @@ function renderPinStrip(notices) {
     host.innerHTML = crit.map((n) => {
         const snippet = escapeHTML(htmlToPlainSnippet(n.message || n.text || '', 10) || 'Critical advisory');
         return `<button type="button" data-alert-jump="${escapeHTML(String(n.id || ''))}" class="w-full text-left px-3 py-2.5 rounded-xl bg-red-600 text-white shadow-sm mb-2 last:mb-0 focus:outline-none">
-            <p class="text-[10px] font-black uppercase tracking-widest opacity-80">Pinned · Critical</p>
+            <p class="text-xs font-bold opacity-80">Pinned · Critical</p>
             <p class="text-sm font-bold leading-snug mt-0.5 line-clamp-2">${snippet}</p>
         </button>`;
     }).join('');
@@ -1264,7 +1265,7 @@ export function applyBellFromNotices(notices) {
     const unseenCritical = unseen.some((n) => (n.severity || '') === 'critical');
 
     // Lab header is brand-left with an inline bell — do not force SPA absolute chrome.
-    let bellClass = 'relative shrink-0 p-2 rounded-full shadow-sm focus:outline-none ';
+    let bellClass = 'relative shrink-0 p-2 rounded-full focus:outline-none ';
     let dotClass = 'absolute top-0 right-0 block h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-gray-800 transform translate-x-1/4 -translate-y-1/4 ';
     if (severity === 'critical') {
         bellClass += 'bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-300 hover:bg-red-200 dark:hover:bg-red-800';

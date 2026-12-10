@@ -25,6 +25,7 @@ import {
     alertVideoPosterUrl,
     alertVideoEmbedUrl,
     renderAlertVideoMarkup,
+    videoPosterMap,
     sanitizeAlertPdfUrl,
     renderAlertPdfMarkup,
     preferSavedPosterSrc,
@@ -458,7 +459,7 @@ const now = 1_700_000_000_000;
     const bodyAt = js.indexOf('${bodyHtml}');
     assert(titleAt >= 0 && titleAt < mediaAt && mediaAt < previewAt && previewAt < bodyAt, 'alert card is title, image, link preview, then body');
     assert(hub.includes('${titleHtml}${mediaHtml}${linkPreviewMarkup(notice)}${formattedMsg}'), 'notice modal is title, image, link preview, then body');
-    assert(hub.includes('renderAlertVideoMarkup(layout.videoUrls)'), 'notice modal paints the video preview card');
+    assert(hub.includes('renderAlertVideoMarkup(layout.videoUrls, videoPosterMap(notice?.linkPreview, layout.videoUrls))'), 'notice modal paints the video preview card');
     assert(hub.includes('hydrateAlertPosterImages(content)'), 'notice modal binds Play video after paint');
     assert(js.includes('}, 400);') && !js.includes('}, 480)'), 'alert hold is 400ms');
     assert(linkPreviewMarkup({
@@ -489,6 +490,17 @@ const now = 1_700_000_000_000;
         message: 'Update https://whatsapp.com/channel/0029VaExample/',
     });
     assert((whatsapp.match(/data-link-preview-state=/g) || []).length === 1, 'www and bare host are one preview');
+    const whatsappStatus = linkPreviewMarkup({
+        linkPreview: {
+            url: 'https://www.whatsapp.com/channel/0029Vao04EvLo4hldLZIPz3P',
+            title: 'Metrorail KZN',
+            description: 'Channel',
+            image: 'https://example.com/thetha.png',
+            site: 'whatsapp.com',
+        },
+        message: 'https://whatsapp.com/channel_status/0029Vao04EvLo4hldLZIPz3P/110',
+    });
+    assert((whatsappStatus.match(/data-link-preview-state=/g) || []).length === 1, 'a WhatsApp status link and its channel card are one preview');
     const decoded = linkPreviewMarkup({
         linkPreview: {
             url: 'https://whatsapp.com/channel/0029VaExample',
@@ -518,6 +530,15 @@ const now = 1_700_000_000_000;
     assert(sanitizeAlertVideoUrl(tiktok) === tiktok, 'a TikTok video is a video, not only YouTube');
     const fb = 'https://www.facebook.com/watch/?v=123456789012345';
     assert(alertVideoKind(fb) === 'page', 'a Facebook watch link is a video page');
+    const fbShare = 'https://www.facebook.com/share/v/abc123XYZ/';
+    assert(alertVideoKind(fbShare) === 'page', 'a Facebook share video is a video page');
+    const cleanShare = sanitizeAlertVideoUrl(fbShare);
+    const posted = renderAlertVideoMarkup([fbShare], { [cleanShare]: 'https://example.com/thumb.jpg' });
+    assert(posted.includes('https://example.com/thumb.jpg'), 'a stored preview picture is the video poster');
+    assert(!posted.includes('data-alert-video-poster-pending'), 'a stored picture is not fetched again');
+    assert(renderAlertVideoMarkup([fbShare]).includes('>Facebook<'), 'a Facebook video without a picture names the site');
+    const mapped = videoPosterMap({ url: fbShare, image: 'https://example.com/thumb.jpg' }, [fbShare]);
+    assert(mapped && mapped[cleanShare] === 'https://example.com/thumb.jpg', 'the saved preview is used only for that video');
     const pageHtml = renderAlertVideoMarkup([fb]);
     assert(pageHtml.includes('data-alert-video-poster-pending'), 'a non-YouTube video asks the crawler for its picture');
     assert(pageHtml.includes('data-alert-video-kind="page"'), 'the card remembers it is a page video');
@@ -588,7 +609,8 @@ const now = 1_700_000_000_000;
     assert(/#alerts-channel header\s*\{[\s\S]*?background-color:\s*var\(--nt-chrome-header\)/.test(appearance), 'alerts header uses the chrome colour, not the card surface');
     assert(/#close-timetable-footer-btn,[\s\S]*?#fare-modal-close-btn,[\s\S]*?\{[\s\S]*?color:\s*var\(--nt-primary-fg\)/.test(appearance), 'timetable, tips, and fare Close match Alerts CTA ink');
     assert(/#planner-train-sheet-fare\s*\{[\s\S]*?background-color:\s*#ffffff/.test(appearance), 'train-sheet fare chip stays white on the blue header');
-    assert(/\.nt-planner-map-btn\s*\{[\s\S]*?color:\s*var\(--nt-text\)/.test(appearance), 'View trip plan on map uses body ink');
+    assert(readFileSync(new URL('../src/lib/planner-ui.js', import.meta.url), 'utf8').includes('nt-planner-map-btn nt-btn-tonal'), 'View trip on map is the shared tonal button');
+    assert(/\.nt-btn-tonal\s*\{[\s\S]*?color:\s*var\(--nt-tonal-fg\)/.test(appearance), 'tonal buttons paint from the pack tonal ink');
     assert(/\.nt-alert-reply\s*\{[\s\S]*?color:\s*var\(--nt-primary\) !important/.test(appearance), 'Reply uses primary outline ink');
     assert(/\.nt-alert-reply\s*\{[\s\S]*?border:\s*1px solid/.test(appearance), 'Reply is an outline');
     assert(!/\.nt-alert-reply\s*\{[\s\S]*?background-color:\s*var\(--nt-primary\) !important/.test(appearance), 'Reply is not a filled primary button');

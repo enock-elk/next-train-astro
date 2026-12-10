@@ -319,7 +319,7 @@ function paintAlertShareCard(el, loaded) {
     const picture = image
         ? `<img alt="" src="${escapeAttr(image)}" referrerpolicy="no-referrer">`
         : '';
-    el.innerHTML = `${picture}<span class="nt-alert-share-copy"><span class="nt-alert-share-kicker">${ended ? 'This notice has ended' : 'Notice'}</span><span class="nt-alert-share-title">${escapeAttr(title)}</span>${body ? `<span class="nt-alert-share-body">${escapeAttr(body)}</span>` : ''}</span>`;
+    el.innerHTML = `${picture}<span class="nt-alert-share-copy"><span class="nt-alert-share-kicker${ended ? ' is-expired' : ''}">${ended ? 'This alert has expired' : 'Notice'}</span><span class="nt-alert-share-title">${escapeAttr(title)}</span>${body ? `<span class="nt-alert-share-body">${escapeAttr(body)}</span>` : ''}</span>`;
 }
 
 export function hydrateAlertShareCards(root) {
@@ -444,7 +444,10 @@ if (typeof window !== 'undefined' && !window.__ntShareChipBound) {
                 alertCard.classList.add('is-ended');
                 alertCard.classList.remove('is-live');
                 const kicker = alertCard.querySelector('.nt-alert-share-kicker');
-                if (kicker) kicker.textContent = 'This notice has ended';
+                if (kicker) {
+                    kicker.textContent = 'This alert has expired';
+                    kicker.classList.add('is-expired');
+                }
             }
             return;
         }

@@ -2541,11 +2541,11 @@ export function executeRegionSwap(newRegion, isFromWelcomeScreen = false) {
         const nextRoute = ROUTES[nextRouteId];
         if (nextRoute && typeof document !== 'undefined') {
             const uiDestA = (typeof window !== 'undefined' && window.Renderer?._applyUIIntercepts)
-                ? window.Renderer._applyUIIntercepts(nextRoute.destA).toUpperCase()
-                : String(nextRoute.destA || '').replace(/ STATION/gi, '').toUpperCase();
+                ? window.Renderer._applyUIIntercepts(nextRoute.destA)
+                : String(nextRoute.destA || '').replace(/ STATION/gi, '');
             const uiDestB = (typeof window !== 'undefined' && window.Renderer?._applyUIIntercepts)
-                ? window.Renderer._applyUIIntercepts(nextRoute.destB).toUpperCase()
-                : String(nextRoute.destB || '').replace(/ STATION/gi, '').toUpperCase();
+                ? window.Renderer._applyUIIntercepts(nextRoute.destB)
+                : String(nextRoute.destB || '').replace(/ STATION/gi, '');
             const pretH = document.getElementById('pretoria-header');
             const pienH = document.getElementById('pienaarspoort-header');
             if (pretH) {
@@ -2648,7 +2648,7 @@ export async function handleRegionChange(newRegion, selectElement = null) {
     }
 
     try { history.pushState({ modal: 'region-confirm' }, '', '#regionconfirm'); } catch (e) {}
-    if (title) title.textContent = 'Switch Region?';
+    if (title) title.textContent = 'Switch region?';
     if (desc) desc.textContent = `Are you sure you want to switch to ${regionDisplayName(newRegion)}?`;
 
     if (typeof window !== 'undefined' && typeof window.closeAppHub === 'function') {
@@ -2842,21 +2842,21 @@ function alertsChannelOpen() {
 function pullRefreshBlocked() {
     if (typeof document === 'undefined') return true;
     if (document.body.classList.contains('sidenav-open')) return true;
-    if (document.body.classList.contains('modal-active') && !alertsChannelOpen()) return true;
+    // Alerts is its own list. A pull there still reloads alerts, including when
+    // Community is the tab underneath.
+    if (alertsChannelOpen()) return false;
+    if (document.body.classList.contains('modal-active')) return true;
     if (document.getElementById('app-scroll')?.classList.contains('is-tab-swiping')) return true;
     const tab = safeStorage.getItem('activeTab') || 'next-train';
-    return tab === 'map' || tab === 'options';
+    // Community keeps its own refresh button and its own message scroller.
+    // Map and Options do not reload from a pull.
+    return tab === 'map' || tab === 'options' || tab === 'community';
 }
 
 function activePullSurface() {
     if (alertsChannelOpen()) {
         return document.getElementById('alerts-channel-scroll')
             || document.getElementById('alerts-channel');
-    }
-    const tab = safeStorage.getItem('activeTab') || 'next-train';
-    if (tab === 'community') {
-        return document.querySelector('#view-community .community-feed-scroll')
-            || document.getElementById('app-scroll');
     }
     return document.getElementById('app-scroll');
 }
@@ -2935,7 +2935,7 @@ function bindSheetShades() {
     });
 }
 
-/** Pull down at the top of every tab except Map and Options. */
+/** Pull down at the top of Next Train, Trip Planner, and Alerts. Community, Map, and Options stay still. */
 export function initSessionPullRefresh() {
     if (typeof document === 'undefined' || window.__ntPullRefreshBound) return;
     const scroller = document.getElementById('app-scroll');
@@ -2947,6 +2947,7 @@ export function initSessionPullRefresh() {
     let claimed = false;
     let armed = false;
     let hint = null;
+    let swallowClick = false;
 
     const paintHint = (px, ready) => {
         if (!hint) {
@@ -2982,12 +2983,6 @@ export function initSessionPullRefresh() {
             return;
         }
         const tab = safeStorage.getItem('activeTab') || 'next-train';
-        if (tab === 'community') {
-            const community = await import('./community.js');
-            const routeId = document.getElementById('community-route-select')?.value || '';
-            community.openRouteCommunity?.(routeId ? { routeId } : {});
-            return;
-        }
         await loadAllSchedules(true);
         if (typeof window.findNextTrains === 'function') window.findNextTrains();
         if (typeof window.updateNextTrainView === 'function') window.updateNextTrainView();
@@ -2997,6 +2992,7 @@ export function initSessionPullRefresh() {
                 document.getElementById('planner-search-btn')?.click();
             }
         }
+        showToast('Updated', 'success', 1600);
     };
 
     document.addEventListener('touchstart', (event) => {
@@ -3007,7 +3003,10 @@ export function initSessionPullRefresh() {
         const surface = activePullSurface();
         const touch = event.touches?.[0];
         if (!touch || !surface || !(event.target instanceof Element) || !surface.contains(event.target)) return;
-        if (event.target.closest('input, textarea, select, a, button')) return;
+        // A tap still activates the control. A downward pull used to be ignored
+        // entirely when it started on a button or link, so the gesture never
+        // armed on a board that is mostly controls.
+        if (event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
         if (!chainIsAtTop(event.target, surface)) return;
         startY = touch.clientY;
         startX = touch.clientX;
@@ -3028,6 +3027,7 @@ export function initSessionPullRefresh() {
         const dy = touch.clientY - startY;
         const dx = Math.abs(touch.clientX - startX);
         if (!claimed) {
+            if (dy > 8 && dy >= dx && event.cancelable) event.preventDefault();
             if (dy < PULL_CLAIM_PX) {
                 if (dx > dy && dy > 12) {
                     tracking = false;
@@ -3049,10 +3049,15 @@ export function initSessionPullRefresh() {
 
     const release = async () => {
         const go = tracking && claimed && armed && !pullRefreshBlocked();
+        const ateClick = claimed;
         tracking = false;
         claimed = false;
         armed = false;
         paintHint(0, false);
+        if (ateClick) {
+            swallowClick = true;
+            setTimeout(() => { swallowClick = false; }, 500);
+        }
         if (!go || window.__ntPullRefreshing) return;
         window.__ntPullRefreshing = true;
         try {
@@ -3060,6 +3065,12 @@ export function initSessionPullRefresh() {
         } catch { /* the open tab keeps what it already showed */ }
         finally { window.__ntPullRefreshing = false; }
     };
+    document.addEventListener('click', (event) => {
+        if (!swallowClick || !event.isTrusted) return;
+        swallowClick = false;
+        event.preventDefault();
+        event.stopPropagation();
+    }, { capture: true });
     document.addEventListener('touchend', () => { release(); }, { capture: true, passive: true });
     document.addEventListener('touchcancel', () => {
         tracking = false;

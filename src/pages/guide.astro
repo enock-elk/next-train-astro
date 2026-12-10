@@ -160,14 +160,17 @@ const iconTrain = `<svg fill="none" stroke="currentColor" stroke-width="1.8" vie
     .prose-custom p { margin-bottom: 1rem; line-height: 1.6; }
     .prose-custom ul { margin-bottom: 1.5rem; list-style-type: disc; padding-left: 1.25rem; }
     .prose-custom li { margin-bottom: 0.5rem; }
+    /* Matches the tonal View full timetable control on the board */
     .guide-ui-chip {
-      display: inline;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: #2563eb;
+      display: inline-block;
+      font-weight: 700;
+      line-height: 1.25;
+      padding: 0.05em 0.55em;
+      border-radius: 0.5rem;
+      background: #eff6ff;
+      color: #1d4ed8;
     }
-    .dark .guide-ui-chip { color: #60a5fa; }
+    .dark .guide-ui-chip { background: rgba(37, 99, 235, 0.22); color: #93c5fd; }
     /* Matches full-timetable grid Download control */
     .guide-ui-download {
       display: inline-flex;
@@ -199,14 +202,13 @@ const iconTrain = `<svg fill="none" stroke="currentColor" stroke-width="1.8" vie
     .dark .guide-ui-download svg { color: #9ca3af; }
     .guide-ui-pill {
       display: inline-block;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
+      font-weight: 700;
       font-size: 0.85em;
       line-height: 1.25;
-      padding: 0.05em 0.38em;
-      border-radius: 0.3rem;
+      padding: 0.1em 0.6em;
+      border-radius: 9999px;
       vertical-align: baseline;
+      border: 0 !important;
     }
     .guide-section-icon {
       display: inline-flex;
@@ -300,7 +302,10 @@ const iconTrain = `<svg fill="none" stroke="currentColor" stroke-width="1.8" vie
       background: rgba(127, 29, 29, 0.4);
       border-color: rgba(248, 113, 113, 0.35);
     }
+    /* The grid status tag stays capitals, as it is on the sheet */
     .guide-ui-pill-muted {
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
       color: #4b5563;
       background: #e5e7eb;
       border: 1px solid #d1d5db;
@@ -479,7 +484,7 @@ const iconTrain = `<svg fill="none" stroke="currentColor" stroke-width="1.8" vie
                     <h3 class="font-bold text-gray-900 dark:text-white mt-4 mb-2">How to Save Timetables for Offline Viewing</h3>
                     <p>You can save an entire day's timetable directly to your phone's gallery as a high-quality image:</p>
                     <ol class="list-decimal pl-5 space-y-1 mb-4">
-                        <li>Tap the blue <span class="guide-ui-chip">View Full Timetable</span> control on your dashboard.</li>
+                        <li>Tap the blue <span class="guide-ui-chip">View full timetable</span> control on your dashboard.</li>
                         <li>Select your preferred travel day (Weekday or Saturday) using the top-left dropdown.</li>
                         <li>Tap
                             <span class="guide-ui-download" aria-hidden="true">

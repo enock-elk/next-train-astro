@@ -2317,9 +2317,56 @@ const Admin = {
     },
 
     // --- 0.16 IMAGE LIGHTBOX MODAL ---
+    sheetGallery: function() {
+        return Array.isArray(Admin._sheetGallery) ? Admin._sheetGallery.filter(Boolean) : [];
+    },
+
+    paintSheetChrome: function() {
+        const urls = Admin.sheetGallery();
+        const count = document.getElementById('admin-lightbox-count');
+        const index = Number(Admin._sheetIndex) || 0;
+        if (count) {
+            count.textContent = urls.length > 1 ? `${index + 1} / ${urls.length}` : '';
+            count.classList.toggle('hidden', urls.length < 2);
+        }
+        const img = document.getElementById('admin-lightbox-img');
+        if (!img) return;
+        const turned = Admin._sheetTurned === true;
+        const zoom = Number(Admin._sheetZoom) > 1 ? Number(Admin._sheetZoom) : 1;
+        img.style.transform = `${turned ? 'rotate(90deg) ' : ''}scale(${zoom})`;
+        img.style.transformOrigin = 'center center';
+        img.style.maxWidth = turned ? '92vh' : '';
+        img.style.maxHeight = turned ? '92vw' : '';
+    },
+
+    stepSheetGallery: function(delta) {
+        const urls = Admin.sheetGallery();
+        if (urls.length < 2) return;
+        const index = Number(Admin._sheetIndex) || 0;
+        const next = index + delta;
+        if (next < 0 || next >= urls.length) return;
+        Admin._sheetIndex = next;
+        Admin._sheetZoom = 1;
+        const img = document.getElementById('admin-lightbox-img');
+        if (img) img.src = urls[next];
+        Admin.paintSheetChrome();
+    },
+
+    toggleSheetTurn: function() {
+        Admin._sheetTurned = Admin._sheetTurned !== true;
+        Admin.paintSheetChrome();
+    },
+
     openLightbox: function(url, blobUrl, posterEl) {
         if (!posterEl && Admin._lightboxPoster) posterEl = Admin._lightboxPoster;
         Admin._lightboxPoster = null;
+        const fromArchive = !!(posterEl && posterEl.hasAttribute && posterEl.hasAttribute('data-archive-open'));
+        if (!fromArchive) {
+            Admin._sheetGallery = null;
+            Admin._sheetIndex = 0;
+        }
+        Admin._sheetTurned = false;
+        Admin._sheetZoom = 1;
         const raw = String(url || '').trim();
         const safe = typeof window.sanitizeAttachmentDisplayUrl === 'function'
             ? window.sanitizeAttachmentDisplayUrl(raw)
@@ -2358,17 +2405,85 @@ const Admin = {
             modal.id = 'admin-lightbox-modal';
             modal.className = 'fixed inset-0 bg-black/95 hidden flex items-center justify-center p-2 sm:p-4 backdrop-blur-md transition-opacity duration-300';
             modal.onclick = (e) => {
+                if (Admin._sheetSwipeGuard) {
+                    Admin._sheetSwipeGuard = false;
+                    if (e.target.closest && e.target.closest('#lightbox-close-btn')) Admin.closeLightbox();
+                    return;
+                }
+                if (e.target.closest && e.target.closest('#admin-lightbox-turn')) {
+                    Admin.toggleSheetTurn();
+                    return;
+                }
                 if (e.target === modal || e.target.id === 'lightbox-close-btn' || e.target.closest('#lightbox-close-btn')) {
                     Admin.closeLightbox();
                 }
             };
             modal.innerHTML = `
+                <p id="admin-lightbox-count" class="absolute top-5 left-4 z-10 hidden text-sm font-semibold text-white"></p>
+                <button id="admin-lightbox-turn" type="button" class="absolute top-4 right-16 z-10 rounded-full bg-white/10 p-2.5 text-white backdrop-blur-sm hover:bg-white/20 focus:outline-none" aria-label="Turn the picture">
+                    <svg class="pointer-events-none h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8a8 8 0 0113.7-2.7L20 7M20 7V3M20 7h-4M20 16a8 8 0 01-13.7 2.7L4 17M4 17v4M4 17h4"></path></svg>
+                </button>
                 <button id="lightbox-close-btn" class="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors focus:outline-none z-10 backdrop-blur-sm">
                     <svg class="w-6 h-6 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
-                <img id="admin-lightbox-img" src="" class="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl" alt="Full screen preview">
+                <img id="admin-lightbox-img" src="" class="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl" alt="Full screen preview" style="touch-action:none">
             `;
             document.body.appendChild(modal);
+            let sheetDrag = null;
+            const sheetPointers = new Map();
+            modal.addEventListener('pointerdown', (e) => {
+                if (e.button != null && e.button !== 0) return;
+                if (e.target.closest && e.target.closest('#lightbox-close-btn, #admin-lightbox-turn')) return;
+                sheetPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                sheetDrag = { x: e.clientX, y: e.clientY };
+            });
+            modal.addEventListener('pointermove', (e) => {
+                if (!sheetPointers.has(e.pointerId)) return;
+                sheetPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (sheetPointers.size < 2) return;
+                const [a, b] = [...sheetPointers.values()];
+                const dist = Math.hypot(a.x - b.x, a.y - b.y);
+                if (!Admin._sheetPinch) Admin._sheetPinch = dist || 1;
+                const scale = dist / Admin._sheetPinch;
+                Admin._sheetPinch = dist || Admin._sheetPinch;
+                Admin._sheetZoom = Math.min(4, Math.max(1, (Number(Admin._sheetZoom) || 1) * scale));
+                Admin.paintSheetChrome();
+            });
+            const endSheetPointer = (e) => {
+                sheetPointers.delete(e.pointerId);
+                if (sheetPointers.size < 2) Admin._sheetPinch = 0;
+            };
+            modal.addEventListener('pointerup', (e) => {
+                endSheetPointer(e);
+                if (!sheetDrag) return;
+                const dx = e.clientX - sheetDrag.x;
+                const dy = e.clientY - sheetDrag.y;
+                sheetDrag = null;
+                if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
+                    const now = Date.now();
+                    if (now - (Admin._sheetTapAt || 0) < 280) {
+                        Admin._sheetTapAt = 0;
+                        Admin._sheetZoom = (Number(Admin._sheetZoom) || 1) > 1 ? 1 : 2.4;
+                        Admin.paintSheetChrome();
+                    } else {
+                        Admin._sheetTapAt = now;
+                    }
+                    return;
+                }
+                if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+                if ((Number(Admin._sheetZoom) || 1) > 1.05) return;
+                Admin._sheetSwipeGuard = true;
+                Admin.stepSheetGallery(dx < 0 ? 1 : -1);
+            });
+            modal.addEventListener('pointercancel', endSheetPointer);
+            if (!window.__ntSheetKeys) {
+                window.__ntSheetKeys = true;
+                document.addEventListener('keydown', (e) => {
+                    if (!window._adminLightboxOpen) return;
+                    if (e.key === 'ArrowRight') Admin.stepSheetGallery(1);
+                    else if (e.key === 'ArrowLeft') Admin.stepSheetGallery(-1);
+                });
+            }
         }
         modal.style.zIndex = '10050';
         modal.classList.remove('hidden');
@@ -2390,21 +2505,33 @@ const Admin = {
             img.classList.remove('scale-95');
             img.classList.add('scale-100');
         }
+        Admin.paintSheetChrome();
     },
 
     closeLightbox: function(fromPopState) {
-        if (!fromPopState && history.state && history.state.modal === 'admin-lightbox') {
-            history.back();
-            return;
-        }
+        const shouldPop = !fromPopState && history.state && history.state.modal === 'admin-lightbox';
         window._adminLightboxOpen = false;
+        Admin._sheetZoom = 1;
+        Admin._sheetSwipeGuard = false;
         if (typeof unlockBackgroundScroll === 'function') unlockBackgroundScroll();
         const modal = document.getElementById('admin-lightbox-modal');
-        if (!modal) return;
+        if (!modal) {
+            if (shouldPop) {
+                try { history.back(); } catch { /* ignore */ }
+            }
+            return;
+        }
         const img = document.getElementById('admin-lightbox-img');
         if (img) {
             img.classList.remove('scale-100');
             img.classList.add('scale-95');
+            img.style.transform = '';
+            img.style.maxWidth = '';
+            img.style.maxHeight = '';
+        }
+        Admin._sheetTurned = false;
+        if (shouldPop) {
+            try { history.back(); } catch { /* ignore */ }
         }
         modal.classList.add('opacity-0');
         setTimeout(() => {
@@ -15047,6 +15174,7 @@ const Admin = {
                     if (typeof window.ntShareTextHtml === 'function') return window.ntShareTextHtml(text);
                     return esc(text);
                 };
+                let threadVersionByUid = {};
                 const renderMessage = (message, routeId, isReply = false) => {
                     const category = message.category && message.category !== 'general'
                         ? `<p class="text-[9px] font-bold uppercase text-amber-700 dark:text-amber-300 mb-1">${esc(message.category)}</p>`
@@ -15075,7 +15203,8 @@ const Admin = {
                     const face = Admin.adminPhotoUrl(message.photoURL);
                     const fullFace = face ? esc(Admin.fullPhotoUrl(face) || face) : '';
                     const avatar = mine ? '' : `<div class="community-avatar">${face ? `<span class="relative inline-flex shrink-0" style="width:1.625rem;height:1.625rem"><img src="${esc(face)}" data-full-photo="${fullFace}" alt="" class="rounded-full object-cover" style="width:1.625rem;height:1.625rem" loading="lazy" referrerpolicy="no-referrer" onerror="this.classList.add('hidden');const f=this.parentElement.querySelector('.community-avatar-disc');if(f)f.classList.remove('hidden');">${disc.replace('community-avatar-disc"', 'community-avatar-disc hidden"')}</span>` : disc}</div>`;
-                    const version = String(message.appVersion || '').split(' - ')[0].split(' · ')[0].trim();
+                    const borrowed = threadVersionByUid[String(message.uid || '')]?.version || '';
+                    const version = String(message.appVersion || borrowed || '').split(' - ')[0].split(' · ')[0].trim();
                     const versionOk = /^V\d+_/i.test(version);
                     const station = String(message.station || '').replace(/\s+STATION\s*$/i, '').trim();
                     const auto = message.stationAutoLocated === true || message.stationAutoLocated === '1' || message.stationAutoLocated === 1;
@@ -15199,6 +15328,19 @@ const Admin = {
                             console.warn('Community activity backfill failed', e);
                         }
                     }
+                    threadVersionByUid = {};
+                    const noteThreadVersion = (row) => {
+                        const uid = String(row?.uid || '');
+                        const version = String(row?.appVersion || '').split(' - ')[0].split(' · ')[0].trim();
+                        if (!uid || !/^V\d+_/i.test(version)) return;
+                        const at = Number(row?.timestamp) || 0;
+                        const prev = threadVersionByUid[uid];
+                        if (!prev || at >= prev.at) threadVersionByUid[uid] = { version, at };
+                    };
+                    posts.forEach((post) => {
+                        noteThreadVersion(post);
+                        Object.values(post?.replies || {}).forEach(noteThreadVersion);
+                    });
                     let lastDay = '';
                     const earlierBtn = details.dataset.moreHistory === '1'
                         ? '<button type="button" id="mq-load-earlier" class="cm-earlier">Earlier messages</button>'
@@ -19234,7 +19376,7 @@ const Admin = {
             }
             const text = plain(row);
             const ended = !!(row.deleted || row.hidden || row.archivedAt || (Number(row.expiresAt) > 0 && Number(row.expiresAt) < Date.now()));
-            if (text) out[id] = ended ? `${text}\nThis notice has ended.` : text;
+            if (text) out[id] = ended ? `${text}\nThis alert has expired.` : text;
             if (typeof mediaOf === 'function') {
                 mediaOf(row).forEach((file) => {
                     if (file?.url && !noticeFiles.some((kept) => kept.url === file.url)) noticeFiles.push(file);
@@ -29809,6 +29951,7 @@ const Admin = {
         const archiveFilter = document.getElementById('archive-filter');
         const archiveRegions = document.getElementById('archive-regions');
         let archiveSheets = [];
+        let archiveShown = [];
         let archivePosters = [];
         let archiveKind = 'sheets';
         let archiveView = 'thumbs';
@@ -29871,6 +30014,7 @@ const Admin = {
             const noun = archiveKind === 'posters'
                 ? (rows.length === 1 ? 'poster' : 'posters')
                 : (rows.length === 1 ? 'timetable' : 'timetables');
+            archiveShown = rows.slice();
             if (archiveCount) archiveCount.textContent = rows.length ? `${rows.length} ${noun}` : `No ${noun} match`;
             if (!rows.length) {
                 archiveResults.innerHTML = '';
@@ -29978,7 +30122,12 @@ const Admin = {
             event.preventDefault();
             event.stopPropagation();
             const src = open.getAttribute('data-archive-open') || '';
-            if (src) Admin.openLightbox(src, '', open);
+            if (!src) return;
+            const urls = archiveShown.map((row) => row.src).filter(Boolean);
+            const index = urls.indexOf(src);
+            Admin._sheetGallery = urls.length ? urls : [src];
+            Admin._sheetIndex = index >= 0 ? index : 0;
+            Admin.openLightbox(src, '', open);
         });
         archiveFilter?.addEventListener('input', () => {
             if (!archiveSheets.length && !archivePosters.length) return;

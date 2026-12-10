@@ -19,7 +19,7 @@ import {
     normalizeStationName, timeToSeconds, formatTimeDisplay, 
     escapeHTML, getDistanceFromLatLonInKm, safeStorage, usesWeekdayScheduleSheet,
     resolveOperatingDayType, simUsesSpecificDate, formatAppDate,
-    resolvePlannerStationInput, plannerStationDisplayName, commuterStationName, sheetStationTitle, masterListHasStation, stationQueryHits,
+    resolvePlannerStationInput, plannerStationDisplayName, displayStationName, sheetStationTitle, masterListHasStation, stationQueryHits,
     resolveStationLatLon, weekdaySheetsForRoute
 } from './utils.js';
 import { planUnifiedTrip, extractTrainSheetStops } from './planner-core.js';
@@ -122,8 +122,8 @@ function trainTerminatesRuleHtml(stationName, disruptionId) {
     const inner = `${plannerIcon('stop', 'w-3.5 h-3.5')} TRAIN TERMINATES @ ${stationName}`;
     const click = openDisruptionOnclick(disruptionId);
     const text = click
-        ? `<button type="button" ${click} class="font-black uppercase tracking-widest text-[10px] text-red-700 dark:text-red-400 inline-flex items-center gap-1.5 shrink-0 bg-transparent border-0 p-0 appearance-none pointer-events-auto cursor-pointer">${inner}</button>`
-        : `<span class="font-black uppercase tracking-widest text-[10px] text-red-700 dark:text-red-400 inline-flex items-center gap-1.5 shrink-0">${inner}</span>`;
+        ? `<button type="button" ${click} class="font-bold text-[10px] text-red-700 dark:text-red-400 inline-flex items-center gap-1.5 shrink-0 bg-transparent border-0 p-0 appearance-none pointer-events-auto cursor-pointer">${inner}</button>`
+        : `<span class="font-bold text-[10px] text-red-700 dark:text-red-400 inline-flex items-center gap-1.5 shrink-0">${inner}</span>`;
     return `
         <div class="relative my-3 z-20 w-full flex items-center gap-2 pointer-events-none select-none" role="status">
             <div class="flex-1 border-t border-red-200 dark:border-red-900/60" aria-hidden="true"></div>
@@ -168,12 +168,12 @@ const resolveTripDisruptions = (routeId, stops) => {
     return fn(routeId, stops, day) || [];
 };
 const stripStationSuffix = (name) => String(name || '').replace(/ STATION/gi, '').trim();
-const bareStationName = (name) => commuterStationName(stripStationSuffix(name));
+const bareStationName = (name) => displayStationName(stripStationSuffix(name));
 
 function plannerHistoryStationLabel(name) {
     const masterList = getMasterStationList();
     const resolved = resolvePlannerStationInput(name, masterList) || name;
-    return commuterStationName(stripStationSuffix(resolved));
+    return displayStationName(stripStationSuffix(resolved));
 }
 
 /** Reject sheet header / "Last Updated" rows that leaked into station lists. */
@@ -836,7 +836,7 @@ function fillPlannerFareBreakdown(trip, { km, crowKm, zone, fare } = {}) {
                 </button>
             </div>
             <div id="planner-fare-vote-correct" class="hidden mt-3 space-y-2">
-                <label for="planner-fare-vote-type" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Which ticket?</label>
+                <label for="planner-fare-vote-type" class="block text-xs font-bold text-gray-500 dark:text-gray-400">Which ticket?</label>
                 <select id="planner-fare-vote-type" class="w-full h-11 px-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-sm font-bold text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-400">
                     <option value="single">Single</option>
                     <option value="return">Return</option>
@@ -844,7 +844,7 @@ function fillPlannerFareBreakdown(trip, { km, crowKm, zone, fare } = {}) {
                     <option value="weekly_mon_sat">Weekly Mon-Sat</option>
                     <option value="monthly">Monthly</option>
                 </select>
-                <label for="planner-fare-vote-amount" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">What did you pay for that ticket?</label>
+                <label for="planner-fare-vote-amount" class="block text-xs font-bold text-gray-500 dark:text-gray-400">What did you pay for that ticket?</label>
                 <div class="flex items-center gap-2">
                     <span class="text-sm font-black text-gray-900 dark:text-white">R</span>
                     <input id="planner-fare-vote-amount" type="number" inputmode="numeric" min="1" max="500" step="1" class="min-w-0 flex-1 h-11 px-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-sm font-bold text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-400" />
@@ -1296,21 +1296,20 @@ function buildPlannerNotice({
     const inner = `
         <div class="flex items-stretch">
             <div class="planner-notice-body relative flex-1 min-w-0 pl-3.5 pr-2 pt-3 pb-3 text-left">
-                <h4 class="planner-notice-title text-[11px] font-black ${t.title} uppercase tracking-[0.14em] leading-tight mb-1.5">${escapeHTML(title)}</h4>
+                <h4 class="planner-notice-title text-sm font-bold ${t.title} leading-tight mb-1">${escapeHTML(title)}</h4>
                 <div class="planner-notice-copy text-xs text-gray-600 dark:text-gray-400 leading-snug space-y-1 text-left">${bodyHtml}</div>
                 ${footerHtml ? `<div class="mt-3">${footerHtml}</div>` : ''}
             </div>
             <div class="planner-notice-aside shrink-0 min-w-[4.5rem] pt-2 pr-1.5 pb-2 pl-1 flex flex-col items-end justify-between"${detailsHtml ? '' : ' aria-hidden="true"'}>
-                <div class="planner-notice-icon w-9 h-9 rounded-full ${t.iconWrap} border flex items-center justify-center shadow-sm pointer-events-none">
+                <div class="planner-notice-icon w-9 h-9 rounded-full ${t.iconWrap} flex items-center justify-center pointer-events-none">
                     ${iconSvg}
                 </div>
                 ${detailsHtml ? `<div class="planner-notice-details-row mt-auto pt-3">${detailsHtml}</div>` : ''}
             </div>
-            <div class="planner-notice-bar w-1.5 ${t.bar} shrink-0" aria-hidden="true"></div>
         </div>
     `;
 
-    const shellClass = `planner-notice group w-full text-left mb-3 rounded-xl overflow-hidden border ${t.border} ${t.wash} shadow-sm`;
+    const shellClass = `planner-notice planner-notice-${tone in tones ? tone : 'schedule'} group w-full text-left mb-3 overflow-hidden`;
     if (interactive?.onclickAttr) {
         return `
             <button ${interactive.onclickAttr} class="${shellClass} focus:outline-none ${t.ring}">
@@ -1477,7 +1476,7 @@ function buildLineSeveredNoticeHtml(payload, fallbackTo = '') {
 
     return buildPlannerNotice({
         tone: 'critical',
-        title: 'Line Severed',
+        title: 'Line severed',
         bodyHtml: `
             <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Cannot reach <span class="text-red-700 dark:text-red-300">${safeIntended}</span>${payload.saturdayNoService ? ' on Saturdays' : ''}.</p>
             <p>Showing trains terminating at <span class="font-bold text-gray-800 dark:text-gray-200">${safePartial}</span>.</p>
@@ -1764,7 +1763,7 @@ function openPlannerDateSheet() {
                 <div data-sheet-grab class="flex justify-center pb-2" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
                 <div class="flex items-center justify-between mb-3">
                     <div>
-                        <p class="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">Travel Day</p>
+                        <p class="text-[10px] font-bold text-blue-600 dark:text-blue-400">Travel day</p>
                         <h3 class="text-base font-black text-gray-900 dark:text-white">Pick a date</h3>
                     </div>
                     <button type="button" id="planner-date-sheet-cancel" class="text-gray-400 hover:text-gray-600 p-2 focus:outline-none" aria-label="Close">
@@ -2720,7 +2719,7 @@ export async function openTripMapRenderer(routeData) {
                         if (tIn && tOut && tIn !== tOut) when = `${tIn} → ${tOut}`;
                         else when = tIn || tOut || '';
                     }
-                    const roleHtml = role ? `<div class="text-[10px] uppercase tracking-wide text-gray-500">${escapeTripHtml(role)}</div>` : '';
+                    const roleHtml = role ? `<div class="text-[10px] text-gray-500">${escapeTripHtml(role)}</div>` : '';
                     const timeHtml = when ? `<div class="text-[10px] font-normal text-gray-600">${escapeTripHtml(when)}</div>` : '';
                     return `<div class="text-xs font-bold text-center text-gray-900">${roleHtml}<div>${title}</div>${timeHtml}</div>`;
                 };
@@ -3162,7 +3161,7 @@ export function openPlannerTrainSheet(routeId, trainId) {
                 <li class="flex items-center justify-between gap-3 py-2.5 ${i ? 'border-t border-slate-100 dark:border-slate-700/70' : ''}">
                     <div class="min-w-0">
                         <p class="text-sm ${weight} truncate">${name}</p>
-                        ${role ? `<p class="text-[10px] font-black uppercase tracking-widest text-blue-500/80 mt-0.5">${role}</p>` : ''}
+                        ${role ? `<p class="text-[10px] font-bold text-blue-500/80 mt-0.5">${role}</p>` : ''}
                     </div>
                     <span class="font-mono text-sm font-bold ${weight} tabular-nums">${time}</span>
                 </li>`;
@@ -3214,7 +3213,7 @@ export const PlannerRenderer = {
 
     applyUIIntercepts: (stationName) => sheetStationTitle(stationName),
 
-    buildTransferBadge: ({ opacity = '', title, waitStr, connectLabel = 'Connect To', connectValue, variant = 'transfer' }) => {
+    buildTransferBadge: ({ opacity = '', title, waitStr, connectLabel = 'Connect to', connectValue, variant = 'transfer' }) => {
         let iconBg = 'bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400';
         let titleColor = 'text-blue-600 dark:text-blue-400';
         let waitColor = 'text-gray-900 dark:text-white';
@@ -3235,7 +3234,7 @@ export const PlannerRenderer = {
         }
         const rightCol = connectValue ? `
         <div class="flex flex-col items-end text-right min-w-0 flex-1 pl-2">
-            <span class="text-[8px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider leading-none mb-1">${connectLabel}</span>
+            <span class="text-[10px] text-gray-500 dark:text-gray-400 font-bold leading-none mb-1">${connectLabel}</span>
             <span class="font-bold text-[10px] text-blue-600 dark:text-blue-400 leading-tight truncate w-full" title="${escapeHTML(String(connectValue || ''))}">${escapeHTML(connectValue)}</span>
         </div>` : '';
         return `
@@ -3245,7 +3244,7 @@ export const PlannerRenderer = {
                     <div class="flex items-center min-w-0 pr-3">
                         <div class="w-8 h-8 rounded-full ${iconBg} flex items-center justify-center shrink-0 mr-2.5 shadow-sm">${centerSvg}</div>
                         <div class="flex flex-col items-start min-w-0">
-                            <span class="flex items-center text-[8px] font-black ${titleColor} uppercase tracking-widest leading-none mb-1 truncate w-full" title="${title}">${title}</span>
+                            <span class="flex items-center text-[10px] font-bold ${titleColor} leading-none mb-1 truncate w-full" title="${title}">${title}</span>
                             <span class="font-bold text-[11px] ${waitColor} leading-none truncate">${waitStr} Wait</span>
                         </div>
                     </div>
@@ -3314,14 +3313,14 @@ export const PlannerRenderer = {
                             <div class="relative py-2 z-20 w-full">
                                 <button type="button" onclick="if(typeof window.openDisruptionModal === 'function') window.openDisruptionModal('${d.id}')" class="w-full text-left rounded-lg border border-amber-200/90 dark:border-amber-900/50 bg-amber-50/80 dark:bg-amber-950/30 px-2.5 py-2 flex items-center justify-between gap-2 shadow-sm hover:border-amber-300 dark:hover:border-amber-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
                                     <div class="flex flex-col items-start min-w-0 pr-1">
-                                        <span class="text-amber-800 dark:text-amber-300 font-black uppercase tracking-wide text-[10px] leading-none mb-1 flex items-center gap-1">
+                                        <span class="text-amber-800 dark:text-amber-300 font-bold text-[10px] leading-none mb-1 flex items-center gap-1">
                                             ${plannerIcon('alert', 'w-3.5 h-3.5')} Expect Delays
                                         </span>
                                         <div class="text-gray-500 dark:text-gray-400 leading-snug flex items-center min-w-0 w-full">
                                             ${linkSvg} <span class="font-medium text-[9px] truncate">${locationText}</span>
                                         </div>
                                     </div>
-                                    <span class="bg-gray-800 dark:bg-gray-700 text-gray-100 dark:text-white px-2.5 py-1.5 rounded-md text-[9px] font-bold uppercase tracking-wider shrink-0 truncate max-w-[110px]">${safeBtnText}</span>
+                                    <span class="bg-gray-800 dark:bg-gray-700 text-gray-100 dark:text-white px-2.5 py-1.5 rounded-md text-[10px] font-bold shrink-0 truncate max-w-[110px]">${safeBtnText}</span>
                                 </button>
                             </div>
                         `;
@@ -3341,7 +3340,7 @@ export const PlannerRenderer = {
                     <div class="absolute rounded-full ${depDotClass}"></div>
                     <div class="flex flex-col">
                         <div class="flex justify-between items-center mb-1">
-                            <span class="font-bold ${depTextClass} text-sm">Depart ${commuterStationName(subFrom)}</span>
+                            <span class="font-bold ${depTextClass} text-sm">Depart ${displayStationName(subFrom)}</span>
                             <span class="font-mono font-bold ${depTextClass} text-sm">${formatTimeDisplay(stops[0].time)}</span>
                         </div>
                         <div class="text-xs ${depTrainClass} font-medium mb-2">
@@ -3368,7 +3367,7 @@ export const PlannerRenderer = {
                     innerHtml += `
                         <div class="flex justify-between text-xs py-1.5 relative pl-5">
                             <div class="absolute -left-[5px] top-2 w-3 h-3 rounded-full ${dotClass}"></div>
-                            <span class="${textClass}">${commuterStationName(stop.station)}</span>
+                            <span class="${textClass}">${displayStationName(stop.station)}</span>
                             <span class="font-mono ${textClass}">${formatTimeDisplay(stop.time)}</span>
                         </div>
                     `;
@@ -3385,8 +3384,8 @@ export const PlannerRenderer = {
                 // Keep the border intact, let individual stops handle their own greyness
                 html += `
                     <div class="border-l-2 border-gray-300 dark:border-gray-600 ml-2">
-                        <button id="btn-${subLegId}" onclick="if(typeof window.togglePlannerStops === 'function') window.togglePlannerStops('${subLegId}')" class="text-[10px] font-semibold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 px-3 py-1 rounded-full transition-colors mb-2 mt-1.5 w-fit ml-5 focus:outline-none">
-                            ${isExpanded ? 'Hide Stops' : 'Show All Stops'}
+                        <button id="btn-${subLegId}" onclick="if(typeof window.togglePlannerStops === 'function') window.togglePlannerStops('${subLegId}')" class="nt-chip px-3 py-1 transition-colors mb-2 mt-1.5 w-fit ml-5 focus:outline-none">
+                            ${isExpanded ? 'Hide stops' : 'Show all stops'}
                         </button>
                         <div id="${subLegId}" class="${isExpanded ? "" : "hidden"} space-y-1 pb-2">${innerHtml}</div>
                     </div>
@@ -3403,9 +3402,9 @@ export const PlannerRenderer = {
             const arrTextClass = isSevered ? "text-gray-400 dark:text-gray-500 opacity-50 grayscale font-bold" : "text-gray-900 dark:text-white font-bold";
             const arrBorderClass = subIsFinalDest ? "border-l-2 border-transparent" : "border-l-2 border-gray-300 dark:border-gray-600";
             
-            let arrLabel = subIsFinalDest ? commuterStationName(subTo) : 'Arrive ' + commuterStationName(subTo);
+            let arrLabel = subIsFinalDest ? displayStationName(subTo) : 'Arrive ' + displayStationName(subTo);
             if (isSevered) {
-                arrLabel = `${commuterStationName(subTo)}`;
+                arrLabel = `${displayStationName(subTo)}`;
             }
 
             html += `
@@ -3473,7 +3472,7 @@ export const PlannerRenderer = {
                 opacity: transferOpacity,
                 title: `${bridgeTitle} @ ${sName}`,
                 waitStr,
-                connectLabel: 'Switch To',
+                connectLabel: 'Switch to',
                 connectValue: plannerTrainHeadboardLabel(leg.route?.id, it.train2),
                 variant: transferVariant
             });
@@ -3539,7 +3538,7 @@ export const PlannerRenderer = {
                 if (!alreadyCovered) {
                     alertBanner = buildPlannerNotice({
                         tone: 'critical',
-                        title: 'Line Severed',
+                        title: 'Line severed',
                         bodyHtml: `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Critical service disruption on this corridor.</p>`,
                         icon: 'alert',
                         interactive: onclickAttr ? { onclickAttr, detailsLabel: 'Details' } : null,
@@ -3548,7 +3547,7 @@ export const PlannerRenderer = {
             } else {
                 alertBanner = buildPlannerNotice({
                     tone: 'warning',
-                    title: 'Expect Delays',
+                    title: 'Expect delays',
                     bodyHtml: `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Minor service delays on this corridor.</p>`,
                     icon: 'alert',
                     interactive: onclickAttr ? { onclickAttr, detailsLabel: 'Details' } : null,
@@ -3574,7 +3573,7 @@ export const PlannerRenderer = {
             const hubLabel = escapeHTML(PlannerRenderer.applyUIIntercepts(hubName));
             layoverBanner = buildPlannerNotice({
                 tone: 'layover',
-                title: 'Long Layover',
+                title: 'Long layover',
                 bodyHtml: `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">This trip includes a <span class="text-orange-700 dark:text-orange-300">${escapeHTML(waitStr)}</span> wait at <span class="font-bold text-gray-800 dark:text-gray-200">${hubLabel}</span>.</p>`,
                 icon: 'alert',
             });
@@ -3584,19 +3583,26 @@ export const PlannerRenderer = {
     },
 
     buildCard: (step, isNextDay, allOptions, selectedIndex, leadingNotices = []) => {
+        const selector = PlannerRenderer.renderOptionsSelector(allOptions, selectedIndex, isNextDay);
         return `
             <div class="bg-transparent overflow-visible flex flex-col">
                 ${PlannerRenderer.buildTripAdvisoryStack(step, leadingNotices)}
-                ${PlannerRenderer.renderHeader(step, isNextDay)}
-                ${PlannerRenderer.renderOptionsSelector(allOptions, selectedIndex, isNextDay)}
-                <div class="py-3 flex-grow overflow-visible">
-                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 pl-1 border-b border-gray-100 dark:border-gray-800 pb-1">Journey Timeline</p>
-                    ${PlannerRenderer.renderTimeline(step)}
+                <div class="nt-card nt-planner-trip overflow-visible flex flex-col">
+                    <div class="nt-card-section px-4 pt-4 pb-4">
+                        ${PlannerRenderer.renderHeader(step, isNextDay)}
+                    </div>
+                    ${selector ? `<div class="nt-card-section px-4 pt-3 pb-3">${selector}</div>` : ''}
+                    <div class="nt-card-section px-4 py-3 flex-grow overflow-visible">
+                        <p class="nt-eyebrow mb-3">Journey timeline</p>
+                        ${PlannerRenderer.renderTimeline(step)}
+                    </div>
+                    <div class="nt-card-section px-4 py-3">
+                        <button type="button" onclick="if(typeof window.extractTripCoordinates === 'function') window.extractTripCoordinates(${selectedIndex})" class="nt-planner-map-btn nt-btn-tonal w-full active:scale-[0.99] focus:outline-none">
+                            <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line></svg>
+                            View trip on map
+                        </button>
+                    </div>
                 </div>
-                <button onclick="if(typeof window.extractTripCoordinates === 'function') window.extractTripCoordinates(${selectedIndex})" class="nt-planner-map-btn w-full bg-blue-100 hover:bg-blue-200 hover:shadow-md active:scale-[0.99] dark:bg-blue-950/50 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-bold py-3 text-xs rounded-lg transition-colors flex items-center justify-center focus:outline-none mt-2 uppercase tracking-wide border border-blue-300 dark:border-blue-800 shadow-sm">
-                    <svg class="w-4 h-4 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line></svg>
-                    View Trip Plan on Map
-                </button>
             </div>
         `;
     },
@@ -3633,52 +3639,52 @@ export const PlannerRenderer = {
         } else if (isDeparted) {
             stateBadge = `
                 <div class="flex flex-col items-start min-w-0">
-                    <p class="text-[11px] font-bold text-gray-500 dark:text-gray-400">Departed:</p>
-                    <button type="button" onclick="if(typeof window._plannerCurrentTripIndex !== 'undefined' && typeof window._selectCustomTrip === 'function') window._selectCustomTrip(window._plannerCurrentTripIndex + 1);" class="planner-departed-next mt-1 bg-blue-200 hover:bg-blue-300 dark:bg-blue-800/70 dark:hover:bg-blue-800 text-blue-800 dark:text-blue-100 border border-blue-300 dark:border-blue-600 font-bold py-1.5 px-3 rounded-lg shadow-sm transition-colors focus:outline-none flex justify-center items-center text-[9px] uppercase tracking-wider whitespace-nowrap">
-                        Show Next Train <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
+                    <p class="nt-eyebrow">Departed</p>
+                    <button type="button" onclick="if(typeof window._plannerCurrentTripIndex !== 'undefined' && typeof window._selectCustomTrip === 'function') window._selectCustomTrip(window._plannerCurrentTripIndex + 1);" class="planner-departed-next nt-btn-tonal nt-btn-sm mt-1 whitespace-nowrap focus:outline-none">
+                        Show next train <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
                     </button>
                 </div>
             `;
         } else {
              stateBadge = `<div class="flex flex-col items-start min-w-0">
-                            <p class="text-[11px] font-bold text-gray-500 dark:text-gray-400">Departs:</p>
-                            <p class="text-sm font-black text-blue-600 dark:text-blue-400 mt-0.5">${countdown}</p>
+                            <p class="nt-eyebrow">Departs</p>
+                            <p class="text-sm font-bold text-gray-900 dark:text-white mt-0.5">${countdown}</p>
                           </div>`;
         }
 
         return `
-            <div class="pb-4 mb-2 border-b border-gray-100 dark:border-gray-800 bg-transparent">
+            <div class="bg-transparent">
                 <div class="flex items-center justify-start mb-3">
-                    <span class="text-[10px] font-black ${colorClass} uppercase tracking-widest">${headerLabel}</span>
+                    <span class="text-xs font-bold ${colorClass}">${headerLabel}</span>
                 </div>
                 <div class="flex justify-between items-center">
                     <div class="text-left flex-1 w-0 pr-2">
-                        <p class="text-[9px] text-gray-500 uppercase font-black tracking-widest">Depart</p>
-                        <p class="text-base sm:text-lg font-black text-gray-900 dark:text-white leading-tight tracking-tight mt-0.5 break-words" title="${step.from}">${step.from}</p>
-                        <p class="text-lg font-black ${colorClass} mt-1">${plannerClock24(step.depTime)}</p>
+                        <p class="nt-eyebrow">Depart</p>
+                        <p class="text-base sm:text-lg font-bold text-gray-900 dark:text-white leading-tight mt-0.5 break-words" title="${displayStationName(step.from)}">${displayStationName(step.from)}</p>
+                        <p class="nt-type-display mt-1">${plannerClock24(step.depTime)}</p>
                     </div>
                     
-                    <button onclick="if(typeof window.swapPlannerResults === 'function') window.swapPlannerResults()" class="flex-none p-1.5 bg-gray-50 dark:bg-gray-800 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-400 dark:text-gray-500 transition focus:outline-none shrink-0 border border-gray-200 dark:border-gray-700" title="Reverse Trip">
+                    <button onclick="if(typeof window.swapPlannerResults === 'function') window.swapPlannerResults()" class="nt-icon-btn shrink-0 focus:outline-none" title="Reverse trip" aria-label="Reverse trip">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
                     </button>
 
                     <div class="text-right flex-1 w-0 pl-2">
-                        <p class="text-[9px] text-gray-500 uppercase font-black tracking-widest">Arrive</p>
-                        <p class="text-base sm:text-lg font-black text-gray-900 dark:text-white leading-tight tracking-tight mt-0.5 break-words" title="${step.to}">${step.to}</p>
-                        <p class="text-lg font-black ${colorClass} mt-1">${plannerClock24(step.arrTime)}</p>
+                        <p class="nt-eyebrow">Arrive</p>
+                        <p class="text-base sm:text-lg font-bold text-gray-900 dark:text-white leading-tight mt-0.5 break-words" title="${displayStationName(step.to)}">${displayStationName(step.to)}</p>
+                        <p class="nt-type-display mt-1">${plannerClock24(step.arrTime)}</p>
                     </div>
                 </div>
-                <div class="flex justify-between items-start mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+                <div class="flex justify-between items-start mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">
                      <div class="flex flex-col items-start min-w-0 pr-2">
                         ${stateBadge}
                      </div>
                      <div class="flex flex-col items-end text-right shrink-0 pl-2">
-                        <p class="text-[11px] font-bold text-gray-500 dark:text-gray-400">Total Time:</p>
-                        <p class="text-sm font-black text-blue-600 dark:text-blue-400 mt-0.5 whitespace-nowrap">${duration}</p>
+                        <p class="nt-eyebrow">Total time</p>
+                        <p class="text-sm font-bold text-gray-900 dark:text-white mt-0.5 whitespace-nowrap">${duration}</p>
                      </div>
                 </div>
-                ${canShowTripPrice(step) ? `<button type="button" data-nt-trip-fare="1" class="planner-trip-fare mt-3 w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
-                        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-700 dark:text-blue-300">${plannerMoneySvg('w-4 h-4 text-blue-700 dark:text-blue-300')}Trip Fare</span>
+                ${canShowTripPrice(step) ? `<button type="button" data-nt-trip-fare="1" class="planner-trip-fare mt-3 pt-3 w-full flex items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
+                        <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 dark:text-gray-300">${plannerMoneySvg('w-4 h-4 text-gray-500 dark:text-gray-400')}Trip fare</span>
                         <span class="inline-flex items-center gap-1 text-base font-black text-gray-900 dark:text-white tabular-nums leading-none"><span data-nt-trip-fare-price>R-</span></span>
                      </button>` : ''}
             </div>
@@ -3738,7 +3744,7 @@ export const PlannerRenderer = {
         }).join('');
 
         return `
-            <div class="pb-3 relative border-b border-gray-100 dark:border-gray-800 mb-2" id="custom-time-dropdown-container">
+            <div class="relative" id="custom-time-dropdown-container">
                 <style>
                     @keyframes gentleRingPulse {
                         0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
@@ -3748,8 +3754,8 @@ export const PlannerRenderer = {
                         animation: gentleRingPulse 1.5s ease-in-out 4; /* Stops gracefully after 6 seconds */
                     }
                 </style>
-                <label class="text-[9px] uppercase font-black text-gray-400 mb-1.5 block tracking-widest pl-1">Departure Time</label>
-                <div onclick="this.classList.remove('planner-gentle-pulse'); if(typeof window._toggleCustomTimeDropdown === 'function') window._toggleCustomTimeDropdown(event)" class="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white text-sm rounded-lg p-3 focus:outline-none font-bold shadow-sm cursor-pointer flex justify-between items-center transition-colors hover:border-blue-400 group planner-gentle-pulse">
+                <label class="nt-eyebrow mb-1.5 block">Departure time</label>
+                <div onclick="this.classList.remove('planner-gentle-pulse'); if(typeof window._toggleCustomTimeDropdown === 'function') window._toggleCustomTimeDropdown(event)" class="w-full bg-gray-50 dark:bg-gray-900/50 border border-transparent text-gray-900 dark:text-white text-sm rounded-xl p-3 focus:outline-none font-bold cursor-pointer flex justify-between items-center transition-colors hover:border-blue-400 group planner-gentle-pulse">
                     <span id="custom-time-display" class="block min-w-0 flex-1 pr-2 leading-tight">${selectedText}</span>
                     <svg class="w-4 h-4 text-blue-500 dark:text-blue-400 shrink-0 transform transition-transform" id="custom-time-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                 </div>
@@ -3833,7 +3839,7 @@ export const PlannerRenderer = {
                     opacity: transferOpacity,
                     title: bridgeTitle,
                     waitStr,
-                    connectLabel: 'Connect To',
+                    connectLabel: 'Connect to',
                     connectValue: plannerTrainHeadboardLabel(nextLeg.route?.id, nextLeg.train),
                     variant: isExtended ? 'extended' : (isInstant ? 'instant' : 'transfer')
                 });
@@ -3877,7 +3883,7 @@ export const PlannerRenderer = {
             opacity: transferOpacity,
             title: bridgeTitle,
             waitStr,
-            connectLabel: 'Connect To',
+            connectLabel: 'Connect to',
             connectValue: plannerTrainHeadboardLabel(step.leg2.route?.id, step.leg2.train),
             variant: isExtended ? 'extended' : (isInstant ? 'instant' : 'transfer')
         });
@@ -3936,7 +3942,7 @@ export const PlannerRenderer = {
             opacity: transferOpacity1,
             title: bridgeTitle1,
             waitStr: wait1Str,
-            connectLabel: 'Connect To',
+            connectLabel: 'Connect to',
             connectValue: plannerTrainHeadboardLabel(step.leg2.route?.id, step.leg2.train),
             variant: isExtended1 ? 'extended' : (isInstant1 ? 'instant' : 'transfer')
         });
@@ -3966,7 +3972,7 @@ export const PlannerRenderer = {
             opacity: transferOpacity2,
             title: bridgeTitle2,
             waitStr: wait2Str,
-            connectLabel: 'Connect To',
+            connectLabel: 'Connect to',
             connectValue: plannerTrainHeadboardLabel(step.leg3.route?.id, step.leg3.train),
             variant: isExtended2 ? 'extended' : (isInstant2 ? 'instant' : 'transfer')
         });
@@ -4156,7 +4162,7 @@ export function initPlanner() {
             : '';
 
         daySelectDiv.innerHTML = `
-            <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 uppercase ml-1 mb-1">Travel Day</label>
+            <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 ml-1 mb-1">Travel day</label>
             <div onclick="if(typeof window._toggleMainDayDropdown === 'function') window._toggleMainDayDropdown(event)" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-900 dark:text-white focus:outline-none cursor-pointer flex justify-between items-center shadow-sm hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors">
                 <span id="main-day-display">${selText}</span>
                 <svg id="main-day-chevron" class="w-5 h-5 text-gray-500 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -4614,7 +4620,7 @@ export function renderPlannerHistory() {
     container.classList.remove('hidden');
     container.innerHTML = `
         <div class="flex items-center justify-between mb-2 px-1">
-             <p class="text-xs font-bold text-gray-700 dark:text-gray-200 uppercase">Recent Trips</p>
+             <p class="text-xs font-bold text-gray-700 dark:text-gray-200">Recent trips</p>
              <button id="planner-history-clear-btn" class="text-[10px] text-gray-400 hover:text-red-500 focus:outline-none">Clear</button>
         </div>
         <div class="flex flex-col gap-2">
@@ -4676,7 +4682,7 @@ export function setupAutocomplete(inputId, selectId) {
             if (!select.querySelector(`option[value="${station}"]`)) {
                 const opt = document.createElement('option');
                 opt.value = station;
-                opt.textContent = commuterStationName(station);
+                opt.textContent = displayStationName(station);
                 select.appendChild(opt);
             }
             select.value = station;
@@ -4757,7 +4763,7 @@ export function setupAutocomplete(inputId, selectId) {
             const li = document.createElement('li');
             li.className = "p-3 border-b border-gray-100 dark:border-gray-700 cursor-pointer text-sm font-medium text-gray-400 dark:text-gray-500 transition-colors opacity-70";
             li.innerHTML = `<span class="line-through decoration-gray-300 dark:decoration-gray-600">${escapeHTML(bareStationName(station))}</span>
-                <span class="ml-2 text-[9px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Inactive</span>`;
+                <span class="ml-2 text-[10px] font-bold text-gray-400 dark:text-gray-500">Inactive</span>`;
             li.onclick = () => {
                 notifyGhostStation(station);
                 // Do not resolve ghost as origin/destination
@@ -4785,7 +4791,7 @@ export function setupAutocomplete(inputId, selectId) {
             if (gen !== renderGen) return;
             if (didYouMean.length) {
                 const header = document.createElement('li');
-                header.className = "px-3 pt-2 pb-1 text-[10px] font-black uppercase tracking-widest text-gray-400";
+                header.className = "px-3 pt-2 pb-1 text-[10px] font-bold text-gray-400";
                 header.textContent = "Did you mean";
                 list.appendChild(header);
                 didYouMean.forEach((station) => appendActive(station));
@@ -4793,7 +4799,7 @@ export function setupAutocomplete(inputId, selectId) {
             const allGhosts = [...ghostMatches, ...ghostSuggest];
             if (allGhosts.length) {
                 const header = document.createElement('li');
-                header.className = "px-3 pt-2 pb-1 text-[10px] font-black uppercase tracking-widest text-gray-400";
+                header.className = "px-3 pt-2 pb-1 text-[10px] font-bold text-gray-400";
                 header.textContent = "Inactive stations";
                 list.appendChild(header);
                 allGhosts.forEach((station) => appendGhost(station));
@@ -5285,7 +5291,7 @@ export function executeTripPlan(origin, dest, preferredTime = null, opts = {}) {
                         <button type="button" onclick="if(typeof window.openSaturdayServiceModal==='function') window.openSaturdayServiceModal('${String(errorPayload?.routeId || 'herc-koed').replace(/'/g, "\\'")}')"
                             class="w-full text-left mt-3 p-3 rounded-xl bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800/60 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-red-700 dark:text-red-300">
+                                <span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-red-700 dark:text-red-300">
                                     ${plannerIcon('circle', 'w-2.5 h-2.5 text-red-500')} No weekend service
                                 </span>
                                 <svg class="w-4 h-4 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
@@ -5297,7 +5303,7 @@ export function executeTripPlan(origin, dest, preferredTime = null, opts = {}) {
                         const intended = errorPayload.intendedDest || cleanD;
                         errorMsg += `
                             <div class="mt-4 space-y-2">
-                                <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Board beyond the cut</p>
+                                <p class="text-[10px] font-bold text-gray-400">Board beyond the cut</p>
                                 ${errorPayload.alternateOrigins.map((a) => {
                                     const st = String(a.station || '').replace(/'/g, "\\'");
                                     const destSt = String(dest).replace(/'/g, "\\'");
@@ -5311,8 +5317,8 @@ export function executeTripPlan(origin, dest, preferredTime = null, opts = {}) {
                             </div>`;
                     }
                     errorMsg += `
-                        <button type="button" onclick="if(typeof window.executeManualRollover==='function') window.executeManualRollover('${safeO}', '${safeD}')" class="planner-next-day-cta w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white font-black py-3 px-4 rounded-xl shadow-md transition-colors focus:outline-none flex items-center justify-center uppercase tracking-wide text-xs">
-                            See Next Available Day
+                        <button type="button" onclick="if(typeof window.executeManualRollover==='function') window.executeManualRollover('${safeO}', '${safeD}')" class="planner-next-day-cta w-full mt-4 nt-btn-primary focus:outline-none">
+                            See next available day
                             <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
                         </button>`;
                     break;
@@ -5338,7 +5344,7 @@ export function executeTripPlan(origin, dest, preferredTime = null, opts = {}) {
                             <button type="button" onclick="if(typeof window.openDisruptionModal==='function') window.openDisruptionModal('${String(disrId).replace(/'/g, "\\'")}')"
                                 class="w-full text-left mt-3 p-3 rounded-xl bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800/60 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-red-700 dark:text-red-300">
+                                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-red-700 dark:text-red-300">
                                         ${plannerIcon('circle', 'w-2.5 h-2.5 text-red-500')} ${escapeHTML(btnText)}
                                     </span>
                                     <svg class="w-4 h-4 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
@@ -5352,7 +5358,7 @@ export function executeTripPlan(origin, dest, preferredTime = null, opts = {}) {
                     if (alts.length) {
                         altHtml = `
                             <div class="mt-4 space-y-2">
-                                <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Board beyond the cut</p>
+                                <p class="text-[10px] font-bold text-gray-400">Board beyond the cut</p>
                                 ${alts.map((a) => {
                                     const st = String(a.station || '').replace(/'/g, "\\'");
                                     const destSt = String(dest).replace(/'/g, "\\'");
@@ -5470,9 +5476,9 @@ function plannerChangeLabel(count) {
 }
 
 function plannerTripKindLabel(count, isNextDay) {
-    if (isNextDay) return 'Future Trip';
+    if (isNextDay) return 'Future trip';
     const n = Number(count) || 0;
-    if (n <= 0) return 'Direct Trip';
+    if (n <= 0) return 'Direct trip';
     if (n === 1) return 'Trip with 1 change';
     return `Trip with ${n} changes`;
 }
@@ -5542,7 +5548,7 @@ export function renderSelectedTrip(container, index) {
         } else if (currentPlannerStatus === 'IMPOSSIBLE_TODAY') {
             renderImpossibleTodayResult(container, currentTripOptions, index);
         } else {
-            // After "See Next Available Day" (or any next-day FOUND), show a
+            // After "See next available day" (or any next-day FOUND), show a
             // forward-looking bridge — not another "no more trains today" wall.
             renderNextDayResult(container, currentTripOptions, index);
         }
@@ -5632,7 +5638,7 @@ export function togglePlannerStops(id) {
     if (isHidden) plannerExpandedState.delete(id);
     else plannerExpandedState.add(id);
 
-    if (btn) btn.textContent = isHidden ? 'Show All Stops' : 'Hide Stops';
+    if (btn) btn.textContent = isHidden ? 'Show all stops' : 'Hide stops';
 }
 
 export async function shareCurrentGrid() {
@@ -5921,7 +5927,7 @@ export function updatePlannerHeader(dayLabel, showShare = true) {
         
         const badge = document.createElement("div");
         badge.id = "planner-header-badge";
-        badge.className = "relative bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900 text-blue-800 dark:text-blue-300 text-xs font-bold rounded-lg border border-blue-100 dark:border-blue-800 shadow-sm flex items-center transition-colors cursor-pointer group h-8"; 
+        badge.className = "relative text-xs font-bold rounded-full flex items-center transition-colors cursor-pointer group h-8"; 
         
         let selDay = selectedPlannerDay || getCurrentDayType();
         const holiday = getPlannerHolidayContext();
@@ -5978,7 +5984,7 @@ export function updatePlannerHeader(dayLabel, showShare = true) {
             spacer.className = "planner-share-slot justify-self-end min-h-[32px] flex items-center justify-end"; 
             const shareBtn = document.createElement("button");
             shareBtn.type = "button";
-            shareBtn.className = "inline-flex items-center text-xs font-bold text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 px-2 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors group flex-none whitespace-nowrap shadow-sm border border-blue-100 dark:border-blue-800 focus:outline-none h-8";
+            shareBtn.className = "inline-flex items-center text-xs font-bold rounded-full transition-colors group flex-none whitespace-nowrap focus:outline-none h-8";
             shareBtn.title = "Share Trip Plan";
             
             shareBtn.onclick = async () => {
@@ -6132,7 +6138,7 @@ export function renderAllDepartedResult(container, trips, selectedIndex = 0) {
     const festiveNotice = buildFestiveScheduleNotice(selectedTrip);
     const departedNotice = buildPlannerNotice({
         tone: 'schedule',
-        title: 'All Trains Departed',
+        title: 'All trains departed',
         bodyHtml: `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">There are no more scheduled trains for today.</p>
             <p>Review past trips below, or check the next available schedule.</p>`,
         icon: 'moon',
@@ -6140,8 +6146,8 @@ export function renderAllDepartedResult(container, trips, selectedIndex = 0) {
     });
 
     const nextDayCta = `
-        <button type="button" onclick="executeManualRollover('${safeO}', '${safeD}')" class="planner-next-day-cta w-full mb-3 bg-blue-600 hover:bg-blue-700 text-white font-black py-3 px-4 rounded-xl shadow-md transition-colors focus:outline-none flex items-center justify-center uppercase tracking-wide text-xs">
-            See Next Available Day
+        <button type="button" onclick="executeManualRollover('${safeO}', '${safeD}')" class="planner-next-day-cta w-full mb-3 nt-btn-primary focus:outline-none">
+            See next available day
             <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
         </button>
     `;
@@ -6173,7 +6179,7 @@ export function renderNextDayResult(container, trips, selectedIndex = 0) {
 
     const scheduleNotice = buildPlannerNotice({
         tone: 'schedule',
-        title: 'Next Available Day',
+        title: 'Next available day',
         bodyHtml,
         icon: 'calendar',
     });
@@ -6248,7 +6254,7 @@ export function renderImpossibleTodayResult(container, trips, selectedIndex = 0)
 
     const unavailableNotice = buildPlannerNotice({
         tone: 'schedule',
-        title: 'Route Unavailable Today',
+        title: 'Route unavailable today',
         bodyHtml,
         icon: 'calendar',
     });
@@ -6265,30 +6271,27 @@ export function renderImpossibleTodayResult(container, trips, selectedIndex = 0)
 export function renderErrorCard(title, message, actionHtml = "", tone = 'warn') {
     const tones = {
         danger: {
-            bar: 'border-red-500',
+            notice: 'critical',
             title: 'text-red-800 dark:text-red-400',
             icon: 'text-red-500',
-            wash: 'bg-gradient-to-b from-red-50/80 to-transparent dark:from-red-950/40 dark:to-transparent',
         },
         warn: {
-            bar: 'border-amber-500',
+            notice: 'warning',
             title: 'text-amber-900 dark:text-amber-400',
             icon: 'text-amber-500',
-            wash: 'bg-gradient-to-b from-amber-50/70 to-transparent dark:from-amber-950/30 dark:to-transparent',
         },
         info: {
-            bar: 'border-blue-500',
+            notice: 'schedule',
             title: 'text-blue-900 dark:text-blue-400',
             icon: 'text-blue-500',
-            wash: 'bg-gradient-to-b from-blue-50/70 to-transparent dark:from-blue-950/30 dark:to-transparent',
         },
     };
     const t = tones[tone] || tones.warn;
     const iconSvg = `<svg class="w-6 h-6 ${t.icon}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`;
     return `
-        <div class="rounded-2xl border-l-4 ${t.bar} ${t.wash} p-4 mb-3 text-left">
+        <div class="planner-notice planner-notice-${t.notice} p-4 mb-3 text-left">
             <div class="flex items-start justify-between gap-3 mb-2">
-                <h3 class="font-black tracking-tight text-lg leading-tight ${t.title}">${title}</h3>
+                <h3 class="font-bold text-lg leading-tight ${t.title}">${title}</h3>
                 <div class="shrink-0 mt-0.5">${iconSvg}</div>
             </div>
             <div class="pt-1">

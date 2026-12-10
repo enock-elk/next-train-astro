@@ -864,7 +864,8 @@ export function toggleDropdownScrim(listId = null, chevronId = null) {
             }
 
             list.classList.remove('hidden');
-            if (chevron) chevron.classList.add('rotate-180');
+            if (chevron && chevronId !== 'grid-day-chevron') chevron.classList.add('rotate-180');
+            if (chevronId === 'grid-day-chevron' && chevron) chevron.classList.remove('rotate-180');
 
             if (PLANNER_INLINE_LISTS.includes(listId)) scrim.classList.add('pointer-events-none');
             else scrim.classList.remove('pointer-events-none');
@@ -3835,7 +3836,12 @@ const BOTTOM_SHEET_CLOSE = {
     'alerts-reaction-breakdown': () => window.__ntHideAlertReactionBreakdown?.(),
     'reports-feed-modal': () => closeSmoothModal('reports-feed-modal'),
     'nt-nearby-trains-modal': () => document.getElementById('nt-nearby-close')?.click(),
+    'community-attach-modal': () => {
+        if (typeof window.__ntCloseCommunityAttach === 'function') window.__ntCloseCommunityAttach();
+        else document.getElementById('community-attach-modal')?.classList.add('hidden');
+    },
     'nt-live-tracker-modal': () => document.getElementById('nt-live-tracker-close')?.click(),
+    'nt-share-checks-modal': () => document.querySelector('#nt-share-checks-modal [data-share-checks-close]')?.click(),
     'nt-on-train-sheet': () => document.getElementById('nt-on-train-secondary')?.click()
         || document.getElementById('nt-on-train-tertiary')?.click(),
     'account-badge-how-sheet': () => document.getElementById('account-badge-how-overlay')?.click(),
@@ -3899,6 +3905,7 @@ function bindBottomSheetPullDismiss() {
     window.__ntSheetPullBound = true;
     watchBottomSheetGrabs();
     let drag = null;
+    let swallowClick = false;
 
     const resolveHost = (target) => {
         let node = target;
@@ -3918,9 +3925,11 @@ function bindBottomSheetPullDismiss() {
         if (!card || !card.contains(target)) return;
         const el = target?.nodeType === 1 ? target : target?.parentElement;
         if (!el) return;
-        // Buttons and fields keep their tap. The rest of the card, including the
-        // body under the header, can pull the sheet down when that scroller is at the top.
-        if (el.closest('button, a, input, textarea, select, label, option')) return;
+        // Fields keep their tap. Other sheets keep buttons as taps. The attach
+        // sheet is mostly poster buttons under a grab line, so a downward pull
+        // there still dismisses, and a short tap still picks the poster.
+        const control = el.closest('button, a, input, textarea, select, label, option');
+        if (control && (host.id !== 'community-attach-modal' || control.closest('input, textarea, select') || control.matches('input, textarea, select'))) return;
         const scrollers = card.querySelectorAll('[class*="overflow-y"], .overflow-y-auto, .custom-scrollbar');
         for (const sc of scrollers) {
             if (sc.contains(el) && sc.scrollTop > 2) return;
@@ -3947,9 +3956,13 @@ function bindBottomSheetPullDismiss() {
 
     const onEnd = () => {
         if (!drag) return;
-        const { host, card, startY, lastY } = drag;
+        const { host, card, startY, lastY, moved } = drag;
         const dy = Math.max(0, lastY - startY);
         drag = null;
+        if (moved) {
+            swallowClick = true;
+            setTimeout(() => { swallowClick = false; }, 400);
+        }
         card.style.transition = 'transform 0.22s ease-out';
         const shouldClose = dy > 80;
         if (shouldClose) {
@@ -3980,6 +3993,12 @@ function bindBottomSheetPullDismiss() {
         }, 220);
     };
 
+    document.addEventListener('click', (ev) => {
+        if (!swallowClick || !ev.isTrusted) return;
+        swallowClick = false;
+        ev.preventDefault();
+        ev.stopPropagation();
+    }, { capture: true });
     document.addEventListener('touchstart', (ev) => {
         const t = ev.touches?.[0];
         if (!t) return;

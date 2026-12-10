@@ -30,23 +30,24 @@
  */
 
 :root {
-  /* Classic light. Blue header, white title, navy bottom nav. */
+  /* Classic light. Canvas-first: the header sits on the page grey with a dark
+     title, the nav is a white bar with a hairline. Blue is for actions. */
   --nt-primary: #2563eb;
   --nt-primary-hover: #1d4ed8;
   --nt-primary-fg: #ffffff;
-  --nt-primary-soft: #eef3fa;
-  --nt-canvas: #e8eef4;
+  --nt-primary-soft: #e8f0fe;
+  --nt-canvas: #f4f6f9;
   --nt-surface: #ffffff;
-  --nt-surface-muted: #f3f6f9;
-  --nt-chrome-header: #1d4ed8;
-  --nt-chrome-header-border: #1e40af;
-  --nt-chrome-fg: #ffffff;
-  --nt-chrome-muted: rgba(255, 255, 255, 0.82);
-  --nt-text: #1e293b;
-  --nt-text-muted: #475569;
-  --nt-text-faint: #64748b;
-  --nt-border: #e2e8f0;
-  --nt-theme-meta: #1d4ed8;
+  --nt-surface-muted: #f3f5f8;
+  --nt-chrome-header: #f4f6f9;
+  --nt-chrome-header-border: #e6e9ef;
+  --nt-chrome-fg: #0f172a;
+  --nt-chrome-muted: #4b5563;
+  --nt-text: #111827;
+  --nt-text-muted: #4b5563;
+  --nt-text-faint: #6b7280;
+  --nt-border: #e5e7eb;
+  --nt-theme-meta: #f4f6f9;
   --nt-env-bottom: env(safe-area-inset-bottom, 0px);
   --nt-sys-bottom: var(--nt-env-bottom);
   --nt-app-h: 100svh;
@@ -54,11 +55,11 @@
   --nt-shell-top: 0px;
   /* 10% shorter than the prior 4rem bar. Tab columns stay equal. */
   --nt-nav-h: 3.6rem;
-  --nt-chrome-nav: #1e3a8a;
-  --nt-chrome-nav-border: #1e3a8a;
-  --nt-nav-fg: #ffffff;
-  --nt-nav-fg-idle: #d3deff;
-  --nt-chrome-nav-active: rgba(255, 255, 255, 0.2);
+  --nt-chrome-nav: #ffffff;
+  --nt-chrome-nav-border: #e5e7eb;
+  --nt-nav-fg: #2563eb;
+  --nt-nav-fg-idle: #6b7280;
+  --nt-chrome-nav-active: #e8f0fe;
 
   --nt-blue-50: 239 246 255;
   --nt-blue-100: 219 234 254;
@@ -94,30 +95,30 @@ html.dark {
 html.dark:not([data-colour-pack]),
 html.dark[data-colour-pack="classic"],
 html[data-colour-pack="classic"].dark {
-  /* Title stays pack blue; header + nav are the same dark-navy family, not gray-800 */
+  /* Neutral graphite, not navy. The header sits on the canvas with a light
+     title; cards are one step up with a quiet hairline. Blue stays the accent. */
   --nt-primary: #3b82f6;
   --nt-primary-hover: #60a5fa;
   --nt-primary-fg: #ffffff;
-  --nt-primary-soft: rgba(11, 31, 58, 0.55);
-  /* Near-black canvas; navy cards sit above it. Header/nav stay Classic blue. */
-  --nt-canvas: #07090d;
-  --nt-surface: #1a2d4a;
-  --nt-surface-raised: #2c4474;
-  --nt-surface-muted: #101827;
-  --nt-chrome-header: #0b1f3a;
-  --nt-chrome-header-border: #163258;
-  --nt-chrome-nav: #0a1426;
-  --nt-chrome-nav-border: #1f2f50;
-  --nt-chrome-fg: #93c5fd;
-  --nt-nav-fg: #9cc2ff;
-  --nt-nav-fg-idle: #9fb0d4;
-  --nt-chrome-muted: #9fb4cc;
-  --nt-text: #e8eef6;
-  --nt-text-muted: #9fb0c8;
-  --nt-text-faint: #7d8fa6;
-  --nt-border: #2a3d5c;
-  --nt-theme-meta: #0b1f3a;
-  --nt-chrome-nav-active: #1e2f52;
+  --nt-primary-soft: rgba(59, 130, 246, 0.16);
+  --nt-canvas: #0b0d12;
+  --nt-surface: #161a22;
+  --nt-surface-raised: #222834;
+  --nt-surface-muted: #0f1218;
+  --nt-chrome-header: #0b0d12;
+  --nt-chrome-header-border: #1c212b;
+  --nt-chrome-nav: #11141a;
+  --nt-chrome-nav-border: #232936;
+  --nt-chrome-fg: #f1f5f9;
+  --nt-nav-fg: #7cb2ff;
+  --nt-nav-fg-idle: #949eae;
+  --nt-chrome-muted: #a3acb9;
+  --nt-text: #e8ecf2;
+  --nt-text-muted: #a8b1be;
+  --nt-text-faint: #87909e;
+  --nt-border: #272d39;
+  --nt-theme-meta: #0b0d12;
+  --nt-chrome-nav-active: rgba(96, 165, 250, 0.16);
 }
 
 /* Explicit classic light (optional clarity) */
@@ -125,24 +126,24 @@ html[data-colour-pack="classic"]:not(.dark) {
   --nt-primary: #2563eb;
   --nt-primary-hover: #1d4ed8;
   --nt-primary-fg: #ffffff;
-  --nt-primary-soft: #eef3fa;
-  --nt-canvas: #e8eef4;
+  --nt-primary-soft: #e8f0fe;
+  --nt-canvas: #f4f6f9;
   --nt-surface: #ffffff;
-  --nt-surface-muted: #f3f6f9;
-  --nt-chrome-header: #1d4ed8;
-  --nt-chrome-header-border: #1e40af;
-  --nt-chrome-nav: #1e3a8a;
-  --nt-chrome-nav-border: #1e3a8a;
-  --nt-chrome-fg: #ffffff;
-  --nt-nav-fg: #ffffff;
-  --nt-nav-fg-idle: #d3deff;
-  --nt-chrome-muted: rgba(255, 255, 255, 0.82);
-  --nt-text: #1e293b;
-  --nt-text-muted: #475569;
-  --nt-text-faint: #64748b;
-  --nt-border: #e2e8f0;
-  --nt-theme-meta: #1d4ed8;
-  --nt-chrome-nav-active: rgba(255, 255, 255, 0.2);
+  --nt-surface-muted: #f3f5f8;
+  --nt-chrome-header: #f4f6f9;
+  --nt-chrome-header-border: #e6e9ef;
+  --nt-chrome-nav: #ffffff;
+  --nt-chrome-nav-border: #e5e7eb;
+  --nt-chrome-fg: #0f172a;
+  --nt-nav-fg: #2563eb;
+  --nt-nav-fg-idle: #6b7280;
+  --nt-chrome-muted: #4b5563;
+  --nt-text: #111827;
+  --nt-text-muted: #4b5563;
+  --nt-text-faint: #6b7280;
+  --nt-border: #e5e7eb;
+  --nt-theme-meta: #f4f6f9;
+  --nt-chrome-nav-active: #e8f0fe;
   --nt-blue-50: 239 246 255;
   --nt-blue-100: 219 234 254;
   --nt-blue-200: 191 219 254;
@@ -478,11 +479,12 @@ html, body, #nt-shell {
   overflow: hidden;
   background-clip: padding-box;
 }
-/* Light Classic uses the navy bar. The shadow sits on the full-width edge.
-   Earthy stays a flat cream bar. Dark bars stay flat. */
+/* Light Classic is a white bar on a grey canvas. A soft lift above the
+   hairline separates it from the cards. Earthy stays a flat cream bar.
+   Dark bars stay flat. */
 html:not(.dark):not([data-colour-pack]) #bottom-nav.bottom-nav-bar,
 html[data-colour-pack="classic"]:not(.dark) #bottom-nav.bottom-nav-bar {
-  box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.04);
 }
 
 #bottom-nav-grid {
@@ -676,15 +678,21 @@ button#current-day:focus-visible {
   outline-offset: 2px;
 }
 
-/* Line colour on the route card. Yellow on white is about 2:1, so a slight
-   dark edge gives the letters a boundary. Dark cards keep that same hue,
-   mixed toward white so olive and the other map colours clear the navy. */
-#route-subtitle-text {
-  text-shadow: 0 1px 0 rgba(15, 23, 42, 0.32);
+/* Line colour on the route card is a dot, never the text: yellow and olive
+   ink sat near 2:1 on white. The route name stays in body ink. */
+#route-subtitle-text[data-nt-line]::before {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.4em;
+  border-radius: 999px;
+  background-color: var(--nt-line);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nt-text) 14%, transparent);
+  vertical-align: 0.08em;
 }
-html.dark #route-subtitle-text {
-  color: color-mix(in srgb, var(--nt-line, currentColor) 46%, #f8fafc);
-  text-shadow: 0 1px 0 rgba(15, 23, 42, 0.55);
+.nt-card.cursor-pointer:hover {
+  background-color: color-mix(in srgb, var(--nt-text) 3%, var(--nt-surface));
 }
 
 /* Brand-left header: solid pack primary */
@@ -805,42 +813,18 @@ div:has(> :is(
   text-align: center;
   width: 100%;
   margin-inline: 0;
-  background-color: color-mix(in srgb, var(--nt-primary) 12%, #fff) !important;
-  color: var(--nt-primary) !important;
-  border: 1px solid color-mix(in srgb, var(--nt-primary) 35%, #fff) !important;
-  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  background-color: var(--nt-tonal) !important;
+  color: var(--nt-tonal-fg) !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--nt-radius-control) !important;
+  box-shadow: none !important;
 }
 #view-full-timetable-btn:hover {
-  background-color: color-mix(in srgb, var(--nt-primary) 20%, #fff) !important;
-  color: var(--nt-primary) !important;
+  background-color: var(--nt-tonal-hover) !important;
+  color: var(--nt-tonal-fg) !important;
 }
-/* Dark packs: mix against the card, not white, or Classic paints a white button. */
-html.dark #view-full-timetable-btn {
-  background-color: color-mix(in srgb, var(--nt-primary) 22%, var(--nt-surface)) !important;
-  color: var(--nt-text) !important;
-  border-color: color-mix(in srgb, var(--nt-primary) 42%, var(--nt-border)) !important;
-}
-html.dark #view-full-timetable-btn:hover {
-  background-color: color-mix(in srgb, var(--nt-primary) 34%, var(--nt-surface)) !important;
-  color: var(--nt-text) !important;
-}
-html[data-colour-pack="earthy"]:not(.dark) #view-full-timetable-btn {
-  background-color: #e7e1d4 !important;
-  color: #2a261f !important;
-  border-color: #cfc6b4 !important;
-}
-html[data-colour-pack="earthy"]:not(.dark) #view-full-timetable-btn:hover {
-  background-color: #ddd6c6 !important;
-  color: #2a261f !important;
-}
-html[data-colour-pack="earthy"].dark #view-full-timetable-btn {
-  background-color: #3a342c !important;
-  color: #f5f1e9 !important;
-  border-color: #6a6458 !important;
-}
-html[data-colour-pack="earthy"].dark #view-full-timetable-btn:hover {
-  background-color: #4a4338 !important;
-  color: #f5f1e9 !important;
+html[data-colour-pack="contrast"] #view-full-timetable-btn {
+  border-color: var(--nt-border) !important;
 }
 
 /* Pale --nt-blue-600 is the paper CTA wash. Labels (Zone, Saturday,
@@ -923,17 +907,101 @@ html[data-colour-pack="earthy"].dark #planner-swap-btn {
   color: #f5f1e9 !important;
   border-color: #1c1b18 !important;
 }
+/* Timetable bar and day menu follow the pack. Do not pin navy or white here.
+   Pack remaps turn bg-white and text-gray-900 into the wrong pair. */
+#grid-controls {
+  background: var(--nt-surface);
+  color: var(--nt-text);
+  border-bottom: 1px solid var(--nt-border);
+}
+#grid-day-trigger,
+#grid-export-btn,
+#grid-share-btn {
+  background: transparent;
+  color: var(--nt-text);
+  border-color: var(--nt-border);
+}
+#grid-swap-dir-btn,
+#grid-swap-dir-btn svg {
+  background: var(--nt-primary);
+  color: var(--nt-primary-fg);
+  border-color: transparent;
+}
+#grid-swap-dir-btn svg {
+  background: transparent;
+}
+#grid-day-list {
+  background: var(--nt-surface) !important;
+  color: var(--nt-text) !important;
+  border-color: var(--nt-border) !important;
+}
+#grid-day-list li {
+  color: var(--nt-text) !important;
+  background: transparent;
+  border-color: var(--nt-border);
+}
+#grid-day-list li.is-on {
+  background: color-mix(in srgb, var(--nt-primary) 28%, var(--nt-surface)) !important;
+  color: var(--nt-text) !important;
+}
 html[data-colour-pack="earthy"]:not(.dark) #grid-swap-dir-btn,
-html[data-colour-pack="earthy"]:not(.dark) #grid-share-btn {
+html[data-colour-pack="earthy"]:not(.dark) #grid-swap-dir-btn svg {
   background-color: #e7e1d4 !important;
   color: #2a261f !important;
   border-color: #cfc6b4 !important;
 }
 html[data-colour-pack="earthy"].dark #grid-swap-dir-btn,
-html[data-colour-pack="earthy"].dark #grid-share-btn {
+html[data-colour-pack="earthy"].dark #grid-swap-dir-btn svg {
   background-color: #efeae0 !important;
   color: #2a261f !important;
   border-color: #d8d0c2 !important;
+}
+html[data-colour-pack="earthy"] #grid-swap-dir-btn svg {
+  background-color: transparent !important;
+}
+.nt-route-sheet-body {
+  background-color: var(--nt-canvas);
+}
+body.nt-offline-page {
+  background-color: var(--nt-canvas);
+}
+.nt-offline-page h1.nt-type-title {
+  font-size: 1.375rem;
+}
+.nt-offline-page .nt-type-caption {
+  line-height: 1.55;
+}
+.nt-region-chip {
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  background-color: transparent;
+  color: var(--nt-text-muted);
+  border: 1px solid var(--nt-border);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.nt-region-chip.is-active {
+  background-color: var(--nt-tonal);
+  color: var(--nt-tonal-fg);
+  border-color: transparent;
+}
+html[data-colour-pack="contrast"] .nt-region-chip.is-active {
+  border-color: var(--nt-tonal-fg);
+}
+#pinned-section a {
+  background-color: var(--nt-tonal);
+  color: var(--nt-text);
+}
+#pinned-section a:hover {
+  background-color: var(--nt-tonal-hover);
+}
+#pinned-section .nt-pinned-label {
+  color: var(--nt-tonal-fg);
+}
+html[data-colour-pack="contrast"] #pinned-section {
+  border: 1px solid var(--nt-border);
 }
 html[data-colour-pack="earthy"] #pinned-section {
   border-color: #cfc6b4;
@@ -1104,8 +1172,14 @@ html[data-colour-pack="earthy"].dark #grid-container .nt-station-col.dark\:bg-bl
 html[data-colour-pack="earthy"]:not(.dark) #grid-container tr.bg-blue-50 {
   background-color: #efeae0;
 }
+html[data-colour-pack="earthy"]:not(.dark) #grid-container :is(td, th).bg-blue-50 {
+  background-color: #d4cbb8 !important;
+}
 html[data-colour-pack="earthy"].dark #grid-container tr.dark\:bg-blue-900\/20 {
   background-color: rgba(58, 52, 44, 0.95);
+}
+html[data-colour-pack="earthy"].dark #grid-container :is(td, th).dark\:bg-blue-900\/20 {
+  background-color: #4a4338 !important;
 }
 html[data-colour-pack="earthy"] #commuter-peek-lookup,
 html[data-colour-pack="earthy"] #commuter-peek-close {
@@ -1549,17 +1623,28 @@ html.dark .nt-brief-fact dd {
 .planner-next-day-cta {
   display: flex;
 }
+/* Notices are a flat tint of their tone on the card colour, no edge. */
+.planner-notice {
+  --nt-notice-tone: var(--nt-primary);
+  border: 0;
+  border-radius: var(--nt-radius-card);
+  background-color: color-mix(in srgb, var(--nt-notice-tone) 9%, var(--nt-surface));
+}
+html.dark .planner-notice {
+  background-color: color-mix(in srgb, var(--nt-notice-tone) 14%, var(--nt-surface));
+}
+html[data-colour-pack="contrast"] .planner-notice {
+  border: 1px solid var(--nt-border);
+}
+.planner-notice .planner-notice-title {
+  color: color-mix(in srgb, var(--nt-notice-tone) 78%, var(--nt-text)) !important;
+}
+.planner-notice-critical { --nt-notice-tone: #dc2626; }
+.planner-notice-warning { --nt-notice-tone: #d97706; }
+.planner-notice-layover { --nt-notice-tone: #ea580c; }
+html[data-colour-pack="earthy"] .planner-notice-schedule { --nt-notice-tone: var(--nt-text); }
 .planner-trip-fare {
   line-height: 1.2;
-}
-/* Earthy dark remaps dark:text-blue-300 to olive. That ink disappears on the fare chip. */
-html[data-colour-pack="earthy"].dark .planner-trip-fare {
-  background-color: #3a342c !important;
-  border-color: #6a6458 !important;
-}
-html[data-colour-pack="earthy"].dark .planner-trip-fare .text-blue-700,
-html[data-colour-pack="earthy"].dark .planner-trip-fare .dark\:text-blue-300 {
-  color: #f5f1e9 !important;
 }
 #planner-input-section,
 #planner-from-search,
@@ -1808,10 +1893,274 @@ font[face="Times New Roman"], font[face="times new roman"] { font-family: "Times
   border-color: var(--nt-border);
   color: var(--nt-text);
 }
+/* ---------------------------------------------------------------------------
+   Premium primitives. Paint from pack tokens only, never raw hex, so every
+   pack (light and dark) gets the same shape. Light cards lift with a soft
+   shadow and no edge. Dark cards drop the shadow and keep a quiet hairline.
+   Blue (--nt-primary) is for things you can tap.
+   --------------------------------------------------------------------------- */
+:root {
+  --nt-radius-card: 1.25rem;
+  --nt-radius-control: 0.875rem;
+  --nt-border-subtle: color-mix(in srgb, var(--nt-text) 9%, transparent);
+  --nt-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.05);
+  --nt-tonal: color-mix(in srgb, var(--nt-primary) 12%, var(--nt-surface));
+  --nt-tonal-hover: color-mix(in srgb, var(--nt-primary) 18%, var(--nt-surface));
+  --nt-tonal-fg: color-mix(in srgb, var(--nt-primary) 82%, var(--nt-text));
+}
+html.dark {
+  --nt-border-subtle: color-mix(in srgb, var(--nt-text) 10%, transparent);
+  --nt-shadow-card: none;
+  --nt-tonal: color-mix(in srgb, var(--nt-primary) 16%, var(--nt-surface));
+  --nt-tonal-hover: color-mix(in srgb, var(--nt-primary) 24%, var(--nt-surface));
+  --nt-tonal-fg: color-mix(in srgb, var(--nt-primary) 70%, var(--nt-text));
+}
+/* Earthy light primary is a pale paper fill, so tonal ink follows the text. */
+html[data-colour-pack="earthy"] {
+  --nt-tonal: color-mix(in srgb, var(--nt-text) 7%, var(--nt-surface));
+  --nt-tonal-hover: color-mix(in srgb, var(--nt-text) 11%, var(--nt-surface));
+  --nt-tonal-fg: var(--nt-text);
+}
+html[data-colour-pack="contrast"] {
+  --nt-border-subtle: var(--nt-border);
+}
+
 .nt-card {
   background-color: var(--nt-surface);
-  border: 1px solid var(--nt-border);
   color: var(--nt-text);
+  border: 1px solid transparent;
+  border-radius: var(--nt-radius-card);
+  box-shadow: var(--nt-shadow-card);
+}
+html.dark .nt-card,
+html[data-colour-pack="contrast"] .nt-card {
+  border-color: var(--nt-border-subtle);
+}
+.nt-card-section + .nt-card-section,
+.nt-card-section.nt-divide-top {
+  border-top: 1px solid var(--nt-border-subtle);
+}
+
+.nt-type-display {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--nt-text);
+}
+.nt-type-title {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--nt-text);
+}
+.nt-type-caption {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--nt-text-muted);
+}
+.nt-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--nt-text-muted);
+}
+
+.nt-btn-primary,
+.nt-btn-tonal,
+.nt-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--nt-radius-control);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.nt-btn-primary {
+  background-color: var(--nt-primary) !important;
+  color: var(--nt-primary-fg) !important;
+}
+/* Primitives set display; JS still hides them with Tailwind's .hidden. */
+.nt-btn-primary.hidden,
+.nt-btn-tonal.hidden,
+.nt-btn-ghost.hidden,
+.nt-icon-btn.hidden,
+.nt-chip.hidden,
+.nt-list-row.hidden {
+  display: none !important;
+}
+.nt-btn-primary:hover {
+  background-color: var(--nt-primary-hover) !important;
+}
+.nt-btn-tonal {
+  background-color: var(--nt-tonal) !important;
+  color: var(--nt-tonal-fg) !important;
+}
+.nt-btn-tonal:hover {
+  background-color: var(--nt-tonal-hover) !important;
+}
+html[data-colour-pack="contrast"] .nt-btn-tonal {
+  box-shadow: inset 0 0 0 1px var(--nt-border);
+}
+.nt-btn-ghost {
+  background-color: transparent !important;
+  color: var(--nt-text) !important;
+}
+.nt-btn-ghost:hover {
+  background-color: color-mix(in srgb, var(--nt-text) 7%, transparent) !important;
+}
+.nt-btn-neutral,
+.nt-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--nt-radius-control);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.nt-btn-neutral {
+  background-color: color-mix(in srgb, var(--nt-text) 8%, var(--nt-surface)) !important;
+  color: var(--nt-text) !important;
+}
+.nt-btn-neutral:hover {
+  background-color: color-mix(in srgb, var(--nt-text) 13%, var(--nt-surface)) !important;
+}
+.nt-btn-danger {
+  background-color: #dc2626 !important;
+  color: #fff !important;
+}
+.nt-btn-danger:hover {
+  background-color: #b91c1c !important;
+}
+html[data-colour-pack="contrast"] .nt-btn-neutral {
+  box-shadow: inset 0 0 0 1px var(--nt-border);
+}
+.nt-btn-neutral.hidden,
+.nt-btn-danger.hidden {
+  display: none !important;
+}
+.nt-confirm-card {
+  background-color: var(--nt-surface);
+  color: var(--nt-text);
+  border-radius: var(--nt-radius-card);
+  box-shadow: 0 24px 48px color-mix(in srgb, #000 24%, transparent);
+}
+html.dark .nt-confirm-card,
+html[data-colour-pack="contrast"] .nt-confirm-card {
+  border: 1px solid var(--nt-border-subtle);
+}
+.nt-confirm-card h3 {
+  color: var(--nt-text);
+}
+.nt-confirm-card h3 + p {
+  color: var(--nt-text-muted) !important;
+}
+.nt-confirm-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  background-color: var(--nt-tonal);
+  color: var(--nt-tonal-fg);
+}
+.nt-confirm-icon.is-danger {
+  background-color: color-mix(in srgb, #dc2626 12%, var(--nt-surface));
+  color: #dc2626;
+}
+html.dark .nt-confirm-icon.is-danger {
+  background-color: color-mix(in srgb, #dc2626 22%, var(--nt-surface));
+  color: #f87171;
+}
+.nt-btn-sm {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+  border-radius: 999px;
+}
+
+.nt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--nt-text) 7%, transparent);
+  color: var(--nt-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.nt-list-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.75rem 1rem;
+  color: var(--nt-text);
+  text-align: left;
+}
+.nt-list-row + .nt-list-row {
+  border-top: 1px solid var(--nt-border-subtle);
+}
+.nt-row-icon {
+  color: var(--nt-text-muted);
+}
+
+.nt-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--nt-text) 7%, transparent) !important;
+  color: var(--nt-text) !important;
+  cursor: pointer;
+}
+.nt-icon-btn:hover {
+  background-color: color-mix(in srgb, var(--nt-text) 12%, transparent) !important;
+}
+
+.nt-sheet {
+  background-color: var(--nt-surface);
+  color: var(--nt-text);
+  border-radius: 1.5rem 1.5rem 0 0;
+}
+.nt-sheet-grab {
+  display: block;
+  width: 2.5rem;
+  height: 0.25rem;
+  margin: 0.5rem auto 0;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--nt-text) 18%, transparent);
 }
 
 /* Pack-aware tabs + bottom nav (Classic still reads as blue via --nt-primary) */
@@ -2012,6 +2361,14 @@ body.nav-bottom:not(.nt-immersive) #sidenav {
 }
 #alerts-channel-scroll {
   background-color: transparent !important;
+}
+/* Alerts sits on the flat canvas like Community. The shared doodle stays
+   for Feedback Hub. */
+#alerts-channel-wallpaper {
+  background-color: var(--nt-canvas);
+}
+#alerts-channel-wallpaper::before {
+  opacity: 0;
 }
 #alerts-channel header {
   background-color: var(--nt-chrome-header) !important;
@@ -2639,22 +2996,25 @@ html.dark .cm-bubble-name { background: transparent; color: #7dcea0; }
 html.dark .cm-composer { background: #1f2c34; border-top-color: rgba(255, 255, 255, 0.06); }
 .cm-composer-bar {
   display: flex;
-  align-items: flex-end;
-  gap: 0.4rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
 }
 .cm-composer-send {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   justify-content: flex-end;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.4rem;
   flex: 0 0 auto;
-  width: 4.4rem;
+  width: auto;
 }
 .cm-composer-send .cm-plus,
 .cm-composer-send .cm-post {
-  width: 100%;
+  width: auto;
 }
 .cm-composer-send .cm-plus {
+  width: 2.15rem;
   height: 2.15rem;
   font-size: 1.35rem;
 }
@@ -2947,6 +3307,11 @@ html.dark .nt-alert-share-card img { background: #111827; }
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #b45309;
+}
+.nt-alert-share-kicker.is-expired {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.72rem;
 }
 .nt-alert-share-card.is-live .nt-alert-share-kicker { color: #1d4ed8; }
 html.dark .nt-alert-share-card.is-live .nt-alert-share-kicker { color: #93c5fd; }
@@ -3721,8 +4086,12 @@ html.dark .cm-bubble-own { background: #005c4b; color: #e9edef; }
 .view-section.is-swipe-current { position: relative; z-index: 2; }
 .nt-alert-card {
   background-color: var(--nt-surface) !important;
+  border-color: var(--nt-border-subtle);
+  border-radius: var(--nt-radius-card);
+  box-shadow: var(--nt-shadow-card);
+}
+html[data-colour-pack="contrast"] .nt-alert-card {
   border-color: var(--nt-border);
-  box-shadow: 0 1px 2px color-mix(in srgb, #000 22%, transparent), 0 10px 28px color-mix(in srgb, #000 16%, transparent);
 }
 #alerts-reaction-picker,
 #alerts-reaction-picker * {
@@ -4186,37 +4555,30 @@ a.nt-alert-source:focus-visible {
   transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* Idle/info bell: a real disc on every pack. Classic dark used
-   --nt-primary-soft navy on a navy header so the circle vanished.
-   Earthy used --nt-surface on a matching header. Light disc +
-   dark ink matches Classic light. Critical/warning stay red/amber. */
+/* Idle/info bell: a monochrome icon on a quiet wash of the header ink, so it
+   reads on every header (light canvas, graphite, cream, charcoal) without a
+   white disc. Critical/warning keep their red/amber fills: those mean a
+   notice is live. No bell state casts a shadow. */
+#notice-bell {
+  box-shadow: none !important;
+}
 #notice-bell.nt-bell-info {
-  background-color: #ffffff !important;
-  color: #1e3a5f !important;
-  box-shadow: 0 0 0 1px color-mix(in srgb, #000 16%, transparent), 0 1px 2px color-mix(in srgb, #000 12%, transparent);
+  background-color: color-mix(in srgb, var(--nt-chrome-fg) 8%, transparent) !important;
+  color: var(--nt-chrome-fg) !important;
 }
-html.dark #notice-bell.nt-bell-info {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  box-shadow: 0 0 0 1px color-mix(in srgb, #fff 28%, transparent), 0 1px 2px color-mix(in srgb, #000 40%, transparent);
+#notice-bell.nt-bell-info:hover {
+  background-color: color-mix(in srgb, var(--nt-chrome-fg) 14%, transparent) !important;
 }
-html[data-colour-pack="midnight"] #notice-bell.nt-bell-info,
-html[data-colour-pack="contrast"] #notice-bell.nt-bell-info,
-html[data-colour-pack="signal"] #notice-bell.nt-bell-info,
-html[data-colour-pack="earthy"] #notice-bell.nt-bell-info {
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, #000 26%, transparent), 0 1px 3px color-mix(in srgb, #000 14%, transparent);
+#notice-dot {
+  --tw-ring-color: var(--nt-chrome-header) !important;
 }
 
 
-.nt-planner-map-btn {
-  background-color: color-mix(in srgb, var(--nt-text) 10%, var(--nt-surface, #fff)) !important;
-  color: var(--nt-text) !important;
-  border-color: var(--nt-border, #e5e7eb) !important;
-}
 
 /* One 2rem row for Back, weekday, and Share. Same text-xs / weight / box
-   so phones do not paint the pill shorter or squeeze the labels. */
-#planner-results-section h4 {
+   so phones do not paint the pill shorter or squeeze the labels.
+   Back and Share are ghost buttons; the day is the one chip with a chevron. */
+#planner-results-section > div:first-child > h4 {
   line-height: 0;
 }
 #planner-back-btn,
@@ -4228,12 +4590,26 @@ html[data-colour-pack="earthy"] #notice-bell.nt-bell-info {
   box-sizing: border-box;
   height: 2rem;
   min-height: 2rem;
-  padding: 0 0.5rem;
+  padding: 0 0.625rem;
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  color: rgb(var(--nt-blue-800)) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  color: var(--nt-text) !important;
+  background-color: transparent !important;
+}
+#planner-back-btn:hover,
+.planner-share-slot > button:hover {
+  background-color: color-mix(in srgb, var(--nt-text) 7%, transparent) !important;
+}
+#planner-header-badge {
+  background-color: color-mix(in srgb, var(--nt-text) 7%, transparent) !important;
+}
+#planner-header-badge:hover {
+  background-color: color-mix(in srgb, var(--nt-text) 11%, transparent) !important;
 }
 #planner-header-badge > div {
   height: 100%;
@@ -4241,15 +4617,8 @@ html[data-colour-pack="earthy"] #notice-bell.nt-bell-info {
   box-sizing: border-box;
   line-height: 1;
 }
-html.dark #planner-back-btn,
-html.dark #planner-header-badge,
-html.dark .planner-share-slot > button {
-  color: rgb(var(--nt-blue-300)) !important;
-}
-html[data-colour-pack="earthy"].dark #planner-back-btn,
-html[data-colour-pack="earthy"].dark #planner-header-badge,
-html[data-colour-pack="earthy"].dark .planner-share-slot > button {
-  color: rgb(var(--nt-blue-800)) !important;
+#planner-header-badge #header-day-list {
+  line-height: normal;
 }
 
 /* iOS Safari zooms the document when a focused input/textarea/select is under
@@ -4288,7 +4657,6 @@ select.text-base {
     line-height: 1.2;
   }
   #view-full-timetable-btn .nt-timetable-label {
-    letter-spacing: 0.04em;
     white-space: nowrap;
   }
 }
@@ -4306,14 +4674,30 @@ html:not([data-admin-authed="1"]) #ride-nearby-btn {
 }
 
 #route-selector-pill,
-#station-search-input {
+#station-search-input,
+#planner-from-search,
+#planner-to-search {
   background-color: var(--nt-surface) !important;
-  border-color: var(--nt-border) !important;
+  border-color: transparent !important;
   color: var(--nt-text) !important;
 }
+#station-search-input,
+#planner-from-search,
+#planner-to-search {
+  box-shadow: var(--nt-shadow-card) !important;
+}
+html.dark :is(#route-selector-pill, #station-search-input, #planner-from-search, #planner-to-search),
+html[data-colour-pack="contrast"] :is(#route-selector-pill, #station-search-input, #planner-from-search, #planner-to-search) {
+  border-color: var(--nt-border-subtle) !important;
+}
+.nt-planner-swap {
+  background-color: var(--nt-tonal) !important;
+  color: var(--nt-tonal-fg) !important;
+  border-color: var(--nt-canvas) !important;
+}
 
-/* Classic: white title on blue (light); pack-blue title on navy (dark).
-   Nav items must not stay slate/gray on a blue bar. */
+/* Classic: dark title on the canvas (light); light title on graphite (dark).
+   The schedule words sit in a soft tonal capsule because the day opens a note. */
 html[data-colour-pack="classic"] #current-day,
 html:not([data-colour-pack]) #current-day {
   color: var(--nt-chrome-muted) !important;
@@ -4326,11 +4710,11 @@ html:not([data-colour-pack]) #current-day span:not(.text-red-600):not(.dark\:tex
    Sunday / closed Saturday use .nt-day-quiet: an amber capsule, not a red pill. */
 html[data-colour-pack="classic"] button#current-day:not(.nt-day-quiet) span:not(.text-red-600):not(.dark\:text-red-400),
 html:not([data-colour-pack]) button#current-day:not(.nt-day-quiet) span:not(.text-red-600):not(.dark\:text-red-400) {
-  color: var(--nt-chrome-fg) !important;
-  margin-left: 0.12rem;
-  padding: 0.05rem 0.42rem;
+  color: var(--nt-tonal-fg) !important;
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.5rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--nt-chrome-fg) 16%, transparent);
+  background: var(--nt-tonal);
 }
 /* Earthy: same day + schedule capsule as Classic, taupe wash on cream/charcoal. */
 html[data-colour-pack="earthy"] #current-day {
@@ -4355,10 +4739,17 @@ html[data-colour-pack="classic"] button#current-day.nt-day-quiet span.text-red-6
 html[data-colour-pack="classic"] button#current-day.nt-day-quiet span.dark\:text-red-400,
 html:not([data-colour-pack]) button#current-day.nt-day-quiet span.text-red-600,
 html:not([data-colour-pack]) button#current-day.nt-day-quiet span.dark\:text-red-400 {
-  color: #fcd34d !important;
-  margin-left: 0.12rem;
-  padding: 0.05rem 0.42rem;
+  color: #92400e !important;
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.5rem;
   border-radius: 999px;
+  background: color-mix(in srgb, #f59e0b 18%, transparent);
+}
+html.dark[data-colour-pack="classic"] button#current-day.nt-day-quiet span.text-red-600,
+html.dark[data-colour-pack="classic"] button#current-day.nt-day-quiet span.dark\:text-red-400,
+html.dark:not([data-colour-pack]) button#current-day.nt-day-quiet span.text-red-600,
+html.dark:not([data-colour-pack]) button#current-day.nt-day-quiet span.dark\:text-red-400 {
+  color: #fcd34d !important;
   background: color-mix(in srgb, #fcd34d 16%, transparent);
 }
 html[data-colour-pack="earthy"] button#current-day.nt-day-quiet span.text-red-600,
@@ -4421,9 +4812,53 @@ html.dark:not([data-colour-pack]) #bottom-nav .bottom-nav-item.is-active {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
 }
 /* Trains near you docks on the viewport bottom, same as the trip fare sheet.
-   The generic modal clearance above the tab bar left a gap under this card. */
+   The generic modal clearance above the tab bar left a gap under this card.
+   The card uses the pack surface. dark:bg-gray-900 would paint the page
+   canvas, so Close sat on a field the same colour as the empty list. */
 #nt-nearby-trains-modal {
   padding-bottom: 0;
+}
+#nt-nearby-trains-modal > .nt-nearby-card {
+  background-color: var(--nt-surface) !important;
+  color: var(--nt-text);
+  height: auto;
+  max-height: min(88dvh, calc(var(--nt-app-h, 100dvh) - var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px))));
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+#nt-nearby-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(40dvh, 18rem);
+}
+#nt-nearby-list:empty {
+  display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  max-height: 0 !important;
+}
+#nt-nearby-trains-modal .nt-nearby-foot {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  background-color: var(--nt-surface);
+}
+#nt-nearby-close.nt-nearby-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--nt-text) 10%, var(--nt-surface)) !important;
+  color: var(--nt-text) !important;
+}
+#nt-nearby-dismiss {
+  min-height: 2.75rem;
+  border-radius: 0.85rem;
+  background-color: var(--nt-surface-muted) !important;
+  color: var(--nt-text) !important;
+  border: 1px solid var(--nt-border) !important;
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 /* Community reactions and attach sit on the bottom bar. This clearance was
    the empty band that showed the composer between the card and the bar. */
@@ -4459,12 +4894,12 @@ html.dark:not([data-colour-pack]) #bottom-nav .bottom-nav-item.is-active {
 #profile-modal > div {
   max-height: min(85dvh, calc(var(--nt-app-h, 100dvh) - 1.5rem - var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)))) !important;
 }
-[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#nt-nearby-trains-modal):not(#community-reactions-modal):not(#community-attach-modal):not(#inbox-reactions-modal),
+[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#nt-nearby-trains-modal):not(#community-reactions-modal):not(#community-attach-modal):not(#inbox-reactions-modal):not(#nt-share-checks-modal),
 #nt-on-train-sheet {
   padding-bottom: calc(4.5rem + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)));
   box-sizing: border-box;
 }
-[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#community-reactions-modal):not(#community-attach-modal):not(#inbox-reactions-modal) > div,
+[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#nt-nearby-trains-modal):not(#community-reactions-modal):not(#community-attach-modal):not(#inbox-reactions-modal):not(#nt-share-checks-modal) > div,
 #nt-on-train-sheet > div {
   max-height: calc(var(--nt-app-h, 100dvh) - 5.5rem - var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px))) !important;
 }
@@ -4654,13 +5089,22 @@ html.dark #nt-pull-refresh {
 .nt-end-caution .nt-end-line > svg { color: var(--nt-danger); }
 .nt-row-stripe { box-shadow: inset 3px 0 0 var(--nt-route, transparent); }
 
-/* Every dark pack: the time well is one step above the card, with a hairline.
-   First and last train tiles keep their own tint (they are not gray-900). */
-html.dark [data-nt-time-tile].dark\:bg-gray-900,
-html.dark .nt-time-well {
+/* Every dark pack: the time tile is one step above the card, with a hairline.
+   First and last train tiles keep their own tint (they are not gray-900).
+   The empty-board clock sits straight on the card: no well, no edge. */
+html.dark [data-nt-time-tile].dark\:bg-gray-900 {
   background-color: var(--nt-surface-raised) !important;
-  border: 1px solid var(--nt-border);
+  border: 1px solid var(--nt-border-subtle);
   box-shadow: none;
+}
+html:not(.dark) [data-nt-time-tile].bg-gray-200 {
+  background-color: color-mix(in srgb, var(--nt-text) 6%, var(--nt-surface)) !important;
+}
+.nt-time-well,
+html.dark .nt-time-well {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 .nt-time-sub {
   color: color-mix(in srgb, var(--nt-text) 72%, var(--nt-surface)) !important;
@@ -4715,9 +5159,15 @@ html.dark .nt-card-meta {
 .nt-upcoming-link:focus-visible {
   background: color-mix(in srgb, var(--nt-text) 12%, transparent);
 }
-html.dark:not([data-colour-pack]) [data-header-dest],
-html.dark[data-colour-pack="classic"] [data-header-dest] {
+/* Direction headers: "Next train to" is the quiet label, the destination is the ink. */
+#pretoria-header,
+#pienaarspoort-header {
+  color: var(--nt-text-muted) !important;
+  font-weight: 600;
+}
+[data-header-dest] {
   color: var(--nt-text) !important;
+  font-weight: 800;
 }
 #modal-list > .flex {
   border: 1px solid color-mix(in srgb, var(--nt-text) 14%, transparent);

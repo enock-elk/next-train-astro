@@ -60,8 +60,8 @@ const mapSrc = `${withBase('/map.html')}?embed=1&v=${APP_VERSION}`;
                     <a id="map-tab-open-full" href={mapSrc.replace('&embed=1', '').replace('?embed=1&', '?').replace('?embed=1', '')} target="_blank" rel="noopener" class="px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-600 text-[11px] font-bold text-gray-700 dark:text-gray-200">Open full map</a>
                 </div>
             </div>
-            <section id="map-tracking-card" class="hidden absolute z-10 left-3 bottom-3 flex w-[min(calc(100%-1.5rem),24rem)] max-h-[min(72%,34rem)] max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-slate-700 dark:bg-gray-900/95" aria-live="polite" aria-label="Your train tracking status" data-nt-track-state="">
-                <div id="map-tracking-card-drag" class="shrink-0 cursor-grab px-4 pt-1.5">
+            <section id="map-tracking-card" data-sheet-card class="hidden absolute inset-x-0 bottom-0 z-10 mx-auto flex w-full max-w-md max-h-[min(78%,36rem)] flex-col overflow-hidden rounded-t-2xl border border-b-0 border-slate-200/80 bg-white/95 shadow-2xl dark:border-slate-700 dark:bg-gray-900/95" aria-live="polite" aria-label="Your train tracking status" data-nt-track-state="">
+                <div id="map-tracking-card-drag" data-sheet-grab class="shrink-0 px-4 pt-1.5">
                     <div id="map-tracking-card-handle" class="flex justify-center pb-1.5" aria-hidden="true">
                         <span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span>
                     </div>

@@ -2,7 +2,7 @@
  * Full timetable grid UI + route deep-link handling
  */
 import { ROUTES, HOLIDAY_NAMES } from './config.js';
-import { safeStorage, escapeHTML, routeArrowSvg, routePrimaryGridDirection, scheduleCacheSlot, normalizeScheduleSheetDay, schedulesBelongToRoute } from './utils.js';
+import { safeStorage, escapeHTML, displayStationName, routeArrowSvg, routePrimaryGridDirection, scheduleCacheSlot, normalizeScheduleSheetDay, schedulesBelongToRoute } from './utils.js';
 import { $currentRouteId, $userRegion, $schedules, $fullDatabase, $globalExclusions, $globalDisruptions, $opsOverlaysReady } from '../store.js';
 import { loadAllSchedules, ensureRoutePinnedForRegion, processRouteDataFromDBAsync } from './logic.js';
 import { showToast, triggerHaptic, openSmoothModal, closeSmoothModal, switchTab, toggleDropdownScrim, yieldToPaint } from './ui.js';
@@ -704,7 +704,7 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
                 </div>
-                <div id="grid-controls" class="px-2 py-1.5 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 flex items-center shadow-sm relative z-10 shrink-0"></div>
+                <div id="grid-controls" class="px-1.5 py-1.5 flex items-center gap-1 relative z-10 shrink-0 min-w-0"></div>
                 <div class="nt-grid-frame relative flex-1 min-h-0">
                     <div id="grid-container" class="h-full overflow-auto bg-white dark:bg-gray-900 relative z-10"></div>
                     <div class="nt-grid-edge-fade" aria-hidden="true"></div>
@@ -752,8 +752,8 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
         if (!modal || modal.classList.contains('hidden')) return;
     }
 
-    const destName = window.Renderer._applyUIIntercepts(direction === 'A' ? route.destA : route.destB).toUpperCase();
-    const oppositeDestName = window.Renderer._applyUIIntercepts(direction === 'A' ? route.destB : route.destA).toUpperCase();
+    const destName = displayStationName(window.Renderer._applyUIIntercepts(direction === 'A' ? route.destA : route.destB));
+    const oppositeDestName = displayStationName(window.Renderer._applyUIIntercepts(direction === 'A' ? route.destB : route.destA));
     let effectiveDate = 'Standard Schedule';
     if (schedule.lastUpdated) {
         const cleanDate = String(schedule.lastUpdated).replace(/^last updated[:\s-]*/i, '').trim();
@@ -764,7 +764,7 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
     if (headerTitle) {
         headerTitle.innerHTML = `
             <div class="flex flex-col w-full min-w-0 leading-tight">
-                <span class="text-xs font-black uppercase text-blue-600 dark:text-blue-400 tracking-wider truncate">Showing Trains To ${escapeHTML(destName)}</span>
+                <span class="text-sm font-bold text-blue-600 dark:text-blue-400 truncate">Showing trains to ${escapeHTML(destName)}</span>
                 <span class="text-[9px] text-gray-400 font-mono truncate">${escapeHTML(effectiveDate)}</span>
             </div>`;
     }
@@ -774,7 +774,7 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
     const isPub = sheetDayType === 'public_holiday';
     const wkLabel = 'Mon - Fri';
     const satLabel = isWc ? 'Saturday' : 'Sat / Hol';
-    const pubLabel = 'Public Holiday';
+    const pubLabel = 'Public holiday';
     const dayDisplay = isPub ? pubLabel : (isSat ? satLabel : wkLabel);
     const shareUrl = buildGridShareUrl(routeId, direction, sheetDayType);
 
@@ -819,36 +819,37 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
     if (controlsDiv) {
         const satSelected = isSat && !isPub;
         const pubOption = isWc ? `
-                    <li data-day="public_holiday" role="option" class="px-4 py-4 text-sm sm:text-base font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors flex items-center ${isPub ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">
+                    <li data-day="public_holiday" role="option" class="px-4 py-3 text-sm font-bold cursor-pointer flex items-center ${isPub ? 'is-on' : ''}">
                         ${pubLabel}
                     </li>` : '';
+        controlsDiv.className = 'px-1.5 py-1.5 flex items-center gap-1 relative z-10 shrink-0 min-w-0';
         controlsDiv.innerHTML = `
             <div class="flex items-center gap-1 min-w-0 flex-1 relative" id="grid-day-dropdown-container">
-                <button type="button" id="grid-day-trigger" class="flex justify-between items-center text-[9px] sm:text-[10px] font-bold bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded px-2 py-1 text-gray-700 dark:text-gray-200 focus:outline-none shadow-sm min-w-[80px]">
-                    <span id="grid-day-display" class="truncate mr-1">${dayDisplay}</span>
-                    <svg id="grid-day-chevron" class="w-3 h-3 text-gray-500 transform transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                <button type="button" id="grid-day-trigger" class="flex items-center gap-1 text-[10px] font-bold border rounded-full px-2 py-1 focus:outline-none shrink-0 whitespace-nowrap">
+                    <span id="grid-day-display">${dayDisplay}</span>
+                    <svg id="grid-day-chevron" class="w-3 h-3 shrink-0 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                 </button>
-                <ul id="grid-day-list" class="absolute z-[200] top-[115%] left-0 mt-1 bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 rounded-xl shadow-2xl hidden flex-col overflow-hidden text-left min-w-[170px]">
-                    <li data-day="weekday" role="option" class="px-4 py-4 text-sm sm:text-base font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors border-b border-gray-100 dark:border-gray-700 flex items-center ${isWk ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">
+                <ul id="grid-day-list" class="absolute z-[200] top-[115%] left-0 mt-1 border rounded-xl shadow-2xl hidden flex-col overflow-hidden text-left min-w-[170px]">
+                    <li data-day="weekday" role="option" class="px-4 py-3 text-sm font-bold cursor-pointer border-b flex items-center ${isWk ? 'is-on' : ''}">
                         ${wkLabel}
                     </li>
-                    <li data-day="saturday" role="option" class="px-4 py-4 text-sm sm:text-base font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors ${isWc ? 'border-b border-gray-100 dark:border-gray-700' : ''} flex items-center ${satSelected ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">
-                        ${satLabel}${!routeHasSaturdayService(scheds) ? '<span class="ml-2 text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">No trains</span>' : ''}
+                    <li data-day="saturday" role="option" class="px-4 py-3 text-sm font-bold cursor-pointer ${isWc ? 'border-b' : ''} flex items-center ${satSelected ? 'is-on' : ''}">
+                        ${satLabel}${!routeHasSaturdayService(scheds) ? '<span class="ml-2 text-[11px] font-semibold text-amber-600 dark:text-amber-400">No trains</span>' : ''}
                     </li>
                     ${pubOption}
                 </ul>
-                <button type="button" id="grid-swap-dir-btn" class="text-[9px] sm:text-[10px] font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-1.5 py-1 rounded border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition-colors whitespace-nowrap shadow-sm truncate shrink-0 inline-flex items-center gap-0.5 max-w-[9rem]" title="Swap direction">
-                    ${routeArrowSvg('inline-block w-3 h-3 shrink-0')} ${escapeHTML(oppositeDestName)}
+                <button type="button" id="grid-swap-dir-btn" class="inline-flex items-center justify-center gap-0.5 text-[10px] font-bold rounded-full px-2 py-1 focus:outline-none shrink-0 whitespace-nowrap max-w-[11rem]" title="Swap direction">
+                    ${routeArrowSvg('inline-block w-3 h-3 shrink-0')} <span class="truncate">${escapeHTML(oppositeDestName)}</span>
                 </button>
             </div>
-            <div class="flex items-center gap-1 border-l border-gray-200 dark:border-gray-700 pl-1.5 ml-1 shrink-0">
-                <button type="button" id="grid-export-btn" ${noServiceSheet ? 'disabled aria-disabled="true"' : ''} class="flex items-center gap-1 px-1.5 py-1 rounded shadow-sm border transition ${noServiceSheet ? 'bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 opacity-40 cursor-not-allowed pointer-events-none' : 'bg-gray-100 dark:bg-gray-700 border-gray-200 dark:border-gray-600 hover:bg-gray-200'}" title="${noServiceSheet ? 'Download unavailable (no weekend timetable)' : 'Download'}">
-                    <svg class="w-3 h-3 text-gray-600 dark:text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    <span class="text-[9px] font-bold text-gray-700 dark:text-gray-300">Download</span>
+            <div class="flex items-center gap-1 shrink-0">
+                <button type="button" id="grid-export-btn" ${noServiceSheet ? 'disabled aria-disabled="true"' : ''} class="flex items-center gap-0.5 px-1.5 py-1 rounded-full border text-[10px] font-bold whitespace-nowrap focus:outline-none ${noServiceSheet ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}" title="${noServiceSheet ? 'Download unavailable (no weekend timetable)' : 'Download'}">
+                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    <span>Download</span>
                 </button>
-                <button type="button" id="grid-share-btn" ${noServiceSheet ? 'disabled aria-disabled="true"' : ''} class="flex items-center gap-1 px-1.5 py-1 rounded shadow-sm border transition ${noServiceSheet ? 'text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 opacity-40 cursor-not-allowed pointer-events-none' : 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800 hover:bg-blue-100'}" title="${noServiceSheet ? 'Share unavailable (no weekend timetable)' : 'Share Link'}">
+                <button type="button" id="grid-share-btn" ${noServiceSheet ? 'disabled aria-disabled="true"' : ''} class="flex items-center gap-0.5 px-1.5 py-1 rounded-full border text-[10px] font-bold whitespace-nowrap focus:outline-none ${noServiceSheet ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}" title="${noServiceSheet ? 'Share unavailable (no weekend timetable)' : 'Share Link'}">
                     <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
-                    <span class="text-[9px] font-bold">Share</span>
+                    <span>Share</span>
                 </button>
             </div>`;
 
@@ -857,7 +858,6 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
             if (typeof toggleDropdownScrim === 'function') toggleDropdownScrim('grid-day-list', 'grid-day-chevron');
             else {
                 document.getElementById('grid-day-list')?.classList.toggle('hidden');
-                document.getElementById('grid-day-chevron')?.classList.toggle('rotate-180');
             }
         });
         controlsDiv.querySelectorAll('#grid-day-list li[data-day]').forEach((li) => {

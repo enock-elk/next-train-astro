@@ -875,8 +875,8 @@ assert(ridePingsSource.includes('payload.fixAt'), 'successful GPS pings store fi
 assert(ridePingsSource.includes('gpsFixAt'), 'onboard broadcasts pass the GPS sample time');
 assert(mapViewSource.includes('id="map-tracking-card"'), 'current contributor has a bottom tracking card');
 assert(mapViewSource.includes('id="map-tracking-dest"'), 'tracking card destination sits under the train number');
-assert(mapTabSource.includes('MAP_CARD_POS_KEY'), 'open tracking card remembers where it was dragged');
-assert(mapTabSource.includes('applyTrackingCardPos'), 'open tracking card does not snap back to the pill after a drag');
+assert(mapTabSource.includes('translateY'), 'tracking card pulls down to hide');
+assert(mapTabSource.includes('applyTrackingCardPos'), 'tracking card opens docked at the bottom');
 assert(mapTabSource.includes('`Train ${trainId}`'), 'tracking card title is the train number');
 assert(mapTabSource.includes('function trackingDisplayState'), 'a fresh stop is Stationary and a missing fix is GPS lost');
 assert(mapTabSource.includes("return 'Stationary'"), 'zero speed is not labelled paused');
@@ -928,7 +928,7 @@ assert(ridePingsSource.includes('Math.min(350'), 'interchange GPS leniency has a
 assert(ridePingsSource.includes('firebaseGetIdToken(window.firebaseAuth.currentUser, forceRefresh)'), 'adaptive pings reuse cached auth tokens');
 assert(mapTabSource.includes("modal.id = 'nt-share-checks-modal'"), 'train sharing opens the live checks bottom sheet');
 assert(mapTabSource.includes('nt-share-checks-outcome'), 'live checks paint a separate Outcome strip');
-assert(mapTabSource.includes('justify-end'), 'live checks sheet docks to the bottom of the screen');
+assert(mapTabSource.includes('items-end') && mapTabSource.includes('data-sheet-grab'), 'live checks sheet docks to the bottom and pulls down');
 assert(mapTabSource.includes('env(safe-area-inset-bottom)'), 'live checks buttons sit above the home indicator');
 assert(mapTabSource.includes('Closest rail point is'), 'distance check keeps a short description');
 assert(!mapTabSource.includes('Compass and motion sensors will fill heading'), 'motion check description is shortened');
@@ -937,7 +937,7 @@ assert(mapTabSource.includes('border-green-200'), 'successful checks paint green
 assert(mapTabSource.includes('border-amber-200'), 'deferred checks paint orange');
 assert(mapTabSource.includes('border-red-200'), 'blocking checks paint red');
 assert(!mapTabSource.includes("addShareCheck('Decision'"), 'Decision is the outcome, not a check row');
-assert(mapTabSource.includes('Restart checks'), 'live checks can be restarted');
+assert(mapTabSource.includes('Try again'), 'live checks can be tried again');
 assert(mapTabSource.includes('Distance to selected rail path'), 'checks measure the selected train path');
 assert(!mapTabSource.includes('from Train ${finalId} - sharing as a commuter'), 'share result does not describe distance from a train');
 assert(mapTabSource.includes('Share on the map as this train') || mapTabSource.includes('publishAdminManualTrain'), 'admin nearby sheet publishes a test train onto the map');
@@ -947,6 +947,10 @@ assert(mapTabSource.includes('shareAdminTrainOnMap'), 'admin publish skips rail-
 assert(mapTabSource.includes('Share on the map as Train'), 'admin checks sheet has a clear share-anyway button');
 assert(ridePingsSource.includes("trustedAdminOverride !== 'train'"), 'admin train override bypasses the empty-day guard');
 assert(ridePingsSource.includes('!isRideCheckInEnabled(routeId) && !trustedAdminOverride'), 'admin test share is allowed when ride check-in is off');
+assert(ridePingsSource.includes('function noteSharePass'), 'a live share records a lateness sample');
+assert(ridePingsSource.includes('SHARE_PASS_GAP_MS'), 'lateness samples are not written on every GPS fix');
+assert(ridePingsSource.includes('passes: blob') && ridePingsSource.includes('ride_share_log'), 'lateness samples go on the operator share log');
+assert(!/ride_pings\/\$\{[^}]+\}\/\$\{[^}]+\}\.json[\s\S]{0,180}passes/.test(ridePingsSource), 'lateness samples are not written on the public ride ping');
 assert(ridePingsSource.includes('{ force = false }'), 'map tab can listen for ride pings when the corridor flag is off');
 assert(ridePingsSource.includes('!force && !isRideCheckInEnabled(routeId) && !isAdminAuthed()'), 'corridor flag still gates commuter listeners');
 assert(!ridePingsSource.includes('scoreTrainForFix'), 'verified live pings are not measured against a timetable ghost');
@@ -954,6 +958,7 @@ assert(ridePingsSource.includes('Number(p.railDistanceM)'), 'verified live pings
 assert(pingPublicTrainId({ trainId: '1000', adminOverrideRole: 'train' }) === '1000', 'admin train override paints the train marker');
 assert(pingPublicTrainId({ trainId: '1000', adminOverrideRole: 'person' }) === null, 'admin person override does not paint the train marker');
 const databaseRules = readFileSync(new URL('../firebase-database.rules.json', import.meta.url), 'utf8');
+assert(databaseRules.includes("newData.child('passes').val().length <= 8000"), 'a lateness note stays under 8000 characters');
 assert(
     databaseRules.includes("newData.child('adminOverrideRole').val() === 'train'")
         && databaseRules.includes("auth.token.email === 'thandeka05nxumalo@gmail.com'"),

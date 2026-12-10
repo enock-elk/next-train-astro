@@ -16,7 +16,7 @@ import {
     getDistanceFromLatLonInKm, escapeHTML, formatAppDate, usesWeekdayScheduleSheet, usesSaturdayScheduleSheet,
     usesPublicHolidayScheduleSheet, resolveOperatingDayType, scheduleCacheSlot, routeSheetKeyForDay,
     simUsesSpecificDate, exclusionAppliesToSurface, resolveStationLatLon, weekdaySheetsForRoute,
-    commuterStationName, stationLabelsMatch,
+    displayStationName, stationLabelsMatch,
     schedulesBelongToRoute, provisionalMapFromSchedule
 } from './utils.js';
 import {
@@ -1301,8 +1301,8 @@ export function findNextTrains(opts) {
     const selectedStation = selectedBoardStation();
     syncBoardContext(getCurrentRouteId(), selectedStation);
     
-    const uiDestA = typeof window.Renderer !== 'undefined' ? window.Renderer._applyUIIntercepts(currentRoute.destA).toUpperCase() : currentRoute.destA.replace(' STATION', '').toUpperCase();
-    const uiDestB = typeof window.Renderer !== 'undefined' ? window.Renderer._applyUIIntercepts(currentRoute.destB).toUpperCase() : currentRoute.destB.replace(' STATION', '').toUpperCase();
+    const uiDestA = typeof window.Renderer !== 'undefined' ? window.Renderer._applyUIIntercepts(currentRoute.destA) : displayStationName(currentRoute.destA);
+    const uiDestB = typeof window.Renderer !== 'undefined' ? window.Renderer._applyUIIntercepts(currentRoute.destB) : displayStationName(currentRoute.destB);
 
     setHeaderDest(pretoriaHeaderEl(), uiDestA);
     setHeaderDest(pienaarspoortHeaderEl(), uiDestB);
@@ -1985,7 +1985,7 @@ export function findNearestStation(isAuto = false) {
 
                 const searchInput = document.getElementById('station-search-input');
                 if (searchInput) {
-                    searchInput.value = commuterStationName(selectedVal);
+                    searchInput.value = displayStationName(selectedVal);
                     searchInput.dataset.resolvedValue = selectedVal;
                 }
 
@@ -1993,7 +1993,7 @@ export function findNearestStation(isAuto = false) {
                 disarmStartupLocateOverwrite();
                 noteAutoLocateApplied();
                 // force: Locating toast (1.2s global gap) must not swallow Found on the board.
-                showToast(`Found: ${commuterStationName(stationName)} (${distStr}km)`, "success", 2500, '', { force: true });
+                showToast(`Found: ${displayStationName(stationName)} (${distStr}km)`, "success", 2500, '', { force: true });
 
                 try {
                     window.dispatchEvent(new CustomEvent('nt-locate-fix', {
@@ -2105,7 +2105,7 @@ export function populateStationList() {
         if (station && !station.toLowerCase().includes('last updated')) {
             const option = document.createElement('option');
             option.value = station;
-            option.textContent = commuterStationName(station);
+            option.textContent = displayStationName(station);
             stationSelectEl() && stationSelectEl().appendChild(option);
         }
     });
@@ -2115,7 +2115,7 @@ export function populateStationList() {
     if (allStations.includes(currentSelectedStation)) {
         if (stationSelectEl()) stationSelectEl().value = currentSelectedStation; 
         if (searchInput) {
-            searchInput.value = commuterStationName(currentSelectedStation);
+            searchInput.value = displayStationName(currentSelectedStation);
             searchInput.dataset.resolvedValue = currentSelectedStation;
         }
     } else { 

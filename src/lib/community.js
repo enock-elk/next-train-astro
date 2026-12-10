@@ -5640,6 +5640,7 @@ function closeCommunityAttach() {
     const url = document.getElementById('community-attach-url');
     if (url && document.activeElement === url) url.blur();
 }
+if (typeof window !== 'undefined') window.__ntCloseCommunityAttach = closeCommunityAttach;
 
 function communityPreviewUrl() {
     const composer = document.getElementById('community-composer');

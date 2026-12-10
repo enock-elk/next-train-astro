@@ -461,11 +461,11 @@
 </div>
 
 <div id="community-attach-modal" class="nt-sheet-above-nav fixed inset-x-0 top-0 z-[140] hidden flex flex-col justify-end bg-black/50">
-    <div id="community-attach-tray" class="w-full space-y-2 rounded-t-2xl border-t border-gray-200 bg-white px-4 pb-4 pt-3 shadow-2xl dark:border-gray-700 dark:bg-gray-800">
-        <div class="mx-auto mb-1 h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600" aria-hidden="true"></div>
+    <div id="community-attach-tray" data-sheet-card class="w-full space-y-2 rounded-t-2xl border-t border-gray-200 bg-white px-4 pb-4 shadow-2xl dark:border-gray-700 dark:bg-gray-800">
+        <div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
         <p class="text-sm font-black text-gray-900 dark:text-white">Attach</p>
         <input id="community-attach-file" type="file" accept="image/jpeg,image/png,image/gif,image/webp" class="sr-only" />
-        <div class="community-attach-grid">
+        <div class="community-attach-grid overflow-y-auto">
             <label for="community-attach-file" class="community-attach-photo">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.2"/></svg>
                 Photo

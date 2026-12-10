@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.10.15': [
+        'The Community attach sheet pulls down to close, the same grab line as the other sheets. Pull to refresh stays off Community, because that tab already has its own refresh and its own message list. A pull was doing nothing: it gave up as soon as the finger started on a button or a link, and those cover the board. Next Train and Trip Planner now follow that pull, and a finished pull does not also tap the control. Map and Options stay off. Trains near you no longer grows an empty list, so Close is a pack-coloured button on the card instead of loose text in a white gap. The card uses the colour pack on light and dark. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.10.14': [
         'On Earthy, only the direction pill is filled. Download and Share stay outline buttons, the same roles as Classic. The current train column, including dashes, uses a stronger Earthy tint so the column reads on the paper grid. The downloaded sheet is unchanged. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

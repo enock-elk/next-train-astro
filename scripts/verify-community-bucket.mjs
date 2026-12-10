@@ -106,6 +106,7 @@ const communityView = await readFile(new URL('../src/components/CommunityView.as
 const worker = await readFile(new URL('../workers/nexttrain-community/worker.js', import.meta.url), 'utf8');
 const admin = await readFile(new URL('../public/js/admin.js', import.meta.url), 'utf8');
 const logic = await readFile(new URL('../src/lib/logic.js', import.meta.url), 'utf8');
+const ui = await readFile(new URL('../src/lib/ui.js', import.meta.url), 'utf8');
 const rules = await readFile(new URL('../firebase-database.rules.json', import.meta.url), 'utf8');
 
 assert.match(community, /COMMUNITY_BUCKET_DEPTH/);
@@ -166,9 +167,15 @@ assert.match(worker, /mode === 'purge'/);
 assert.match(admin, /Maximum 10 posters/);
 assert.match(admin, /data-mode="tombstone"/);
 assert.match(admin, /tombstoneCommunityMessage/);
-assert.match(logic, /tab === 'map' \|\| tab === 'options'/);
-assert.match(logic, /community-feed-scroll/);
+assert.match(logic, /tab === 'map' \|\| tab === 'options' \|\| tab === 'community'/);
+assert.doesNotMatch(logic, /community-feed-scroll/);
 assert.match(logic, /pullRefreshBlocked/);
+assert.match(logic, /contenteditable/);
+assert.doesNotMatch(logic, /closest\('input, textarea, select, a, button'\)/);
+assert.match(ui, /'community-attach-modal'/);
+assert.match(community, /__ntCloseCommunityAttach/);
+assert.match(communityView, /data-sheet-grab/);
+assert.match(communityView, /id="community-attach-tray"/);
 assert.doesNotMatch(logic, /scroller\.prepend\(hint\)/);
 assert.match(rules, /length <= 4000/);
 assert.doesNotMatch(rules, /length <= 364/);

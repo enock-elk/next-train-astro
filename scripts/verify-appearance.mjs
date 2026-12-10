@@ -449,6 +449,9 @@ assert(astroCfg.includes('ignoreURLParametersMatching'), 'SW matches map.html ev
 assert(layout.includes('nt-map-iframe-escape'), 'SPA in a map iframe hides nested chrome');
 
 const hubModals = readFileSync(new URL('../src/components/HubModals.astro', import.meta.url), 'utf8');
+assert(hubModals.includes('nt-nearby-card') && hubModals.includes('id="nt-nearby-dismiss"'), 'trains near you has a pack card and a close control');
+assert(!/id="nt-nearby-list"[^>]*flex-1/.test(hubModals), 'an empty trains-near-you list does not grow into a blank slab');
+assert(css.includes('#nt-nearby-list:empty') && css.includes('#nt-nearby-dismiss'), 'trains near you close sits on the pack surface');
 assert(hubModals.includes('id="messages-thread-file"'), 'messages thread has attachment input');
 assert(hubModals.includes('id="messages-thread-contact"'), 'messages thread has optional contact field');
 assert(hubModals.includes('id="messages-thread-privacy"'), 'Feedback Hub contact row has Privacy Policy');

@@ -4475,9 +4475,53 @@ html.dark:not([data-colour-pack]) #bottom-nav .bottom-nav-item.is-active {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
 }
 /* Trains near you docks on the viewport bottom, same as the trip fare sheet.
-   The generic modal clearance above the tab bar left a gap under this card. */
+   The generic modal clearance above the tab bar left a gap under this card.
+   The card uses the pack surface. dark:bg-gray-900 would paint the page
+   canvas, so Close sat on a field the same colour as the empty list. */
 #nt-nearby-trains-modal {
   padding-bottom: 0;
+}
+#nt-nearby-trains-modal > .nt-nearby-card {
+  background-color: var(--nt-surface) !important;
+  color: var(--nt-text);
+  height: auto;
+  max-height: min(88dvh, calc(var(--nt-app-h, 100dvh) - var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px))));
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+#nt-nearby-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(40dvh, 18rem);
+}
+#nt-nearby-list:empty {
+  display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  max-height: 0 !important;
+}
+#nt-nearby-trains-modal .nt-nearby-foot {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  background-color: var(--nt-surface);
+}
+#nt-nearby-close.nt-nearby-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--nt-text) 10%, var(--nt-surface)) !important;
+  color: var(--nt-text) !important;
+}
+#nt-nearby-dismiss {
+  min-height: 2.75rem;
+  border-radius: 0.85rem;
+  background-color: var(--nt-surface-muted) !important;
+  color: var(--nt-text) !important;
+  border: 1px solid var(--nt-border) !important;
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 /* Community reactions and attach sit on the bottom bar. This clearance was
    the empty band that showed the composer between the card and the bar. */
@@ -4518,7 +4562,7 @@ html.dark:not([data-colour-pack]) #bottom-nav .bottom-nav-item.is-active {
   padding-bottom: calc(4.5rem + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)));
   box-sizing: border-box;
 }
-[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#community-reactions-modal):not(#community-attach-modal):not(#inbox-reactions-modal):not(#nt-share-checks-modal) > div,
+[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#nt-nearby-trains-modal):not(#community-reactions-modal):not(#community-attach-modal):not(#inbox-reactions-modal):not(#nt-share-checks-modal) > div,
 #nt-on-train-sheet > div {
   max-height: calc(var(--nt-app-h, 100dvh) - 5.5rem - var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px))) !important;
 }

@@ -145,6 +145,12 @@ function firstTrainDayBit(dayName) {
     return name === 'Tomorrow' ? 'tomorrow' : `on ${name}`;
 }
 
+/** Sentence-case day inside a CTA: "See tomorrow schedule", "See Monday schedule". */
+function scheduleDayLabel(dayName) {
+    const name = String(dayName || 'Tomorrow');
+    return /^(today|tomorrow)$/i.test(name) ? name.toLowerCase() : name;
+}
+
 function emptyBoardHeadline(kind, dayName, holidayName) {
     const dayBit = firstTrainDayBit(dayName);
     if (kind === 'holiday' && holidayName) return `No ${holidayName} service · first ${dayBit}:`;
@@ -510,13 +516,13 @@ export const Renderer = {
                 ? window.calculateTimeDiffString(rawTime, dayOffset)
                 : "";
             if (timeDiffStr) timeDiffStr = normalizeCountdownLabel(timeDiffStr);
-            timeHTML = `<div class="text-xl font-bold text-gray-900 dark:text-white">${departureTime}</div>${countdownHtml(timeDiffStr, 'font-medium')}`;
+            timeHTML = `<div class="nt-type-display">${departureTime}</div>${countdownHtml(timeDiffStr, 'font-medium')}`;
         } else {
             timeHTML = `<div class="text-lg font-bold text-gray-500">No Data</div>`;
         }
 
         const safeDestForClick = escapeHTML(destination).replace(/&#39;/g, "\\'");
-        const buttonHTML = `<button onclick="window.openScheduleModal('${safeDestForClick}', '${nextDayInfo.type}')" class="mt-2 text-[9px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wide border border-blue-200 dark:border-blue-800 px-3 py-1 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors">See ${nextDayInfo.name} Schedule</button>`;
+        const buttonHTML = `<button onclick="window.openScheduleModal('${safeDestForClick}', '${nextDayInfo.type}')" class="mt-3 nt-btn-tonal nt-btn-sm">See ${scheduleDayLabel(nextDayInfo.name)} schedule</button>`;
 
         const firstTime = firstNextTrain
             ? formatTimeDisplay(firstNextTrain.departureTime || firstNextTrain.train1.departureTime)
@@ -533,10 +539,10 @@ export const Renderer = {
 
         const weekendAnim = isQuietBoardPaint() ? '' : ' animate-fade-in-up';
         element.innerHTML = `
-            <div class="flex flex-col justify-center items-center w-full py-3 px-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700${weekendAnim}">
+            <div class="flex flex-col justify-center items-center w-full py-2 px-2${weekendAnim}">
                 <div class="text-sm font-bold text-red-600 dark:text-red-400 text-center px-2 leading-snug">${headline}</div>
                 <p class="text-[10px] text-gray-500 dark:text-gray-400 mt-1 text-center px-2 leading-snug">${closedCopy}</p>
-                <div class="nt-time-well text-center p-2 bg-gray-50 dark:bg-gray-900/50 rounded-md transition-all mt-1 w-3/4 shadow-sm border border-gray-100 dark:border-gray-800">
+                <div class="nt-time-well text-center mt-2 w-3/4">
                     ${timeHTML}
                 </div>
                 ${buttonHTML}
@@ -562,13 +568,13 @@ export const Renderer = {
             
             if (timeDiffStr) timeDiffStr = normalizeCountdownLabel(timeDiffStr);
             
-            timeHTML = `<div class="text-xl font-bold text-gray-900 dark:text-white">${departureTime}</div>${countdownHtml(timeDiffStr, 'font-medium')}`;
+            timeHTML = `<div class="nt-type-display">${departureTime}</div>${countdownHtml(timeDiffStr, 'font-medium')}`;
         } else {
             timeHTML = `<div class="text-lg font-bold text-gray-500">No Data</div>`;
         }
         
         const safeDestForClick = escapeHTML(destination).replace(/&#39;/g, "\\'");
-        const buttonHTML = `<button onclick="window.openScheduleModal('${safeDestForClick}', '${nextDayInfo.type}')" class="mt-2 text-[9px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wide border border-blue-200 dark:border-blue-800 px-3 py-1 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors">Check ${nextDayInfo.name} Schedule</button>`;
+        const buttonHTML = `<button onclick="window.openScheduleModal('${safeDestForClick}', '${nextDayInfo.type}')" class="mt-3 nt-btn-tonal nt-btn-sm">Check ${scheduleDayLabel(nextDayInfo.name)} schedule</button>`;
 
         const firstTime = firstNextTrain
             ? formatTimeDisplay(firstNextTrain.departureTime || firstNextTrain.train1.departureTime)
@@ -613,7 +619,7 @@ export const Renderer = {
                 
                 disruptionHtml = `
                     <div class="mt-1 flex justify-center w-full px-2">
-                        <button type="button" onclick="window.openDisruptionModal('${routeDisruption.id}')" class="${btnClass} px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-widest border transition-colors shadow-sm flex items-center animate-pulse truncate max-w-full focus:outline-none">
+                        <button type="button" onclick="window.openDisruptionModal('${routeDisruption.id}')" class="${btnClass} px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors flex items-center animate-pulse truncate max-w-full focus:outline-none">
                             ${svgIcon} <span class="truncate">${labelText}</span>
                         </button>
                     </div>
@@ -623,10 +629,10 @@ export const Renderer = {
 
         const nosvcAnim = isQuietBoardPaint() ? '' : ' animate-fade-in-up';
         element.innerHTML = `
-            <div class="flex flex-col justify-center items-center w-full py-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700${nosvcAnim}">
+            <div class="flex flex-col justify-center items-center w-full py-2${nosvcAnim}">
                 <div class="text-sm font-bold text-gray-600 dark:text-gray-400 text-center px-2 leading-snug">${headline}</div>
                 ${disruptionHtml}
-                <div class="nt-time-well text-center p-2 bg-gray-50 dark:bg-gray-900/50 rounded-md transition-all mt-1 w-3/4 shadow-sm border border-gray-100 dark:border-gray-800">
+                <div class="nt-time-well text-center mt-2 w-3/4">
                     ${timeHTML}
                 </div>
                 ${buttonHTML}
@@ -685,23 +691,23 @@ export const Renderer = {
                 const labelText = routeDisruption.buttonText ? escapeHTML(routeDisruption.buttonText) : (isCritical ? 'Line Severed' : 'Expect Delays');
                 
                 disruptionHtml = `
-                    <button type="button" onclick="window.openDisruptionModal('${routeDisruption.id}')" class="${btnClass} px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-widest border transition-colors shadow-sm flex items-center animate-pulse truncate max-w-[46%] focus:outline-none">
+                    <button type="button" onclick="window.openDisruptionModal('${routeDisruption.id}')" class="${btnClass} px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors flex items-center animate-pulse truncate max-w-[46%] focus:outline-none">
                         ${svgIcon} <span class="truncate">${labelText}</span>
                     </button>
                 `;
             }
         }
 
-        const scheduleBtn = `<button onclick="window.openScheduleModal('${safeDestForClick}', '${dayType}')" class="text-[9px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wide border border-blue-200 dark:border-blue-800 px-3 py-1 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors shrink-0">See ${dayName} Schedule</button>`;
+        const scheduleBtn = `<button onclick="window.openScheduleModal('${safeDestForClick}', '${dayType}')" class="nt-btn-tonal nt-btn-sm shrink-0">See ${scheduleDayLabel(dayName)} schedule</button>`;
         const actionsRow = disruptionHtml
-            ? `<div class="mt-2 flex items-center justify-center gap-2 w-full px-2">${scheduleBtn}${disruptionHtml}</div>`
-            : `<div class="mt-2">${scheduleBtn}</div>`;
+            ? `<div class="mt-3 flex items-center justify-center gap-2 w-full px-2">${scheduleBtn}${disruptionHtml}</div>`
+            : `<div class="mt-3">${scheduleBtn}</div>`;
 
         element.innerHTML = `
-            <div class="flex flex-col justify-center items-center w-full py-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
+            <div class="flex flex-col justify-center items-center w-full py-2">
                 <div class="text-sm font-bold text-gray-600 dark:text-gray-400 text-center px-2 leading-snug">${headline}</div>
-                <div class="nt-time-well text-center p-2 bg-gray-50 dark:bg-gray-900/50 rounded-md transition-all mt-1 w-3/4 shadow-sm border border-gray-100 dark:border-gray-800">
-                    <div class="text-xl font-bold text-gray-900 dark:text-white" data-nt-deptime>${departureTime}</div>
+                <div class="nt-time-well text-center mt-2 w-3/4">
+                    <div class="nt-type-display" data-nt-deptime>${departureTime}</div>
                     ${countdownHtml(timeDiffStr, 'font-medium')}
                 </div>
                 ${actionsRow}
@@ -713,9 +719,9 @@ export const Renderer = {
     renderJourney: (element, journey, destination) => {
         let timeClass = "bg-gray-200 dark:bg-gray-900";
         if (journey.isLastTrain) {
-            timeClass = "bg-red-100 dark:bg-red-900 border-2 border-red-500";
+            timeClass = "bg-red-100 dark:bg-red-900 border border-red-400 dark:border-red-500";
         } else if (journey.isFirstTrain) {
-            timeClass = "bg-green-100 dark:bg-green-900 border-2 border-green-500";
+            timeClass = "bg-green-100 dark:bg-green-900 border border-green-400 dark:border-green-500";
         }
         
         const rawTime = journey.departureTime || journey.train1.departureTime;
@@ -814,7 +820,7 @@ export const Renderer = {
                 
                 disruptionHtml = `
                     <div class="mt-1.5 flex justify-center w-full px-1">
-                        <button type="button" onclick="window.openDisruptionModal('${routeDisruption.id}')" class="${btnClass} px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-widest border transition-colors shadow-sm flex items-center animate-pulse truncate max-w-full focus:outline-none">
+                        <button type="button" onclick="window.openDisruptionModal('${routeDisruption.id}')" class="${btnClass} px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors flex items-center animate-pulse truncate max-w-full focus:outline-none">
                             ${svgIcon} <span class="truncate">${labelText}</span>
                         </button>
                     </div>
@@ -899,13 +905,13 @@ export const Renderer = {
             const titleBtn = buildTrainTitleReportButton({
                 label: trainTitle,
                 ...reportCtx,
-                className: `inline-flex items-center justify-center max-w-full text-[11px] font-bold ${titleColor} leading-tight mb-1 uppercase tracking-wide focus:outline-none hover:opacity-80 active:scale-[0.98] transition`,
+                className: `inline-flex items-center justify-center max-w-full text-[11px] font-bold ${titleColor} leading-tight mb-1 focus:outline-none hover:opacity-80 active:scale-[0.98] transition`,
             });
 
             element.innerHTML = `
                 <div class="flex flex-row items-stretch w-full gap-2.5 sm:gap-3">
                     <!-- TIME BOX -->
-                    <div data-nt-time-tile data-route="${escapeHTML(reportRouteId)}" data-train="${escapeHTML(String(reportTrainId))}" data-dep="${escapeHTML(String(rawTime || ''))}" data-station="${escapeHTML(reportStation)}" class="relative w-[42%] min-w-[9.25rem] max-w-[11.25rem] h-auto min-h-[96px] flex flex-col justify-center items-center text-center p-1 pb-7 ${timeClass} rounded-lg shadow-sm flex-shrink-0 self-stretch">
+                    <div data-nt-time-tile data-route="${escapeHTML(reportRouteId)}" data-train="${escapeHTML(String(reportTrainId))}" data-dep="${escapeHTML(String(rawTime || ''))}" data-station="${escapeHTML(reportStation)}" class="relative w-[42%] min-w-[9.25rem] max-w-[11.25rem] h-auto min-h-[96px] flex flex-col justify-center items-center text-center p-1 pb-7 ${timeClass} rounded-xl flex-shrink-0 self-stretch">
                         <div class="text-2xl font-black text-gray-900 dark:text-white leading-tight" data-nt-deptime>${safeDepTime}</div>
                         ${countdownHtml(timeDiffStr, 'font-bold')}
                         <div data-nt-time-status class="hidden"></div>
@@ -916,7 +922,7 @@ export const Renderer = {
                     </div>
                     
                     <!-- DESCRIPTION BOX -->
-                    <div class="flex-1 min-w-0 h-auto min-h-[96px] flex flex-col justify-center items-center text-center p-1.5 bg-gray-50 dark:bg-gray-800/50 rounded-lg self-stretch">
+                    <div class="flex-1 min-w-0 h-auto min-h-[96px] flex flex-col justify-center items-center text-center p-1.5 bg-gray-50 dark:bg-gray-800/50 rounded-xl self-stretch">
                         <div class="flex items-center justify-center gap-1 max-w-full">${titleBtn}</div>
                         <div class="text-[10px] ${detailColor} leading-tight break-words w-full px-1 min-w-0" title="${detailLine}">
                             ${detailLine}
@@ -940,7 +946,7 @@ export const Renderer = {
             const shuttleBtn = buildTrainTitleReportButton({
                 label: `Shuttle ${train1Label}`,
                 ...reportCtx,
-                className: `inline-flex items-center justify-center max-w-full text-[11px] font-black ${titleColor} uppercase tracking-wide mb-0.5 focus:outline-none hover:opacity-80`,
+                className: `inline-flex items-center justify-center max-w-full text-[11px] font-black ${titleColor} mb-0.5 focus:outline-none hover:opacity-80`,
             });
 
             const onwardRows = onwardOptions.map((opt) => {
@@ -969,7 +975,7 @@ export const Renderer = {
 
             const bottomBlock = `
                 <div class="text-[9px] leading-tight w-full min-w-0 space-y-1">
-                    <div class="text-[9px] font-black uppercase tracking-wide text-gray-900 dark:text-white text-center">At ${hubLabel}</div>
+                    <div class="text-[10px] font-black text-gray-900 dark:text-white text-center">At ${hubLabel}</div>
                     ${onwardRows}
                 </div>
             `;
@@ -977,7 +983,7 @@ export const Renderer = {
             element.innerHTML = `
                 <div class="flex flex-row items-stretch w-full gap-1.5">
                     <!-- TIME BOX -->
-                    <div data-nt-time-tile data-route="${escapeHTML(reportRouteId)}" data-train="${escapeHTML(String(reportTrainId))}" data-dep="${escapeHTML(String(rawTime || ''))}" data-station="${escapeHTML(reportStation)}" class="relative w-[42%] min-w-[9.25rem] max-w-[11.25rem] h-auto min-h-[110px] flex flex-col justify-center items-center text-center p-1 pb-7 ${timeClass} rounded-lg shadow-sm flex-shrink-0 self-stretch">
+                    <div data-nt-time-tile data-route="${escapeHTML(reportRouteId)}" data-train="${escapeHTML(String(reportTrainId))}" data-dep="${escapeHTML(String(rawTime || ''))}" data-station="${escapeHTML(reportStation)}" class="relative w-[42%] min-w-[9.25rem] max-w-[11.25rem] h-auto min-h-[110px] flex flex-col justify-center items-center text-center p-1 pb-7 ${timeClass} rounded-xl flex-shrink-0 self-stretch">
                         <div class="text-2xl font-black text-gray-900 dark:text-white leading-tight" data-nt-deptime>${safeDepTime}</div>
                         ${countdownHtml(timeDiffStr, 'font-bold')}
                         <div data-nt-time-status class="hidden"></div>
@@ -988,7 +994,7 @@ export const Renderer = {
                     </div>
                     
                     <!-- DESCRIPTION BOX -->
-                    <div class="flex-1 min-w-0 flex flex-col justify-center items-center text-center px-1 py-1.5 bg-gray-50 dark:bg-gray-800/50 rounded-lg h-full min-h-[110px] self-stretch">
+                    <div class="flex-1 min-w-0 flex flex-col justify-center items-center text-center px-1 py-1.5 bg-gray-50 dark:bg-gray-800/50 rounded-xl h-full min-h-[110px] self-stretch">
                         <div class="border-b border-gray-200 dark:border-gray-700 pb-1.5 mb-1.5 w-full min-w-0">
                             <div class="flex items-center justify-center gap-1 max-w-full">${shuttleBtn}</div>
                             <div class="text-[9px] text-gray-600 dark:text-gray-400 font-bold break-words w-full" title="To ${hubLabel} · Arr ${arrivalAtTransfer}">To ${hubLabel} <span class="font-normal opacity-80">· Arr ${arrivalAtTransfer}</span></div>

@@ -678,15 +678,21 @@ button#current-day:focus-visible {
   outline-offset: 2px;
 }
 
-/* Line colour on the route card. Yellow on white is about 2:1, so a slight
-   dark edge gives the letters a boundary. Dark cards keep that same hue,
-   mixed toward white so olive and the other map colours clear the navy. */
-#route-subtitle-text {
-  text-shadow: 0 1px 0 rgba(15, 23, 42, 0.32);
+/* Line colour on the route card is a dot, never the text: yellow and olive
+   ink sat near 2:1 on white. The route name stays in body ink. */
+#route-subtitle-text[data-nt-line]::before {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.4em;
+  border-radius: 999px;
+  background-color: var(--nt-line);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nt-text) 14%, transparent);
+  vertical-align: 0.08em;
 }
-html.dark #route-subtitle-text {
-  color: color-mix(in srgb, var(--nt-line, currentColor) 46%, #f8fafc);
-  text-shadow: 0 1px 0 rgba(15, 23, 42, 0.55);
+.nt-card.cursor-pointer:hover {
+  background-color: color-mix(in srgb, var(--nt-text) 3%, var(--nt-surface));
 }
 
 /* Brand-left header: solid pack primary */
@@ -807,42 +813,18 @@ div:has(> :is(
   text-align: center;
   width: 100%;
   margin-inline: 0;
-  background-color: color-mix(in srgb, var(--nt-primary) 12%, #fff) !important;
-  color: var(--nt-primary) !important;
-  border: 1px solid color-mix(in srgb, var(--nt-primary) 35%, #fff) !important;
-  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  background-color: var(--nt-tonal) !important;
+  color: var(--nt-tonal-fg) !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--nt-radius-control) !important;
+  box-shadow: none !important;
 }
 #view-full-timetable-btn:hover {
-  background-color: color-mix(in srgb, var(--nt-primary) 20%, #fff) !important;
-  color: var(--nt-primary) !important;
+  background-color: var(--nt-tonal-hover) !important;
+  color: var(--nt-tonal-fg) !important;
 }
-/* Dark packs: mix against the card, not white, or Classic paints a white button. */
-html.dark #view-full-timetable-btn {
-  background-color: color-mix(in srgb, var(--nt-primary) 22%, var(--nt-surface)) !important;
-  color: var(--nt-text) !important;
-  border-color: color-mix(in srgb, var(--nt-primary) 42%, var(--nt-border)) !important;
-}
-html.dark #view-full-timetable-btn:hover {
-  background-color: color-mix(in srgb, var(--nt-primary) 34%, var(--nt-surface)) !important;
-  color: var(--nt-text) !important;
-}
-html[data-colour-pack="earthy"]:not(.dark) #view-full-timetable-btn {
-  background-color: #e7e1d4 !important;
-  color: #2a261f !important;
-  border-color: #cfc6b4 !important;
-}
-html[data-colour-pack="earthy"]:not(.dark) #view-full-timetable-btn:hover {
-  background-color: #ddd6c6 !important;
-  color: #2a261f !important;
-}
-html[data-colour-pack="earthy"].dark #view-full-timetable-btn {
-  background-color: #3a342c !important;
-  color: #f5f1e9 !important;
-  border-color: #6a6458 !important;
-}
-html[data-colour-pack="earthy"].dark #view-full-timetable-btn:hover {
-  background-color: #4a4338 !important;
-  color: #f5f1e9 !important;
+html[data-colour-pack="contrast"] #view-full-timetable-btn {
+  border-color: var(--nt-border) !important;
 }
 
 /* Pale --nt-blue-600 is the paper CTA wash. Labels (Zone, Saturday,
@@ -1895,7 +1877,8 @@ html[data-colour-pack="contrast"] {
   border-radius: var(--nt-radius-card);
   box-shadow: var(--nt-shadow-card);
 }
-html.dark .nt-card {
+html.dark .nt-card,
+html[data-colour-pack="contrast"] .nt-card {
   border-color: var(--nt-border-subtle);
 }
 .nt-card-section + .nt-card-section,
@@ -1964,6 +1947,9 @@ html.dark .nt-card {
 }
 .nt-btn-tonal:hover {
   background-color: var(--nt-tonal-hover) !important;
+}
+html[data-colour-pack="contrast"] .nt-btn-tonal {
+  box-shadow: inset 0 0 0 1px var(--nt-border);
 }
 .nt-btn-ghost {
   background-color: transparent !important;
@@ -4518,7 +4504,6 @@ select.text-base {
     line-height: 1.2;
   }
   #view-full-timetable-btn .nt-timetable-label {
-    letter-spacing: 0.04em;
     white-space: nowrap;
   }
 }
@@ -4538,8 +4523,15 @@ html:not([data-admin-authed="1"]) #ride-nearby-btn {
 #route-selector-pill,
 #station-search-input {
   background-color: var(--nt-surface) !important;
-  border-color: var(--nt-border) !important;
+  border-color: transparent !important;
   color: var(--nt-text) !important;
+}
+#station-search-input {
+  box-shadow: var(--nt-shadow-card) !important;
+}
+html.dark :is(#route-selector-pill, #station-search-input),
+html[data-colour-pack="contrast"] :is(#route-selector-pill, #station-search-input) {
+  border-color: var(--nt-border-subtle) !important;
 }
 
 /* Classic: dark title on the canvas (light); light title on graphite (dark).
@@ -4935,13 +4927,22 @@ html.dark #nt-pull-refresh {
 .nt-end-caution .nt-end-line > svg { color: var(--nt-danger); }
 .nt-row-stripe { box-shadow: inset 3px 0 0 var(--nt-route, transparent); }
 
-/* Every dark pack: the time well is one step above the card, with a hairline.
-   First and last train tiles keep their own tint (they are not gray-900). */
-html.dark [data-nt-time-tile].dark\:bg-gray-900,
-html.dark .nt-time-well {
+/* Every dark pack: the time tile is one step above the card, with a hairline.
+   First and last train tiles keep their own tint (they are not gray-900).
+   The empty-board clock sits straight on the card: no well, no edge. */
+html.dark [data-nt-time-tile].dark\:bg-gray-900 {
   background-color: var(--nt-surface-raised) !important;
-  border: 1px solid var(--nt-border);
+  border: 1px solid var(--nt-border-subtle);
   box-shadow: none;
+}
+html:not(.dark) [data-nt-time-tile].bg-gray-200 {
+  background-color: color-mix(in srgb, var(--nt-text) 6%, var(--nt-surface)) !important;
+}
+.nt-time-well,
+html.dark .nt-time-well {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 .nt-time-sub {
   color: color-mix(in srgb, var(--nt-text) 72%, var(--nt-surface)) !important;
@@ -4996,9 +4997,15 @@ html.dark .nt-card-meta {
 .nt-upcoming-link:focus-visible {
   background: color-mix(in srgb, var(--nt-text) 12%, transparent);
 }
-html.dark:not([data-colour-pack]) [data-header-dest],
-html.dark[data-colour-pack="classic"] [data-header-dest] {
+/* Direction headers: "Next train to" is the quiet label, the destination is the ink. */
+#pretoria-header,
+#pienaarspoort-header {
+  color: var(--nt-text-muted) !important;
+  font-weight: 600;
+}
+[data-header-dest] {
   color: var(--nt-text) !important;
+  font-weight: 800;
 }
 #modal-list > .flex {
   border: 1px solid color-mix(in srgb, var(--nt-text) 14%, transparent);

@@ -284,7 +284,7 @@ assert(renderer.includes('nt-export-version'), 'export version is a dedicated ov
 assert(renderer.includes('position:absolute;top:4px;right:16px'), 'version is out of flow so it does not stretch the footer');
 assert(renderer.includes('vertical-align:middle'), 'export note text is vertically centered');
 assert(renderer.includes('emptyScheduledBoardHtml'), 'empty scheduled board matches You are here chrome');
-assert(renderer.includes("See ${dayName} Schedule</button>`"), 'no-more-today schedule CTA is a sibling of the incident chip');
+assert(renderer.includes("See ${scheduleDayLabel(dayName)} schedule</button>`"), 'no-more-today schedule CTA is a sibling of the incident chip');
 assert(renderer.includes('${scheduleBtn}${disruptionHtml}'), 'Track Occupation sits beside See Monday Schedule');
 assert(!board.includes('min-h-[96px]'), 'empty board cards do not use the old bordered min-h box');
 assert(board.includes("renderEmptyScheduledBoard(element, 'No scheduled trains.')"), 'no scheduled trains uses the compact empty state');

@@ -961,15 +961,13 @@ html[data-colour-pack="earthy"].dark #planner-swap-btn {
   color: var(--nt-text) !important;
 }
 html[data-colour-pack="earthy"]:not(.dark) #grid-swap-dir-btn,
-html[data-colour-pack="earthy"]:not(.dark) #grid-swap-dir-btn svg,
-html[data-colour-pack="earthy"]:not(.dark) #grid-share-btn {
+html[data-colour-pack="earthy"]:not(.dark) #grid-swap-dir-btn svg {
   background-color: #e7e1d4 !important;
   color: #2a261f !important;
   border-color: #cfc6b4 !important;
 }
 html[data-colour-pack="earthy"].dark #grid-swap-dir-btn,
-html[data-colour-pack="earthy"].dark #grid-swap-dir-btn svg,
-html[data-colour-pack="earthy"].dark #grid-share-btn {
+html[data-colour-pack="earthy"].dark #grid-swap-dir-btn svg {
   background-color: #efeae0 !important;
   color: #2a261f !important;
   border-color: #d8d0c2 !important;
@@ -1146,8 +1144,14 @@ html[data-colour-pack="earthy"].dark #grid-container .nt-station-col.dark\:bg-bl
 html[data-colour-pack="earthy"]:not(.dark) #grid-container tr.bg-blue-50 {
   background-color: #efeae0;
 }
+html[data-colour-pack="earthy"]:not(.dark) #grid-container :is(td, th).bg-blue-50 {
+  background-color: #d4cbb8 !important;
+}
 html[data-colour-pack="earthy"].dark #grid-container tr.dark\:bg-blue-900\/20 {
   background-color: rgba(58, 52, 44, 0.95);
+}
+html[data-colour-pack="earthy"].dark #grid-container :is(td, th).dark\:bg-blue-900\/20 {
+  background-color: #4a4338 !important;
 }
 html[data-colour-pack="earthy"] #commuter-peek-lookup,
 html[data-colour-pack="earthy"] #commuter-peek-close {

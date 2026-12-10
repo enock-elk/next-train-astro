@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.10.14': [
+        'On Earthy, only the direction pill is filled. Download and Share stay outline buttons, the same roles as Classic. The current train column, including dashes, uses a stronger Earthy tint so the column reads on the paper grid. The downloaded sheet is unchanged. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.10.13': [
         'On Earthy, the timetable direction arrow uses the same ink as the station name. The current train column uses one quiet tint, including the train number and the cells that only show a dash. The downloaded sheet is unchanged. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

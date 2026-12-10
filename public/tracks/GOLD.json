@@ -1,8 +1,8 @@
 {
   "branch": "map-gold",
-  "frozenAt": "684ba80cd6b0c2f1c37adca78a44aafb6cbb0d63",
+  "frozenAt": "3065085f9535b50e33f19224ef01c5a8db7cd479",
   "version": "V9_09.20.11",
-  "note": "Gold snapshot: map pin labels say PRETORIA NORTH and PRETORIA WEST. Rail geometry, station pins, MapView, and advert handling are unchanged. Fast-forward map-gold to the commit that records this lockfile. Never force-push map-gold.",
+  "note": "Gold snapshot: the live train card is the same for the person sharing and the person watching. Rail geometry, station pins, and advert handling are unchanged. Fast-forward map-gold to the commit that records this lockfile. Never force-push map-gold.",
   "files": {
     "public/tracks/rail-tracks-EC.geojson": {
       "md5": "43409bfd05405205e596f0d03345ab18",
@@ -29,16 +29,16 @@
       "sha256": "9ce2f354e7fac025ce111898ef55e9a0af8b0e0ef8e3e7a927c11a345606e54e"
     },
     "src/components/MapView.astro": {
-      "md5": "ceac5694b040c4c3107f6a27a8e96168",
-      "sha256": "910fe23fc1b51ee5e03dbd9887f2080f5180ba965c2e775dec5f21ff4b3819c5"
+      "md5": "d1d38c57942cb5133a8acfc488691a8e",
+      "sha256": "05d76f61c9db80173cada37ad19e0ef1fab28cf9b1099f4a6f6e07b7aea03750"
     },
     "src/lib/rail-tracks.js": {
       "md5": "4d01be4e4e6347559351a8d039770d3d",
       "sha256": "e7385a8e07415f0862e983a5ffca225fc23e68c22f550ee13bc84ffdb52cf3dc"
     },
     "src/lib/map-tab.js": {
-      "md5": "0c55b79d571409fa60e1a7119993dfa5",
-      "sha256": "9a5b3371371662368b4ca43f6d354934b3519afd2e25b16f6da58716f4839ed3"
+      "md5": "bae29875ce44481853e85b889dda0653",
+      "sha256": "184510be6795b8a4e130c8b1784c79a217c380f7c6681703179b9501a8306734"
     },
     "src/lib/clever-ads.js": {
       "md5": "c048ebcc86be6be60709d1a56b899393",

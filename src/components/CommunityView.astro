@@ -95,16 +95,24 @@
     padding: 0;
     border: 0;
     border-radius: 999px;
-    background: transparent;
-    color: #111827;
+    background: #e8eefc;
+    color: #1d4ed8;
     box-shadow: none;
   }
   #community-composer-speak.hidden,
   #community-composer-write.hidden { display: none !important; }
-  #community-composer-write { color: #6d28d9; }
-  html.dark #community-composer-speak,
-  html.dark #community-composer-write { color: #f3f4f6; }
-  html.dark #community-composer-write { color: #c4b5fd; }
+  #community-composer-write {
+    background: #2563eb;
+    color: #fff;
+  }
+  html.dark #community-composer-speak {
+    background: #1e293b;
+    color: #e2e8f0;
+  }
+  html.dark #community-composer-write {
+    background: #2563eb;
+    color: #fff;
+  }
   #community-composer-speak svg,
   #community-composer-write svg {
     width: 1.15rem;
@@ -396,16 +404,16 @@
                             </button>
                         </div>
                         <div class="community-composer-row">
-                            <button type="button" id="community-attach-btn" class="community-composer-plus hidden" aria-label="Attach">
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                            </button>
-                            <textarea id="community-composer" rows="2" maxlength="8000" class="block min-h-[3.75rem] max-h-[10rem] border-0 bg-transparent py-2.5 text-sm leading-5 text-left text-gray-900 shadow-none focus:outline-none focus:ring-0 dark:text-white resize-none overflow-y-auto" placeholder="Please be kind and respectful."></textarea>
+                            <textarea id="community-composer" rows="2" maxlength="8000" class="block min-h-[3.75rem] max-h-[10rem] border-0 bg-transparent py-2.5 pl-3 text-sm leading-5 text-left text-gray-900 shadow-none focus:outline-none focus:ring-0 dark:text-white resize-none overflow-y-auto" placeholder="Please be kind and respectful."></textarea>
                             <div class="community-composer-tools">
+                                <button type="button" id="community-composer-write" class="hidden focus:outline-none" aria-label="Write">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="3.7" r="1.15" fill="currentColor"/><path d="M12 4.9v2.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="5.2" y="7.3" width="13.6" height="12.2" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9.2" cy="12.6" r="1.15" fill="currentColor"/><circle cx="14.8" cy="12.6" r="1.15" fill="currentColor"/><path d="M9.1 16.3h5.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                                </button>
                                 <button type="button" id="community-composer-speak" data-speech="toggle" class="hidden focus:outline-none" aria-label="Play">
                                     <svg data-speech-icon viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
                                 </button>
-                                <button type="button" id="community-composer-write" class="hidden focus:outline-none" aria-label="Write">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="13" r="1" fill="currentColor" stroke="none"/><path d="M9 16.5h6"/></svg>
+                                <button type="button" id="community-attach-btn" class="community-composer-plus hidden" aria-label="Attach">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                                 </button>
                             </div>
                         </div>

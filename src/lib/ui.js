@@ -3836,6 +3836,7 @@ const BOTTOM_SHEET_CLOSE = {
     'reports-feed-modal': () => closeSmoothModal('reports-feed-modal'),
     'nt-nearby-trains-modal': () => document.getElementById('nt-nearby-close')?.click(),
     'nt-live-tracker-modal': () => document.getElementById('nt-live-tracker-close')?.click(),
+    'nt-share-checks-modal': () => document.querySelector('#nt-share-checks-modal [data-share-checks-close]')?.click(),
     'nt-on-train-sheet': () => document.getElementById('nt-on-train-secondary')?.click()
         || document.getElementById('nt-on-train-tertiary')?.click(),
     'account-badge-how-sheet': () => document.getElementById('account-badge-how-overlay')?.click(),

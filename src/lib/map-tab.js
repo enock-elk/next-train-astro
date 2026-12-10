@@ -120,9 +120,7 @@ function setShareChecksMode(mode) {
     if (dismiss) dismiss.textContent = mode === 'confirm' ? 'Cancel' : 'Close';
 }
 let restoreDragMoved = false;
-let cardDragMoved = false;
 const MAP_PILL_POS_KEY = 'nt_map_restore_pos';
-const MAP_CARD_POS_KEY = 'nt_map_card_pos';
 
 let frameLoaded = false;
 /** @type {{ lat: number, lng: number, accuracy?: number } | null} */
@@ -133,13 +131,14 @@ function ensureShareChecksModal() {
     if (modal) return modal;
     modal = document.createElement('div');
     modal.id = 'nt-share-checks-modal';
-    modal.className = 'fixed inset-0 z-[148] hidden flex flex-col justify-end bg-gray-900/55 backdrop-blur-sm';
+    modal.className = 'fixed inset-0 z-[148] hidden flex items-end justify-center bg-gray-900/60';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'nt-share-checks-title');
     modal.innerHTML = `
-        <div class="w-full max-w-md mx-auto max-h-[100dvh] flex flex-col rounded-t-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-2xl">
-            <div class="shrink-0 flex items-start justify-between gap-3 px-4 pt-3 pb-2 border-b border-gray-100 dark:border-gray-800">
+        <div data-sheet-card class="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-b-0 border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-900">
+            <div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
+            <div class="shrink-0 flex items-start justify-between gap-3 px-4 pb-2 border-b border-gray-100 dark:border-gray-800">
                 <div class="min-w-0">
                     <p class="text-[9px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-300">Live location checks</p>
                     <h3 id="nt-share-checks-title" class="text-base font-black text-gray-900 dark:text-white leading-tight">Checking your train</h3>
@@ -158,7 +157,7 @@ function ensureShareChecksModal() {
                 <button type="button" id="nt-share-checks-share-anyway" class="hidden w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-black focus:outline-none">Share on the map as this train</button>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" id="nt-share-checks-proceed" class="hidden py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-black focus:outline-none">Proceed</button>
-                    <button type="button" id="nt-share-checks-restart" class="hidden py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold focus:outline-none">Restart checks</button>
+                    <button type="button" id="nt-share-checks-restart" class="hidden py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold focus:outline-none">Try again</button>
                     <button type="button" id="nt-share-checks-dismiss" data-share-checks-close class="py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 text-sm font-bold focus:outline-none">Close</button>
                 </div>
             </div>
@@ -190,6 +189,11 @@ function ensureShareChecksModal() {
         await shareAdminTrainOnMap(String(trainId));
     });
     return modal;
+}
+
+function setShareStatus(text) {
+    const status = document.getElementById('nt-share-checks-status');
+    if (status) status.textContent = text;
 }
 
 function openShareChecks(trainId) {
@@ -526,31 +530,6 @@ function readMapOverlayPos(key) {
     return null;
 }
 
-function pillAnchorRect(host) {
-    const pill = document.getElementById('map-tracking-restore');
-    if (!pill || !host) return null;
-    const hostR = host.getBoundingClientRect();
-    const visible = !pill.classList.contains('hidden');
-    if (visible) {
-        const r = pill.getBoundingClientRect();
-        if (r.width > 1 && r.height > 1) return r;
-    }
-    const w = 180;
-    const h = 40;
-    const fromStyle = Number.isFinite(parseFloat(pill.style.left)) && Number.isFinite(parseFloat(pill.style.top));
-    const saved = fromStyle
-        ? { left: parseFloat(pill.style.left), top: parseFloat(pill.style.top) }
-        : readMapOverlayPos(MAP_PILL_POS_KEY);
-    if (saved) {
-        const left = hostR.left + saved.left;
-        const top = hostR.top + saved.top;
-        return { left, top, right: left + w, bottom: top + h, width: w, height: h };
-    }
-    const left = hostR.left + 12;
-    const top = hostR.bottom - 12 - h;
-    return { left, top, right: left + w, bottom: top + h, width: w, height: h };
-}
-
 function resetTrackingCardDock() {
     const card = document.getElementById('map-tracking-card');
     if (!card) return;
@@ -561,64 +540,15 @@ function resetTrackingCardDock() {
     card.style.width = '';
     card.style.marginLeft = '';
     card.style.marginRight = '';
-}
-
-function clampOverlayPos(el, left, top) {
-    const host = el?.parentElement;
-    if (!el || !host) return null;
-    const box = host.getBoundingClientRect();
-    const maxL = Math.max(8, box.width - el.offsetWidth - 8);
-    const maxT = Math.max(8, box.height - el.offsetHeight - 8);
-    const next = {
-        left: Math.min(maxL, Math.max(8, left)),
-        top: Math.min(maxT, Math.max(8, top)),
-    };
-    el.style.left = `${next.left}px`;
-    el.style.top = `${next.top}px`;
-    el.style.right = 'auto';
-    el.style.bottom = 'auto';
-    el.style.marginLeft = '0';
-    el.style.marginRight = '0';
-    return next;
+    card.style.transform = '';
 }
 
 function applyTrackingCardPos() {
-    const card = document.getElementById('map-tracking-card');
-    if (!card) return;
-    const saved = readMapOverlayPos(MAP_CARD_POS_KEY);
-    if (saved) {
-        clampOverlayPos(card, saved.left, saved.top);
-        return;
-    }
-    positionTrackingCardFromPill();
+    resetTrackingCardDock();
 }
 
 function positionTrackingCardFromPill() {
-    const card = document.getElementById('map-tracking-card');
-    const host = card?.parentElement;
-    if (!card || !host) return;
-    const hostR = host.getBoundingClientRect();
-    const pillR = pillAnchorRect(host);
-    if (!pillR) {
-        resetTrackingCardDock();
-        return;
-    }
-    const cardW = Math.min(card.offsetWidth || Math.min(hostR.width - 16, 384), hostR.width - 16);
-    const cardH = card.offsetHeight || 240;
-    card.style.width = `${cardW}px`;
-    let left = pillR.left - hostR.left;
-    left = Math.max(8, Math.min(left, hostR.width - cardW - 8));
-    const spaceBelow = hostR.bottom - pillR.bottom;
-    let top = spaceBelow >= cardH + 12
-        ? (pillR.bottom - hostR.top + 8)
-        : (pillR.top - hostR.top - cardH - 8);
-    top = Math.max(8, Math.min(top, hostR.height - cardH - 8));
-    card.style.left = `${left}px`;
-    card.style.top = `${top}px`;
-    card.style.right = 'auto';
-    card.style.bottom = 'auto';
-    card.style.marginLeft = '0';
-    card.style.marginRight = '0';
+    resetTrackingCardDock();
 }
 
 function paintSharePill(active, paused) {
@@ -1048,7 +978,7 @@ function sampleFromFix(fix) {
     };
 }
 
-function sampleGpsFor(ms, onTick) {
+function sampleGpsFor(ms, onTick, stopWhen) {
     return new Promise((resolve, reject) => {
         if (typeof navigator === 'undefined' || !navigator.geolocation) {
             reject(new Error('Location isn’t available on this device.'));
@@ -1056,7 +986,19 @@ function sampleGpsFor(ms, onTick) {
         }
         const samples = [];
         const started = Date.now();
+        let settled = false;
+        let unsub = () => {};
+        const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            clearInterval(poll);
+            try { unsub(); } catch { /* ignore */ }
+            releaseGeoWatch('sample');
+            resolve(samples);
+        };
         const pushSample = (fix) => {
+            if (settled) return;
             const sample = sampleFromFix(fix);
             if (!sample) return;
             const prev = samples[samples.length - 1];
@@ -1064,16 +1006,16 @@ function sampleGpsFor(ms, onTick) {
             samples.push(sample);
             const pct = Math.min(100, ((Date.now() - started) / ms) * 100);
             onTick?.(samples, pct);
+            if (typeof stopWhen === 'function' && stopWhen(samples)) finish();
         };
+        const timer = setTimeout(finish, ms);
+        const poll = setInterval(() => {
+            if (typeof stopWhen === 'function' && stopWhen(samples)) finish();
+        }, 250);
         const seed = peekLastGeoFix() || lastCoords;
-        if (seed) pushSample(seed);
         acquireGeoWatch('sample');
-        const unsub = subscribeGeoFix(pushSample);
-        setTimeout(() => {
-            unsub();
-            releaseGeoWatch('sample');
-            resolve(samples);
-        }, ms);
+        unsub = subscribeGeoFix(pushSample);
+        if (seed) pushSample(seed);
     });
 }
 
@@ -1196,9 +1138,39 @@ export async function runOnboardToastVet(trainId) {
         NO_COORDS_MESSAGE,
     } = await import('./train-ghosts.js');
     const routeId = $currentRouteId.get();
+    const region = $userRegion.get() || 'GP';
     openShareChecks(trainId);
-    await requestMotionPermission();
-    const fusionWarm = peekMotionFusion();
+    setShareStatus('Reading this train’s line…');
+    const motionPromise = requestMotionPermission();
+    const pathState = { path: null, done: false };
+    let abandonSamples = false;
+    const pathPromise = railPathForTrain(trainId, { routeId, region })
+        .then((path) => {
+            pathState.path = Array.isArray(path) ? path : [];
+            pathState.done = true;
+            return pathState.path;
+        })
+        .catch(() => {
+            pathState.path = [];
+            pathState.done = true;
+            return [];
+        });
+    const samplesAreFar = (list) => {
+        if (!pathState.done || !pathState.path?.length || !list?.length) return false;
+        const fix = list[list.length - 1];
+        const metres = scoreFixToRailPath(fix.lat, fix.lng, pathState.path)?.distanceM;
+        const near = nearestStationMeters(fix.lat, fix.lng);
+        const atPlatform = near != null && near < STATION_NEAR_M;
+        return Number.isFinite(metres) && metres > TRACK_MAX_M && !atPlatform;
+    };
+    const samplesPromise = sampleGpsFor(ONBOARD_SAMPLE_MS, (list) => {
+        const n = list.length;
+        const noun = n === 1 ? 'fix' : 'fixes';
+        setShareStatus(pathState.done
+            ? `Checking GPS… ${n} ${noun}`
+            : (n ? `Reading this train’s line… ${n} GPS ${noun}` : 'Reading this train’s line…'));
+    }, (list) => abandonSamples || samplesAreFar(list));
+    const fusionWarm = await motionPromise;
     addShareCheck(
         'Motion sensors',
         fusionWarm.sensorsLive || fusionWarm.permission === 'granted'
@@ -1211,6 +1183,7 @@ export async function runOnboardToastVet(trainId) {
             : 'defer'
     );
     if (!routeHasStationCoords(routeId)) {
+        abandonSamples = true;
         addShareCheck('Rail geometry', NO_COORDS_MESSAGE, 'fail');
         setShareDecision(NO_COORDS_MESSAGE, false);
         showToast(NO_COORDS_MESSAGE, 'info', 5000);
@@ -1218,23 +1191,9 @@ export async function runOnboardToastVet(trainId) {
     }
 
     addShareCheck('Rail geometry', `Stations are mapped for Train ${trainId}.`);
-    const railPath = await railPathForTrain(trainId, { routeId, region: $userRegion.get() || 'GP' });
-    if (!railPath?.length) {
-        addShareCheck(
-            'Selected train path',
-            'Using the painted corridor. This train’s stops could not be built.',
-            'defer'
-        );
-    } else {
-        addShareCheck('Selected train path', `Origin to terminus, ${railPath.length} rail points.`);
-    }
     let samples;
     try {
-        samples = await sampleGpsFor(ONBOARD_SAMPLE_MS, (list) => {
-            const last = list[list.length - 1];
-            const status = document.getElementById('nt-share-checks-status');
-            if (status && last) status.textContent = `Collecting GPS fixes… ${list.length} received`;
-        });
+        samples = await samplesPromise;
     } catch (e) {
         const msg = e?.code === 1
             ? 'Location permission denied'
@@ -1243,12 +1202,40 @@ export async function runOnboardToastVet(trainId) {
         setShareDecision(msg, false);
         return { ok: false, message: msg };
     }
-
     if (!samples?.length) {
         const msg = 'No GPS fix. Try again outdoors.';
         addShareCheck('GPS samples', msg, 'fail');
         setShareDecision(msg, false);
         return { ok: false, message: msg };
+    }
+    if (!pathState.done) {
+        setShareStatus('Still reading this train’s line…');
+        await Promise.race([pathPromise, pause(4000)]);
+    }
+    if (!pathState.done) {
+        const msg = 'The rail line did not finish loading. Try again.';
+        addShareCheck('Selected train path', 'The rail line is still loading.', 'defer');
+        const lastFix = samples?.[samples.length - 1];
+        const near = lastFix ? nearestStationMeters(lastFix.lat, lastFix.lng) : null;
+        if (near != null && near > 2500) {
+            addShareCheck('Rail proximity', `${formatDistanceM(near)} from the nearest station.`, 'fail');
+            setShareOutcome('You need to be near the railway to share this train.', 'fail');
+            setShareChecksMode('fail');
+            return { ok: false, message: 'You need to be near the railway to share this train.' };
+        }
+        setShareOutcome(msg, 'fail');
+        setShareChecksMode('fail');
+        return { ok: false, message: msg };
+    }
+    const railPath = pathState.path || [];
+    if (!railPath.length) {
+        addShareCheck(
+            'Selected train path',
+            'Using the painted corridor. This train’s stops could not be built.',
+            'defer'
+        );
+    } else {
+        addShareCheck('Selected train path', `Origin to terminus, ${railPath.length} rail points.`);
     }
 
     const first = samples[0];
@@ -3148,56 +3135,51 @@ function bindTrackingRestoreDrag() {
 
 function bindTrackingCardDrag() {
     const el = document.getElementById('map-tracking-card');
-    const host = el?.parentElement;
-    if (!el || !host || el.dataset.ntDragBound === '1') return;
+    if (!el || el.dataset.ntDragBound === '1') return;
     el.dataset.ntDragBound = '1';
-    const saved = readMapOverlayPos(MAP_CARD_POS_KEY);
-    if (saved) clampOverlayPos(el, saved.left, saved.top);
+    resetTrackingCardDock();
     let dragging = false;
-    let grabX = 0;
-    let grabY = 0;
-    let startX = 0;
     let startY = 0;
-    const grip = document.getElementById('map-tracking-card-drag') || el;
-    grip.addEventListener('pointerdown', (ev) => {
-        if (ev.button != null && ev.button !== 0) return;
-        if (ev.target?.closest?.('button, a, input, textarea, select')) return;
-        const r = el.getBoundingClientRect();
-        dragging = true;
-        cardDragMoved = false;
-        startX = ev.clientX;
-        startY = ev.clientY;
-        grabX = ev.clientX - r.left;
-        grabY = ev.clientY - r.top;
-        try { grip.setPointerCapture(ev.pointerId); } catch { /* ignore */ }
-    });
-    grip.addEventListener('pointermove', (ev) => {
-        if (!dragging) return;
-        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) cardDragMoved = true;
-        if (!cardDragMoved) return;
-        ev.preventDefault();
-        const box = host.getBoundingClientRect();
-        clampOverlayPos(el, ev.clientX - box.left - grabX, ev.clientY - box.top - grabY);
-    }, { passive: false });
+    let lastY = 0;
     const endDrag = () => {
         if (!dragging) return;
         dragging = false;
-        if (!cardDragMoved) return;
-        try {
-            sessionStorage.setItem(MAP_CARD_POS_KEY, JSON.stringify({
-                left: parseFloat(el.style.left),
-                top: parseFloat(el.style.top),
-            }));
-        } catch { /* ignore */ }
+        const dy = Math.max(0, lastY - startY);
+        el.style.transition = 'transform 0.22s ease-out';
+        if (dy > 80) {
+            el.style.transform = `translateY(${Math.max(dy, el.getBoundingClientRect().height)}px)`;
+            trackingCardMode = 'minimized';
+            syncRidePingsToMap();
+            setTimeout(() => {
+                el.style.transition = 'none';
+                el.style.transform = '';
+                requestAnimationFrame(() => { el.style.transition = ''; });
+            }, 220);
+            return;
+        }
+        el.style.transform = '';
+        setTimeout(() => { el.style.transition = ''; }, 220);
     };
-    grip.addEventListener('pointerup', endDrag);
-    grip.addEventListener('pointercancel', endDrag);
-    el.addEventListener('click', (ev) => {
-        if (!cardDragMoved) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        cardDragMoved = false;
-    }, true);
+    el.addEventListener('pointerdown', (ev) => {
+        if (ev.button != null && ev.button !== 0) return;
+        if (ev.target?.closest?.('button, a, input, textarea, select')) return;
+        const scroller = document.getElementById('map-tracking-card-body');
+        if (scroller?.contains(ev.target) && scroller.scrollTop > 2) return;
+        dragging = true;
+        startY = ev.clientY;
+        lastY = ev.clientY;
+        el.style.transition = 'none';
+        try { el.setPointerCapture(ev.pointerId); } catch { /* ignore */ }
+    });
+    el.addEventListener('pointermove', (ev) => {
+        if (!dragging) return;
+        lastY = ev.clientY;
+        const dy = Math.max(0, ev.clientY - startY);
+        if (dy > 0) ev.preventDefault();
+        el.style.transform = dy ? `translateY(${dy}px)` : '';
+    }, { passive: false });
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
 }
 
 async function shareLiveTrain() {

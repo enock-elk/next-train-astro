@@ -1678,7 +1678,12 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
         padding-left: max(0.75rem, calc((100% - 42rem) / 2));
         padding-right: max(0.75rem, calc((100% - 42rem) / 2));
       }
-      html[data-nt-form="desktop"] #map-tracking-card,
+      html[data-nt-form="desktop"] #map-tracking-card {
+        left: 0;
+        right: 0;
+        margin-left: auto;
+        margin-right: auto;
+      }
       html[data-nt-form="desktop"] #map-tracking-restore {
         left: max(0.75rem, calc((100% - 42rem) / 2));
       }

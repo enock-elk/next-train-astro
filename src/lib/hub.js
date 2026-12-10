@@ -56,7 +56,7 @@ import { showPhotoInAlerts } from './rider-marks.js';
 import { bindMapOverrideSaveListener } from './map-overrides.js';
 import { trackAnalyticsEvent } from './analytics.js';
 import { prepareRichHtml, injectRichTextStyles, isSafeHref, linkedPlainHtml } from './rich-text.js';
-import { hydrateLinkPreviews, linkPreviewMarkup, storedLinkPreviewMarkup } from './link-preview.js';
+import { hydrateLinkPreviews, linkPreviewMarkup, storedLinkPreviewMarkup, stripInlineLinkPreviews } from './link-preview.js';
 import {
     showCopyToast, showToast, hideToastIfMessage, triggerHaptic, openSmoothModal, closeSmoothModal, canAutoOpenHomeNotices,
     hapticsAreEnabled, bindPasswordReveal
@@ -2634,6 +2634,7 @@ export function renderServiceAlertModal(notice, options = {}) {
     const mediaHtml = `${posterHtml}${renderAlertVideoMarkup(layout.videoUrls)}`;
     if (linkPreviewMarkup(notice).includes('nt-community-share-card')) formattedMsg = stripCommunityShareUrls(formattedMsg);
     else formattedMsg = embedCommunityShareCards(formattedMsg);
+    formattedMsg = stripInlineLinkPreviews(formattedMsg);
     content.innerHTML = `${titleHtml}${mediaHtml}${linkPreviewMarkup(notice)}${formattedMsg}`;
     ensureLightboxPlusBadges(content);
 

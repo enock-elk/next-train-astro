@@ -489,6 +489,17 @@ const now = 1_700_000_000_000;
         message: 'Update https://whatsapp.com/channel/0029VaExample/',
     });
     assert((whatsapp.match(/data-link-preview-state=/g) || []).length === 1, 'www and bare host are one preview');
+    const whatsappStatus = linkPreviewMarkup({
+        linkPreview: {
+            url: 'https://www.whatsapp.com/channel/0029Vao04EvLo4hldLZIPz3P',
+            title: 'Metrorail KZN',
+            description: 'Channel',
+            image: 'https://example.com/thetha.png',
+            site: 'whatsapp.com',
+        },
+        message: 'https://whatsapp.com/channel_status/0029Vao04EvLo4hldLZIPz3P/110',
+    });
+    assert((whatsappStatus.match(/data-link-preview-state=/g) || []).length === 1, 'a WhatsApp status link and its channel card are one preview');
     const decoded = linkPreviewMarkup({
         linkPreview: {
             url: 'https://whatsapp.com/channel/0029VaExample',

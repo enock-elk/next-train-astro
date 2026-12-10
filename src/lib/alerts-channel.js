@@ -3,7 +3,7 @@
  */
 import { DYNAMIC_BASE_URL, REPLY_WORKER_URL, REGIONS, ROUTES, withBase } from './config.js';
 import { noticeQuotePlain } from './feedback-quote.js';
-import { fetchLinkPreview, hydrateLinkPreviews, linkPreviewMarkup } from './link-preview.js';
+import { fetchLinkPreview, hydrateLinkPreviews, linkPreviewMarkup, stripInlineLinkPreviews } from './link-preview.js';
 import { safeStorage, escapeHTML, repairMojibake, formatAppTime, formatThreadDateLabel } from './utils.js';
 import { prepareRichHtml, injectRichTextStyles, linkedPlainHtml } from './rich-text.js';
 import { isPublicPreviewUrl } from './link-preview.js';
@@ -973,9 +973,9 @@ function renderPostCard(notice, opts = {}) {
     const layout = layoutAlertPost(notice);
     const highlight = opts.highlight && String(notice.id) === String(opts.highlight);
     const communityPreview = linkPreviewMarkup(notice).includes('nt-community-share-card');
-    const body = communityPreview
+    const body = stripInlineLinkPreviews(communityPreview
         ? stripCommunityShareUrls(prepareRichHtml(stripAlertSignoffHtml(layout.body)))
-        : embedCommunityShareCards(prepareRichHtml(stripAlertSignoffHtml(layout.body)));
+        : embedCommunityShareCards(prepareRichHtml(stripAlertSignoffHtml(layout.body))));
     const titleHtml = layout.title
         ? `<h3 class="text-base font-black text-gray-900 dark:text-white leading-snug mb-2" data-alert-title>${linkedPlainHtml(layout.title)}</h3>`
         : '';

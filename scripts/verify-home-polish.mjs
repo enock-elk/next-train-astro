@@ -534,7 +534,13 @@ assert(communityJs.includes('Please be kind and respectful.'), 'composer kindnes
 assert(communityJs.includes('revealCommunityRow') && !communityJs.includes("row.scrollIntoView"), 'a community link scrolls the room only');
 assert(communityJs.includes('nt-community-force-flash'), 'a community link rings the message the way an alert does');
 assert(communityJs.includes('data-community-react-choose') && communityJs.includes('nt-sheet-above-nav'), 'the grey face opens reaction choices and the sheet stays off the bottom bar');
-assert(communityView.includes('id="community-attach-modal"') && communityView.includes('community-poster-grid') && communityView.includes('community-attach-photo') && communityView.includes('community-composer-plus'), 'admin attach sits on the left of the composer and opens the poster grid');
+assert(communityView.includes('id="community-attach-modal"') && communityView.includes('community-poster-grid') && communityView.includes('community-attach-photo') && communityView.includes('community-composer-plus'), 'admin attach opens the poster grid');
+const composerFieldAt = communityView.indexOf('id="community-composer"');
+const composerWriteAt = communityView.indexOf('id="community-composer-write"');
+const composerPlayAt = communityView.indexOf('id="community-composer-speak"');
+const composerPlusAt = communityView.indexOf('id="community-attach-btn"');
+assert(composerFieldAt >= 0 && composerWriteAt > composerFieldAt && composerPlayAt > composerWriteAt && composerPlusAt > composerPlayAt, 'admin composer is write, play, then attach');
+assert(communityJs.includes("words.length > 0") && communityJs.includes("community-composer-write')?.classList.toggle('hidden', !show)"), 'write and play show only when the field has text');
 assert(!communityView.includes('>Attach</button>'), 'community attach is not a full-width Attach button');
 assert(communityJs.includes("acct.uid === uid"), 'your own reaction uses the name saved on the account');
 const hubModals = readFileSync(new URL('../src/components/HubModals.astro', import.meta.url), 'utf8');
@@ -759,9 +765,9 @@ assert(hubModals.includes('id="nt-admin-publish-train"'), 'admin nearby sheet ca
     assert(mapTab.includes('nt-map-resume-share'), 'tracking card can restart a paused share');
     assert(mapView.includes('id="map-tracking-toward"'), 'tracking card keeps toward slot');
     assert(mapTab.includes('trainHeadboardTitle'), 'tracking card title is dest Train id');
-    assert(mapTab.includes('bindTrackingCardDrag'), 'tracking card can be moved around the map');
-    assert(mapTab.includes('MAP_CARD_POS_KEY'), 'open tracking card keeps its dragged position');
-    assert(mapTab.includes('applyTrackingCardPos'), 'tracking card opens from a saved spot or the green pill');
+    assert(mapTab.includes('bindTrackingCardDrag'), 'tracking card pulls down to hide');
+    assert(mapTab.includes('resetTrackingCardDock'), 'tracking card stays docked at the bottom');
+    assert(mapTab.includes('applyTrackingCardPos'), 'tracking card opens docked, not from a saved spot');
     assert(mapTab.includes('positionTrackingCardFromPill'), 'tracking card opens from the green pill');
     assert(mapView.includes('id="map-tracking-dest"'), 'tracking card destination is off the title row');
     assert(mapView.includes('id="map-tracking-card-drag"'), 'tracking card header is the drag handle');

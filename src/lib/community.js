@@ -5451,11 +5451,11 @@ function paintCommunityCharHint() {
 }
 
 function syncComposerSpeak() {
-    const btn = document.getElementById('community-composer-speak');
     const composer = document.getElementById('community-composer');
-    if (!btn || !composer) return;
-    const words = String(composer.value || '').trim();
-    btn.classList.toggle('hidden', !isAdminAuthed() || words.length < 2);
+    const words = String(composer?.value || '').trim();
+    const show = isAdminAuthed() && words.length > 0;
+    document.getElementById('community-composer-speak')?.classList.toggle('hidden', !show);
+    document.getElementById('community-composer-write')?.classList.toggle('hidden', !show);
 }
 
 function syncComposerChrome() {
@@ -5465,7 +5465,6 @@ function syncComposerChrome() {
     const operator = isAdminAuthed();
     composer.maxLength = COMPOSER_HOLD_MAX;
     document.getElementById('community-attach-btn')?.classList.toggle('hidden', !operator);
-    document.getElementById('community-composer-write')?.classList.toggle('hidden', !operator);
     syncCommunityCopilot();
     restoreComposerDraft(composer);
     syncComposerSpeak();

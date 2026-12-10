@@ -306,7 +306,7 @@ const plannerModals = readFileSync(new URL('../src/components/PlannerModals.astr
 assert(plannerModals.includes('id="planner-train-sheet-modal"') && plannerModals.includes('flex-1 min-h-0 flex flex-col'), 'full train sheet fills the screen');
 assert(!plannerModals.includes('h-[min(96dvh,100%)]'), 'full train sheet is not capped short of the screen');
 assert(!plannerModals.includes('max-h-[58dvh]'), 'trip planner tips are not capped short of the card');
-assert(plannerModals.includes('id="close-help-btn"') && plannerModals.includes('text-gray-700 dark:text-gray-200'), 'Tips close uses ink on a chip');
+assert(/id="close-help-btn"[^>]*class="nt-icon-btn/.test(plannerModals), 'Tips close uses the shared ink-on-chip icon button');
 assert(!plannerModals.includes('text-gray-50 hover:text-gray-700'), 'Tips close is not white-on-white');
 
 const fareUi = readFileSync(new URL('../src/lib/live-board-ui.js', import.meta.url), 'utf8');
@@ -492,7 +492,7 @@ assert(!hubModals.includes('the look goes back to Classic light'), 'Check for Up
 assert(!hubModals.includes('stuck copy'), 'Check for Updates does not mention stuck copy');
 assert(hubModals.includes('id="messages-thread-contact-hint"'), 'Feedback Hub contact hint is present');
 assert(hubModals.includes('#messages-thread-contact.nt-contact-invalid'), 'invalid contact uses a red border');
-assert(hubModals.includes('Unofficial & Independent'), 'About unofficial pill present');
+assert(hubModals.includes('Unofficial & independent'), 'About unofficial pill present');
 assert(hubModals.includes('bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100'), 'About unofficial pill uses readable surface contrast');
 assert(hubModals.includes('#feedback-panel .inbox-bubble-own'), 'admin inbox shares WhatsApp own-bubble tokens');
 assert(hubModals.includes('#feedback-panel .inbox-bubble-other'), 'admin inbox shares WhatsApp other-bubble tokens');

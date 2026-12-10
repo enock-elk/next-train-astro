@@ -959,6 +959,41 @@ html[data-colour-pack="earthy"].dark #grid-swap-dir-btn svg {
 html[data-colour-pack="earthy"] #grid-swap-dir-btn svg {
   background-color: transparent !important;
 }
+.nt-route-sheet-body {
+  background-color: var(--nt-canvas);
+}
+.nt-region-chip {
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  background-color: transparent;
+  color: var(--nt-text-muted);
+  border: 1px solid var(--nt-border);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.nt-region-chip.is-active {
+  background-color: var(--nt-tonal);
+  color: var(--nt-tonal-fg);
+  border-color: transparent;
+}
+html[data-colour-pack="contrast"] .nt-region-chip.is-active {
+  border-color: var(--nt-tonal-fg);
+}
+#pinned-section a {
+  background-color: var(--nt-tonal);
+  color: var(--nt-text);
+}
+#pinned-section a:hover {
+  background-color: var(--nt-tonal-hover);
+}
+#pinned-section .nt-pinned-label {
+  color: var(--nt-tonal-fg);
+}
+html[data-colour-pack="contrast"] #pinned-section {
+  border: 1px solid var(--nt-border);
+}
 html[data-colour-pack="earthy"] #pinned-section {
   border-color: #cfc6b4;
 }
@@ -1949,6 +1984,15 @@ html[data-colour-pack="contrast"] .nt-card {
   background-color: var(--nt-primary) !important;
   color: var(--nt-primary-fg) !important;
 }
+/* Primitives set display; JS still hides them with Tailwind's .hidden. */
+.nt-btn-primary.hidden,
+.nt-btn-tonal.hidden,
+.nt-btn-ghost.hidden,
+.nt-icon-btn.hidden,
+.nt-chip.hidden,
+.nt-list-row.hidden {
+  display: none !important;
+}
 .nt-btn-primary:hover {
   background-color: var(--nt-primary-hover) !important;
 }
@@ -1968,6 +2012,77 @@ html[data-colour-pack="contrast"] .nt-btn-tonal {
 }
 .nt-btn-ghost:hover {
   background-color: color-mix(in srgb, var(--nt-text) 7%, transparent) !important;
+}
+.nt-btn-neutral,
+.nt-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--nt-radius-control);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.nt-btn-neutral {
+  background-color: color-mix(in srgb, var(--nt-text) 8%, var(--nt-surface)) !important;
+  color: var(--nt-text) !important;
+}
+.nt-btn-neutral:hover {
+  background-color: color-mix(in srgb, var(--nt-text) 13%, var(--nt-surface)) !important;
+}
+.nt-btn-danger {
+  background-color: #dc2626 !important;
+  color: #fff !important;
+}
+.nt-btn-danger:hover {
+  background-color: #b91c1c !important;
+}
+html[data-colour-pack="contrast"] .nt-btn-neutral {
+  box-shadow: inset 0 0 0 1px var(--nt-border);
+}
+.nt-btn-neutral.hidden,
+.nt-btn-danger.hidden {
+  display: none !important;
+}
+.nt-confirm-card {
+  background-color: var(--nt-surface);
+  color: var(--nt-text);
+  border-radius: var(--nt-radius-card);
+  box-shadow: 0 24px 48px color-mix(in srgb, #000 24%, transparent);
+}
+html.dark .nt-confirm-card,
+html[data-colour-pack="contrast"] .nt-confirm-card {
+  border: 1px solid var(--nt-border-subtle);
+}
+.nt-confirm-card h3 {
+  color: var(--nt-text);
+}
+.nt-confirm-card h3 + p {
+  color: var(--nt-text-muted) !important;
+}
+.nt-confirm-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  background-color: var(--nt-tonal);
+  color: var(--nt-tonal-fg);
+}
+.nt-confirm-icon.is-danger {
+  background-color: color-mix(in srgb, #dc2626 12%, var(--nt-surface));
+  color: #dc2626;
+}
+html.dark .nt-confirm-icon.is-danger {
+  background-color: color-mix(in srgb, #dc2626 22%, var(--nt-surface));
+  color: #f87171;
 }
 .nt-btn-sm {
   min-height: 2rem;
@@ -2003,6 +2118,9 @@ html[data-colour-pack="contrast"] .nt-btn-tonal {
 }
 .nt-list-row + .nt-list-row {
   border-top: 1px solid var(--nt-border-subtle);
+}
+.nt-row-icon {
+  color: var(--nt-text-muted);
 }
 
 .nt-icon-btn {

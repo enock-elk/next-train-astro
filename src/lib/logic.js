@@ -2648,7 +2648,7 @@ export async function handleRegionChange(newRegion, selectElement = null) {
     }
 
     try { history.pushState({ modal: 'region-confirm' }, '', '#regionconfirm'); } catch (e) {}
-    if (title) title.textContent = 'Switch Region?';
+    if (title) title.textContent = 'Switch region?';
     if (desc) desc.textContent = `Are you sure you want to switch to ${regionDisplayName(newRegion)}?`;
 
     if (typeof window !== 'undefined' && typeof window.closeAppHub === 'function') {

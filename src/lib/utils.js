@@ -466,6 +466,11 @@ export function formatRouteLabelHtml(raw) {
 }
 
 /** Visible "JHB" stands for Johannesburg. Ids such as JHB_WEST are left alone. */
+/** Corridor group names in sentence case ("Northern corridor"). Line names stay proper nouns. */
+export function corridorEyebrowLabel(label) {
+    return String(label || '').replace(/\b(Corridor|Routes)\b/g, (w) => w.toLowerCase());
+}
+
 export function expandJhbLabel(text) {
     return String(text ?? '').replace(/\bJHB\b/g, 'Johannesburg');
 }

@@ -19,7 +19,7 @@ import { orderGridTrainIds, getRuntimeGridOrderRecord } from './grid-order.js';
 import { 
     normalizeStationName, timeToSeconds, formatTimeDisplay, isRealTime, isExpressSkip,
     isVariantStationName, mergeVariantLabels, viaCodesFromGridOrderRecord, escapeHTML, safeStorage,
-    formatRouteLabelHtml, formatRouteLabelPlain, expandJhbLabel, fitRouteNameNodes, fitJhbNodes, routePrimaryGridDirection, shortSharedSourceLabel, lineSwatchClass, routeInkClass, trainEndLabelHtml,
+    formatRouteLabelHtml, formatRouteLabelPlain, expandJhbLabel, corridorEyebrowLabel, fitRouteNameNodes, fitJhbNodes, routePrimaryGridDirection, shortSharedSourceLabel, lineSwatchClass, routeInkClass, trainEndLabelHtml,
     scheduleCacheSlot, routeSheetKeyForDay, warningTriangleSvg, gridNoticeShowsOnDay,
     resolveOperatingDayType, simUsesSpecificDate, sheetStationTitle, timetableStationName
 } from './utils.js';
@@ -238,18 +238,18 @@ export const Renderer = {
         if (savedDefault && routes[savedDefault] && savedDefault !== 'special_event') {
             const r = routes[savedDefault];
             const isActive = r.id === activeRouteId;
-            const activeBg = isActive ? 'bg-blue-50 dark:bg-blue-900/20 font-black text-blue-700 dark:text-blue-300' : 'hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-800 dark:text-gray-200 font-bold';
+            const activeBg = isActive ? 'font-black' : 'font-bold';
             const dotColor = Renderer._getDotColor(r.colorClass);
             const pinBar = lineSwatchClass(r.colorClass, 'bg');
             
             html += `
-                <div id="pinned-section" class="mb-3 rounded-xl overflow-hidden border border-blue-200 dark:border-blue-900/50 shadow-sm">
+                <div id="pinned-section" class="mb-3 rounded-xl overflow-hidden">
                     <li class="list-none">
                         <a class="flex items-stretch ${activeBg} transition-colors cursor-pointer text-sm" data-route-id="${r.id}">
                             <span class="nt-line-bar w-1 shrink-0 ${pinBar}" aria-hidden="true"></span>
                             <div class="flex items-center min-w-0 flex-1 py-3 pl-3 pr-2">
                                 <span class="w-3 h-3 rounded-full mr-3 flex-shrink-0 ${dotColor} ${isActive ? 'ring-2 ring-blue-300 dark:ring-blue-700' : ''}"></span>
-                                <span class="text-[10px] font-black text-blue-500 dark:text-blue-400 uppercase tracking-widest mr-2 flex-shrink-0">Pinned:</span>
+                                <span class="nt-pinned-label text-xs font-semibold mr-2 flex-shrink-0">Pinned</span>
                                 <span class="truncate" data-route-raw="${escapeHTML(r.name)}">${formatRouteLabelHtml(r.name)}</span>
                             </div>
                         </a>
@@ -260,8 +260,9 @@ export const Renderer = {
 
         categoryOrder.forEach(cat => {
             if (groups[cat]) {
-                html += `<li class="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest text-center pb-2 pt-4 list-none select-none" data-jhb-short="${escapeHTML(cat)}" data-jhb-long="${escapeHTML(expandJhbLabel(cat))}">${escapeHTML(cat)}</li>`;
-                html += `<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 mb-4 overflow-hidden divide-y divide-gray-100 dark:divide-gray-700">`;
+                const catShort = corridorEyebrowLabel(cat);
+                html += `<li class="nt-eyebrow px-1 pb-2 pt-4 list-none select-none" data-jhb-short="${escapeHTML(catShort)}" data-jhb-long="${escapeHTML(corridorEyebrowLabel(expandJhbLabel(cat)))}">${escapeHTML(catShort)}</li>`;
+                html += `<div class="nt-card mb-4 py-1 overflow-hidden">`;
                 
                 groups[cat].forEach(r => {
                     const isActive = r.id === activeRouteId;
@@ -278,7 +279,7 @@ export const Renderer = {
                                             <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2" ry="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path><path d="M8 15h0"></path><path d="M16 15h0"></path></svg>
                                         </div>
                                         <span class="truncate" data-route-raw="${escapeHTML(r.name)}">${displayName}</span>
-                                        <span class="ml-2 text-[8px] bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-1.5 py-0.5 rounded uppercase font-black tracking-widest flex-shrink-0">Soon</span>
+                                        <span class="nt-chip ml-2 flex-shrink-0">Soon</span>
                                     </div>
                                 </a>
                             </li>

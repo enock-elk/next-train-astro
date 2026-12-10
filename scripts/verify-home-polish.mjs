@@ -547,7 +547,7 @@ const hubModals = readFileSync(new URL('../src/components/HubModals.astro', impo
 assert(hubModals.includes('#feedback-panel .feedback-thread-chat.nt-pack-wallpaper'), 'feedback wallpaper is scoped darker than bubbles');
 assert(hubModals.includes('color-mix(in srgb, #111827 6%, color-mix(in srgb, var(--nt-chrome-header) 16%, var(--nt-canvas)))'), 'feedback wallpaper uses the community wash');
 assert(hubModals.includes('id="about-champions"') && hubModals.includes('Next Train Champions'), 'About has Next Train Champions under admin credits');
-assert(hubModals.indexOf('Built & Maintained By') < hubModals.indexOf('id="about-champions"'), 'Champions sit below Built & Maintained');
+assert(hubModals.indexOf('Built & maintained by') < hubModals.indexOf('id="about-champions"'), 'Champions sit below Built & Maintained');
 const championsJs = readFileSync(new URL('../src/lib/community-champions.js', import.meta.url), 'utf8');
 assert(championsJs.includes('whatsappChannel') && championsJs.includes('facebook') && championsJs.includes('COMMUNITY_CHAMPIONS_PATH'), 'champions load WhatsApp, channel, and Facebook from RTDB');
 assert(championsJs.includes("config/community_champions") && championsJs.includes('fetchCommunityChampions'), 'About fetches champions from config/community_champions');

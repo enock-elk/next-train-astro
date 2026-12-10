@@ -787,7 +787,11 @@ assert(hubModals.includes('id="nt-admin-publish-train"'), 'admin nearby sheet ca
     assert(ridePings.includes('RIDE_GPS_STALE_MS'), 'GPS stale window is exported');
     assert(ridePings.includes('ONBOARD_FAST_PING_MS = 5 * 1000'), 'a moving train publishes every 5 seconds');
     assert(ridePings.includes('ONBOARD_STATIONARY_PING_MS = 8 * 1000'), 'a parked train publishes every 8 seconds');
-    assert(ridePings.includes('armRidePingOnDisconnect'), 'sharer arms onDisconnect cleanup');
+    assert(ridePings.includes('armRidePingOnDisconnect'), 'sharer cancels a leftover onDisconnect delete');
+    assert(ridePings.includes('must not delete the ping'), 'a dropped socket must not delete the live share');
+    assert(!ridePings.includes('od.remove()'), 'ride pings are not removed on disconnect');
+    assert(!ridePings.includes("() => stopRidePingsListener(routeId)"), 'a listener error does not unsubscribe');
+    assert(!ridePings.includes("queueOnboardPause('offline')"), 'a false offline flag does not pause the share');
     assert(ridePings.includes('STATIONARY_AUTO_STOP_MS'), 'prolonged stationary sharing auto-stops');
     assert(ridePings.includes('startBackgroundTicker(') && ridePings.includes('ONBOARD_LOOP_TICK_MS'), 'onboard loop ticks from a Web Worker so background throttling cannot starve it');
     assert(ridePings.includes('SHARE_PROMPT_TIMEOUT_MS = 90 * 1000'), 'unanswered share prompts stop the share after 90 seconds');

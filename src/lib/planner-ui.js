@@ -4247,17 +4247,11 @@ export function initPlanner() {
     if (locateBtn) {
         locateBtn.addEventListener('click', () => {
             const icon = locateBtn.querySelector('svg');
-            if (icon) icon.classList.add('animate-spin'); 
-            
-            if (!navigator.geolocation) {
-                if (typeof showToast === 'function') showToast("Geolocation is not supported.", "error");
-                if (icon) icon.classList.remove('animate-spin');
-                return;
-            }
+            if (icon) icon.classList.add('animate-spin');
 
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    const { latitude: userLat, longitude: userLon } = position.coords;
+            import('./geo-watch.js').then(({ requestGeoLocateFix }) => requestGeoLocateFix({ purpose: 'planner' })).then((fix) => {
+                    const userLat = fix.lat;
+                    const userLon = fix.lng;
                     let candidates = [];
                     const globalIndex = $globalStationIndex.get();
                     const weekdaySheets = weekdaySheetsForRoute(
@@ -4295,12 +4289,14 @@ export function initPlanner() {
                         if (typeof showToast === 'function') showToast("No stations found nearby.", "error");
                     }
                     if (icon) icon.classList.remove('animate-spin');
-                },
-                () => {
+            }).catch((err) => {
+                    if (err?.cancelled || err?.code === 1) {
+                        if (icon) icon.classList.remove('animate-spin');
+                        return;
+                    }
                     if (typeof showToast === 'function') showToast("Could not retrieve location.", "error");
                     if (icon) icon.classList.remove('animate-spin');
-                }
-            );
+            });
         });
     }
 

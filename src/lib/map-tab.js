@@ -30,7 +30,8 @@ import { relaxLiveShareGuards } from './features.js';
 import { isAdminAuthed } from './admin-chrome.js';
 import { bindMapOverrideSaveListener } from './map-overrides.js';
 import { getLiveTrainFollow } from './live-train-follow.js';
-import { formatGpsPingAge, formatLastSeenWithPingClock, gpsPingSuccessAt, RIDE_GPS_STALE_MS } from './gps-freshness.js';
+import { formatGpsPingAge, formatLastSeenWithPingClock, gpsPingSuccessAt, RIDE_COAST_MAX_MS, RIDE_GPS_STALE_MS } from './gps-freshness.js';
+import { prepareShareSensors } from './permissions.js';
 import {
     acquireGeoWatch,
     releaseGeoWatch,
@@ -430,7 +431,7 @@ export function trackingDisplayState({ cancelled, stuck, trackingState, pauseRea
     if (stuck) return 'Stuck';
     const state = String(trackingState || '');
     const reason = String(pauseReason || '');
-    const stale = !Number(pingAt) || (Date.now() - Number(pingAt)) >= RIDE_GPS_STALE_MS;
+    const stale = !Number(pingAt) || (Date.now() - Number(pingAt)) >= Math.max(RIDE_COAST_MAX_MS, RIDE_GPS_STALE_MS);
     if (state === 'paused' && reason !== 'staleGps') return 'Paused';
     if (stale || reason === 'staleGps') return 'GPS lost';
     if (speedKmh != null && speedKmh >= 5) return 'Moving';
@@ -514,7 +515,7 @@ function firstFiniteMetric(...vals) {
 function trackingIsPaused(active, marker = null, pingAt = 0) {
     if ((marker?.trackingState || active?.trackingState) === 'paused') return true;
     const t = Number(pingAt || 0);
-    return !!(active?.trainId) && (!t || (Date.now() - t) >= RIDE_GPS_STALE_MS);
+    return !!(active?.trainId) && (!t || (Date.now() - t) >= Math.max(RIDE_COAST_MAX_MS, RIDE_GPS_STALE_MS));
 }
 
 function readMapOverlayPos(key) {
@@ -1942,12 +1943,16 @@ export async function locateOnMapTab() {
         setStatus('Getting your location…');
     }
     try {
-        const fix = await requestGeoLocateFix();
+        const fix = await requestGeoLocateFix({ purpose: 'map' });
         applyGeoFix(fix);
         setStatus(`You’re here · ±${Math.round(lastCoords.accuracy || 0)} m`);
         postFixToMap('nt-map-locate', lastCoords);
         return { ok: true, coords: lastCoords };
     } catch (e) {
+        if (e?.cancelled) {
+            if (!lastCoords) setStatus('');
+            return { ok: false, cancelled: true };
+        }
         if (lastCoords) return { ok: true, coords: lastCoords };
         const msg = e?.code === 1
             ? 'Location permission denied'
@@ -2386,7 +2391,11 @@ export async function startOnTrainShare({
 } = {}) {
     lastShareRequest = { trainId, station, destination, routeId, source, scheduledTime, intent: 'onboard', adminOverrideRole };
     triggerHaptic();
-    requestMotionPermission();
+    const sensors = await prepareShareSensors();
+    if (sensors.location === 'denied' || sensors.location === 'cancelled' || sensors.location === 'unsupported') {
+        if (sensors.location === 'unsupported') showToast('Location isn’t available on this device.', 'error');
+        return { ok: false, denied: sensors.location === 'denied' };
+    }
     const id = trainId === 'trip' ? null : (trainId || null);
     if (!routeId) {
         showToast('Pick a corridor first', 'error');
@@ -3238,7 +3247,7 @@ function tickTrackingShareReadout() {
     if (seen && place) seen.textContent = trackingLastSeenLine(place, at);
     const cardState = card?.getAttribute('data-nt-track-state') || '';
     const saidHeld = /Paused|Cancelled|Stuck|GPS lost/.test(cardState);
-    if ((Date.now() - at) >= RIDE_GPS_STALE_MS && !saidHeld) {
+    if ((Date.now() - at) >= Math.max(RIDE_COAST_MAX_MS, RIDE_GPS_STALE_MS) && !saidHeld) {
         import('./ride-pings.js').then((ride) => {
             const active = ride.getActiveShare?.();
             const own = active

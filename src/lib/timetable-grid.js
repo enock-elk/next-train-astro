@@ -2,7 +2,7 @@
  * Full timetable grid UI + route deep-link handling
  */
 import { ROUTES, HOLIDAY_NAMES } from './config.js';
-import { safeStorage, escapeHTML, routeArrowSvg, routePrimaryGridDirection, scheduleCacheSlot, normalizeScheduleSheetDay, schedulesBelongToRoute } from './utils.js';
+import { safeStorage, escapeHTML, displayStationName, routeArrowSvg, routePrimaryGridDirection, scheduleCacheSlot, normalizeScheduleSheetDay, schedulesBelongToRoute } from './utils.js';
 import { $currentRouteId, $userRegion, $schedules, $fullDatabase, $globalExclusions, $globalDisruptions, $opsOverlaysReady } from '../store.js';
 import { loadAllSchedules, ensureRoutePinnedForRegion, processRouteDataFromDBAsync } from './logic.js';
 import { showToast, triggerHaptic, openSmoothModal, closeSmoothModal, switchTab, toggleDropdownScrim, yieldToPaint } from './ui.js';
@@ -752,8 +752,8 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
         if (!modal || modal.classList.contains('hidden')) return;
     }
 
-    const destName = window.Renderer._applyUIIntercepts(direction === 'A' ? route.destA : route.destB).toUpperCase();
-    const oppositeDestName = window.Renderer._applyUIIntercepts(direction === 'A' ? route.destB : route.destA).toUpperCase();
+    const destName = displayStationName(window.Renderer._applyUIIntercepts(direction === 'A' ? route.destA : route.destB));
+    const oppositeDestName = displayStationName(window.Renderer._applyUIIntercepts(direction === 'A' ? route.destB : route.destA));
     let effectiveDate = 'Standard Schedule';
     if (schedule.lastUpdated) {
         const cleanDate = String(schedule.lastUpdated).replace(/^last updated[:\s-]*/i, '').trim();
@@ -764,7 +764,7 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
     if (headerTitle) {
         headerTitle.innerHTML = `
             <div class="flex flex-col w-full min-w-0 leading-tight">
-                <span class="text-xs font-black uppercase text-blue-600 dark:text-blue-400 tracking-wider truncate">Showing Trains To ${escapeHTML(destName)}</span>
+                <span class="text-sm font-bold text-blue-600 dark:text-blue-400 truncate">Showing trains to ${escapeHTML(destName)}</span>
                 <span class="text-[9px] text-gray-400 font-mono truncate">${escapeHTML(effectiveDate)}</span>
             </div>`;
     }
@@ -774,7 +774,7 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
     const isPub = sheetDayType === 'public_holiday';
     const wkLabel = 'Mon - Fri';
     const satLabel = isWc ? 'Saturday' : 'Sat / Hol';
-    const pubLabel = 'Public Holiday';
+    const pubLabel = 'Public holiday';
     const dayDisplay = isPub ? pubLabel : (isSat ? satLabel : wkLabel);
     const shareUrl = buildGridShareUrl(routeId, direction, sheetDayType);
 
@@ -834,7 +834,7 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
                         ${wkLabel}
                     </li>
                     <li data-day="saturday" role="option" class="px-4 py-3 text-sm font-bold cursor-pointer ${isWc ? 'border-b' : ''} flex items-center ${satSelected ? 'is-on' : ''}">
-                        ${satLabel}${!routeHasSaturdayService(scheds) ? '<span class="ml-2 text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">No trains</span>' : ''}
+                        ${satLabel}${!routeHasSaturdayService(scheds) ? '<span class="ml-2 text-[11px] font-semibold text-amber-600 dark:text-amber-400">No trains</span>' : ''}
                     </li>
                     ${pubOption}
                 </ul>

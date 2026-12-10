@@ -18,7 +18,7 @@ import { withBase } from '../lib/config.js';
         <div id="feedback-modal-scroll" data-feedback-scroll class="px-4 pt-3 pb-3 overflow-y-auto flex-grow flex flex-col gap-3 custom-scrollbar min-h-0">
             <div id="feedback-reply-context" class="hidden"></div>
             <div id="feedback-type-wrap">
-                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-2 tracking-wider">What's on your mind?</label>
+                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-2">What's on your mind?</label>
                 <div class="relative">
                     <select id="feedback-type" class="w-full p-3.5 pr-10 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all shadow-inner appearance-none">
                         <option value="general">General Feedback</option>
@@ -31,10 +31,10 @@ import { withBase } from '../lib/config.js';
                 </div>
             </div>
             <div class="flex flex-col flex-1 shrink-0 min-h-[12rem]">
-                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1 tracking-wider" for="feedback-text">Details</label>
+                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1" for="feedback-text">Details</label>
                 <div class="relative flex-1 min-h-[11rem]">
                     <textarea id="feedback-text" class="w-full h-full min-h-[11rem] p-3.5 pb-12 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all shadow-inner resize-none" placeholder="Tell us what you noticed..."></textarea>
-                    <label for="feedback-file" class="absolute right-2 bottom-2 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400 bg-white/90 dark:bg-gray-900/80 border border-gray-200 dark:border-gray-600 cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 focus-within:ring-2 focus-within:ring-blue-400" title="Attach images or PDFs, up to 4, 5MB each">
+                    <label for="feedback-file" class="absolute right-2 bottom-2 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold text-gray-500 dark:text-gray-400 bg-white/90 dark:bg-gray-900/80 border border-gray-200 dark:border-gray-600 cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 focus-within:ring-2 focus-within:ring-blue-400" title="Attach images or PDFs, up to 4, 5MB each">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
                         Attach
                         <input type="file" id="feedback-file" class="sr-only" accept="image/*,.pdf" multiple>
@@ -52,7 +52,7 @@ import { withBase } from '../lib/config.js';
                 <p id="feedback-mod-hint" class="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 min-h-[1rem]" aria-live="polite"></p>
             </div>
             <div class="pt-2 border-t border-gray-100 dark:border-gray-700">
-                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1 tracking-wider">WhatsApp / Email (Optional)</label>
+                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">WhatsApp or email (optional)</label>
                 <input type="text" id="feedback-email" maxlength="64" class="w-full p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all shadow-inner" placeholder="Only if you want a reply">
                 <p id="feedback-email-hint" class="mt-1.5 text-[11px] font-semibold text-red-600 dark:text-red-400 empty:hidden" aria-live="polite"></p>
                 <p class="text-[9px] text-gray-400 mt-1.5 leading-snug">
@@ -79,7 +79,7 @@ import { withBase } from '../lib/config.js';
     <div class="bg-white/95 dark:bg-gray-900/95 backdrop-blur-2xl rounded-2xl shadow-2xl w-full max-w-sm max-h-[90dvh] flex flex-col transform transition-all scale-95 border border-white/40 dark:border-gray-700/50 overflow-hidden">
         <div class="p-4 border-b border-gray-200/50 dark:border-gray-800/50 flex justify-between items-center shrink-0">
             <div class="min-w-0 pr-2">
-                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Live board</p>
+                <p class="nt-eyebrow">Live board</p>
                 <h3 id="train-report-title" class="text-base font-black text-gray-900 dark:text-white tracking-tight truncate">Report this train</h3>
                 <p id="train-report-sub" class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 leading-snug"></p>
             </div>
@@ -101,7 +101,7 @@ import { withBase } from '../lib/config.js';
             <!-- Step 1: status -->
             <div id="tr-step-status" class="space-y-3">
                 <div id="tr-ride-actions" class="hidden space-y-2 pb-3 mb-1 border-b border-gray-100 dark:border-gray-800">
-                    <p class="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Are you on it?</p>
+                    <p class="text-[11px] font-bold text-gray-500 dark:text-gray-400">Are you on it?</p>
                     <button type="button" id="tr-im-on-it" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold focus:outline-none">I’m on it</button>
                     <button type="button" id="tr-im-waiting" class="w-full py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 text-sm font-bold focus:outline-none">I’m waiting</button>
                 </div>
@@ -137,7 +137,7 @@ import { withBase } from '../lib/config.js';
                     <button type="button" data-tr-bucket="unsure" class="tr-bucket-btn w-full py-2.5 px-3 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-bold text-gray-800 dark:text-gray-200 hover:border-blue-500 focus:outline-none">Not sure</button>
                 </div>
                 <div>
-                    <label for="tr-note" class="block text-[11px] font-bold text-gray-500 uppercase mb-1.5 tracking-wider">Add a note (optional)</label>
+                    <label for="tr-note" class="block text-[11px] font-bold text-gray-500 mb-1.5">Add a note (optional)</label>
                     <textarea id="tr-note" rows="2" maxlength="280" class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none" placeholder="Anything else we should know?"></textarea>
                 </div>
                 <p id="tr-error" class="text-xs font-bold text-red-600 dark:text-red-400 min-h-[1rem]"></p>
@@ -166,7 +166,7 @@ import { withBase } from '../lib/config.js';
 <!-- Corroboration prompt: overdue at this station, or on that train — never behind it -->
 <div id="delay-ask-sheet" class="hidden fixed inset-x-0 bottom-0 z-[125] px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pointer-events-none" aria-hidden="true">
     <div class="pointer-events-auto mx-auto max-w-md rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-white dark:bg-gray-900 shadow-2xl p-4">
-        <p class="text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400">Live report</p>
+        <p class="text-[10px] font-black text-amber-700 dark:text-amber-400">Live report</p>
         <p id="delay-ask-title" class="text-sm font-black text-gray-900 dark:text-white mt-0.5">Train</p>
         <p id="delay-ask-body" class="text-[12px] text-gray-600 dark:text-gray-300 mt-1 leading-snug">A commuter reported this train. Still true from where you are?</p>
         <div class="mt-3 grid grid-cols-3 gap-2">
@@ -183,10 +183,10 @@ import { withBase } from '../lib/config.js';
         <div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
         <div class="p-4 border-b border-gray-200/80 dark:border-gray-800 flex justify-between items-center shrink-0">
             <div class="min-w-0 pr-2">
-                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Live board</p>
+                <p class="nt-eyebrow">Live board</p>
                 <h3 class="text-base font-black text-gray-900 dark:text-white tracking-tight">Commuter reports</h3>
             </div>
-            <button type="button" id="reports-feed-close" class="p-2 rounded-full bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300 transition focus:outline-none shrink-0" aria-label="Close">
+            <button type="button" id="reports-feed-close" class="nt-icon-btn focus:outline-none shrink-0" aria-label="Close">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
@@ -197,14 +197,14 @@ import { withBase } from '../lib/config.js';
 <!-- ABOUT -->
 <div id="about-modal" class="fixed inset-0 bg-white dark:bg-gray-900 z-[120] hidden flex flex-col items-center p-0 full-screen transition-opacity duration-300 overflow-y-auto">
     <div class="w-full max-w-2xl px-4 pt-3 pb-2 flex justify-end sticky top-0 bg-white dark:bg-gray-900 z-20">
-        <button type="button" id="close-about-btn" class="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition shadow-sm focus:outline-none">
+        <button type="button" id="close-about-btn" class="nt-icon-btn focus:outline-none">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
         </button>
     </div>
     <div class="w-full max-w-2xl px-6 pb-12 flex flex-col items-center text-center">
         <img src={withBase('icons/loading-logo-splash.webp')} class="w-20 h-20 mb-4 rounded-full" alt="Next Train Logo" width="80" height="80" onerror="this.style.display='none'">
         <h2 id="about-app-title" class="text-3xl font-black text-gray-900 dark:text-white mb-2 select-none cursor-pointer">Next Train</h2>
-        <div class="inline-flex items-center px-3 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 text-xs font-bold uppercase tracking-wider mb-6 border border-gray-300 dark:border-gray-600">Unofficial & Independent</div>
+        <div class="nt-chip mb-6">Unofficial & independent</div>
         <div class="text-center space-y-4 text-sm text-gray-600 dark:text-gray-300 leading-relaxed mb-8">
             <div class="flex flex-col items-center mb-3">
                 <span class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 mb-2 border border-gray-200 dark:border-gray-700" aria-hidden="true">
@@ -225,7 +225,7 @@ import { withBase } from '../lib/config.js';
             <p>On 3 December 2026, Next Train won Best Township Solution at the FNB App of the Year Awards. <a href="https://htxt.co.za/2026/12/zlto-takes-top-honours-at-fnb-app-of-the-year-2026/" target="_blank" rel="noopener noreferrer" class="underline">Hypertext</a> and <a href="https://stokveltalk.co.za/?p=1824" target="_blank" rel="noopener noreferrer" class="underline">Stokvel Talk</a> both list that category.</p>
         </div>
         <div class="w-full bg-gray-50 dark:bg-gray-800 rounded-xl p-4 mb-6 shadow-inner border border-gray-100 dark:border-gray-700">
-            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Built & Maintained By</p>
+            <p class="nt-eyebrow mb-3">Built & maintained by</p>
             <div class="space-y-2.5 mb-4">
                 <div class="text-center">
                     <p class="text-base font-bold text-gray-900 dark:text-white leading-tight">Enock Kazembe</p>
@@ -248,12 +248,12 @@ import { withBase } from '../lib/config.js';
             </div>
         </div>
         <div id="about-champions" class="hidden w-full bg-gray-50 dark:bg-gray-800 rounded-xl p-4 mb-6 shadow-inner border border-gray-100 dark:border-gray-700 text-left">
-            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1 text-center">Next Train Champions</p>
+            <p class="nt-eyebrow mb-1 text-center">Next Train Champions</p>
             <p class="text-[11px] text-gray-500 dark:text-gray-400 leading-snug mb-3 text-center">Community leaders who help keep Next Train up to date for fellow passengers.</p>
             <div id="about-champions-list" class="space-y-3"></div>
         </div>
         <div class="w-full mt-8 pt-5 border-t border-gray-100 dark:border-gray-800">
-            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Legal</p>
+            <p class="nt-eyebrow mb-3">Legal</p>
             <div class="flex justify-center items-center space-x-4">
                 <button type="button" class="hub-legal-link text-xs text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400 font-bold transition-colors cursor-pointer underline underline-offset-2 decoration-gray-300 dark:decoration-gray-600 focus:outline-none" data-legal="terms">Terms of Use</button>
                 <span class="text-gray-300 dark:text-gray-600 text-xs">|</span>
@@ -301,7 +301,7 @@ import { withBase } from '../lib/config.js';
         <div class="relative flex-1 min-h-0 flex flex-col">
         <div class="px-4 pt-1 pb-4 space-y-4 flex-1 min-h-0 overflow-y-auto custom-scrollbar" data-feedback-scroll data-account-scroll>
             <div id="account-error" class="hidden mx-1 rounded-2xl border border-red-200/80 dark:border-red-500/30 bg-red-50 dark:bg-red-950/40 px-3.5 py-3" role="alert">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-300">Couldn’t sign in</p>
+                <p class="text-[11px] font-semibold text-red-700 dark:text-red-300">Couldn’t sign in</p>
                 <p id="account-error-text" class="mt-1 text-[13px] font-medium text-red-800 dark:text-red-200 leading-snug"></p>
             </div>
 
@@ -335,7 +335,7 @@ import { withBase } from '../lib/config.js';
                         </button>
                     </div>
                     <div class="space-y-2">
-                        <p class="px-1 text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400 dark:text-gray-500">Settings</p>
+                        <p class="nt-eyebrow px-1">Settings</p>
                         <div class="overflow-hidden rounded-2xl border border-black/[0.04] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)] divide-y divide-black/[0.06] dark:divide-white/10 dark:border-white/10 dark:bg-[#1c1c1e]">
                             <button type="button" id="account-open-notifications" class="flex min-h-[60px] w-full items-center gap-3 px-4 py-3 text-left focus:outline-none active:bg-[#f4f7ff] dark:active:bg-white/[0.04]">
                                 <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4C8DFF]/10 text-[#4C8DFF]" aria-hidden="true">
@@ -371,7 +371,7 @@ import { withBase } from '../lib/config.js';
                         </div>
                     </div>
                     <div class="space-y-2">
-                        <p class="px-1 text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400 dark:text-gray-500">About</p>
+                        <p class="nt-eyebrow px-1">About</p>
                         <div class="overflow-hidden rounded-2xl border border-black/[0.04] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)] divide-y divide-black/[0.06] dark:divide-white/10 dark:border-white/10 dark:bg-[#1c1c1e]">
                             <a href={`${withBase('terms.html')}?from=account`} class="flex min-h-[56px] items-center justify-between gap-3 px-4 text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">
                                 Terms of Use
@@ -384,7 +384,7 @@ import { withBase } from '../lib/config.js';
                         </div>
                     </div>
                     <div class="space-y-2">
-                        <p class="px-1 text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400 dark:text-gray-500">Account</p>
+                        <p class="nt-eyebrow px-1">Account</p>
                         <div id="account-danger-actions" class="overflow-hidden rounded-2xl border border-black/[0.04] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)] divide-y divide-black/[0.06] dark:divide-white/10 dark:border-white/10 dark:bg-[#1c1c1e]">
                             <button type="button" id="account-signout-btn" data-account-action class="min-h-[56px] w-full px-4 text-left text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white focus:outline-none active:bg-[#f4f7ff] dark:active:bg-white/[0.04]">
                                 Sign out
@@ -591,7 +591,7 @@ import { withBase } from '../lib/config.js';
                 </div>
             </div>
 
-            <p id="account-prefs-label" class="hidden px-1 text-[12px] font-normal uppercase tracking-wide text-gray-500 dark:text-gray-500">Preferences</p>
+            <p id="account-prefs-label" class="hidden nt-eyebrow px-1">Preferences</p>
             <div id="account-settings-host" class="space-y-3 hidden"></div>
 
             <p id="account-legal-footer" class="px-1 pb-2 text-center text-[12px] font-normal text-gray-500 dark:text-gray-400 leading-relaxed">
@@ -660,27 +660,27 @@ import { withBase } from '../lib/config.js';
             </div>
             <div id="account-points-panel" class="space-y-3">
                 <div class="rounded-[12px] bg-white dark:bg-[#1c1c1e] px-4 py-3">
-                    <p class="text-[12px] font-normal uppercase tracking-wide text-gray-500 mb-1">Your level</p>
+                    <p class="nt-eyebrow mb-1">Your level</p>
                     <p id="account-points-progress" class="text-[13px] font-normal text-gray-600 dark:text-gray-300 leading-snug"></p>
                     <div class="mt-2 h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
                         <div id="account-points-bar" class="h-full rounded-full bg-amber-500" style="width:0%"></div>
                     </div>
                 </div>
                 <div class="rounded-[12px] bg-white dark:bg-[#1c1c1e] px-4 py-3">
-                    <p class="text-[12px] font-normal uppercase tracking-wide text-gray-500 mb-2">Levels</p>
+                    <p class="nt-eyebrow mb-2">Levels</p>
                     <ul id="account-tier-list" class="space-y-1.5 text-[13px] font-normal"></ul>
                 </div>
                 <div class="rounded-[12px] bg-white dark:bg-[#1c1c1e] px-4 py-3">
-                    <p class="text-[12px] font-normal uppercase tracking-wide text-gray-500 mb-2">Badges</p>
+                    <p class="nt-eyebrow mb-2">Badges</p>
                     <div id="account-badge-grid" class="grid grid-cols-3 gap-2"></div>
                     <p class="text-[12px] font-normal text-gray-400 mt-2 leading-snug">Streaks count Monday to Saturday. Sunday does not add a day and does not reset your streak.</p>
                 </div>
                 <div class="rounded-[12px] bg-white dark:bg-[#1c1c1e] px-4 py-3">
-                    <p class="text-[12px] font-normal uppercase tracking-wide text-gray-500 mb-2">How to earn points</p>
+                    <p class="nt-eyebrow mb-2">How to earn points</p>
                     <ul id="account-earn-list" class="space-y-1.5 text-[13px] font-normal text-gray-600 dark:text-gray-300"></ul>
                 </div>
                 <div id="account-contrib-wrap" class="rounded-[12px] bg-white dark:bg-[#1c1c1e] px-4 py-3">
-                    <p class="text-[12px] font-normal uppercase tracking-wide text-gray-500 mb-2">Your contributions</p>
+                    <p class="nt-eyebrow mb-2">Your contributions</p>
                     <ul id="account-contrib-list" class="space-y-1.5 text-[13px] font-normal text-gray-600 dark:text-gray-300"></ul>
                 </div>
             </div>
@@ -825,7 +825,7 @@ import { withBase } from '../lib/config.js';
             <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/80">
                 <button type="button" id="messages-thread-contact-toggle" class="w-full flex items-center gap-2 px-3 py-2 text-left focus:outline-none" aria-expanded="false" aria-controls="messages-thread-contact-panel">
                     <span class="min-w-0 flex-1">
-                        <span class="block text-[10px] font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400 leading-tight">Add contact details for a reply</span>
+                        <span class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 leading-tight">Add contact details for a reply</span>
                         <span id="messages-thread-contact-summary" class="block truncate text-[12px] font-semibold text-gray-800 dark:text-gray-100">Optional</span>
                     </span>
                     <svg id="messages-thread-contact-chevron" class="w-4 h-4 shrink-0 text-gray-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -1350,16 +1350,16 @@ import { withBase } from '../lib/config.js';
 
 <!-- LEAVE APP / EXTERNAL REDIRECT -->
 <div id="redirect-modal" class="fixed inset-0 bg-black bg-opacity-70 z-[125] hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300">
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm p-6 transform transition-all scale-95" id="redirect-modal-content">
+    <div class="nt-confirm-card w-full max-w-sm p-6 transform transition-all scale-95" id="redirect-modal-content">
         <div class="text-center">
-            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 dark:bg-blue-900 mb-4">
-                <svg class="h-6 w-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+            <div class="nt-confirm-icon mx-auto mb-4">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
             </div>
-            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Leave App?</h3>
+            <h3 class="nt-type-title mb-2">Leave app?</h3>
             <p id="redirect-message" class="text-sm text-gray-500 dark:text-gray-400 mb-6">You are about to visit an external website.</p>
-            <div class="flex space-x-3">
-                <button type="button" id="redirect-cancel-btn" class="flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium py-2 px-4 rounded-lg transition-colors">Cancel</button>
-                <button type="button" id="redirect-confirm-btn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-colors">Continue</button>
+            <div class="flex gap-3">
+                <button type="button" id="redirect-cancel-btn" class="flex-1 nt-btn-neutral focus:outline-none">Cancel</button>
+                <button type="button" id="redirect-confirm-btn" class="flex-1 nt-btn-primary focus:outline-none">Continue</button>
             </div>
         </div>
     </div>
@@ -1367,16 +1367,16 @@ import { withBase } from '../lib/config.js';
 
 <!-- REGION SWITCH CONFIRM (SPA parity — avoid accidental multi-MB region downloads) -->
 <div id="region-confirm-modal" class="fixed inset-0 bg-black bg-opacity-70 z-[120] hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300">
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm p-6 transform transition-all scale-95">
+    <div class="nt-confirm-card w-full max-w-sm p-6 transform transition-all scale-95">
         <div class="text-center">
-            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 dark:bg-blue-900 mb-4">
-                <svg class="h-6 w-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <div class="nt-confirm-icon mx-auto mb-4">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             </div>
-            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2" id="region-confirm-title">Switch Region?</h3>
+            <h3 class="nt-type-title mb-2" id="region-confirm-title">Switch region?</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-6" id="region-confirm-desc">Are you sure you want to switch region?</p>
-            <div class="flex space-x-3">
-                <button type="button" id="region-cancel-btn" class="flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium py-2 px-4 rounded-lg transition-colors">Cancel</button>
-                <button type="button" id="region-confirm-action-btn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-colors">Switch</button>
+            <div class="flex gap-3">
+                <button type="button" id="region-cancel-btn" class="flex-1 nt-btn-neutral focus:outline-none">Cancel</button>
+                <button type="button" id="region-confirm-action-btn" class="flex-1 nt-btn-primary focus:outline-none">Switch</button>
             </div>
         </div>
     </div>
@@ -1384,17 +1384,17 @@ import { withBase } from '../lib/config.js';
 
 <!-- CHECK FOR UPDATES: confirm before download / restart -->
 <div id="cache-clear-modal" class="fixed inset-0 bg-black bg-opacity-70 z-[140] hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300">
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm p-6 transform transition-all scale-95">
+    <div class="nt-confirm-card w-full max-w-sm p-6 transform transition-all scale-95">
         <div class="text-center">
-            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-orange-100 dark:bg-orange-900/30 mb-4">
-                <svg class="h-6 w-6 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m-15.357-2a8.001 8.001 0 0015.357 2m0 0H15"></path></svg>
+            <div class="nt-confirm-icon mx-auto mb-4">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m-15.357-2a8.001 8.001 0 0015.357 2m0 0H15"></path></svg>
             </div>
-            <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2 tracking-tight">Check for Updates?</h3>
+            <h3 class="nt-type-title mb-2">Check for updates?</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-2 leading-snug">This downloads the latest app onto this phone, then restarts Next Train.</p>
             <p class="text-[12px] text-gray-500 dark:text-gray-400 leading-snug mb-6">Your pinned route stays.</p>
-            <div class="flex space-x-3">
-                <button type="button" id="cache-clear-cancel-btn" class="flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium py-2.5 px-4 rounded-lg transition-colors focus:outline-none">Cancel</button>
-                <button type="button" id="cache-clear-confirm-btn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-md transition-colors focus:outline-none">Update</button>
+            <div class="flex gap-3">
+                <button type="button" id="cache-clear-cancel-btn" class="flex-1 nt-btn-neutral focus:outline-none">Cancel</button>
+                <button type="button" id="cache-clear-confirm-btn" class="flex-1 nt-btn-primary focus:outline-none">Update</button>
             </div>
         </div>
     </div>
@@ -1402,16 +1402,16 @@ import { withBase } from '../lib/config.js';
 
 <!-- SIGN OUT: same confirm sheet as Reset and Check for Updates. Sits above the account page. -->
 <div id="account-signout-modal" class="fixed inset-0 bg-black bg-opacity-70 z-[150] hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300">
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm p-6 transform transition-all scale-95">
+    <div class="nt-confirm-card w-full max-w-sm p-6 transform transition-all scale-95">
         <div class="text-center">
-            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 dark:bg-red-900/30 mb-4">
-                <svg class="h-6 w-6 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+            <div class="nt-confirm-icon is-danger mx-auto mb-4">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
             </div>
-            <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2 tracking-tight">Sign out?</h3>
+            <h3 class="nt-type-title mb-2">Sign out?</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-6 leading-snug">Sign out of this account?</p>
-            <div class="flex space-x-3">
-                <button type="button" id="account-signout-cancel-btn" class="flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium py-2.5 px-4 rounded-lg transition-colors focus:outline-none">Cancel</button>
-                <button type="button" id="account-signout-confirm-btn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-md transition-colors focus:outline-none">Sign out</button>
+            <div class="flex gap-3">
+                <button type="button" id="account-signout-cancel-btn" class="flex-1 nt-btn-neutral focus:outline-none">Cancel</button>
+                <button type="button" id="account-signout-confirm-btn" class="flex-1 nt-btn-danger focus:outline-none">Sign out</button>
             </div>
         </div>
     </div>
@@ -1419,16 +1419,16 @@ import { withBase } from '../lib/config.js';
 
 <!-- RESET THIS PHONE: keeps the user id, drops the saved route and offline copy. Account uses this same sheet. -->
 <div id="phone-reset-modal" class="fixed inset-0 bg-black bg-opacity-70 z-[140] hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300">
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm p-6 transform transition-all scale-95">
+    <div class="nt-confirm-card w-full max-w-sm p-6 transform transition-all scale-95">
         <div class="text-center">
-            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 dark:bg-red-900/30 mb-4">
-                <svg class="h-6 w-6 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            <div class="nt-confirm-icon is-danger mx-auto mb-4">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
             </div>
-            <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2 tracking-tight">Reset this App?</h3>
+            <h3 class="nt-type-title mb-2">Reset this app?</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-6 leading-snug">This clears saved routes, welcome, look, schedules, and offline copies on this phone.</p>
-            <div class="flex space-x-3">
-                <button type="button" id="phone-reset-cancel-btn" class="flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium py-2.5 px-4 rounded-lg transition-colors focus:outline-none">Cancel</button>
-                <button type="button" id="phone-reset-confirm-btn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-md transition-colors focus:outline-none">Reset</button>
+            <div class="flex gap-3">
+                <button type="button" id="phone-reset-cancel-btn" class="flex-1 nt-btn-neutral focus:outline-none">Cancel</button>
+                <button type="button" id="phone-reset-confirm-btn" class="flex-1 nt-btn-danger focus:outline-none">Reset</button>
             </div>
         </div>
     </div>
@@ -1436,13 +1436,16 @@ import { withBase } from '../lib/config.js';
 
 <!-- RESET THIS APP: weak connection still has the saved schedules -->
 <div id="phone-reset-network-modal" class="fixed inset-0 bg-black bg-opacity-70 z-[145] hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300">
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm p-6 transform transition-all scale-95">
+    <div class="nt-confirm-card w-full max-w-sm p-6 transform transition-all scale-95">
         <div class="text-center">
-            <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2 tracking-tight">Connection is weak</h3>
+            <div class="nt-confirm-icon is-danger mx-auto mb-4" aria-hidden="true">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path></svg>
+            </div>
+            <h3 class="nt-type-title mb-2">Connection is weak</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-6 leading-snug">Resetting clears the saved schedules. They may not load again until the connection is stronger.</p>
-            <div class="flex space-x-3">
-                <button type="button" id="phone-reset-network-cancel-btn" class="flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium py-2.5 px-4 rounded-lg transition-colors focus:outline-none">Cancel</button>
-                <button type="button" id="phone-reset-network-confirm-btn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-md transition-colors focus:outline-none">Reset anyway</button>
+            <div class="flex gap-3">
+                <button type="button" id="phone-reset-network-cancel-btn" class="flex-1 nt-btn-neutral focus:outline-none">Cancel</button>
+                <button type="button" id="phone-reset-network-confirm-btn" class="flex-1 nt-btn-danger focus:outline-none">Reset anyway</button>
             </div>
         </div>
     </div>
@@ -1450,16 +1453,16 @@ import { withBase } from '../lib/config.js';
 
 <!-- EXIT APP (PWA standalone back trap) -->
 <div id="exit-modal" class="fixed inset-0 bg-black bg-opacity-80 z-[140] hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300">
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-xs p-6 transform transition-all scale-95">
+    <div class="nt-confirm-card w-full max-w-xs p-6 transform transition-all scale-95">
         <div class="text-center">
-            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 dark:bg-red-900/30 mb-4">
-                <svg class="h-6 w-6 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+            <div class="nt-confirm-icon is-danger mx-auto mb-4">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
             </div>
-            <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2 tracking-tight">Exit App?</h3>
+            <h3 class="nt-type-title mb-2">Exit app?</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">Are you sure you want to close Next Train?</p>
-            <div class="flex space-x-3">
-                <button type="button" id="exit-cancel-btn" class="flex-1 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-bold py-2.5 px-4 rounded-lg transition-colors focus:outline-none">Stay</button>
-                <button type="button" id="exit-confirm-btn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-md transition-colors focus:outline-none">Exit</button>
+            <div class="flex gap-3">
+                <button type="button" id="exit-cancel-btn" class="flex-1 nt-btn-neutral focus:outline-none">Stay</button>
+                <button type="button" id="exit-confirm-btn" class="flex-1 nt-btn-danger focus:outline-none">Exit</button>
             </div>
         </div>
     </div>
@@ -1504,7 +1507,7 @@ import { withBase } from '../lib/config.js';
             <span id="notice-modal-signoff" class="nt-alert-signoff text-xs font-semibold leading-none tracking-wide">Next Train Ops</span>
             <div class="flex items-center gap-1.5">
                 <span id="notice-modal-pin" class="nt-alert-pin hidden" title="Pinned" aria-label="Pinned"></span>
-                <span id="notice-modal-sev-chip" class="nt-alert-chip inline-flex items-center shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider leading-none">Info</span>
+                <span id="notice-modal-sev-chip" class="nt-alert-chip inline-flex items-center shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none">Info</span>
                 <button type="button" id="notice-modal-x" onclick="if(location.hash==='#notice')history.back();else closeSmoothModal('notice-modal')" class="opacity-80 hover:opacity-100 focus:outline-none" aria-label="Close">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
@@ -1596,7 +1599,7 @@ import { withBase } from '../lib/config.js';
                     <h3 id="nt-live-tracker-title" class="text-lg font-black text-gray-900 dark:text-white tracking-tight">Live train</h3>
                     <p id="nt-live-tracker-sub" class="mt-1 text-[12px] text-gray-500 dark:text-gray-400 leading-snug">Where verified riders are on this corridor right now.</p>
                 </div>
-                <button type="button" id="nt-live-tracker-close" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 focus:outline-none" aria-label="Close">
+                <button type="button" id="nt-live-tracker-close" class="nt-icon-btn focus:outline-none" aria-label="Close">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>

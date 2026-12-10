@@ -2541,11 +2541,11 @@ export function executeRegionSwap(newRegion, isFromWelcomeScreen = false) {
         const nextRoute = ROUTES[nextRouteId];
         if (nextRoute && typeof document !== 'undefined') {
             const uiDestA = (typeof window !== 'undefined' && window.Renderer?._applyUIIntercepts)
-                ? window.Renderer._applyUIIntercepts(nextRoute.destA).toUpperCase()
-                : String(nextRoute.destA || '').replace(/ STATION/gi, '').toUpperCase();
+                ? window.Renderer._applyUIIntercepts(nextRoute.destA)
+                : String(nextRoute.destA || '').replace(/ STATION/gi, '');
             const uiDestB = (typeof window !== 'undefined' && window.Renderer?._applyUIIntercepts)
-                ? window.Renderer._applyUIIntercepts(nextRoute.destB).toUpperCase()
-                : String(nextRoute.destB || '').replace(/ STATION/gi, '').toUpperCase();
+                ? window.Renderer._applyUIIntercepts(nextRoute.destB)
+                : String(nextRoute.destB || '').replace(/ STATION/gi, '');
             const pretH = document.getElementById('pretoria-header');
             const pienH = document.getElementById('pienaarspoort-header');
             if (pretH) {
@@ -2648,7 +2648,7 @@ export async function handleRegionChange(newRegion, selectElement = null) {
     }
 
     try { history.pushState({ modal: 'region-confirm' }, '', '#regionconfirm'); } catch (e) {}
-    if (title) title.textContent = 'Switch Region?';
+    if (title) title.textContent = 'Switch region?';
     if (desc) desc.textContent = `Are you sure you want to switch to ${regionDisplayName(newRegion)}?`;
 
     if (typeof window !== 'undefined' && typeof window.closeAppHub === 'function') {

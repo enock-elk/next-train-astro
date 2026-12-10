@@ -22,8 +22,17 @@
   html.nt-keyboard .nt-sheet-above-nav {
     bottom: var(--nt-kb-h, 0px);
   }
+  .community-composer-shell {
+    background-color: var(--nt-surface) !important;
+    border-color: transparent !important;
+    box-shadow: var(--nt-shadow-card);
+  }
+  html.dark .community-composer-shell,
+  html[data-colour-pack="contrast"] .community-composer-shell {
+    border-color: var(--nt-border-subtle) !important;
+  }
   .community-composer-shell:focus-within {
-    box-shadow: 0 0 0 2px #3b82f6;
+    box-shadow: 0 0 0 2px var(--nt-primary);
   }
   .community-composer-shell.is-quoting #community-composer {
     padding-top: 0.4rem;
@@ -104,23 +113,15 @@
     padding: 0;
     border: 0;
     border-radius: 999px;
-    background: #e8eefc;
-    color: #1d4ed8;
+    background: var(--nt-tonal);
+    color: var(--nt-tonal-fg);
     box-shadow: none;
   }
   #community-composer-speak.hidden,
   #community-composer-write.hidden { display: none !important; }
   #community-composer-write {
-    background: #2563eb;
-    color: #fff;
-  }
-  html.dark #community-composer-speak {
-    background: #1e293b;
-    color: #e2e8f0;
-  }
-  html.dark #community-composer-write {
-    background: #2563eb;
-    color: #fff;
+    background: var(--nt-primary);
+    color: var(--nt-primary-fg);
   }
   #community-composer-speak svg,
   #community-composer-write svg {
@@ -542,16 +543,29 @@
     transform: none;
     transition: none;
   }
-  /* A little darker than the shared wash so the bubbles sit forward.
-     Alerts and Feedback Hub keep their own wallpaper. */
+  /* Community is the flat canvas: no doodle, no wash. Bubbles carry the
+     contrast. Alerts and Feedback Hub keep their own wallpaper. */
   #view-community .nt-pack-wallpaper {
-    background-color: color-mix(in srgb, #111827 6%, color-mix(in srgb, var(--nt-chrome-header) 16%, var(--nt-canvas)));
-  }
-  html.dark #view-community .nt-pack-wallpaper {
-    background-color: color-mix(in srgb, #000 8%, color-mix(in srgb, var(--nt-chrome-header) 16%, var(--nt-canvas)));
+    background-color: var(--nt-canvas);
   }
   #view-community .nt-pack-wallpaper::before {
-    opacity: 0.11;
+    opacity: 0;
+  }
+  #view-community .community-chrome {
+    background-color: var(--nt-canvas) !important;
+    border-bottom-color: var(--nt-border-subtle) !important;
+  }
+  #community-route-trigger {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    padding-left: 0.25rem;
+  }
+  #community-route-trigger:hover {
+    background-color: color-mix(in srgb, var(--nt-text) 5%, transparent) !important;
+  }
+  .community-day-chip {
+    font-size: 0.6875rem;
   }
   #view-community .community-route-row {
     z-index: 10;
@@ -565,17 +579,13 @@
     padding: 0.08rem 0.48rem;
     border: 0;
     border-radius: 999px;
-    background: color-mix(in srgb, #1d4ed8 14%, #fff);
-    color: #1d4ed8;
-    font-size: 10px;
-    font-weight: 700;
+    background: color-mix(in srgb, var(--nt-text) 7%, transparent);
+    color: var(--nt-text-muted);
+    font-size: 11px;
+    font-weight: 600;
     line-height: 1.25;
     letter-spacing: 0.01em;
     text-decoration: none;
-  }
-  html.dark #community-room-about {
-    background: color-mix(in srgb, #93c5fd 22%, #1f2937);
-    color: #dbeafe;
   }
   #community-route-list.has-more-below {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 0.95rem), transparent);
@@ -586,10 +596,7 @@
     z-index: 40;
   }
   #community-route-list:not(.hidden) {
-    background-color: #ffffff;
-  }
-  html.dark #community-route-list:not(.hidden) {
-    background-color: #1f2937;
+    background-color: var(--nt-surface);
   }
   .community-post-row {
     display: flex;
@@ -644,6 +651,7 @@
     pointer-events: none;
   }
   :root {
+    --nt-name-own: color-mix(in srgb, var(--nt-primary) 82%, var(--nt-text));
     --nt-name-0: #9f1239;
     --nt-name-1: #c2410c;
     --nt-name-2: #a16207;
@@ -654,7 +662,6 @@
     --nt-name-7: #4338ca;
     --nt-name-8: #7e22ce;
     --nt-name-9: #be185d;
-    --nt-name-own: #065f46;
   }
   html.dark {
     --nt-name-0: #fda4af;
@@ -667,7 +674,6 @@
     --nt-name-7: #c4b5fd;
     --nt-name-8: #e9d5ff;
     --nt-name-9: #f9a8d4;
-    --nt-name-own: #d1fae5;
   }
   .community-avatar-disc {
     background: color-mix(in srgb, var(--nt-avatar, #334155) 24%, #ffffff);
@@ -726,37 +732,40 @@
     flex-shrink: 0;
     height: auto;
   }
+  /* Own messages are a soft tint of the pack primary; everyone else sits on
+     the card colour. No edges in light; a quiet hairline in dark. */
   .community-bubble-own {
-    background: #d9fdd3;
-    color: #111827;
-    border-radius: 0.75rem 0.2rem 0.75rem 0.75rem;
+    background: color-mix(in srgb, var(--nt-primary) 14%, var(--nt-surface));
+    color: var(--nt-text);
+    border-radius: 1rem 0.3rem 1rem 1rem;
   }
   .dark .community-bubble-own {
-    background: #005c4b;
-    color: #e7f8f5;
+    background: color-mix(in srgb, var(--nt-primary) 28%, var(--nt-surface));
   }
   .community-bubble-other {
-    background: #ffffff;
-    color: #111827;
-    border-radius: 0.2rem 0.75rem 0.75rem 0.75rem;
-    border: 1px solid rgba(229, 231, 235, 0.9);
+    background: var(--nt-surface);
+    color: var(--nt-text);
+    border-radius: 0.3rem 1rem 1rem 1rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
   }
   .dark .community-bubble-other {
-    background: #1f2937;
-    color: #f3f4f6;
-    border-color: #374151;
+    box-shadow: inset 0 0 0 1px var(--nt-border-subtle);
+  }
+  html[data-colour-pack="earthy"] .community-bubble-own {
+    background: color-mix(in srgb, var(--nt-text) 10%, var(--nt-surface));
+  }
+  html[data-colour-pack="contrast"] .community-bubble-other,
+  html[data-colour-pack="contrast"] .community-bubble-own {
+    box-shadow: inset 0 0 0 1px var(--nt-border);
   }
   .community-post-row.is-selected .community-bubble-other {
-    background: #d3e4f7;
-  }
-  .dark .community-post-row.is-selected .community-bubble-other {
-    background: #243b53;
+    background: color-mix(in srgb, var(--nt-primary) 10%, var(--nt-surface));
   }
   .community-post-row.is-selected .community-bubble-own {
-    background: #b6ecc4;
+    background: color-mix(in srgb, var(--nt-primary) 24%, var(--nt-surface));
   }
   .dark .community-post-row.is-selected .community-bubble-own {
-    background: #08745c;
+    background: color-mix(in srgb, var(--nt-primary) 38%, var(--nt-surface));
   }
   .community-bubble-name-row {
     display: flex;
@@ -765,12 +774,11 @@
     gap: 0.5rem;
     width: max(100%, max-content);
     min-width: 0;
-    padding: 0.3rem 0.65rem;
+    padding: 0.4rem 0.75rem 0;
     font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.2;
-    background: rgba(0, 0, 0, 0.055);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    background: transparent;
     overflow: visible;
   }
   .community-bubble-name {
@@ -789,70 +797,27 @@
   .community-bubble-name-row .community-bubble-marks {
     margin-left: auto;
   }
+  /* Points are a quiet chip. The medal SVG carries the level colour. */
   .community-bubble-marks {
     display: inline-flex;
     align-items: center;
-    gap: 0.18rem;
+    gap: 0.2rem;
     flex-shrink: 0;
     margin-left: auto;
     padding: 0.12rem 0.38rem 0.12rem 0.46rem;
     border-radius: 999px;
-    background: #f3d7b0;
-    font-size: 0.62rem;
-    font-weight: 800;
-    letter-spacing: 0.01em;
-    color: #7c4a12;
+    background: color-mix(in srgb, var(--nt-text) 7%, transparent);
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: var(--nt-text-muted);
     line-height: 1;
-  }
-  .community-bubble-marks[data-tier="bronze"] {
-    background: #f3d7b0;
-    color: #7c4a12;
-  }
-  .community-bubble-marks[data-tier="silver"] {
-    background: #e4e4e7;
-    color: #3f3f46;
-  }
-  .community-bubble-marks[data-tier="gold"] {
-    background: #fde68a;
-    color: #92400e;
-  }
-  .community-bubble-marks[data-tier="platinum"] {
-    background: #dbe4ee;
-    color: #334155;
-  }
-  .dark .community-bubble-marks,
-  .dark .community-bubble-marks[data-tier="bronze"] {
-    background: #6b4423;
-    color: #fde7c7;
-  }
-  .dark .community-bubble-marks[data-tier="silver"] {
-    background: #3f3f46;
-    color: #f4f4f5;
-  }
-  .dark .community-bubble-marks[data-tier="gold"] {
-    background: #854d0e;
-    color: #fef3c7;
-  }
-  .dark .community-bubble-marks[data-tier="platinum"] {
-    background: #334155;
-    color: #e2e8f0;
   }
   .community-bubble-medal {
     display: block;
     flex-shrink: 0;
   }
-  .dark .community-bubble-name-row {
-    background: rgba(255, 255, 255, 0.07);
-    border-bottom-color: rgba(255, 255, 255, 0.08);
-  }
-  .community-bubble-own .community-bubble-name-row {
-    background: rgba(0, 0, 0, 0.06);
-  }
-  .dark .community-bubble-own .community-bubble-name-row {
-    background: rgba(0, 0, 0, 0.18);
-  }
   .community-bubble-body {
-    padding: 0.35rem 0.65rem 0.4rem;
+    padding: 0.35rem 0.75rem 0.45rem;
   }
   .community-msg-text {
     font-size: 0.84rem;

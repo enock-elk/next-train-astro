@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.10.16': [
+        'Premium look pass. Classic light now has a light canvas header with dark ink, a white bottom bar, and blue only on actions. Classic dark is graphite instead of navy. Every pack shares one card, one button set, one confirm sheet, and one eyebrow style, all painted from the pack tokens. Station names show in normal case at display time. The data and every lookup stay in capitals. Home, Trip Planner, Community, Alerts, Options, the route picker, Welcome, the confirm sheets, the timetable bar, the guide examples, and the offline page use the new pieces. Labels are sentence case. The downloaded timetable sheet, the grid cells, map gold, and advert gold are unchanged. The phone theme colour and splash stay blue. No new database read, write, worker, KV, or R2 call. One open phone costs the same per hour as before. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.10.15': [
         'The Community attach sheet pulls down to close, the same grab line as the other sheets. Pull to refresh stays off Community, because that tab already has its own refresh and its own message list. A pull was doing nothing: it gave up as soon as the finger started on a button or a link, and those cover the board. Next Train and Trip Planner now follow that pull, and a finished pull does not also tap the control. Map and Options stay off. Trains near you no longer grows an empty list, so Close is a pack-coloured button on the card instead of loose text in a white gap. The card uses the colour pack on light and dark. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

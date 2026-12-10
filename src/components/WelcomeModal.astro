@@ -29,10 +29,10 @@ import { withBase } from '../lib/config.js';
         <!-- Region Selector (Gauteng, Western Cape, KwaZulu-Natal, Eastern Cape) -->
         <div id="welcome-region-selector" class="w-full mb-4 flex flex-col items-center space-y-3">
             <div class="flex flex-wrap justify-center gap-2 w-full">
-                <button type="button" data-region="GP" class="px-4 py-2 rounded-full text-xs font-bold border-2 transition-colors bg-transparent border-gray-300 dark:border-gray-600 text-gray-500 hover:border-blue-300 focus:outline-none">Gauteng</button>
-                <button type="button" data-region="WC" class="px-4 py-2 rounded-full text-xs font-bold border-2 transition-colors bg-transparent border-gray-300 dark:border-gray-600 text-gray-500 hover:border-blue-300 focus:outline-none">Western Cape</button>
-                <button type="button" data-region="KZN" class="px-4 py-2 rounded-full text-xs font-bold border-2 transition-colors bg-transparent border-gray-300 dark:border-gray-600 text-gray-500 hover:border-blue-300 focus:outline-none">KwaZulu-Natal</button>
-                <button type="button" data-region="EC" class="px-4 py-2 rounded-full text-xs font-bold border-2 transition-colors bg-transparent border-gray-300 dark:border-gray-600 text-gray-500 hover:border-blue-300 focus:outline-none">Eastern Cape</button>
+                <button type="button" data-region="GP" class="nt-region-chip focus:outline-none">Gauteng</button>
+                <button type="button" data-region="WC" class="nt-region-chip focus:outline-none">Western Cape</button>
+                <button type="button" data-region="KZN" class="nt-region-chip focus:outline-none">KwaZulu-Natal</button>
+                <button type="button" data-region="EC" class="nt-region-chip focus:outline-none">Eastern Cape</button>
             </div>
         </div>
 
@@ -50,7 +50,7 @@ import { withBase } from '../lib/config.js';
     // @ts-nocheck — pre-existing bridge; typed globals live in env.d.ts
     import { $userRegion, $currentRouteId } from '../store.js';
     import { ROUTES, getCorridorLabel } from '../lib/config.js';
-    import { safeStorage, formatRouteLabelHtml, expandJhbLabel, fitRouteNameNodes, fitJhbNodes, escapeHTML, restorePinnedSession, lineSwatchClass } from '../lib/utils.js';
+    import { safeStorage, formatRouteLabelHtml, expandJhbLabel, corridorEyebrowLabel, fitRouteNameNodes, fitJhbNodes, escapeHTML, restorePinnedSession, lineSwatchClass } from '../lib/utils.js';
     import { loadAllSchedules, executeRegionSwap } from '../lib/logic.js';
     import { prepareDeeplinkIntents, flushPendingDeeplinkIntents, hasInboundShareIntent } from '../lib/deeplink.js';
     import { parseContentDeepLink } from '../lib/share-links.js';
@@ -70,8 +70,8 @@ import { withBase } from '../lib/config.js';
     // UI state toggle for region selector buttons
     const updateRegionButtons = (activeRegion) => {
         const buttons = document.querySelectorAll('#welcome-region-selector button');
-        const activeClass = "px-4 py-2 rounded-full text-xs font-bold border-2 transition-colors bg-blue-100 dark:bg-blue-900 border-blue-500 text-blue-700 dark:text-blue-300 focus:outline-none shadow-sm";
-        const inactiveClass = "px-4 py-2 rounded-full text-xs font-bold border-2 transition-colors bg-transparent border-gray-300 dark:border-gray-600 text-gray-500 hover:border-blue-300 focus:outline-none";
+        const activeClass = "nt-region-chip is-active focus:outline-none";
+        const inactiveClass = "nt-region-chip focus:outline-none";
         
         buttons.forEach(btn => {
             const regionCode = btn.getAttribute('data-region');
@@ -97,17 +97,20 @@ import { withBase } from '../lib/config.js';
             const displayName = formatRouteLabelHtml(route.name);
             
             if (route.isActive) {
-                const borderColor = lineSwatchClass(route.colorClass, 'border');
+                const bar = lineSwatchClass(route.colorClass, 'bg');
 
                 const corridor = getCorridorLabel(route);
-                const corridorText = corridor || 'View schedules';
-                btn.className = `w-full text-left p-4 rounded-xl shadow-md flex items-center justify-between group transition-all transform hover:scale-[1.02] active:scale-95 bg-white dark:bg-gray-800 border-l-4 ${borderColor} focus:outline-none`;
+                const corridorText = corridorEyebrowLabel(corridor || 'View schedules');
+                btn.className = `nt-card w-full text-left flex items-stretch overflow-hidden group transition-all transform active:scale-[0.98] focus:outline-none`;
                 btn.innerHTML = `
+                    <span class="nt-line-bar w-1 shrink-0 ${bar}" aria-hidden="true"></span>
+                    <div class="flex flex-1 min-w-0 items-center justify-between p-4">
                     <div class="min-w-0 pr-2">
                         <span class="block text-sm font-bold text-gray-900 dark:text-white truncate" data-route-raw="${escapeHTML(route.name)}">${displayName}</span>
-                        <span class="block text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mt-0.5 truncate" data-jhb-short="${escapeHTML(corridorText)}" data-jhb-long="${escapeHTML(expandJhbLabel(corridorText))}">${escapeHTML(corridorText)}</span>
+                        <span class="nt-type-caption block mt-0.5 truncate" data-jhb-short="${escapeHTML(corridorText)}" data-jhb-long="${escapeHTML(expandJhbLabel(corridorText))}">${escapeHTML(corridorText)}</span>
                     </div>
                     <svg class="w-5 h-5 text-gray-400 group-hover:text-blue-500 transition-colors flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    </div>
                 `;
                 btn.onclick = async () => {
                     triggerHapticFeedback();
@@ -172,12 +175,13 @@ import { withBase } from '../lib/config.js';
                 };
             } else {
                 const corridorSoon = getCorridorLabel(route);
-                btn.className = `w-full text-left p-4 rounded-xl shadow-md flex items-center justify-between bg-gray-50 dark:bg-gray-800/40 border-l-4 border-gray-300 dark:border-gray-700 opacity-80 cursor-not-allowed transition-all focus:outline-none`;
+                const corridorSoonText = corridorEyebrowLabel(corridorSoon);
+                btn.className = `nt-card w-full text-left p-4 flex items-center justify-between opacity-70 cursor-not-allowed transition-all focus:outline-none`;
                 btn.innerHTML = `
                     <div class="min-w-0 pr-2">
                         <span class="block text-sm font-bold text-gray-500 dark:text-gray-400 truncate" data-route-raw="${escapeHTML(route.name)}">${displayName}</span>
-                        ${corridorSoon ? `<span class="block text-[10px] font-semibold uppercase tracking-wider text-gray-400 mt-0.5 truncate" data-jhb-short="${escapeHTML(corridorSoon)}" data-jhb-long="${escapeHTML(expandJhbLabel(corridorSoon))}">${escapeHTML(corridorSoon)}</span>` : ''}
-                        <span class="text-[10px] font-black text-yellow-600 dark:text-yellow-500 uppercase tracking-widest mt-0.5 inline-block">🚧 Coming Soon</span>
+                        ${corridorSoon ? `<span class="nt-type-caption block mt-0.5 truncate" data-jhb-short="${escapeHTML(corridorSoonText)}" data-jhb-long="${escapeHTML(expandJhbLabel(corridorSoonText))}">${escapeHTML(corridorSoonText)}</span>` : ''}
+                        <span class="nt-chip mt-1">Coming soon</span>
                     </div>
                     <svg class="w-5 h-5 text-gray-300 dark:text-gray-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
                 `;

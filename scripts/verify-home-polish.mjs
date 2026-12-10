@@ -284,7 +284,7 @@ assert(renderer.includes('nt-export-version'), 'export version is a dedicated ov
 assert(renderer.includes('position:absolute;top:4px;right:16px'), 'version is out of flow so it does not stretch the footer');
 assert(renderer.includes('vertical-align:middle'), 'export note text is vertically centered');
 assert(renderer.includes('emptyScheduledBoardHtml'), 'empty scheduled board matches You are here chrome');
-assert(renderer.includes("See ${dayName} Schedule</button>`"), 'no-more-today schedule CTA is a sibling of the incident chip');
+assert(renderer.includes("See ${scheduleDayLabel(dayName)} schedule</button>`"), 'no-more-today schedule CTA is a sibling of the incident chip');
 assert(renderer.includes('${scheduleBtn}${disruptionHtml}'), 'Track Occupation sits beside See Monday Schedule');
 assert(!board.includes('min-h-[96px]'), 'empty board cards do not use the old bordered min-h box');
 assert(board.includes("renderEmptyScheduledBoard(element, 'No scheduled trains.')"), 'no scheduled trains uses the compact empty state');
@@ -547,7 +547,7 @@ const hubModals = readFileSync(new URL('../src/components/HubModals.astro', impo
 assert(hubModals.includes('#feedback-panel .feedback-thread-chat.nt-pack-wallpaper'), 'feedback wallpaper is scoped darker than bubbles');
 assert(hubModals.includes('color-mix(in srgb, #111827 6%, color-mix(in srgb, var(--nt-chrome-header) 16%, var(--nt-canvas)))'), 'feedback wallpaper uses the community wash');
 assert(hubModals.includes('id="about-champions"') && hubModals.includes('Next Train Champions'), 'About has Next Train Champions under admin credits');
-assert(hubModals.indexOf('Built & Maintained By') < hubModals.indexOf('id="about-champions"'), 'Champions sit below Built & Maintained');
+assert(hubModals.indexOf('Built & maintained by') < hubModals.indexOf('id="about-champions"'), 'Champions sit below Built & Maintained');
 const championsJs = readFileSync(new URL('../src/lib/community-champions.js', import.meta.url), 'utf8');
 assert(championsJs.includes('whatsappChannel') && championsJs.includes('facebook') && championsJs.includes('COMMUNITY_CHAMPIONS_PATH'), 'champions load WhatsApp, channel, and Facebook from RTDB');
 assert(championsJs.includes("config/community_champions") && championsJs.includes('fetchCommunityChampions'), 'About fetches champions from config/community_champions');

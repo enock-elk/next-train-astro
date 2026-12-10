@@ -14,7 +14,7 @@ assert(css.includes('--nt-text-muted: #2c2822'), 'Earthy light muted ink matches
 assert(css.includes('--nt-text-faint: #3a3530'), 'Earthy light faint stays readable on cream');
 assert(css.includes('html[data-colour-pack="earthy"]:not(.dark) .text-blue-600'), 'Earthy maps label blue to dark ink');
 assert(css.includes('html[data-colour-pack="earthy"].dark .text-blue-400'), 'Earthy dark maps pale blue labels to light ink');
-assert(css.includes('html[data-colour-pack="earthy"].dark #planner-back-btn'), 'Earthy dark planner toolbar uses light ink');
+assert(/#planner-back-btn,[\s\S]{0,600}color: var\(--nt-text\) !important;/.test(css), 'planner toolbar paints pack ink in every pack');
 assert(css.includes('.nt-fare-zone-chip'), 'fare Zone chip has a pack-aware class');
 assert(css.includes('html[data-colour-pack="earthy"]:not(.dark) .nt-fare-zone-chip'), 'Earthy light zone chip is its own chip');
 assert(css.includes('html[data-colour-pack="earthy"].dark .nt-fare-zone-chip'), 'Earthy dark zone chip is a cream chip');
@@ -34,23 +34,21 @@ assert(css.includes('#route-list a.text-blue-700.bg-blue-50'), 'Earthy light sel
 assert(css.includes('#telemetry-region-modal .bg-blue-50'), 'Earthy Gauteng tile is paper and charcoal');
 assert(!/html\[data-colour-pack="classic"\][^{]*\.bg-blue-600/.test(css), 'Classic blue-600 buttons are not restyled');
 assert(!/html\[data-colour-pack="classic"\][^{]*#planner-swap-btn/.test(css), 'Classic planner swap is not restyled');
-assert(/html\[data-colour-pack="earthy"\]:not\(\.dark\) #view-full-timetable-btn/.test(css), 'Earthy timetable button is a paper chip');
-assert(/html\.dark #view-full-timetable-btn/.test(css), 'dark timetable button does not mix against white');
-assert(/html\[data-colour-pack="earthy"\]\.dark #view-full-timetable-btn/.test(css), 'Earthy dark timetable button is its own chip');
-assert(/#view-full-timetable-btn\s*\{[^}]*box-shadow:\s*0 1px 2px 0 rgb\(0 0 0 \/ 0\.05\)/.test(css), 'timetable button uses the home card shadow');
-assert(!/#view-full-timetable-btn\s*\{[^}]*box-shadow:\s*none/.test(css), 'timetable button is not flat');
+assert(/#view-full-timetable-btn\s*\{[^}]*background-color: var\(--nt-tonal\)/.test(css), 'timetable button is the tonal control in every pack');
+assert(/#view-full-timetable-btn\s*\{[^}]*color: var\(--nt-tonal-fg\)/.test(css), 'timetable button ink is the tonal ink');
+assert(/html\[data-colour-pack="contrast"\] #view-full-timetable-btn/.test(css), 'Contrast timetable button keeps a hard edge');
 assert(!css.includes('data-colour-pack="ember"'), 'Ember pack CSS is gone');
 assert(/\.text-gray-400,[\s\S]*?--nt-text-faint/.test(css), 'gray-400 maps to faint, not muted');
 assert(css.includes('--nt-chrome-nav'), 'appearance defines --nt-chrome-nav');
 assert(css.includes('--nt-canvas'), 'appearance defines --nt-canvas');
 assert(css.includes('--nt-chrome-header-border'), 'appearance defines --nt-chrome-header-border');
 assert(css.includes('--nt-chrome-nav-border'), 'appearance defines --nt-chrome-nav-border');
-assert(css.includes('#0b1f3a'), 'Classic dark header is navy ~#0b1f3a');
-assert(css.includes('#0a1426'), 'Classic dark nav is the darker navy bar');
-assert(css.includes('--nt-canvas: #07090d'), 'Classic dark canvas is near-black, not the same navy as cards');
+assert(css.includes('--nt-chrome-header: #0b0d12'), 'Classic dark header sits on the graphite canvas');
+assert(css.includes('--nt-chrome-nav: #11141a'), 'Classic dark nav is a graphite bar');
+assert(css.includes('--nt-canvas: #0b0d12'), 'Classic dark canvas is graphite, not navy');
 assert(!css.includes('--nt-canvas: #071526'), 'Classic dark no longer uses #071526 canvas');
-assert(css.includes('--nt-surface: #1a2d4a'), 'Classic dark cards are lifted navy, distinct from canvas');
-assert(css.includes('--nt-surface-raised: #2c4474'), 'Classic dark has a raised navy step above the card');
+assert(css.includes('--nt-surface: #161a22'), 'Classic dark cards are lifted graphite, distinct from canvas');
+assert(css.includes('--nt-surface-raised: #222834'), 'Classic dark has a raised step above the card');
 assert(/--nt-danger:[^;]+;[\s\S]{0,400}--nt-warn:[^;]+;[\s\S]{0,80}--nt-ok:/.test(css), 'status tokens danger, warn, and ok exist');
 assert(css.includes('--nt-now: #166534') && css.includes('--nt-now: #86efac'), 'departing now is a darker green in light and a light mint in dark');
 assert(/html\.dark \[data-nt-time-tile\]\.dark\\:bg-gray-900[\s\S]{0,200}var\(--nt-surface-raised\)/.test(css), 'every dark pack lifts the time tile off the canvas');
@@ -59,13 +57,13 @@ assert(/\.nt-upcoming-link\s*\{[^}]*white-space:\s*nowrap/.test(css), 'See upcom
 assert(/\.nt-end-caution[\s\S]{0,120}var\(--nt-danger\)/.test(css), 'only the caution end label paints danger red');
 assert(!/\.nt-end-from\s*\{[^}]*background/.test(css), 'the From chip is an outline with no fill');
 assert(css.includes('#modal-list > .flex') && css.includes('color-mix(in srgb, var(--nt-text) 14%, transparent)'), 'upcoming rows have a faint outline around the whole entry');
-assert(css.includes('--nt-chrome-header: #1d4ed8'), 'Classic light header is blue #1d4ed8');
-assert(css.includes('--nt-chrome-nav: #1e3a8a'), 'Classic light nav is the navy bar');
-assert(!css.includes('--nt-chrome-nav: #ffffff'), 'Classic light nav is not the white bar');
+assert(css.includes('--nt-chrome-header: #f4f6f9'), 'Classic light header is the canvas, not a blue bar');
+assert(!css.includes('--nt-chrome-header: #1d4ed8'), 'Classic light header is no longer the blue bar');
+assert(css.includes('--nt-chrome-nav: #ffffff'), 'Classic light nav is the white bar');
 assert(!css.includes('--nt-chrome-nav: #163d96'), 'Classic light nav is not the old #163d96 bar');
-assert(css.includes('--nt-nav-fg: #ffffff'), 'Classic light active tab is white');
-assert(css.includes('--nt-nav-fg-idle: #d3deff'), 'Classic light idle tabs are pale blue');
-assert(css.includes('--nt-chrome-fg: #ffffff'), 'Classic light header title stays white');
+assert(css.includes('--nt-nav-fg: #2563eb'), 'Classic light active tab is the action blue');
+assert(css.includes('--nt-nav-fg-idle: #6b7280'), 'Classic light idle tabs are grey');
+assert(css.includes('--nt-chrome-fg: #0f172a'), 'Classic light header title is dark ink');
 assert(css.includes('color: var(--nt-chrome-fg) !important'), 'title uses --nt-chrome-fg (white on Classic light)');
 assert(css.includes('html[data-colour-pack="classic"] #bottom-nav'), 'Classic bottom-nav items use chrome tokens');
 assert(css.includes('--nt-chrome-header: #32302b'), 'Earthy dark header stays charcoal');
@@ -86,9 +84,8 @@ assert(css.includes('#bottom-nav .nt-nav-icon-fill { display: none;'), 'idle tab
 assert(css.includes('color-mix(in srgb, var(--nt-chrome-fg) 45%, transparent)'), 'inactive tabs fall back to a dimmer mix when a pack has no idle ink');
 assert(!css.includes('color-mix(in srgb, var(--nt-chrome-fg) 70%, transparent)'), 'inactive tabs are not 70% white');
 assert(!css.includes('#bottom-nav .bottom-nav-item.is-active::before'), 'active tab has no top bar');
-assert(/#route-subtitle-text \{\s*text-shadow: 0 1px 0 rgba\(15, 23, 42, 0\.32\);/.test(css), 'route name has a slight shadow on light cards');
-assert(/html\.dark #route-subtitle-text \{[\s\S]*?color-mix\(in srgb, var\(--nt-line/.test(css), 'dark route name uses a lighter tint of the line colour');
-assert(/html\.dark #route-subtitle-text \{[\s\S]*?text-shadow: 0 1px 0 rgba\(15, 23, 42, 0\.55\);/.test(css), 'dark route name keeps a dark edge under the lighter tint');
+assert(/#route-subtitle-text\[data-nt-line\]::before \{[\s\S]*?background-color: var\(--nt-line\)/.test(css), 'line colour is a dot before the route name');
+assert(!/#route-subtitle-text \{\s*text-shadow/.test(css), 'route name is plain ink with no shadow');
 assert(css.includes('html.dark [id$="-modal"].fixed > div[class*="rounded-xl"]'), 'dark floating modals keep a visible edge');
 assert(css.includes('color-mix(in srgb, var(--nt-text) 22%, transparent)'), 'dark modal edge is a quiet line');
 assert(!css.includes('color-mix(in srgb, var(--nt-text) 58%, transparent)'), 'dark modal edge is not a white halo');
@@ -97,7 +94,7 @@ assert(/#bottom-nav\.bottom-nav-bar \{[\s\S]*?border-radius: 0;/.test(css), 'bot
 assert(css.includes('#current-day'), 'day label letter-spacing rule present');
 assert(/html\[data-colour-pack="earthy"\] button#current-day:not\(\.nt-day-quiet\) span[\s\S]{0,220}margin-left:\s*0\.12rem/.test(css), 'Earthy schedule pill keeps space after the weekday name');
 assert(/html\[data-colour-pack="earthy"\] button#current-day:not\(\.nt-day-quiet\) span[\s\S]{0,280}var\(--nt-accent\)/.test(css), 'Earthy schedule pill uses accent wash, not Classic blue');
-assert(/html\[data-colour-pack="classic"\] button#current-day:not\(\.nt-day-quiet\) span[\s\S]{0,220}margin-left:\s*0\.12rem/.test(css), 'Classic schedule pill is unchanged');
+assert(/html\[data-colour-pack="classic"\] button#current-day:not\(\.nt-day-quiet\) span[\s\S]{0,520}background: var\(--nt-tonal\)/.test(css), 'Classic schedule pill is the tonal capsule');
 
 ['midnight', 'contrast', 'signal', 'earthy'].forEach((pack) => {
     const block = css.split(`html[data-colour-pack="${pack}"]`)[1] || '';
@@ -117,10 +114,11 @@ assert(!/#current-day,[\s\S]{0,220}font-size: 2\.55rem/.test(css), 'day line no 
 assert(!css.includes('#current-day span {\n  font-weight: inherit'), 'day line span no longer inherits the title color');
 assert(!css.includes('color: #fecaca !important'), 'Classic No Service is not peach-red');
 assert(css.includes('button#current-day.nt-day-quiet'), 'Sunday uses the quiet day class');
-assert(/html:not\(\[data-colour-pack\]\) button#current-day\.nt-day-quiet span\.text-red-600,[\s\S]{0,280}margin-left:\s*0\.12rem/.test(css), 'Sunday No service uses the Saturday capsule offset');
-assert(/html:not\(\[data-colour-pack\]\) button#current-day\.nt-day-quiet span\.text-red-600,[\s\S]{0,320}padding:\s*0\.05rem 0\.42rem/.test(css), 'Sunday No service uses the Saturday capsule padding');
+assert(/html:not\(\[data-colour-pack\]\) button#current-day\.nt-day-quiet span\.text-red-600,[\s\S]{0,280}margin-left:\s*0\.3rem/.test(css), 'Sunday No service uses the Saturday capsule offset');
+assert(/html:not\(\[data-colour-pack\]\) button#current-day\.nt-day-quiet span\.text-red-600,[\s\S]{0,320}padding:\s*0\.05rem 0\.5rem/.test(css), 'Sunday No service uses the Saturday capsule padding');
 assert(/html:not\(\[data-colour-pack\]\) button#current-day\.nt-day-quiet span\.text-red-600,[\s\S]{0,360}border-radius:\s*999px/.test(css), 'Sunday No service uses the Saturday capsule radius');
-assert(/html:not\(\[data-colour-pack\]\) button#current-day\.nt-day-quiet span\.text-red-600,[\s\S]{0,420}color-mix\(in srgb, #fcd34d 16%, transparent\)/.test(css), 'Sunday No service uses the Saturday 16% wash in amber');
+assert(/html:not\(\[data-colour-pack\]\) button#current-day\.nt-day-quiet span\.text-red-600,[\s\S]{0,420}color-mix\(in srgb, #f59e0b 18%, transparent\)/.test(css), 'Sunday No service is an amber wash on the light header');
+assert(/html\.dark:not\(\[data-colour-pack\]\) button#current-day\.nt-day-quiet span\.text-red-600,[\s\S]{0,320}color-mix\(in srgb, #fcd34d 16%, transparent\)/.test(css), 'dark Sunday No service keeps the 16% amber wash');
 assert(css.includes('color: #fcd34d !important'), 'Sunday No service text is amber on a blue or navy header');
 assert(/html\[data-colour-pack="earthy"\] button#current-day\.nt-day-quiet span[\s\S]{0,280}color-mix\(in srgb, #9a3412 28%, transparent\)/.test(css), 'Earthy Sunday wash matches the Earthy Saturday wash strength');
 assert(/html\[data-colour-pack="earthy"\]\.dark button#current-day\.nt-day-quiet span[\s\S]{0,220}color-mix\(in srgb, #fcd34d 18%, transparent\)/.test(css), 'dark Earthy Sunday wash matches the dark Saturday wash strength');
@@ -132,10 +130,10 @@ assert(!/#current-day span\.text-red-600[\s\S]{0,180}color:\s*#dc2626 !important
 assert(css.includes('html.dark[data-colour-pack="earthy"] button#current-day.nt-day-quiet span.text-red-600'), 'dark Earthy Sunday uses the same capsule');
 assert(css.includes('clamp(1.35rem, 4.15dvh, 2.35rem)'), 'header wordmark tracks screen height');
 assert(css.includes('color: var(--nt-chrome-muted) !important'), 'Classic Sunday stays muted chrome, not white');
-assert(css.includes('#notice-bell.nt-bell-info {\n  background-color: #ffffff !important;'), 'info bell is a white disc on every pack');
-assert(css.includes('html.dark #notice-bell.nt-bell-info {\n  background-color: #ffffff !important;'), 'dark info bell keeps a white disc');
+assert(css.includes('#notice-bell.nt-bell-info {\n  background-color: color-mix(in srgb, var(--nt-chrome-fg) 8%, transparent) !important;'), 'info bell is a quiet wash of the header ink on every pack');
+assert(!css.includes('#notice-bell.nt-bell-info {\n  background-color: #ffffff !important;'), 'info bell is no longer a white disc');
 assert(!css.includes('background-color: var(--nt-surface) !important;\n  color: var(--nt-chrome-fg) !important;'), 'Earthy no longer wash the bell into the header');
-assert(css.includes('html[data-colour-pack="earthy"] #notice-bell.nt-bell-info'), 'paper packs keep a stronger bell ring');
+assert(/#notice-bell \{\s*box-shadow: none !important;/.test(css), 'no bell state casts a shadow');
 
 const header = readFileSync(new URL('../src/components/Header.astro', import.meta.url), 'utf8');
 assert(header.includes("names[day] + '<span"), 'Header boot has no middot before the status');
@@ -289,7 +287,7 @@ assert(!plannerUi.includes('Johannesburg Park Station'), 'recents do not show Jo
 assert(!plannerUi.includes('top-[-5px]'), 'Show All Stops is not pulled up into the train name');
 assert(plannerUi.includes('mb-2'), 'train name row has extra space before Show All Stops');
 assert(plannerUi.includes('right-2 top-1/2'), 'planner From/To chevron matches board right-2');
-assert(plannerUi.includes('text-gray-700 dark:text-gray-200 uppercase ml-1 mb-1">Travel Day'), 'Travel Day label uses primary text contrast');
+assert(plannerUi.includes('text-gray-700 dark:text-gray-200 ml-1 mb-1">Travel day'), 'Travel day label uses primary text contrast in sentence case');
 
 const planner = readFileSync(new URL('../src/components/TripPlanner.astro', import.meta.url), 'utf8');
 assert(planner.includes('planner-title-block text-center mb-3'), 'planner title block uses the same mb-3 as the board route pill');
@@ -306,7 +304,7 @@ const plannerModals = readFileSync(new URL('../src/components/PlannerModals.astr
 assert(plannerModals.includes('id="planner-train-sheet-modal"') && plannerModals.includes('flex-1 min-h-0 flex flex-col'), 'full train sheet fills the screen');
 assert(!plannerModals.includes('h-[min(96dvh,100%)]'), 'full train sheet is not capped short of the screen');
 assert(!plannerModals.includes('max-h-[58dvh]'), 'trip planner tips are not capped short of the card');
-assert(plannerModals.includes('id="close-help-btn"') && plannerModals.includes('text-gray-700 dark:text-gray-200'), 'Tips close uses ink on a chip');
+assert(/id="close-help-btn"[^>]*class="nt-icon-btn/.test(plannerModals), 'Tips close uses the shared ink-on-chip icon button');
 assert(!plannerModals.includes('text-gray-50 hover:text-gray-700'), 'Tips close is not white-on-white');
 
 const fareUi = readFileSync(new URL('../src/lib/live-board-ui.js', import.meta.url), 'utf8');
@@ -381,12 +379,12 @@ assert(css.includes(':not(#planner-train-sheet-modal):not(#help-modal):not(#sche
 assert(css.includes('--nt-sys-bottom'), 'appearance defines --nt-sys-bottom');
 assert(css.includes('max-height: 620px'), 'very short screens ease the bottom nav');
 assert(css.includes('--nt-chrome-nav-active'), 'active tab uses --nt-chrome-nav-active');
-assert(css.includes('--nt-chrome-nav-active: rgba(255, 255, 255, 0.2)'), 'Light navy active chip is a white wash');
-assert(css.includes('--nt-chrome-nav-active: #1e2f52'), 'Dark navy active chip is a lifted navy');
-assert(css.includes('--nt-nav-fg: #9cc2ff'), 'Dark navy active tab is light blue');
-assert(css.includes('--nt-nav-fg-idle: #9fb0d4'), 'Dark navy idle tabs are dimmer than the active blue');
-assert(css.includes('--nt-chrome-nav-border: #1f2f50'), 'Dark navy bar keeps a navy top edge');
-assert(css.includes('0 -2px 10px rgba(15, 23, 42, 0.12)'), 'Light navy bar has the upward edge shadow');
+assert(css.includes('--nt-chrome-nav-active: #e8f0fe'), 'Classic light active chip is a pale blue wash');
+assert(css.includes('--nt-chrome-nav-active: rgba(96, 165, 250, 0.16)'), 'Classic dark active chip is a soft blue wash');
+assert(css.includes('--nt-nav-fg: #7cb2ff'), 'Classic dark active tab is light blue');
+assert(css.includes('--nt-nav-fg-idle: #949eae'), 'Classic dark idle tabs are dimmer than the active blue');
+assert(css.includes('--nt-chrome-nav-border: #e5e7eb'), 'Classic light white bar has a hairline top edge');
+assert(css.includes('--nt-chrome-nav-border: #232936'), 'Classic dark bar keeps a quiet top edge');
 assert(css.includes('border-radius: 0'), 'bottom nav stays a full-width bar');
 assert(css.includes('--nt-chrome-nav: #ecebe6'), 'Earthy light nav is the cream bar');
 assert(css.includes('--nt-chrome-nav-border: #d8d6ce'), 'Earthy light nav edge is warm');
@@ -398,7 +396,7 @@ assert(css.includes('color-mix(in srgb, var(--nt-chrome-fg) 16%, var(--nt-chrome
 assert(css.includes('color-mix(in srgb, #fff 12%, var(--nt-chrome-nav))'), 'Earthy dark active chip is a light wash on the near-black bar');
 assert(!css.includes('html[data-colour-pack="earthy"]:not(.dark) #bottom-nav.bottom-nav-bar'), 'Earthy light nav does not take the navy edge shadow');
 const legal = readFileSync(new URL('../src/components/LegalArticle.astro', import.meta.url), 'utf8');
-assert(legal.includes('background: var(--nt-chrome-header, #1d4ed8)'), 'guide open bar stays on the header colour');
+assert(legal.includes('background: var(--nt-primary, #2563eb)'), 'guide Open button is the primary action, not the header colour');
 assert(!legal.includes('background: var(--nt-chrome-nav'), 'guide open bar does not follow the nav fill');
 assert(css.includes('--nt-primary: #d8d6ce'), 'Earthy light CTA is desaturated paper sage');
 assert(css.includes('--nt-chrome-header: #efeee9'), 'Earthy header is a quiet paper, not a sage wash');
@@ -483,8 +481,7 @@ assert(hubModals.includes('id="cache-clear-modal"'), 'Check for Updates has a co
 assert(hubModals.includes('id="phone-reset-modal"') && hubModals.indexOf('phone-reset-modal') < hubModals.indexOf('M19 7l-.867 12.142A2'), 'Reset this App uses the same icon sheet as Check for Updates');
 assert(hubModals.includes('id="account-signout-modal"'), 'Sign out opens a confirm sheet');
 assert(!hubModals.includes('id="account-signout-confirm"'), 'Sign out no longer expands inside Account');
-assert(css.includes('html[data-colour-pack="earthy"].dark .planner-trip-fare'), 'Earthy dark Trip Fare chip stays readable');
-assert(css.includes('html[data-colour-pack="earthy"].dark .planner-trip-fare .dark\\:text-blue-300'), 'Earthy dark Trip Fare label is cream');
+assert(!css.includes('html[data-colour-pack="earthy"].dark .planner-trip-fare'), 'Trip fare is a plain row, so Earthy dark needs no chip override');
 assert(hubModals.includes('id="cache-clear-confirm-btn"'), 'Check for Updates confirm has Update');
 assert(hubModals.includes('This downloads the latest app onto this phone, then restarts Next Train.'), 'Check for Updates confirm explains the restart');
 assert(hubModals.includes('Your pinned route stays.'), 'Check for Updates confirm says the pinned route stays');
@@ -492,7 +489,7 @@ assert(!hubModals.includes('the look goes back to Classic light'), 'Check for Up
 assert(!hubModals.includes('stuck copy'), 'Check for Updates does not mention stuck copy');
 assert(hubModals.includes('id="messages-thread-contact-hint"'), 'Feedback Hub contact hint is present');
 assert(hubModals.includes('#messages-thread-contact.nt-contact-invalid'), 'invalid contact uses a red border');
-assert(hubModals.includes('Unofficial & Independent'), 'About unofficial pill present');
+assert(hubModals.includes('Unofficial & independent'), 'About unofficial pill present');
 assert(hubModals.includes('bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100'), 'About unofficial pill uses readable surface contrast');
 assert(hubModals.includes('#feedback-panel .inbox-bubble-own'), 'admin inbox shares WhatsApp own-bubble tokens');
 assert(hubModals.includes('#feedback-panel .inbox-bubble-other'), 'admin inbox shares WhatsApp other-bubble tokens');
@@ -544,7 +541,7 @@ assert(!board.includes('absolute right-3 top-1/2'), 'timetable chevron is in the
 assert(board.includes('w-8 h-8'), 'timetable calendar spans both CTA lines');
 assert(board.includes('rect x="3" y="4" width="18" height="18"'), 'timetable CTA has calendar SVG');
 assert(board.includes('M8 14h.01M12 14h.01'), 'timetable calendar has day dots');
-assert(board.includes('VIEW FULL TIMETABLE'), 'timetable label is the production all-caps row');
+assert(board.includes('>View full timetable</span>') && !board.includes('VIEW FULL TIMETABLE'), 'timetable label is sentence case');
 assert(board.includes('id="last-updated-date"'), 'effective date element exists');
 assert(/id="view-full-timetable-btn"[\s\S]{0,1200}id="last-updated-date"/.test(board), 'effective date sits inside the timetable button');
 assert(!board.includes('id="share-app-btn"'), 'board footer no longer has Share App');
@@ -804,6 +801,35 @@ assert(adminJs.includes('border-b border-gray-300 dark:border-gray-600'), 'toolb
 const richText = readFileSync(new URL('../src/lib/rich-text.js', import.meta.url), 'utf8');
 assert(richText.includes('font[size="4"]'), 'shared rich-text CSS includes size 4');
 assert(/font\[size="5"\][^{]*\{[^}]*font-weight: inherit/.test(richText), 'shared rich-text size 5 is not auto-bold');
+
+// Premium primitives: one card, one button set, one sheet, painted from pack tokens.
+['--nt-radius-card', '--nt-radius-control', '--nt-border-subtle', '--nt-shadow-card', '--nt-tonal', '--nt-tonal-fg'].forEach((token) => {
+    assert(css.includes(`${token}:`), `appearance defines ${token}`);
+});
+['.nt-card {', '.nt-card-section', '.nt-type-display', '.nt-type-title', '.nt-type-caption', '.nt-eyebrow', '.nt-btn-primary', '.nt-btn-tonal', '.nt-btn-ghost', '.nt-btn-neutral', '.nt-btn-danger', '.nt-chip', '.nt-list-row', '.nt-icon-btn', '.nt-sheet', '.nt-confirm-card', '.nt-confirm-icon'].forEach((cls) => {
+    assert(css.includes(cls), `primitive ${cls} exists`);
+});
+assert(/\.nt-card \{[^}]*background-color: var\(--nt-surface\)/.test(css), 'nt-card paints the pack surface');
+assert(/\.nt-eyebrow \{[^}]*text-transform: none/.test(css), 'eyebrows are sentence case, not all caps');
+assert(/\.nt-icon-btn\.hidden[\s\S]{0,120}display: none !important/.test(css), 'primitives still hide with .hidden');
+const noCapsFiles = [
+    'src/components/Sidenav.astro',
+    'src/components/WelcomeModal.astro',
+    'src/components/LiveBoard.astro',
+    'src/components/TripPlanner.astro',
+    'src/components/LiveBoardModals.astro',
+    'src/lib/alerts-channel.js',
+    'src/pages/offline.astro',
+];
+noCapsFiles.forEach((rel) => {
+    const src = readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+    assert(!/uppercase tracking-(widest|wider)/.test(src), `${rel} has no all-caps commuter labels`);
+});
+const hubConfirm = readFileSync(new URL('../src/components/HubModals.astro', import.meta.url), 'utf8');
+['redirect-modal', 'region-confirm-modal', 'cache-clear-modal', 'account-signout-modal', 'phone-reset-modal', 'phone-reset-network-modal', 'exit-modal'].forEach((id) => {
+    const block = hubConfirm.slice(hubConfirm.indexOf(`id="${id}"`), hubConfirm.indexOf(`id="${id}"`) + 2200);
+    assert(block.includes('nt-confirm-card') && block.includes('nt-confirm-icon') && block.includes('nt-btn-neutral'), `${id} follows the one confirm recipe`);
+});
 
 if (failures.length) {
     console.error('verify-appearance failed:');

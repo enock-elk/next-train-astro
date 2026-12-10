@@ -3,7 +3,7 @@
  * Thin controller bridging DOM ↔ live-board.js engine ↔ Renderer
  */
 import { ROUTES, FARE_CONFIG, fareMultiplierForListedTicket, getCorridorLabel } from './config.js';
-import { normalizeStationName, timeToSeconds, safeStorage, escapeHTML, formatTimeDisplay, formatRouteLabelPlain, formatRouteLabelHtml, expandJhbLabel, applyFittedLabel, fitRouteNameNodes, fitJhbNodes, isRealTime, shortSharedSourceLabel, routeInkClass, trainEndLabelHtml, schedulesBelongToRoute, commuterStationName, sheetStationTitle } from './utils.js';
+import { normalizeStationName, timeToSeconds, safeStorage, escapeHTML, formatTimeDisplay, formatRouteLabelPlain, formatRouteLabelHtml, expandJhbLabel, applyFittedLabel, fitRouteNameNodes, fitJhbNodes, isRealTime, shortSharedSourceLabel, routeInkClass, trainEndLabelHtml, schedulesBelongToRoute, sheetStationTitle, displayStationName } from './utils.js';
 import { $currentRouteId, $userRegion, $userProfile, $fullDatabase, $schedules } from '../store.js';
 import { currentTime, loadAllSchedules, processRouteDataFromDBAsync } from './logic.js';
 import { showToast, triggerHaptic, openSmoothModal, closeSmoothModal, yieldToPaint } from './ui.js';
@@ -172,10 +172,10 @@ export function _renderNextTrainList() {
         } else {
             matches.forEach(station => {
                 const li = document.createElement('li');
-                li.className = "p-3.5 border-b border-gray-100 dark:border-gray-700 hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-base sm:text-lg font-medium text-gray-700 dark:text-gray-200 transition-colors";
-                li.textContent = commuterStationName(station);
+                li.className = "p-3.5 pl-4 border-b border-gray-100 dark:border-gray-700 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer text-base sm:text-lg font-medium text-gray-900 dark:text-gray-100 transition-colors";
+                li.textContent = displayStationName(station);
                 li.onclick = () => {
-                    input.value = commuterStationName(station);
+                    input.value = displayStationName(station);
                     select.value = station;
                     select.dispatchEvent(new Event('change'));
                     list.classList.add('hidden');
@@ -203,7 +203,7 @@ export function setupNextTrainAutocomplete() {
     if (!list && input.parentNode) {
         list = document.createElement('ul');
         list.id = 'next-train-autocomplete-list';
-        list.className = "absolute z-50 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-b-lg shadow-xl max-h-60 overflow-y-auto hidden mt-1 left-0 custom-scrollbar text-left";
+        list.className = "absolute z-50 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl max-h-60 overflow-y-auto hidden mt-1 left-0 custom-scrollbar text-left";
         input.parentNode.appendChild(list);
     }
 
@@ -261,11 +261,11 @@ export function syncPlannerFromMain(stationName) {
     if (!opt) {
         opt = document.createElement('option');
         opt.value = stationName;
-        opt.textContent = commuterStationName(stationName);
+        opt.textContent = displayStationName(stationName);
         plannerSelect.appendChild(opt);
     }
     plannerSelect.value = stationName;
-    plannerInput.value = commuterStationName(stationName);
+    plannerInput.value = displayStationName(stationName);
     plannerInput.dataset.resolvedValue = stationName;
 }
 
@@ -384,17 +384,17 @@ export function updateFareDisplay(sheetKey) {
     const detailed = getDetailedFare(sheetKey) || getDetailedFare(null);
 
     // SPA fare chrome: blue wash, absolute chevron, pill fare-type tags
-    fareContainer.className = 'mb-4 py-2 px-3 rounded-xl flex items-center justify-between gap-2 shadow-sm min-h-[44px] pr-9 relative transition-colors group bg-blue-50 dark:bg-gray-800 border border-blue-100 dark:border-gray-700';
+    fareContainer.className = 'nt-card mb-4 py-2 px-4 flex items-center justify-between gap-2 min-h-[44px] pr-9 relative transition-colors group';
 
     const chevron = document.getElementById('fare-chevron');
     if (detailed?.prices) {
         fareContainer.onclick = () => openFareModal(detailed);
-        fareContainer.classList.add('cursor-pointer', 'hover:bg-blue-100', 'dark:hover:bg-gray-700');
+        fareContainer.classList.add('cursor-pointer');
         fareContainer.setAttribute('aria-label', `${profile} fare details`);
         if (chevron) chevron.classList.remove('hidden');
     } else {
         fareContainer.onclick = null;
-        fareContainer.classList.remove('cursor-pointer', 'hover:bg-blue-100', 'dark:hover:bg-gray-700');
+        fareContainer.classList.remove('cursor-pointer');
         fareContainer.removeAttribute('aria-label');
         if (chevron) chevron.classList.add('hidden');
     }
@@ -651,14 +651,17 @@ export function updateNextTrainView() {
 
     const title = document.getElementById('route-subtitle-text');
     if (title) {
-        const color = route?.colorClass
-            ? `text-base sm:text-lg font-medium ${route.colorClass}`
-            : 'text-base sm:text-lg font-medium text-gray-700 dark:text-gray-200';
+        const color = 'text-base sm:text-lg font-bold text-gray-900 dark:text-white';
         const fitClass = expands ? 'whitespace-nowrap overflow-hidden' : 'line-clamp-2';
-        title.className = `${color} group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors ${fitClass} w-full text-center leading-tight`;
+        title.className = `${color} transition-colors ${fitClass} w-full text-center leading-tight`;
         const lineHex = String(route?.colorClass || '').match(/#([0-9a-fA-F]{6})/);
-        if (lineHex) title.style.setProperty('--nt-line', `#${lineHex[1]}`);
-        else title.style.removeProperty('--nt-line');
+        if (lineHex) {
+            title.style.setProperty('--nt-line', `#${lineHex[1]}`);
+            title.dataset.ntLine = '1';
+        } else {
+            title.style.removeProperty('--nt-line');
+            delete title.dataset.ntLine;
+        }
         if (expands) applyFittedLabel(title, shortHtml, longHtml, true);
         else title.innerHTML = shortHtml;
         title.title = longPlain;
@@ -689,11 +692,11 @@ export function updateNextTrainView() {
     const pienH = document.getElementById('pienaarspoort-header');
     if (route?.destA && route?.destB) {
         const uiA = window.Renderer?._applyUIIntercepts
-            ? window.Renderer._applyUIIntercepts(route.destA).toUpperCase()
-            : String(route.destA).replace(/ STATION/gi, '').toUpperCase();
+            ? window.Renderer._applyUIIntercepts(route.destA)
+            : displayStationName(route.destA);
         const uiB = window.Renderer?._applyUIIntercepts
-            ? window.Renderer._applyUIIntercepts(route.destB).toUpperCase()
-            : String(route.destB).replace(/ STATION/gi, '').toUpperCase();
+            ? window.Renderer._applyUIIntercepts(route.destB)
+            : displayStationName(route.destB);
         if (pretH) {
             pretH.classList.add('flex', 'items-center', 'justify-center', 'gap-1.5', 'flex-wrap');
             const span = pretH.querySelector('[data-header-dest]');
@@ -1128,7 +1131,7 @@ export function initLiveBoardUi() {
             const searchInput = document.getElementById('station-search-input');
             if (searchInput) {
                 if (stationSelect.value) {
-                    searchInput.value = commuterStationName(stationSelect.value);
+                    searchInput.value = displayStationName(stationSelect.value);
                     searchInput.dataset.resolvedValue = stationSelect.value;
                 } else {
                     searchInput.value = '';

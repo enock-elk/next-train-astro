@@ -4460,7 +4460,7 @@ function applyFeedFilter(routeId) {
         const dayKey = new Date(p.timestamp || 0).toDateString();
         if (dayKey && dayKey !== lastDate) {
             html += `<div class="flex justify-center w-full my-3">
-                <span class="text-[9px] font-bold text-gray-500 dark:text-gray-400 bg-gray-200/70 dark:bg-gray-800/70 px-3 py-1 rounded-full uppercase tracking-widest shadow-sm border border-gray-200 dark:border-gray-700">${escapeHTML(formatDayDivider(p.timestamp))}</span>
+                <span class="nt-chip community-day-chip">${escapeHTML(formatDayDivider(p.timestamp))}</span>
             </div>`;
             lastDate = dayKey;
             prevUid = '';

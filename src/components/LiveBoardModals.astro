@@ -4,15 +4,15 @@
 
 <!-- ROUTE SELECTOR MODAL -->
 <div id="route-modal" class="fixed inset-0 bg-black bg-opacity-80 z-[120] hidden flex items-start justify-center p-2 pt-2 sm:pt-8 backdrop-blur-sm transition-opacity duration-300">
-    <div class="bg-white dark:bg-gray-900 rounded-xl shadow-2xl w-full max-w-sm flex flex-col transform transition-all scale-100 max-h-[96dvh]">
-        <div class="py-3 px-4 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center bg-white dark:bg-gray-900 rounded-t-xl shadow-sm shrink-0 relative z-20">
-            <h3 class="text-lg font-black text-gray-900 dark:text-white tracking-tight">Select Route</h3>
-            <button type="button" id="route-modal-close-btn" onclick="if(typeof window.closeSmoothModal==='function') window.closeSmoothModal('route-modal')" class="p-1.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition focus:outline-none" aria-label="Close">
+    <div class="nt-route-sheet bg-white dark:bg-gray-900 rounded-[1.25rem] shadow-2xl w-full max-w-sm flex flex-col transform transition-all scale-100 max-h-[96dvh] overflow-hidden">
+        <div class="py-3 px-4 flex justify-between items-center bg-white dark:bg-gray-900 shrink-0 relative z-20">
+            <h3 class="nt-type-title">Select route</h3>
+            <button type="button" id="route-modal-close-btn" onclick="if(typeof window.closeSmoothModal==='function') window.closeSmoothModal('route-modal')" class="nt-icon-btn focus:outline-none" aria-label="Close">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
         
-        <div class="p-3 bg-gray-50 dark:bg-gray-800/80 border-b border-gray-200 dark:border-gray-700 shrink-0 z-10 relative" id="route-modal-region-container">
+        <div class="px-3 pb-3 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 shrink-0 z-10 relative" id="route-modal-region-container">
             <div class="relative shadow-sm rounded-lg cursor-pointer group" onclick="if(window.toggleDropdownScrim) window.toggleDropdownScrim('route-modal-region-list', 'route-modal-region-chevron');">
                 <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none z-10 text-green-500">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M2 12h20"/><path d="M12 2a15 15 0 014 10 15 15 0 01-4 10 15 15 0 01-4-10 15 15 0 014-10z"/></svg>
@@ -38,7 +38,7 @@
             </div>
         </div>
 
-        <div class="p-4 pb-24 overflow-y-auto flex-grow bg-gray-50 dark:bg-gray-900/50 w-full custom-scrollbar rounded-b-xl">
+        <div class="nt-route-sheet-body p-4 pb-24 overflow-y-auto flex-grow w-full custom-scrollbar">
             <ul id="route-list" class="space-y-2"></ul>
         </div>
     </div>

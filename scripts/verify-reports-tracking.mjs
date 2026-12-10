@@ -947,6 +947,10 @@ assert(mapTabSource.includes('shareAdminTrainOnMap'), 'admin publish skips rail-
 assert(mapTabSource.includes('Share on the map as Train'), 'admin checks sheet has a clear share-anyway button');
 assert(ridePingsSource.includes("trustedAdminOverride !== 'train'"), 'admin train override bypasses the empty-day guard');
 assert(ridePingsSource.includes('!isRideCheckInEnabled(routeId) && !trustedAdminOverride'), 'admin test share is allowed when ride check-in is off');
+assert(ridePingsSource.includes('function noteSharePass'), 'a live share records a lateness sample');
+assert(ridePingsSource.includes('SHARE_PASS_GAP_MS'), 'lateness samples are not written on every GPS fix');
+assert(ridePingsSource.includes('passes: blob') && ridePingsSource.includes('ride_share_log'), 'lateness samples go on the operator share log');
+assert(!/ride_pings\/\$\{[^}]+\}\/\$\{[^}]+\}\.json[\s\S]{0,180}passes/.test(ridePingsSource), 'lateness samples are not written on the public ride ping');
 assert(ridePingsSource.includes('{ force = false }'), 'map tab can listen for ride pings when the corridor flag is off');
 assert(ridePingsSource.includes('!force && !isRideCheckInEnabled(routeId) && !isAdminAuthed()'), 'corridor flag still gates commuter listeners');
 assert(!ridePingsSource.includes('scoreTrainForFix'), 'verified live pings are not measured against a timetable ghost');
@@ -954,6 +958,7 @@ assert(ridePingsSource.includes('Number(p.railDistanceM)'), 'verified live pings
 assert(pingPublicTrainId({ trainId: '1000', adminOverrideRole: 'train' }) === '1000', 'admin train override paints the train marker');
 assert(pingPublicTrainId({ trainId: '1000', adminOverrideRole: 'person' }) === null, 'admin person override does not paint the train marker');
 const databaseRules = readFileSync(new URL('../firebase-database.rules.json', import.meta.url), 'utf8');
+assert(databaseRules.includes("newData.child('passes').val().length <= 8000"), 'a lateness note stays under 8000 characters');
 assert(
     databaseRules.includes("newData.child('adminOverrideRole').val() === 'train'")
         && databaseRules.includes("auth.token.email === 'thandeka05nxumalo@gmail.com'"),

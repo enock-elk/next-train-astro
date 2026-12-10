@@ -2639,22 +2639,25 @@ html.dark .cm-bubble-name { background: transparent; color: #7dcea0; }
 html.dark .cm-composer { background: #1f2c34; border-top-color: rgba(255, 255, 255, 0.06); }
 .cm-composer-bar {
   display: flex;
-  align-items: flex-end;
-  gap: 0.4rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
 }
 .cm-composer-send {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   justify-content: flex-end;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.4rem;
   flex: 0 0 auto;
-  width: 4.4rem;
+  width: auto;
 }
 .cm-composer-send .cm-plus,
 .cm-composer-send .cm-post {
-  width: 100%;
+  width: auto;
 }
 .cm-composer-send .cm-plus {
+  width: 2.15rem;
   height: 2.15rem;
   font-size: 1.35rem;
 }

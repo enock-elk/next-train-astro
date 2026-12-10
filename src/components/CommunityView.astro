@@ -56,9 +56,10 @@
   }
   .community-composer-row {
     display: flex;
-    align-items: flex-end;
-    gap: 0.15rem;
-    padding: 0.3rem 0.3rem 0.3rem 0.35rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.1rem;
+    padding: 0.2rem 0.35rem 0.25rem;
   }
   .community-composer-plus {
     position: static;
@@ -69,7 +70,7 @@
     justify-content: center;
     width: 2rem;
     height: 2rem;
-    margin: 0 0.1rem 0.2rem 0;
+    margin: 0;
     border-radius: 999px;
     background: #111827;
     color: #fff;
@@ -80,8 +81,10 @@
     display: flex;
     flex: 0 0 auto;
     align-items: center;
+    justify-content: flex-end;
+    align-self: flex-end;
     gap: 0.1rem;
-    margin: 0 0.05rem 0.2rem 0;
+    margin: 0;
   }
   .community-composer-tools:not(:has(button:not(.hidden))) { display: none; }
   #community-composer-speak,
@@ -121,8 +124,8 @@
   #community-composer {
     touch-action: auto;
     -webkit-overflow-scrolling: touch;
-    flex: 1 1 auto;
-    width: auto;
+    flex: 0 0 auto;
+    width: 100%;
     min-width: 0;
     border: 0;
     background: transparent;
@@ -404,7 +407,7 @@
                             </button>
                         </div>
                         <div class="community-composer-row">
-                            <textarea id="community-composer" rows="2" maxlength="8000" class="block min-h-[3.75rem] max-h-[10rem] border-0 bg-transparent py-2.5 pl-3 text-sm leading-5 text-left text-gray-900 shadow-none focus:outline-none focus:ring-0 dark:text-white resize-none overflow-y-auto" placeholder="Please be kind and respectful."></textarea>
+                            <textarea id="community-composer" rows="2" maxlength="8000" class="block w-full min-h-[3.75rem] max-h-[10rem] border-0 bg-transparent py-2.5 pl-3 pr-3 text-sm leading-5 text-left text-gray-900 shadow-none focus:outline-none focus:ring-0 dark:text-white resize-none overflow-y-auto" placeholder="Please be kind and respectful."></textarea>
                             <div class="community-composer-tools">
                                 <button type="button" id="community-composer-write" class="hidden focus:outline-none" aria-label="Write">
                                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="3.7" r="1.15" fill="currentColor"/><path d="M12 4.9v2.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="5.2" y="7.3" width="13.6" height="12.2" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9.2" cy="12.6" r="1.15" fill="currentColor"/><circle cx="14.8" cy="12.6" r="1.15" fill="currentColor"/><path d="M9.1 16.3h5.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -756,6 +759,7 @@
     line-height: 1.2;
     background: rgba(0, 0, 0, 0.055);
     border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    overflow: visible;
   }
   .community-bubble-name {
     min-width: 0;

@@ -44,6 +44,7 @@ import {
     alertVideoEmbedUrl,
     alertVideoKind,
     renderAlertVideoMarkup,
+    videoPosterMap,
     renderAlertPdfMarkup,
     collectNoticeImageUrls,
     hoistAlertImagesFromHtml,
@@ -472,12 +473,12 @@ function releaseHeldPosters(root) {
     });
 }
 
-export function renderSharedMediaHtml(text, extraUrls = []) {
+export function renderSharedMediaHtml(text, extraUrls = [], linkPreview = null) {
     const laid = layoutMessageMedia(text, extraUrls);
     const posters = laid.imageUrls.length ? renderLazyPosterHtml(laid.imageUrls) : '';
     return {
         ...laid,
-        media: `${posters}${renderAlertVideoMarkup(laid.videoUrls)}${renderAlertPdfMarkup(laid.pdfUrls)}`,
+        media: `${posters}${renderAlertVideoMarkup(laid.videoUrls, videoPosterMap(linkPreview, laid.videoUrls))}${renderAlertPdfMarkup(laid.pdfUrls)}`,
     };
 }
 
@@ -979,7 +980,7 @@ function renderPostCard(notice, opts = {}) {
     const titleHtml = layout.title
         ? `<h3 class="text-base font-black text-gray-900 dark:text-white leading-snug mb-2" data-alert-title>${linkedPlainHtml(layout.title)}</h3>`
         : '';
-    const mediaHtml = `${renderPosterHtml(layout.imageUrls, notice)}${renderAlertVideoMarkup(layout.videoUrls)}${renderAlertPdfMarkup(layout.pdfUrls)}`;
+    const mediaHtml = `${renderPosterHtml(layout.imageUrls, notice)}${renderAlertVideoMarkup(layout.videoUrls, videoPosterMap(notice?.linkPreview, layout.videoUrls))}${renderAlertPdfMarkup(layout.pdfUrls)}`;
     const bodyHtml = body
         ? (alertCopyNeedsSeeMore(body)
             ? buildAlertSeeMoreMarkup(body, { className: mediaHtml ? 'mt-3' : '' })

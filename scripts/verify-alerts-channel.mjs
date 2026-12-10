@@ -25,6 +25,7 @@ import {
     alertVideoPosterUrl,
     alertVideoEmbedUrl,
     renderAlertVideoMarkup,
+    videoPosterMap,
     sanitizeAlertPdfUrl,
     renderAlertPdfMarkup,
     preferSavedPosterSrc,
@@ -458,7 +459,7 @@ const now = 1_700_000_000_000;
     const bodyAt = js.indexOf('${bodyHtml}');
     assert(titleAt >= 0 && titleAt < mediaAt && mediaAt < previewAt && previewAt < bodyAt, 'alert card is title, image, link preview, then body');
     assert(hub.includes('${titleHtml}${mediaHtml}${linkPreviewMarkup(notice)}${formattedMsg}'), 'notice modal is title, image, link preview, then body');
-    assert(hub.includes('renderAlertVideoMarkup(layout.videoUrls)'), 'notice modal paints the video preview card');
+    assert(hub.includes('renderAlertVideoMarkup(layout.videoUrls, videoPosterMap(notice?.linkPreview, layout.videoUrls))'), 'notice modal paints the video preview card');
     assert(hub.includes('hydrateAlertPosterImages(content)'), 'notice modal binds Play video after paint');
     assert(js.includes('}, 400);') && !js.includes('}, 480)'), 'alert hold is 400ms');
     assert(linkPreviewMarkup({
@@ -529,6 +530,15 @@ const now = 1_700_000_000_000;
     assert(sanitizeAlertVideoUrl(tiktok) === tiktok, 'a TikTok video is a video, not only YouTube');
     const fb = 'https://www.facebook.com/watch/?v=123456789012345';
     assert(alertVideoKind(fb) === 'page', 'a Facebook watch link is a video page');
+    const fbShare = 'https://www.facebook.com/share/v/abc123XYZ/';
+    assert(alertVideoKind(fbShare) === 'page', 'a Facebook share video is a video page');
+    const cleanShare = sanitizeAlertVideoUrl(fbShare);
+    const posted = renderAlertVideoMarkup([fbShare], { [cleanShare]: 'https://example.com/thumb.jpg' });
+    assert(posted.includes('https://example.com/thumb.jpg'), 'a stored preview picture is the video poster');
+    assert(!posted.includes('data-alert-video-poster-pending'), 'a stored picture is not fetched again');
+    assert(renderAlertVideoMarkup([fbShare]).includes('>Facebook<'), 'a Facebook video without a picture names the site');
+    const mapped = videoPosterMap({ url: fbShare, image: 'https://example.com/thumb.jpg' }, [fbShare]);
+    assert(mapped && mapped[cleanShare] === 'https://example.com/thumb.jpg', 'the saved preview is used only for that video');
     const pageHtml = renderAlertVideoMarkup([fb]);
     assert(pageHtml.includes('data-alert-video-poster-pending'), 'a non-YouTube video asks the crawler for its picture');
     assert(pageHtml.includes('data-alert-video-kind="page"'), 'the card remembers it is a page video');

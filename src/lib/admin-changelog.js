@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.10.8': [
+        'A version chip shows when that person has a build on any loaded message, or on their account. A message with no build still has no chip. YouTube and Vimeo play in the app after Play. Facebook, Instagram, and TikTok open on Play, using the preview picture when the message already has one. The timetable viewer turns the sheet, and a swipe moves through the pictures in the current search. Community and Community Monitor keep the message full width, with the buttons on a row underneath. A live share writes a short lateness note on the operator share log when the station changes, at most every 3 minutes, and once when sharing stops. It is not written on the public ride ping, and no phone reads it. One sharing phone adds about 20 small writes in an hour. Deploy firebase-database.rules.json so that note stays under 8000 characters. No new commuter read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.10.7': [
         'One pasted link is one preview card, including a WhatsApp channel and its status link. Join-train checks read the line and GPS together and stop early when the phone is already far from the rail. If the line is slow, the sheet says to try again instead of sitting on Starting checks. The checks sheet and the live train card rise from the bottom. Pull the checks sheet down to close it. Pull the train card down to hide it. On Community, Write, Play, then Attach sit on the right. Write and Play show only when the field has text. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

@@ -711,26 +711,11 @@ export function formatDeviationLabel(deviation) {
 }
 
 /**
- * Delay-prediction scaffold (NOT wired, NOT written anywhere yet).
- *
- * Every accepted onboard fix can be reduced to one compact sample of
- * "timetable said X, the train was actually here at Y". Collected over weeks,
- * per train / per day type / per hop, these samples are the training set for
- * a future "this train is usually 4 min late at Rissik on weekday mornings"
- * feature and for live arrival estimates on the board.
- *
- * Proposed storage (owner decision, do not create until approved):
- *   - NOT the primary RTDB used by boards and alerts. Samples arrive every few
- *     seconds per active sharer and never need to be read live by commuters,
- *     so they belong in a separate, append-only, analytics-shaped store:
- *     a second RTDB instance `nexttrain-telemetry`, or Cloudflare D1/R2 behind
- *     a Worker (cheapest for later aggregation).
- *   - Suggested shape when it lands:
- *     train_deviations/{region}/{yyyymmdd}/{trainId}/{sampleId} = buildDeviationSample(...)
- *   - Trip plans (saved planner journeys) stay where they are; they are
- *     per-user documents, not a telemetry stream, and do not share this store.
- *
- * Only builds the object. Nothing calls it on a write path.
+ * One compact sample: the timetable said X, and the shared train was here at Y.
+ * The sharer keeps these on the phone and writes a short string onto the
+ * existing operator-only ride_share_log session when the hop changes, at most
+ * every few minutes, and once when sharing stops. They are not written on
+ * ride_pings, and no commuter phone reads them.
  */
 export function buildDeviationSample(input = {}) {
     const deviation = input.deviation

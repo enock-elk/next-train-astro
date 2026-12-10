@@ -163,10 +163,10 @@ export function externalVideoPageUrl(value) {
     const path = url.pathname || '';
     if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) return href;
     if (host === 'fb.watch') return href;
-    if (host === 'facebook.com' || host === 'fb.com') {
-        if (/\/(videos|watch|reel|reels)(\/|$)/i.test(path) || url.searchParams.has('v')) return href;
+    if (host === 'facebook.com' || host === 'fb.com' || host.endsWith('.facebook.com')) {
+        if (/\/(videos|watch|reel|reels)(\/|$)/i.test(path) || /\/share\/(?:v|r)\//i.test(path) || url.searchParams.has('v')) return href;
     }
-    if (host === 'instagram.com' && /\/(reel|reels|tv)\//i.test(path)) return href;
+    if (host === 'instagram.com' && /\/(reel|reels|tv|share\/reel|share\/reels)\//i.test(path)) return href;
     if (host === 'dailymotion.com' || host === 'dai.ly') return href;
     if (host === 'streamable.com') return href;
     return '';

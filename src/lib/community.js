@@ -3237,10 +3237,34 @@ function cleanAppVersion(raw) {
 
 const accountVersionByUid = new Map();
 const accountVersionPending = new Set();
+const roomVersionByUid = new Map();
 let accountVersionRetries = 0;
 
+function rememberVersionRow(row) {
+    const uid = String(row?.uid || '').trim();
+    const version = cleanAppVersion(row?.appVersion);
+    if (!uid || !version) return;
+    const at = Number(row?.timestamp) || 0;
+    const prev = roomVersionByUid.get(uid);
+    if (!prev || at >= prev.at) roomVersionByUid.set(uid, { version, at });
+}
+
+/** Newest build already on a loaded message or reply. No extra read. */
+function rememberRoomVersions(posts) {
+    roomVersionByUid.clear();
+    (posts || []).forEach((post) => {
+        rememberVersionRow(post);
+        const replies = post?.replies && typeof post.replies === 'object' ? Object.values(post.replies) : [];
+        replies.forEach(rememberVersionRow);
+    });
+}
+
 function versionForPost(post) {
-    return cleanAppVersion(post?.appVersion) || accountVersionByUid.get(post?.uid) || '';
+    const uid = String(post?.uid || '');
+    return cleanAppVersion(post?.appVersion)
+        || roomVersionByUid.get(uid)?.version
+        || accountVersionByUid.get(uid)
+        || '';
 }
 
 function versionFromJson(raw) {
@@ -3275,7 +3299,7 @@ function queueAccountVersions(routeId, posts) {
     const need = [];
     (posts || []).forEach((post) => {
         const uid = String(post?.uid || '');
-        if (!uid || cleanAppVersion(post?.appVersion)) return;
+        if (!uid || cleanAppVersion(post?.appVersion) || roomVersionByUid.get(uid)?.version) return;
         if (accountVersionByUid.has(uid) || accountVersionPending.has(uid)) return;
         need.push(uid);
     });
@@ -4152,7 +4176,7 @@ function communityMediaParts(post) {
     const extras = communityImageUrls(post);
     const link = sanitizeCommunityLinkUrl(post?.linkUrl);
     if (link) extras.push(link);
-    const laid = renderSharedMediaHtml(String(post?.body || ''), extras);
+    const laid = renderSharedMediaHtml(String(post?.body || ''), extras, post?.linkPreview);
     let media = laid.media || '';
     if (laid.imageUrls.length && media) {
         const layout = laid.imageUrls.length === 1 ? ' is-single' : laid.imageUrls.length === 2 ? ' is-pair' : '';
@@ -4416,6 +4440,7 @@ function applyFeedFilter(routeId) {
     }
     if (emptyEl) emptyEl.classList.add('hidden');
 
+    rememberRoomVersions(posts);
     queueAccountVersions(routeId, posts);
     let html = '';
     let lastDate = '';

@@ -89,6 +89,7 @@ import {
     buildAlertSeeMoreMarkup,
     expandAlertSeeMore,
     renderAlertVideoMarkup,
+    videoPosterMap,
     renderAlertPdfMarkup,
     sanitizeAlertVideoUrl,
 } from './alerts-feed.js';
@@ -1766,9 +1767,9 @@ function bindChatAccountListener() {
     }
 }
 
-function inboxMediaFromHtml(html, extraUrls = []) {
+function inboxMediaFromHtml(html, extraUrls = [], linkPreview = null) {
     const laid = layoutMessageMedia(html || '', extraUrls);
-    let media = `${laid.imageUrls.length ? renderLazyPosterHtml(laid.imageUrls) : ''}${renderAlertVideoMarkup(laid.videoUrls)}${renderAlertPdfMarkup(laid.pdfUrls)}`;
+    let media = `${laid.imageUrls.length ? renderLazyPosterHtml(laid.imageUrls) : ''}${renderAlertVideoMarkup(laid.videoUrls, videoPosterMap(linkPreview, laid.videoUrls))}${renderAlertPdfMarkup(laid.pdfUrls)}`;
     if (media && laid.imageUrls.length) {
         media = media.replace(
             /class="[^"]*"(\s+data-alert-media)/,
@@ -2060,8 +2061,8 @@ function renderMessagesThread(list) {
         if (m.attachmentUrl) extraUrls.push(m.attachmentUrl);
         if (Array.isArray(m.attachmentUrls)) extraUrls.push(...m.attachmentUrls.filter(Boolean));
         const laid = mine
-            ? inboxMediaFromHtml(sanitizeHTML(commuterFeedbackText(raw)), extraUrls)
-            : inboxMediaFromHtml(sanitizeHTML(stripAdminSignoff(raw)), extraUrls);
+            ? inboxMediaFromHtml(sanitizeHTML(commuterFeedbackText(raw)), extraUrls, m.linkPreview)
+            : inboxMediaFromHtml(sanitizeHTML(stripAdminSignoff(raw)), extraUrls, m.linkPreview);
         const bodySource = laid.body || '';
         const body = /<[a-z][\s\S]*>/i.test(bodySource)
             ? embedOwnShareCards(bodySource)
@@ -2631,7 +2632,7 @@ export function renderServiceAlertModal(notice, options = {}) {
         const grid = posterUrls.length > 1 ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1';
         posterHtml = `<div class="${grid} mt-2 mb-1">${cells}</div>`;
     }
-    const mediaHtml = `${posterHtml}${renderAlertVideoMarkup(layout.videoUrls)}`;
+    const mediaHtml = `${posterHtml}${renderAlertVideoMarkup(layout.videoUrls, videoPosterMap(notice?.linkPreview, layout.videoUrls))}`;
     if (linkPreviewMarkup(notice).includes('nt-community-share-card')) formattedMsg = stripCommunityShareUrls(formattedMsg);
     else formattedMsg = embedCommunityShareCards(formattedMsg);
     formattedMsg = stripInlineLinkPreviews(formattedMsg);

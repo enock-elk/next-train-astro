@@ -42,6 +42,7 @@ import {
     journeyPositionLabel,
     journeyPositionDetail,
     timetableDeviation,
+    buildDeviationSample,
     trainGoingLabel,
     trainTerminusName,
     railPathForTrain,
@@ -1896,16 +1897,135 @@ async function putRideShareLog(region, entryId, payload, token) {
     return res.ok;
 }
 
-async function patchRideShareLog(region, entryId, patch, token) {
+async function patchRideShareLog(region, entryId, patch, token, keepalive = false) {
     const res = await fetch(
         `${DYNAMIC_BASE_URL}ride_share_log/${encodeURIComponent(region)}/${encodeURIComponent(entryId)}.json?auth=${encodeURIComponent(token)}`,
         {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(patch),
+            keepalive: !!keepalive,
         }
     );
     return res.ok;
+}
+
+/** Operator log only. One row when the hop changes, and at most every 3 minutes. */
+const SHARE_PASS_GAP_MS = 3 * 60 * 1000;
+const SHARE_PASS_CAP = 36;
+let sharePasses = [];
+let sharePassDirty = false;
+let sharePassFlushAt = 0;
+let sharePassFlushTimer = 0;
+let sharePassWaitTries = 0;
+
+function sharePassHop(row) {
+    return `${row?.trainId || ''}|${row?.hopFrom || ''}|${row?.hopTo || ''}|${row?.phase || ''}`;
+}
+
+function sharePassesBlob() {
+    let rows = sharePasses.slice(-SHARE_PASS_CAP);
+    let text = JSON.stringify(rows);
+    while (text.length > 7500 && rows.length > 1) {
+        rows = rows.slice(1);
+        text = JSON.stringify(rows);
+    }
+    sharePasses = rows;
+    return text.length <= 7500 ? text : '';
+}
+
+function clearSharePasses() {
+    sharePasses = [];
+    sharePassDirty = false;
+    sharePassWaitTries = 0;
+    if (sharePassFlushTimer) {
+        clearTimeout(sharePassFlushTimer);
+        sharePassFlushTimer = 0;
+    }
+}
+
+function noteSharePass(payload, { force = false } = {}) {
+    const trainId = String(payload?.trainId || '');
+    const progress = Number(payload?.projectedProgress);
+    if (!trainId || !Number.isFinite(progress)) return;
+    const routeId = String(payload?.routeId || '');
+    const { stops } = findStopsForTrain(trainId, { routeId });
+    if (!stops?.length) return;
+    const sample = buildDeviationSample({
+        trainId,
+        routeId,
+        region: String(ROUTES[routeId]?.region || ''),
+        stops,
+        progress,
+        at: Number(payload?.at) || Date.now(),
+        speedMps: payload?.speedMps,
+        accuracy: payload?.accuracy,
+        trainStatus: payload?.trainStatus || 'moving',
+    });
+    if (!sample) return;
+    const row = {
+        at: sample.at,
+        trainId: sample.trainId,
+        dayType: sample.dayType,
+        hopFrom: sample.hopFrom,
+        hopTo: sample.hopTo,
+        phase: sample.phase,
+        scheduledSec: sample.scheduledSec,
+        deviationSec: sample.deviationSec,
+        progress: sample.progress,
+        speedMps: sample.speedMps,
+    };
+    const prev = sharePasses[sharePasses.length - 1];
+    const changed = !prev || sharePassHop(prev) !== sharePassHop(row);
+    const stale = !prev || (row.at - prev.at) >= SHARE_PASS_GAP_MS;
+    if (!changed && !stale && !force) return;
+    if (prev && !changed && !stale && force) {
+        sharePasses[sharePasses.length - 1] = row;
+    } else {
+        sharePasses.push(row);
+        if (sharePasses.length > SHARE_PASS_CAP) sharePasses = sharePasses.slice(-SHARE_PASS_CAP);
+    }
+    sharePassDirty = true;
+    scheduleSharePassFlush();
+}
+
+function scheduleSharePassFlush(delay) {
+    if (sharePassFlushTimer) return;
+    const wait = delay != null
+        ? delay
+        : Math.max(5000, SHARE_PASS_GAP_MS - (Date.now() - sharePassFlushAt));
+    sharePassFlushTimer = setTimeout(() => {
+        sharePassFlushTimer = 0;
+        void flushSharePasses(false);
+    }, wait);
+}
+
+async function flushSharePasses(keepalive) {
+    if (!sharePassDirty || !sharePasses.length) return;
+    const session = readShareSession();
+    if (!session?.id || !session.region) {
+        sharePassWaitTries += 1;
+        if (sharePassWaitTries <= 8) scheduleSharePassFlush(15000);
+        return;
+    }
+    const blob = sharePassesBlob();
+    if (!blob) return;
+    try {
+        const token = await ensureAuthToken();
+        if (!token) return;
+        const ok = await patchRideShareLog(session.region, session.id, { passes: blob }, token, keepalive);
+        if (ok) {
+            sharePassDirty = false;
+            sharePassFlushAt = Date.now();
+            sharePassWaitTries = 0;
+        }
+    } catch { /* the next station change tries again */ }
+}
+
+if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') void flushSharePasses(true);
+    });
 }
 
 function readShareSession() {
@@ -1947,22 +2067,29 @@ async function appendRideShareLog({ action, routeId, trainId, deviceId, uid, ema
         const ownSession = !!(existing && existing.uid === fbUid && existing.id && existing.region);
 
         if (action === 'stop') {
+            const passes = deviceId === getDeviceId() && sharePassDirty ? sharePassesBlob() : '';
             if (ownSession) {
-                const ok = await patchRideShareLog(existing.region, existing.id, {
+                const patch = {
                     action: 'session',
                     status: 'stopped',
                     stoppedAt: now,
                     at: now,
                     source: source || 'stop',
                     stopSource: source || 'stop',
-                }, token);
+                };
+                if (passes) patch.passes = passes;
+                const ok = await patchRideShareLog(existing.region, existing.id, patch, token);
                 if (ok) {
+                    if (deviceId === getDeviceId()) clearSharePasses();
                     writeShareSession(null);
                     return;
                 }
             }
             const entryId = `ls_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-            await putRideShareLog(region, entryId, { ...payload, action: 'stop' }, token);
+            const stopPayload = { ...payload, action: 'stop' };
+            if (passes) stopPayload.passes = passes;
+            const wrote = await putRideShareLog(region, entryId, stopPayload, token);
+            if (wrote && deviceId === getDeviceId()) clearSharePasses();
             writeShareSession(null);
             return;
         }
@@ -2310,6 +2437,9 @@ export async function submitRideCheckIn({
             },
         });
         if (marks?.added) addSessionPoints(marks.added);
+        if (payload.trainId && Number.isFinite(Number(payload.projectedProgress)) && payload.trackingState !== 'stopped') {
+            noteSharePass(payload);
+        }
         if (!quiet) showToast(toastMsg, 'success');
         notifyPingsUpdated(routeId);
         return { ok: true, ping: payload };
@@ -2378,6 +2508,15 @@ export async function stopRideShare({ quiet = false, reason = '', waitForOnboard
         stopOnboardPingLoop();
         stopShareIdleWatch();
         import('./geo-watch.js').then((g) => g.releaseGeoWatch('share')).catch(() => {});
+        noteSharePass({
+            trainId: active?.trainId || null,
+            routeId,
+            projectedProgress: active?.projectedProgress,
+            at: now,
+            speedMps: active?.speedMps,
+            accuracy: active?.accuracy,
+            trainStatus: reason === 'cancelled' ? 'cancelled' : (active?.trainStatus || 'moving'),
+        }, { force: true });
         appendRideShareLog({
             action: 'stop',
             routeId,

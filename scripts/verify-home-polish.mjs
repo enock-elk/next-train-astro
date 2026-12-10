@@ -374,8 +374,8 @@ assert(logic.includes('WATERFALL_BUDGET_MS = 18_000'), 'waterfall has an 18s har
 assert(logic.includes('CLOUDFLARE: 8000'), 'Cloudflare schedule timeout is 8s');
 assert(logic.includes('FIREBASE: 7000'), 'Firebase schedule timeout is 7s');
 assert(logic.includes('lastUpdated did not answer — keeping the timetable already painted'), 'a painted timetable stays when lastUpdated does not answer');
-assert(logic.includes('skipping the Firebase timetable'), 'a painted timetable is not downloaded from Firebase when the edge misses');
-assert(logic.includes('cache probe missed — still trying the cache edge before GitHub'), 'a probe miss still tries the cache edge');
+assert(logic.includes('skipping the database timetable'), 'a painted timetable is not downloaded from the database when the edge misses');
+assert(logic.includes('cache probe missed — still trying the cache before the timetable copy'), 'a probe miss still tries the cache edge');
 assert(logic.includes('schedules/easterncape.json'), 'the cache probe is a cached schedule file, not an uncached Firebase config read');
 assert(logic.includes('publicProbeAbort.abort'), 'a cache hit stops the Firebase reachability read');
 assert(logic.includes('const OVERLAY_TTL_MS = 20 * 60 * 1000'), 'overlay refresh is 20 minutes');
@@ -534,7 +534,7 @@ assert(communityJs.includes('Please be kind and respectful.'), 'composer kindnes
 assert(communityJs.includes('revealCommunityRow') && !communityJs.includes("row.scrollIntoView"), 'a community link scrolls the room only');
 assert(communityJs.includes('nt-community-force-flash'), 'a community link rings the message the way an alert does');
 assert(communityJs.includes('data-community-react-choose') && communityJs.includes('nt-sheet-above-nav'), 'the grey face opens reaction choices and the sheet stays off the bottom bar');
-assert(communityView.includes('id="community-attach-modal"') && communityView.includes('community-poster-select') && communityView.includes('community-composer-plus'), 'admin attach sits in the composer and opens the poster sheet');
+assert(communityView.includes('id="community-attach-modal"') && communityView.includes('community-poster-grid') && communityView.includes('community-attach-photo') && communityView.includes('community-composer-plus'), 'admin attach sits on the left of the composer and opens the poster grid');
 assert(!communityView.includes('>Attach</button>'), 'community attach is not a full-width Attach button');
 assert(communityJs.includes("acct.uid === uid"), 'your own reaction uses the name saved on the account');
 const hubModals = readFileSync(new URL('../src/components/HubModals.astro', import.meta.url), 'utf8');

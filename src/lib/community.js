@@ -5370,12 +5370,20 @@ const ACCOUNT_POST_PROMPT = {
     body: 'Would you like to quickly create a Next Train account so you can post and open more features?',
 };
 
+function posterDisplaySrc(url) {
+    const path = String(url || '');
+    if (path.startsWith('/') && typeof window.withBase === 'function') return window.withBase(path);
+    return path;
+}
+
 function paintAdminAttachPreview() {
     const box = document.getElementById('community-attach-preview');
     if (!box) return;
-    const images = adminImages.map((url) => (
-        `<button type="button" class="community-attach-chip" data-remove-image="${escapeHTML(url)}">Image <span aria-hidden="true">×</span></button>`
-    )).join('');
+    const images = adminImages.map((url) => {
+        const raw = escapeHTML(url);
+        const src = escapeHTML(posterDisplaySrc(url));
+        return `<div class="community-attach-thumb"><button type="button" class="community-attach-thumb-open" data-attach-open="${raw}" data-alert-ready="1" aria-label="View attachment"><img src="${src}" alt="" draggable="false"></button><button type="button" class="community-attach-thumb-x" data-remove-image="${raw}" aria-label="Remove attachment"><span aria-hidden="true">×</span></button></div>`;
+    }).join('');
     const link = adminLinkUrl
         ? `<button type="button" class="community-attach-chip" data-remove-link="1">${escapeHTML(adminLinkUrl.replace(/^https:\/\//, '').slice(0, 42))} <span aria-hidden="true">×</span></button>`
         : '';
@@ -5458,7 +5466,6 @@ function syncComposerChrome() {
     composer.maxLength = COMPOSER_HOLD_MAX;
     document.getElementById('community-attach-btn')?.classList.toggle('hidden', !operator);
     document.getElementById('community-composer-write')?.classList.toggle('hidden', !operator);
-    composer.classList.toggle('community-composer-with-clip', operator);
     syncCommunityCopilot();
     restoreComposerDraft(composer);
     syncComposerSpeak();
@@ -5468,21 +5475,23 @@ function syncComposerChrome() {
     paintAdminAttachPreview();
 }
 
-async function fillCommunityPosterSelect() {
-    const sel = document.getElementById('community-poster-select');
-    if (!sel || sel.dataset.loaded === '1') return;
+async function fillCommunityPosterGrid() {
+    const grid = document.getElementById('community-poster-grid');
+    if (!grid || grid.dataset.loaded === '1') return;
     try {
         const base = typeof window.withBase === 'function' ? window.withBase('/images/alerts/manifest.json') : '/images/alerts/manifest.json';
         const res = await fetch(base);
         if (!res.ok) return;
         const data = await res.json();
         const posters = Array.isArray(data?.posters) ? data.posters : [];
-        sel.innerHTML = `<option value="">Service alert poster…</option>${posters.map((p) => {
+        grid.innerHTML = posters.map((p) => {
             const file = String(p?.file || '').trim();
-            if (!file) return '';
-            return `<option value="${escapeHTML(`/images/alerts/${file}`)}">${escapeHTML(p.label || file)}</option>`;
-        }).join('')}`;
-        sel.dataset.loaded = '1';
+            if (!file || !/^[A-Za-z0-9._-]+$/.test(file)) return '';
+            const path = `/images/alerts/${file}`;
+            const label = String(p.label || file);
+            return `<button type="button" class="community-poster-tile" data-poster-url="${escapeHTML(path)}" aria-label="${escapeHTML(label)}"><img src="${escapeHTML(posterDisplaySrc(path))}" alt="" draggable="false"><span>${escapeHTML(label)}</span></button>`;
+        }).join('');
+        grid.dataset.loaded = '1';
     } catch {
         /* the image address field still works */
     }
@@ -6478,7 +6487,7 @@ export function bindCommunityUi() {
         modal.classList.remove('hidden');
         placeSheetAboveNav(modal);
         requestAnimationFrame(() => placeSheetAboveNav(modal));
-        fillCommunityPosterSelect();
+        fillCommunityPosterGrid();
     });
     document.getElementById('community-attach-modal')?.addEventListener('click', (e) => {
         if (e.target === e.currentTarget) closeCommunityAttach();
@@ -6505,10 +6514,11 @@ export function bindCommunityUi() {
         const url = await uploadCommunityPhoto(file);
         if (url && addAdminImage(url)) closeCommunityAttach();
     });
-    document.getElementById('community-poster-select')?.addEventListener('change', (e) => {
-        const value = e.target.value;
+    document.getElementById('community-attach-tray')?.addEventListener('click', (e) => {
+        const tile = e.target.closest?.('[data-poster-url]');
+        if (!tile) return;
+        const value = tile.getAttribute('data-poster-url');
         if (value && addAdminImage(value)) closeCommunityAttach();
-        e.target.value = '';
     });
     document.getElementById('community-attach-preview')?.addEventListener('click', (e) => {
         const image = e.target.closest?.('[data-remove-image]');
@@ -6517,6 +6527,13 @@ export function bindCommunityUi() {
             const idx = adminImages.indexOf(url);
             if (idx >= 0) adminImages.splice(idx, 1);
             paintAdminAttachPreview();
+            return;
+        }
+        const open = e.target.closest?.('[data-attach-open]');
+        if (open) {
+            e.preventDefault();
+            const src = open.getAttribute('data-attach-open') || '';
+            if (src) openLightbox(src, open);
             return;
         }
         if (e.target.closest?.('[data-remove-link]')) {

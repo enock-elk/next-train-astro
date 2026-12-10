@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.10.3': [
+        'On Community, Attach sits on the left of the message field. Play and Write sit on the right of that field. Write is a robot icon. Attach opens a poster grid, with Photo in the top right. A chosen poster shows as a small picture above the field, and a tap opens it full size. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.10.2': [
         'Black box and DevTools lines use a plain job name. A host, a full address, a database path, and a sign-in token are left out. A community post read is "community room". A killswitch read is "killswitch". Lines already stored on the phone are cleaned the next time the app opens. No new read. No commuter What\'s New. forceShow stays false.',
     ],

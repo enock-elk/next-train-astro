@@ -209,7 +209,7 @@ const [
     readFile(new URL('../.github/workflows/production-build.yml', import.meta.url), 'utf8'),
     readFile(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8'),
     readFile(new URL('../.github/workflows/deploy-lab.yml', import.meta.url), 'utf8'),
-    readFile(new URL('../src/lib/admin-bridge.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/lib/admin-island.js', import.meta.url), 'utf8'),
     readFile(new URL('../src/lib/config.js', import.meta.url), 'utf8'),
 ]);
 

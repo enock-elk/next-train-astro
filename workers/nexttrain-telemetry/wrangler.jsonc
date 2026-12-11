@@ -28,6 +28,13 @@
     "SENTRY_ORG": "actuary-consulting-pty-ltd",
     "SENTRY_PROJECT": "javascript",
     "FIREBASE_WEB_API_KEY": "AIzaSyAU303BRMrH3A5n5zbJH4MVwWdkfznqxMY",
-    "CF_ZONE_ID": "12ae447dd10517a217c534114653c2a3"
-  }
+    "CF_ZONE_ID": "12ae447dd10517a217c534114653c2a3",
+    "ABUSE_IP_SALT": "nexttrain-abuse-v1"
+  },
+  // One namespace, shared with the edge and cache workers.
+  // Create it once, then put that id in all three wrangler files before publishing:
+  // npx wrangler kv namespace create ABUSE_LOG
+  "kv_namespaces": [
+    { "binding": "ABUSE_LOG", "id": "ABUSE_LOG_NAMESPACE_ID" }
+  ]
 }

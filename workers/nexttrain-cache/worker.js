@@ -10,6 +10,12 @@
  * preview (admin diagnostics / Deep Network Scan) can reach the edge cache.
  */
 
+import { isRegionSchedule, recordBlocked, recordScheduleRead } from '../abuse-log.js';
+
+function noteBlocked(env, ctx, request) {
+  try { ctx.waitUntil(recordBlocked(env, request).catch(() => {})); } catch { /* still refuse */ }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -27,6 +33,7 @@ export default {
     
     // Allow server-to-server requests (no Origin header) ONLY for the Purge endpoint
     if (!origin && !(request.method === 'POST' && url.pathname === '/admin/purge')) {
+        noteBlocked(env, ctx, request);
         return new Response(JSON.stringify({ error: "Access Denied: Missing Origin" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
     }
 
@@ -50,6 +57,7 @@ export default {
         
         if (!isAllowed) {
             console.log(`🛡️ Guardian Firewall: Blocked unauthorized request from Origin: ${origin}`);
+            noteBlocked(env, ctx, request);
             return new Response(JSON.stringify({ error: "Access Denied: Unauthorized Domain" }), {
                 status: 403,
                 headers: {
@@ -208,6 +216,10 @@ export default {
         // 🛡️ GUARDIAN FIREWALL FIX: Restrict Access-Control-Allow-Origin
         const returnOrigin = origin ? origin : 'https://nexttrain.co.za'; 
         response.headers.set('Access-Control-Allow-Origin', returnOrigin);
+    }
+
+    if (request.method === 'GET' && isRegionSchedule(url.pathname)) {
+      try { ctx.waitUntil(recordScheduleRead(env, request).catch(() => {})); } catch { /* the file still returns */ }
     }
 
     return response;

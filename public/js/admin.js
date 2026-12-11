@@ -29513,6 +29513,20 @@ const Admin = {
                         <div id="admin-changelog-list" class="space-y-2 max-h-48 overflow-y-auto custom-scrollbar text-[11px] text-slate-700 dark:text-slate-300"></div>
                     </div>
                 </div>
+
+                <!-- SECURITY: one read when opened. Counts stay on the edge. -->
+                <div class="bg-slate-50 dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm transition-all">
+                    <button id="abuse-header-btn" type="button" class="w-full px-3 py-3 bg-slate-100/70 dark:bg-slate-900/50 text-left text-[10px] font-black text-slate-800 dark:text-slate-300 uppercase tracking-widest flex items-center justify-between focus:outline-none transition-colors hover:bg-slate-200/50 dark:hover:bg-slate-900/70">
+                        <span class="flex items-center">
+                            <svg class="w-4 h-4 mr-2 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l7 4v5c0 4.2-2.8 7.4-7 8.5C7.8 19.4 5 16.2 5 12V7l7-4z"></path></svg>
+                            Security
+                        </span>
+                        <svg id="abuse-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="abuse-body" class="p-3 hidden">
+                        <div id="abuse-lines" class="space-y-2 text-[11px] leading-snug text-slate-700 dark:text-slate-300">Open to load the last 24 hours.</div>
+                    </div>
+                </div>
                 
                 <!-- GUARDIAN PHASE 1: Global Target Region (Controls Both Panels) -->
                 <div class="bg-gray-50 dark:bg-gray-900 p-3 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
@@ -30454,6 +30468,84 @@ const Admin = {
                 adminClBody.classList.toggle('hidden');
                 if (adminClBody.classList.contains('hidden')) adminClChevron.classList.add('-rotate-90');
                 else adminClChevron.classList.remove('-rotate-90');
+            };
+        }
+
+        const abuseHeader = document.getElementById('abuse-header-btn');
+        const abuseBody = document.getElementById('abuse-body');
+        const abuseChevron = document.getElementById('abuse-chevron');
+        const abuseLines = document.getElementById('abuse-lines');
+        let abuseLoading = false;
+        const abuseEsc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const abuseWhen = (at) => {
+            const ms = Number(at || 0);
+            if (!ms) return '';
+            try {
+                return new Date(ms).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+            } catch { return ''; }
+        };
+        const abuseLabel = (status) => status === 'watch' ? 'Watch' : 'Quiet';
+        const paintAbuse = (payload) => {
+            if (!abuseLines) return;
+            const dev = payload?.dev || {};
+            const sheets = payload?.sheets || {};
+            const schedules = payload?.schedules || {};
+            const line = (title, status, detail) => `<p><span class="font-black uppercase tracking-wide ${status === 'watch' ? 'text-amber-700 dark:text-amber-300' : 'text-slate-500'}">${abuseEsc(abuseLabel(status))}</span> <span class="font-bold">${abuseEsc(title)}</span> ${detail}</p>`;
+            const refused = Array.isArray(dev.refused) ? dev.refused : [];
+            const refusedText = refused.map((row) => {
+                const when = abuseWhen(row.at);
+                return `${abuseEsc(row.email)} ${Number(row.count || 1)} time${Number(row.count) === 1 ? '' : 's'}${when ? `, last ${abuseEsc(when)}` : ''}`;
+            }).join('. ');
+            const sheetWatch = Array.isArray(sheets.watch) ? sheets.watch : [];
+            const sheetText = sheetWatch.map((row) => `${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)} · ${Number(row.files || 0)} files · ${Number(row.requests || 0)} requests`).join('. ');
+            const scheduleWatch = Array.isArray(schedules.watch) ? schedules.watch : [];
+            const scheduleText = scheduleWatch.map((row) => `${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)} · ${Number(row.count || 0)} reads in one hour`).join('. ');
+            const blockedWatch = Array.isArray(schedules.blockedWatch) ? schedules.blockedWatch : [];
+            const blockedText = blockedWatch.map((row) => `${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)} · ${Number(row.count || 0)} refused`).join('. ');
+            const note = payload?.ready === false
+                ? `<p class="text-amber-800 dark:text-amber-200">${abuseEsc(payload.note || 'The edge log is not connected yet.')}</p>`
+                : '';
+            abuseLines.innerHTML = `
+                ${note}
+                ${line('Dev panel.', dev.status, `${Number(dev.attempts || 0)} checks did not open Dev Hub.${refusedText ? ` ${refusedText}.` : ''}`)}
+                ${line('Printed sheets.', sheets.status, `${Number(sheets.total || 0)} views.${sheetText ? ` ${sheetText}.` : ''}`)}
+                ${line('Live times.', schedules.status, `${Number(schedules.total || 0)} reads. ${Number(schedules.blocked || 0)} blocked.${scheduleText ? ` ${scheduleText}.` : ''}${blockedText ? ` ${blockedText}.` : ''}`)}
+                <p class="text-[10px] text-slate-500 dark:text-slate-400">${abuseEsc(payload?.unseen || '')}</p>
+            `;
+        };
+        const loadAbuse = async () => {
+            if (abuseLoading || !abuseLines) return;
+            abuseLoading = true;
+            abuseLines.textContent = 'Loading the last 24 hours.';
+            try {
+                const secret = await Admin.getAuthKey();
+                if (!secret) {
+                    abuseLines.textContent = 'Sign in again to read this.';
+                    return;
+                }
+                const res = await fetch('https://nexttrain-telemetry.enock.workers.dev/admin/abuse-summary', {
+                    headers: { Authorization: `Bearer ${secret}` },
+                });
+                const payload = await res.json().catch(() => null);
+                if (!res.ok || !payload) {
+                    abuseLines.textContent = 'The summary did not load.';
+                    return;
+                }
+                paintAbuse(payload);
+            } catch {
+                abuseLines.textContent = 'The summary did not load.';
+            } finally {
+                abuseLoading = false;
+            }
+        };
+        if (abuseHeader && abuseBody) {
+            abuseHeader.onclick = () => {
+                abuseBody.classList.toggle('hidden');
+                if (abuseBody.classList.contains('hidden')) abuseChevron?.classList.add('-rotate-90');
+                else {
+                    abuseChevron?.classList.remove('-rotate-90');
+                    loadAbuse();
+                }
             };
         }
 

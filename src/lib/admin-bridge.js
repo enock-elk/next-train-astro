@@ -131,6 +131,19 @@ async function openAdminEntryAfterAuth() {
 
 let _fiveTapUnlockInFlight = false;
 
+function reportDevProbe(kind, email) {
+    const body = { kind: kind === 'refused' ? 'refused' : 'unlock' };
+    if (body.kind === 'refused' && email) body.email = String(email).slice(0, 80);
+    try {
+        fetch('https://nexttrain-telemetry.enock.workers.dev/abuse/dev', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+            keepalive: true,
+        }).catch(() => {});
+    } catch { /* the sign-in sheet still opens */ }
+}
+
 /**
  * Five taps on the About page, and nothing else, reach this.
  * A signed-in operator Google session opens Dev Hub with no second sheet.
@@ -151,6 +164,7 @@ async function unlockDevHubFromFiveTap() {
         }
         bindBridgeLoginControls();
         openLoginModal();
+        reportDevProbe('unlock');
     } finally {
         _fiveTapUnlockInFlight = false;
     }
@@ -219,6 +233,7 @@ function bindBridgeLoginControls() {
                 applyAdminAuthedChrome(false);
                 noteGoogleAccountChooserNeeded();
                 showToast('That Google account is not an operator. Tap again and choose the operator account.', 'error');
+                reportDevProbe('refused', user.email);
                 return;
             }
             if (!(await isVerifiedOperatorSession(user))) {

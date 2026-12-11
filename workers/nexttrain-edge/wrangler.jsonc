@@ -9,6 +9,14 @@
   },
   "routes": [
     { "pattern": "nexttrain.co.za/app-version.json", "zone_name": "nexttrain.co.za" },
-    { "pattern": "nexttrain.co.za/sw.js", "zone_name": "nexttrain.co.za" }
+    { "pattern": "nexttrain.co.za/sw.js", "zone_name": "nexttrain.co.za" },
+    { "pattern": "nexttrain.co.za/images/schedules/*", "zone_name": "nexttrain.co.za" }
+  ],
+  "vars": {
+    "ABUSE_IP_SALT": "nexttrain-abuse-v1"
+  },
+  // Same ABUSE_LOG id as nexttrain-telemetry and nexttrain-cache.
+  "kv_namespaces": [
+    { "binding": "ABUSE_LOG", "id": "ABUSE_LOG_NAMESPACE_ID" }
   ]
 }

@@ -31,6 +31,7 @@ import { isoTodayUtc, loadCleverRange } from './clever-ads.js';
 import { dispatchProductionDeploy, getDeployStatus } from './deploy-github.js';
 import { sentryStatusFromResult, safeSentryDetail } from './region-presence.js';
 import { handleRegionPresence, readRegionalSplit } from './region-store.js';
+import { emptySummary, readAbuseSummary, recordDevReport } from '../abuse-log.js';
 
 function gaGaveUp(err) {
     return /timeout|aborted|deadline/i.test(String(err?.message || err || ''));
@@ -296,6 +297,41 @@ export default {
         // The response never echoes the device id. The stored key is a hash.
         if (url.pathname === '/region-presence' && (request.method === 'POST' || request.method === 'OPTIONS')) {
             return handleRegionPresence(request, env);
+        }
+
+        // Unauthenticated. A failed Dev Hub check, or a Google account that is
+        // not an operator. Ten reports an hour from one network, then dropped.
+        if (request.method === 'POST' && url.pathname === '/abuse/dev') {
+            let body = {};
+            try { body = await request.json(); } catch { body = {}; }
+            try {
+                await recordDevReport(env, request, body);
+            } catch { /* the sheet still closes */ }
+            return new Response(null, { status: 204, headers: corsHeaders });
+        }
+
+        if (request.method === 'GET' && url.pathname === '/admin/abuse-summary') {
+            const auth = await requireAdmin(request, env, { requireConfiguredKey: true });
+            if (!auth.ok) {
+                return json(auth.status, { error: auth.error, details: auth.details || null });
+            }
+            try {
+                const summary = await readAbuseSummary(env);
+                if (!env.ABUSE_LOG) {
+                    return json(200, {
+                        ...emptySummary(),
+                        ready: false,
+                        note: 'The edge log is not connected yet. Create ABUSE_LOG and publish the telemetry, edge, and cache workers.',
+                    });
+                }
+                return json(200, summary);
+            } catch (e) {
+                return json(200, {
+                    ...emptySummary(),
+                    ready: false,
+                    note: String(e?.message || e).slice(0, 180),
+                });
+            }
         }
 
         // One Johannesburg day of the exact device split. Admin day paging uses this

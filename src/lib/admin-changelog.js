@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.11.4': [
+        'Five taps on the title still open Dev Hub. They do not open it on their own. If this phone is already signed in with an operator Google account, those five taps check that session and open Dev Hub. There is no second sign-in sheet. A password session on an operator email still asks for Google, because the database rules require it. No new database read. The check reads the sign-in token already on the phone. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.11.3': [
         'Lab keeps the premium look from V10_12.10.16. This build adds the main work since that split: Google-only admin sign-in, admin tools that load only after that sign-in, and one Appearance control in Options and Account. Alert sign-off is a list: Next Train Ops, Enock, Thandeka, or another name. Editing an alert replaces the old name. On Chrome, operator Google sign-in asks in the app instead of opening auth.nexttrain.co.za. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

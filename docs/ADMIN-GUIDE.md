@@ -13,7 +13,7 @@ This document describes the Dev Hub tiles and the usual operating paths. Button 
 
 1. Open the live app while signed out or as yourself.
 2. Tap the header title **Next Train** five times.
-3. **Operator sign-in:** **Continue with Google**, then pick the operator Google account. There is no password field: Google's own 2-Step Verification or passkey is the second factor, so keep it on for both operator accounts. On Chrome the account list stays in the app. If it cannot, tap Continue with Google again and the full Google page opens.
+3. **Five taps, then Dev Hub.** If this phone is already signed in with an operator Google account, Dev Hub opens. There is no second sheet. If you are signed out, or the session is a password, the sheet is **Continue with Google**. There is no password field: Google's own 2-Step Verification or passkey is the second factor, so keep it on for both operator accounts. On Chrome the account list stays in the app. If it cannot, tap Continue with Google again and the full Google page opens. Dev Hub does not open by itself.
 4. Non-allowlisted accounts are signed out with *Not an operator account*. An operator email signed in with a password (for example from Account) is not an operator session; the gateway asks for Google.
 5. On success, **Developer Mode** (Dev Hub) opens. An existing Google operator session can reopen Dev Hub without the gateway.
 

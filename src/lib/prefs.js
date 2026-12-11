@@ -259,8 +259,6 @@ export function paintThemeMode(mode = getThemeMode()) {
     const isDark = resolveThemeDark(stored);
     if (typeof document !== 'undefined') {
         document.documentElement.classList.toggle('dark', isDark);
-        const themeCb = document.getElementById('settings-theme-checkbox');
-        if (themeCb) themeCb.checked = isDark;
         document.querySelectorAll('[data-account-theme]').forEach((btn) => {
             const on = btn.getAttribute('data-account-theme') === stored;
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -276,7 +274,6 @@ function bindThemeModeControls() {
     document.addEventListener('click', (e) => {
         const btn = e.target?.closest?.('[data-account-theme]');
         if (!btn) return;
-        if (document.documentElement.getAttribute('data-account-settings') !== '1') return;
         e.preventDefault();
         const mode = btn.getAttribute('data-account-theme');
         if (mode !== 'light' && mode !== 'dark' && mode !== 'system') return;

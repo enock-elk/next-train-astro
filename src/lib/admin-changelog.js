@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.11.2': [
+        'Options no longer has a separate Dark Mode switch. Appearance is Light, Dark, or System, in Theme & Preferences and on the Account page. Colour pack and Haptic feedback stay. The map sun button still flips light and dark while a map is open. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.11.1': [
         'Admin sign-in is Google only. Five taps on the title open one sheet: Continue with Google. A stolen password is no longer enough, because Google asks for its own second step (turn on 2-Step Verification or a passkey on both operator Google accounts). Dev Hub opens only when the session is an operator email, signed in with Google, email verified. A password session on an operator email is treated as a commuter. Build notes, Co-Pilot, the brief, QA, charts and admin.js moved out of the bundle every commuter downloads (about 290 KB less JavaScript on every visit). They load after that Google sign-in. The database rules now require the same Google session for every operator clause. Deploy firebase-database.rules.json only after Deploy production, and only after Enock and Thandeka have both opened Dev Hub with Google on the new build. The community, reply and telemetry workers check the same thing behind OPERATOR_SIGN_IN. It ships as any, so the live app keeps working. Set it to google in the three wrangler.jsonc files after the rules deploy. Cost: no new database read. The session check reads the sign-in token already on the phone. No commuter What\'s New. forceShow stays false.',
     ],

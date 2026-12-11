@@ -118,21 +118,7 @@ const versionBadge = String(APP_VERSION);
             </div>
           </div>
 
-          <button type="button" id="settings-theme-toggle" class="w-full flex justify-between items-center py-3 px-4 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors focus:outline-none group">
-            <div class="flex items-center space-x-4">
-              <svg class="w-5 h-5 text-indigo-500 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
-              <div class="text-left">
-                <p class="text-sm font-bold text-gray-900 dark:text-white leading-tight">Dark Mode</p>
-                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Light / dark</p>
-              </div>
-            </div>
-            <div class="relative inline-block w-10 align-middle select-none transition duration-200 ease-in">
-              <input type="checkbox" id="settings-theme-checkbox" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 border-gray-300 appearance-none cursor-pointer outline-none" />
-              <label for="settings-theme-checkbox" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></label>
-            </div>
-          </button>
-
-          <div id="account-theme-choice" class="hidden py-3 px-4" hidden>
+          <div id="account-theme-choice" class="py-3 px-4">
             <p class="text-sm font-bold text-gray-900 dark:text-white leading-tight">Appearance</p>
             <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Light, dark, or this phone</p>
             <div class="grid grid-cols-3 gap-2 mt-2" role="group" aria-label="Appearance">
@@ -369,9 +355,6 @@ const versionBadge = String(APP_VERSION);
     if (typeof window.triggerHaptic === 'function') window.triggerHaptic();
   });
 
-  const themeToggle = document.getElementById('settings-theme-toggle');
-  const themeCheckbox = document.getElementById('settings-theme-checkbox');
-
   const syncPrefsSummary = () => {
     if (typeof window.syncPrefsAccordionSummary === 'function') {
       window.syncPrefsAccordionSummary();
@@ -383,23 +366,6 @@ const versionBadge = String(APP_VERSION);
     const mode = document.documentElement.classList.contains('dark') ? 'Dark' : 'Light';
     sub.textContent = `${pack} · ${mode}`;
   };
-
-  const applyTheme = (isDark) => {
-    document.documentElement.classList.toggle('dark', isDark);
-    try {
-      localStorage.setItem('theme', isDark ? 'dark' : 'light');
-    } catch (err) { /* Safari private / WebView Access Denied */ }
-    if (typeof window.ntPersistTheme === 'function') window.ntPersistTheme(isDark ? 'dark' : 'light');
-    if (themeCheckbox) themeCheckbox.checked = isDark;
-    syncPrefsSummary();
-  };
-  if (themeCheckbox) themeCheckbox.checked = document.documentElement.classList.contains('dark');
-  themeToggle?.addEventListener('click', (e) => {
-    if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'LABEL') {
-      applyTheme(!document.documentElement.classList.contains('dark'));
-    }
-  });
-  themeCheckbox?.addEventListener('change', (e) => applyTheme(e.target.checked));
 
   document.getElementById('colour-pack-picker')?.addEventListener('click', () => {
     setTimeout(syncPrefsSummary, 0);

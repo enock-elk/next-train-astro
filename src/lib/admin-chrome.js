@@ -103,7 +103,6 @@ export function canOpenTrackingMap() {
 
 const ACCOUNT_PREF_IDS = [
     'settings-colour-pack-block',
-    'settings-theme-toggle',
     'account-theme-choice',
     'settings-haptics-toggle',
     'settings-notify-toggle',
@@ -153,23 +152,17 @@ export function placeAccountSettings(accountOn) {
     const sidenavSlot = document.getElementById('sidenav-legacy-settings');
     const accountSlot = document.getElementById('account-settings-host');
     const mapsBlock = document.getElementById('sidenav-maps-block');
-    const themeToggle = document.getElementById('settings-theme-toggle');
     const themeChoice = document.getElementById('account-theme-choice');
     const notifyToggle = document.getElementById('settings-notify-toggle');
     const paxNote = document.getElementById('settings-profile-community-note');
+    const panel = document.getElementById('prefs-accordion-panel');
     if (accountOn && accountSlot) {
-        if (cluster && themeToggle?.parentElement) {
-            themeToggle.parentElement.insertBefore(cluster, themeToggle);
+        if (cluster && themeChoice && panel?.contains(themeChoice)) {
+            panel.insertBefore(cluster, themeChoice);
         }
         if (prefs) accountSlot.appendChild(prefs);
         prefs?.classList.add('nt-prefs-flat');
-        if (themeChoice) {
-            themeChoice.hidden = false;
-            themeChoice.removeAttribute('hidden');
-            themeChoice.classList.remove('hidden');
-        }
         document.getElementById('prefs-accordion-toggle')?.classList.add('hidden');
-        const panel = document.getElementById('prefs-accordion-panel');
         panel?.classList.remove('hidden');
         panel?.classList.add('flex');
         document.getElementById('prefs-accordion-toggle')?.setAttribute('aria-expanded', 'true');
@@ -186,14 +179,8 @@ export function placeAccountSettings(accountOn) {
         accountSlot?.classList.remove('nt-account-split');
         restoreAccountPrefOrder();
         prefs?.classList.remove('nt-prefs-flat');
-        if (themeChoice) {
-            themeChoice.hidden = true;
-            themeChoice.setAttribute('hidden', '');
-            themeChoice.classList.add('hidden');
-        }
         document.getElementById('prefs-accordion-toggle')?.classList.remove('hidden');
         document.getElementById('prefs-accordion-toggle')?.setAttribute('aria-expanded', 'false');
-        const panel = document.getElementById('prefs-accordion-panel');
         panel?.classList.add('hidden');
         panel?.classList.remove('flex');
         if (cluster && sidenavSlot) sidenavSlot.appendChild(cluster);

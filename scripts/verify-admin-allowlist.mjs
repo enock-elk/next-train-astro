@@ -66,7 +66,7 @@ ok(adminJs.includes("getElementById('about-story-mark')") && !/setupLoginAccess[
 }
 ok(!bridge.includes('firebaseOnAuthStateChanged') || !/firebaseOnAuthStateChanged[\s\S]{0,400}openDevHubUi/.test(bridge), 'an auth change does not open Dev Hub');
 const googleSignIn = readFileSync(join(ROOT, 'src/lib/google-sign-in.js'), 'utf8');
-ok(googleSignIn.includes('use_fedcm_for_prompt: true') && googleSignIn.includes('firebaseSignInWithPopup'), 'Chrome uses the in-app account list and other browsers keep the popup');
+ok(googleSignIn.includes('IN_APP_GOOGLE_CHOOSER = false') && googleSignIn.includes('firebaseSignInWithPopup'), 'sign-in uses the Firebase popup until the page origin is registered');
 ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page still lets the operator pick an account');
 {
     const { readdirSync } = await import('node:fs');

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.12.1': [
+        'Google sign-in uses the Firebase window again. The in-app account list was sending the site address to Google, and Google answered origin_mismatch because that address is not registered on the web client. Account and operator sign-in both use this path. The address bar can show for that window. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.11.6': [
         'System Health has a Security accordion. It stays closed until it is opened. One read of the last 24 hours: sign-in checks that did not open Dev Hub, printed timetable pictures, live timetable files, and hosts the cache edge already refused. Counts stay on the edge. A commuter phone does not read them. No database read. A printed sheet takes one extra hop at the edge and still returns the same file. Publish the telemetry, edge, and cache workers after the ABUSE_LOG namespace exists. No commuter What\'s New. forceShow stays false.',
     ],

@@ -325,7 +325,7 @@ const rootRules = rules.rules;
 assert.ok(rootRules.community_deleted, 'a deleted community message is kept off the public post');
 assert.match(rootRules.community_deleted['.read'], /enockelk@gmail\.com/);
 assert.match(rootRules.community_deleted['.read'], /thandeka05nxumalo@gmail\.com/);
-assert.doesNotMatch(rootRules.community_deleted['.read'], /\btrue\b/);
+assert.doesNotMatch(rootRules.community_deleted['.read'].replace(/auth\.token\.email_verified === true/g, ''), /\btrue\b/);
 assert.match(worker, /community_deleted\/\$\{routeId\}\/\$\{archiveKey\}/);
 assert.ok(rootRules.community_activity, 'community activity rules exist');
 assert.match(rootRules.community_activity.$routeId.$messageId['.write'], /root\.child\('route_community'\)/);

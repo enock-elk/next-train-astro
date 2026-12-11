@@ -142,7 +142,7 @@ const handlePostSrc = workerSource.slice(
     workerSource.indexOf('async function handlePost'),
     workerSource.indexOf('async function trimRouteBuckets')
 );
-assert.match(handlePostSrc, /ADMIN_EMAILS\.has\(String\(user\.email/, 'worker post cooldown checks ADMIN_EMAILS');
+assert.match(handlePostSrc, /isOperator\(user\)/, 'worker post cooldown checks the operator session (allowlisted email + Google)');
 assert.match(handlePostSrc, /isAdminPoster/, 'admins skip the community post cooldown');
 assert.match(workerSource, /thandeka05nxumalo@gmail\.com/, 'Thandeka stays on the worker admin allowlist');
 assert.match(workerSource, /enockelk@gmail\.com/, 'Enock stays on the worker admin allowlist');

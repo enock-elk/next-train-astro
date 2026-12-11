@@ -42,6 +42,74 @@ ok(bridge.includes('function currentAllowlistedUser()'), 'bridge has an allowlis
 ok(bridge.includes('if (user.isAnonymous) return null'), 'bridge rejects anonymous Firebase sessions');
 ok(bridge.includes('return isAdminEmail(user.email) ? user : null'), 'bridge skips login only for operators');
 
+// Operator sign-in is Google only, and the admin island loads only after it.
+ok(bridge.includes("OPERATOR_SIGN_IN_PROVIDER = 'google.com'"), 'bridge requires a Google session for operators');
+ok(bridge.includes('res?.signInProvider === OPERATOR_SIGN_IN_PROVIDER') && bridge.includes('email_verified === true'), 'bridge reads the session provider and a verified email from the ID token');
+ok(bridge.includes("await import('./admin-island.js')"), 'bridge imports the admin island dynamically');
+ok(!/^import[^;]*admin-island/m.test(bridge), 'bridge never imports the admin island statically');
+ok(!/admin-changelog|reply-suggest|operator-brief|schedule-qa/.test(bridge), 'build notes, Co-Pilot, brief and QA stay out of the bridge');
+ok(!bridge.includes('firebaseSignIn(') && !bridge.includes('PasswordCredential'), 'bridge has no password login');
+ok(!bridge.includes('$isSimMode'), 'sim mode does not open admin without a verified session');
+ok(adminJs.includes('window.__ntOperatorVerifiedUid !== user.uid'), 'admin.js treats only the verified Google session as an operator');
+ok(!adminJs.includes("getElementById('admin-password')") && !adminJs.includes('window.firebaseSignIn('), 'admin.js has no password login');
+const hubModals = readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8');
+ok(!hubModals.includes('id="admin-password"'), 'operator sheet has no password field');
+{
+    const { readdirSync } = await import('node:fs');
+    const srcFiles = [];
+    const walk = (dir) => {
+        for (const ent of readdirSync(dir, { withFileTypes: true })) {
+            const p = join(dir, ent.name);
+            if (ent.isDirectory()) walk(p);
+            else if (/\.(js|astro|ts)$/.test(ent.name)) srcFiles.push(p);
+        }
+    };
+    walk(join(ROOT, 'src'));
+    const importers = srcFiles.filter((p) => readFileSync(p, 'utf8').includes('admin-island'));
+    ok(importers.some((p) => p.endsWith('admin-bridge.js')) && importers.every((p) => /admin-(bridge|island)\.js$/.test(p)), 'only admin-bridge.js imports the admin island');
+}
+
+const rules = readFileSync(join(ROOT, 'firebase-database.rules.json'), 'utf8');
+const operatorPair = "auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'";
+const gatedPair = `((${operatorPair}) && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)`;
+const pairCount = rules.split(operatorPair).length - 1;
+ok(pairCount > 0 && pairCount === rules.split(gatedPair).length - 1, `every operator rule needs a Google session (${rules.split(gatedPair).length - 1}/${pairCount})`);
+ok((rules.match(/enockelk@gmail\.com/g) || []).length === pairCount, 'no operator email clause outside the gated pair');
+
+for (const name of ['nexttrain-community', 'nexttrain-reply', 'nexttrain-telemetry']) {
+    const src = readFileSync(join(ROOT, `workers/${name}/worker.js`), 'utf8');
+    ok(src.includes('function operatorSessionOk(env, idToken)') && src.includes("session.provider === 'google.com' && session.emailVerified"), `${name} checks the session provider`);
+    ok((src.match(/operatorSessionOk\(env, (idToken|token)\)/g) || []).length >= 1, `${name} applies the provider check to operators`);
+    const helpers = src.slice(src.indexOf('function idTokenSession(idToken)'), src.indexOf('\n}\n', src.indexOf('function operatorSessionOk(env, idToken)')) + 3);
+    const sessionOk = new Function(`${helpers}\nreturn operatorSessionOk;`)();
+    const fakeToken = (claims) => `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.y`;
+    const google = fakeToken({ email_verified: true, firebase: { sign_in_provider: 'google.com' } });
+    const password = fakeToken({ email_verified: true, firebase: { sign_in_provider: 'password' } });
+    const unverified = fakeToken({ email_verified: false, firebase: { sign_in_provider: 'google.com' } });
+    ok(sessionOk({}, google) && sessionOk({ OPERATOR_SIGN_IN: 'google' }, google), `${name} accepts a verified Google session`);
+    ok(!sessionOk({}, password) && !sessionOk({ OPERATOR_SIGN_IN: 'google' }, password), `${name} refuses a password session by default`);
+    ok(!sessionOk({}, unverified) && !sessionOk({}, 'not-a-jwt'), `${name} refuses an unverified or malformed token`);
+    ok(sessionOk({ OPERATOR_SIGN_IN: 'any' }, password), `${name} OPERATOR_SIGN_IN=any keeps the rollout escape hatch`);
+    const wrangler = readFileSync(join(ROOT, `workers/${name}/wrangler.jsonc`), 'utf8');
+    ok(/"OPERATOR_SIGN_IN":\s*"(any|google)"/.test(wrangler), `${name} declares OPERATOR_SIGN_IN`);
+}
+{
+    const community = readFileSync(join(ROOT, 'workers/nexttrain-community/worker.js'), 'utf8');
+    ok(!community.includes("ADMIN_EMAILS.has(String(user.email || '').trim().toLowerCase())"), 'community worker operator checks go through isOperator');
+}
+
+{
+    const { existsSync, readdirSync } = await import('node:fs');
+    const astroDir = join(ROOT, 'dist/_astro');
+    if (existsSync(astroDir)) {
+        const bridgeChunks = readdirSync(astroDir).filter((f) => /^admin-bridge\..*\.js$/.test(f));
+        for (const f of bridgeChunks) {
+            const js = readFileSync(join(astroDir, f), 'utf8');
+            ok(!js.includes('ntReplySuggest') && !js.includes('adminBuildSnapshot') && !js.includes('"V10_12.'), `built ${f} carries no admin island code or build notes`);
+        }
+    }
+}
+
 const worker = readFileSync(join(ROOT, 'workers/nexttrain-telemetry/worker.js'), 'utf8');
 ok(worker.includes('thandeka05nxumalo@gmail.com'), 'telemetry worker still allowlists Thandeka');
 

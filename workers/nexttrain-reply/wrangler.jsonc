@@ -22,6 +22,8 @@
 		}
 	],
 	"vars": {
+		// "any" until both operators have signed in to admin with Google on the new build; then "google".
+		"OPERATOR_SIGN_IN": "any",
 		"FIREBASE_WEB_API_KEY": "AIzaSyAU303BRMrH3A5n5zbJH4MVwWdkfznqxMY",
 		"ALLOWED_ORIGINS": "https://lab.nexttrain.co.za,https://nexttrain.co.za,https://www.nexttrain.co.za,https://enock-elk.github.io,https://enockelk.github.io,http://localhost:4321"
 	}

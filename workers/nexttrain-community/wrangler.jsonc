@@ -8,6 +8,8 @@
     "enabled": true
   },
   "vars": {
+    // "any" until both operators have signed in to admin with Google on the new build; then "google".
+    "OPERATOR_SIGN_IN": "any",
     "FIREBASE_WEB_API_KEY": "AIzaSyAU303BRMrH3A5n5zbJH4MVwWdkfznqxMY",
     "FIREBASE_DATABASE_URL": "https://metrorail-next-train-default-rtdb.firebaseio.com",
     "FIREBASE_PROJECT_ID": "metrorail-next-train",

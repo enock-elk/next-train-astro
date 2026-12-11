@@ -236,6 +236,32 @@ async function getGoogleAccessToken(clientEmail, privateKey, scope) {
     return data.access_token;
 }
 
+/**
+ * Session claims of an ID token that accounts:lookup has already accepted.
+ * accounts:lookup returns the account, not how this session signed in, and a
+ * leaked password on an operator email must not count as an operator.
+ */
+function idTokenSession(idToken) {
+    try {
+        const part = String(idToken || '').split('.')[1] || '';
+        const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+        const payload = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
+        return {
+            provider: String(payload?.firebase?.sign_in_provider || ''),
+            emailVerified: payload?.email_verified === true,
+        };
+    } catch {
+        return { provider: '', emailVerified: false };
+    }
+}
+
+/** OPERATOR_SIGN_IN "google" (the default) requires a Google session; "any" is the rollout escape hatch. */
+function operatorSessionOk(env, idToken) {
+    if (String(env?.OPERATOR_SIGN_IN || 'google').trim().toLowerCase() === 'any') return true;
+    const session = idTokenSession(idToken);
+    return session.provider === 'google.com' && session.emailVerified;
+}
+
 async function verifyIdToken(env, idToken) {
     const key = env.FIREBASE_WEB_API_KEY;
     if (!key) throw new Error('FIREBASE_WEB_API_KEY missing');
@@ -255,12 +281,18 @@ async function verifyIdToken(env, idToken) {
         ['password', 'google.com', 'apple.com', 'facebook.com', 'phone'].includes(p.providerId)
     );
     if (!hasRealProvider && !user.email) throw new Error('Sign in required');
+    const email = user.email || null;
     return {
         uid: user.localId,
-        email: user.email || null,
+        email,
         displayName: user.displayName || null,
         photoURL: user.photoUrl || null,
+        operator: ADMIN_EMAILS.has(String(email || '').trim().toLowerCase()) && operatorSessionOk(env, idToken),
     };
+}
+
+function isOperator(user) {
+    return user?.operator === true;
 }
 
 export function hasFirebaseAdminEnv(env) {
@@ -959,7 +991,7 @@ async function requireAdmin(request, env) {
     if (!authHeader.startsWith('Bearer ')) return { error: 'Missing Authorization', status: 401 };
     try {
         const user = await verifyIdToken(env, authHeader.slice(7).trim());
-        if (!ADMIN_EMAILS.has(String(user.email || '').trim().toLowerCase())) {
+        if (!isOperator(user)) {
             return { error: 'Forbidden', status: 403 };
         }
         return { user };
@@ -1287,7 +1319,7 @@ async function handleAlertImageUpload(request, env) {
     } catch (e) {
         return json(env, request, 401, { ok: false, error: e.message || 'Unauthorized' });
     }
-    if (!ADMIN_EMAILS.has(String(user.email || '').trim().toLowerCase())) {
+    if (!isOperator(user)) {
         return json(env, request, 403, { ok: false, error: 'Operators only.' });
     }
     const declared = Number(request.headers.get('Content-Length') || 0);
@@ -1321,7 +1353,7 @@ async function requireOperator(request, env) {
     } catch (e) {
         return { response: json(env, request, 401, { ok: false, error: e.message || 'Unauthorized' }) };
     }
-    if (!ADMIN_EMAILS.has(String(user.email || '').trim().toLowerCase())) {
+    if (!isOperator(user)) {
         return { response: json(env, request, 403, { ok: false, error: 'Operators only.' }) };
     }
     return { user };
@@ -1985,7 +2017,7 @@ async function handleAdminAccountName(request, env) {
     } catch (e) {
         return json(env, request, 401, { ok: false, error: e.message || 'Unauthorized' });
     }
-    if (!ADMIN_EMAILS.has(String(user.email || '').trim().toLowerCase())) {
+    if (!isOperator(user)) {
         return json(env, request, 403, { ok: false, error: 'Not allowed' });
     }
     let body;
@@ -2028,7 +2060,7 @@ async function handleCommunityPointsSeen(request, env) {
         return json(env, request, 400, { ok: false, error: 'Invalid rider' });
     }
     const email = String(user.email || '').trim().toLowerCase();
-    if (user.uid !== uid && !ADMIN_EMAILS.has(email)) {
+    if (user.uid !== uid && !isOperator(user)) {
         return json(env, request, 403, { ok: false, error: 'Not allowed' });
     }
     try {
@@ -2114,7 +2146,7 @@ async function handlePost(request, env) {
     let windowMs = Number(env.RATE_WINDOW_MS || 60_000);
     let max = Number(env.RATE_MAX || 4);
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-    const isAdminPoster = ADMIN_EMAILS.has(String(user.email || '').trim().toLowerCase());
+    const isAdminPoster = isOperator(user);
     if (!isAdminPoster) {
         try {
             const allowance = await rtdbGet(env, `users/${user.uid}/communityAllowance`);
@@ -2387,7 +2419,7 @@ async function trimRouteBuckets(env) {
 
 /** Rewrite an operator's own post. Body only. No edited flag. */
 async function handleCommunityEdit(env, request, user, idToken, body) {
-    if (!ADMIN_EMAILS.has(String(user.email || '').trim().toLowerCase())) {
+    if (!isOperator(user)) {
         return json(env, request, 403, { ok: false, error: 'Operators only.' });
     }
     if (!checkRate(`edit:${user.uid}`, 60_000, 20)) {
@@ -2452,7 +2484,7 @@ async function handleCommunityDelete(request, env) {
     if (!isSafeRtdbKey(routeId) || !isSafeRtdbKey(postId) || (replyId && !isSafeRtdbKey(replyId))) {
         return json(env, request, 400, { ok: false, error: 'Invalid message.' });
     }
-    const isAdmin = ADMIN_EMAILS.has(String(user.email || '').trim().toLowerCase());
+    const isAdmin = isOperator(user);
     if (!isAdmin && mode === 'purge') {
         return json(env, request, 403, { ok: false, error: 'You can only delete your own message.' });
     }

@@ -140,6 +140,32 @@ async function getGoogleAccessToken(clientEmail, privateKey) {
 
 const ADMIN_EMAILS = ['enockelk@gmail.com', 'thandeka05nxumalo@gmail.com'];
 
+/**
+ * Session claims of an ID token that accounts:lookup has already accepted.
+ * accounts:lookup returns the account, not how this session signed in, and a
+ * leaked password on an operator email must not count as an operator.
+ */
+function idTokenSession(idToken) {
+    try {
+        const part = String(idToken || '').split('.')[1] || '';
+        const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+        const payload = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
+        return {
+            provider: String(payload?.firebase?.sign_in_provider || ''),
+            emailVerified: payload?.email_verified === true,
+        };
+    } catch {
+        return { provider: '', emailVerified: false };
+    }
+}
+
+/** OPERATOR_SIGN_IN "google" (the default) requires a Google session; "any" is the rollout escape hatch. */
+function operatorSessionOk(env, idToken) {
+    if (String(env?.OPERATOR_SIGN_IN || 'google').trim().toLowerCase() === 'any') return true;
+    const session = idTokenSession(idToken);
+    return session.provider === 'google.com' && session.emailVerified;
+}
+
 /** Verify Firebase ID token + admin allowlist. Always required for mutating admin routes. */
 async function requireAdmin(request, env, { requireConfiguredKey = false } = {}) {
     const authHeader = request.headers.get('Authorization') || '';
@@ -173,7 +199,7 @@ async function requireAdmin(request, env, { requireConfiguredKey = false } = {})
         }
         const user = verifyData.users[0];
         const email = String(user.email || '').toLowerCase();
-        if (!email || !ADMIN_EMAILS.includes(email)) {
+        if (!email || !ADMIN_EMAILS.includes(email) || !operatorSessionOk(env, idToken)) {
             return { ok: false, status: 403, error: 'Forbidden: Admin access required.' };
         }
         return { ok: true, email, idToken };

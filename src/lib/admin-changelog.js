@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.11.3': [
+        'Lab keeps the premium look from V10_12.10.16. This build adds the main work since that split: Google-only admin sign-in, admin tools that load only after that sign-in, and one Appearance control in Options and Account. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.11.2': [
         'Options no longer has a separate Dark Mode switch. Appearance is Light, Dark, or System, in Theme & Preferences and on the Account page. Colour pack and Haptic feedback stay. The map sun button still flips light and dark while a map is open. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

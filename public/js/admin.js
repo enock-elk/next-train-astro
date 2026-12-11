@@ -1733,9 +1733,12 @@ const Admin = {
     },
 
     // --- 0.1 GLOBAL AUTH KEY HELPER (GUARDIAN PHASE 9) ---
+    // Allowlisted email AND this session verified as a Google sign-in by admin-bridge.js
+    // (__ntOperatorVerifiedUid). A password session on an operator email is not an operator.
     isAllowlistedAdmin: (user) => {
         const email = String(user?.email || '').trim().toLowerCase();
-        if (!email) return false;
+        if (!email || !user?.uid) return false;
+        if (window.__ntOperatorVerifiedUid !== user.uid) return false;
         if (typeof window.isAdminEmail === 'function') return window.isAdminEmail(email);
         const list = Array.isArray(window.ADMIN_EMAILS)
             ? window.ADMIN_EMAILS
@@ -7406,14 +7409,10 @@ const Admin = {
     },
 
     // --- 2.5 ENTERPRISE LOGIN ACCESS ---
+    // The Google sign-in sheet belongs to src/lib/admin-bridge.js (ntOpenOperatorSignIn).
+    // Do not bind a password form here: operators sign in with Google only.
     setupLoginAccess: () => {
         const appTitle = document.getElementById('app-title');
-        const loginModal = document.getElementById('login-modal');
-        const emailInput = document.getElementById('admin-email');
-        const passInput = document.getElementById('admin-password');
-        const loginBtn = document.getElementById('admin-login-btn');
-        const cancelBtn = document.getElementById('admin-cancel-btn');
-        const spinner = document.getElementById('admin-login-spinner');
         const devModal = document.getElementById('dev-modal');
 
         if (!appTitle) return;
@@ -7445,119 +7444,11 @@ const Admin = {
                         Admin.initAutoSim(); 
                     }
                     if (typeof showToast === 'function') showToast("Developer Session Active", "info");
-                } else {
-                    if (loginModal) {
-                        // Set hash first; openSmoothModal skips a second push when already on #login
-                        try {
-                            if (location.hash !== '#login') history.pushState({ modal: 'login' }, '', '#login');
-                        } catch (e) { /* ignore */ }
-                        if (typeof openSmoothModal === 'function') openSmoothModal('login-modal');
-                        else loginModal.classList.remove('hidden');
-
-                        if (loginBtn) {
-                            loginBtn.disabled = false;
-                            loginBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-                        }
-                        if (spinner) spinner.classList.add('hidden');
-                        
-                        if(emailInput) setTimeout(() => emailInput.focus(), 150);
-                        if (typeof window.fillAdminPasswordFromDevice === 'function') {
-                            window.fillAdminPasswordFromDevice();
-                        }
-                    }
+                } else if (typeof window.ntOpenOperatorSignIn === 'function') {
+                    window.ntOpenOperatorSignIn();
                 }
             }
         });
-
-        // GUARDIAN FIX: Smooth exit via Router/Back Button
-        if (cancelBtn) {
-            cancelBtn.addEventListener('click', () => { 
-                if (location.hash === '#login') history.back();
-                else if (typeof closeSmoothModal === 'function') closeSmoothModal('login-modal');
-                else loginModal.classList.add('hidden');
-            });
-        }
-        
-        if (typeof window.bindPasswordReveal === 'function') {
-            window.bindPasswordReveal({
-                inputId: 'admin-password',
-                buttonId: 'toggle-password-btn',
-                openIconId: 'eye-open-icon',
-                closedIconId: 'eye-closed-icon',
-            });
-        }
-
-        if (passInput) {
-            passInput.addEventListener('keypress', (e) => {
-                if (e.key === 'Enter' && loginBtn) loginBtn.click();
-            });
-        }
-
-        if (loginBtn) {
-            loginBtn.addEventListener('click', () => {
-                const email = emailInput.value.trim();
-                const password = passInput.value;
-
-                if (!email || !password) {
-                    if (typeof showToast === 'function') showToast("Enter email and password", "error");
-                    return;
-                }
-
-                // GUARDIAN PHASE 1: Network-request-failed crash immunity
-                if (!navigator.onLine || window.isLieFi) {
-                    if (typeof showToast === 'function') showToast("Network disconnected. Cannot authenticate.", "error");
-                    return;
-                }
-
-                if (spinner) spinner.classList.remove('hidden');
-                loginBtn.disabled = true;
-
-                if (typeof window.firebaseSignIn !== 'function' || !window.firebaseAuth) {
-                    if (typeof showToast === 'function') showToast("Authentication Failed", "error");
-                    if (spinner) spinner.classList.add('hidden');
-                    loginBtn.disabled = false;
-                    return;
-                }
-
-                window.firebaseSignIn(window.firebaseAuth, email, password)
-                    .then((userCredential) => {
-                        // Close login WITHOUT history.back() - that raced popstate and closed admin
-                        if (typeof closeSmoothModal === 'function') closeSmoothModal('login-modal', true);
-                        else loginModal.classList.add('hidden');
-                        try {
-                            history.replaceState({ modal: 'dev' }, '', '#dev');
-                        } catch (e) { /* ignore */ }
-
-                        passInput.value = ''; 
-                        if (devModal) {
-                            if (typeof openSmoothModal === 'function') openSmoothModal('dev-modal');
-                            else devModal.classList.remove('hidden');
-                            
-                            Admin.renderAdminModules();
-                            Admin.initAutoSim(); 
-                        }
-                        if (typeof showToast === 'function') showToast(`Welcome back!`, "success");
-                        try {
-                            if (window.PasswordCredential && navigator.credentials?.store) {
-                                navigator.credentials.store(new window.PasswordCredential({
-                                    id: email,
-                                    password,
-                                    name: email,
-                                })).catch(() => {});
-                            }
-                        } catch { /* Credential Management optional */ }
-                    })
-                    .catch((error) => {
-                        const code = error?.code || 'unknown';
-                        if (typeof showToast === 'function') showToast(`Authentication Failed (${code})`, "error");
-                        console.error("Guardian Login Error:", error);
-                    })
-                    .finally(() => {
-                        if (spinner) spinner.classList.add('hidden');
-                        loginBtn.disabled = false;
-                    });
-            });
-        }
     },
 
     // --- 2.8 AUTO-SIM PREPARATION (GUARDIAN UPGRADE) ---

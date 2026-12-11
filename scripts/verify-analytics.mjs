@@ -158,7 +158,7 @@ if (!astroConfig.includes("id: 'za.co.nexttrain.app'") || !astroConfig.includes(
     fail('web manifest must list Play package za.co.nexttrain.app in related_applications');
 }
 
-const adminBridge = src('src/lib/admin-bridge.js');
+const adminBridge = src('src/lib/admin-island.js');
 if (!adminBridge.includes('if (!window.trackAnalyticsEvent)')) {
     fail('admin-bridge must not overwrite the real tracker');
 }

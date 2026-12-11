@@ -504,7 +504,7 @@ ok(adminJs.includes('message: text'), 'the sent reply is handed to WhatsApp and 
 ok(adminJs.includes("Admin.outreachHref('whatsapp', ph, replyHtml)"), 'the thread WhatsApp chip uses the reply');
 ok(adminJs.includes("Admin.outreachHref('email', em, replyHtml)"), 'the thread email chip uses the reply');
 
-const bridge = readFileSync(join(ROOT, 'src/lib/admin-bridge.js'), 'utf8');
+const bridge = readFileSync(join(ROOT, 'src/lib/admin-island.js'), 'utf8');
 ok(bridge.includes('window.ntReplySuggest'), 'admin bridge exposes the suggest helper');
 
 const worker = readFileSync(join(ROOT, 'workers/nexttrain-reply/worker.js'), 'utf8');

@@ -7432,19 +7432,21 @@ const Admin = {
             
             if (clickCount >= 5) {
                 clickCount = 0;
-                
+
                 if (Admin.isAllowlistedAdmin(Admin.currentUser) || window.isSimMode) {
                     if (devModal) {
                         // GUARDIAN FIX: Route-aware modal opening prevents router bleed on back-button
                         if (location.hash !== '#dev') history.pushState({ modal: 'dev' }, '', '#dev');
                         if (typeof openSmoothModal === 'function') openSmoothModal('dev-modal');
                         else devModal.classList.remove('hidden');
-                        
-                        Admin.renderAdminModules(); 
-                        Admin.initAutoSim(); 
+
+                        Admin.renderAdminModules();
+                        Admin.initAutoSim();
                     }
                     if (typeof showToast === 'function') showToast("Developer Session Active", "info");
                 } else if (typeof window.ntOpenOperatorSignIn === 'function') {
+                    // Five taps only. The bridge checks the signed-in account
+                    // before it shows the Google sheet.
                     window.ntOpenOperatorSignIn();
                 }
             }

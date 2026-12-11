@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.11.4': [
+        'Five taps on the title still open Dev Hub. They do not open it on their own. If this phone is already signed in with an operator Google account, those five taps check that session and open Dev Hub. There is no second sign-in sheet. A password session on an operator email still asks for Google, because the database rules require it. No new database read. The check reads the sign-in token already on the phone. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.11.3': [
         'Alert sign-off is a list: Next Train Ops, Enock, Thandeka, or another name. Editing an alert replaces the old name. The old text field left the previous name in the message, so a change did not stick. Operator sign-in uses the same sheet as Account: the app icon, Continue with Google, and no password. On Chrome, that Google step asks in the app instead of opening auth.nexttrain.co.za, so the installed app and the Play Store app keep their own window. If the in-app list cannot show, the next tap still opens Google. iPhone still opens Google. The Google script loads only when Account or the operator sheet opens. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

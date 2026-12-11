@@ -129,6 +129,33 @@ async function openAdminEntryAfterAuth() {
     return true;
 }
 
+let _fiveTapUnlockInFlight = false;
+
+/**
+ * Five taps on the title, and nothing else, reach this.
+ * A signed-in operator Google session opens Dev Hub with no second sheet.
+ * The check reads the token already on the phone. It does not run on its own.
+ */
+async function unlockDevHubFromFiveTap() {
+    if (_fiveTapUnlockInFlight) return;
+    _fiveTapUnlockInFlight = true;
+    try {
+        stampAdminChrome();
+        await bootFirebase();
+        watchOperatorSession();
+        const user = window.firebaseAuth?.currentUser;
+        if (await isVerifiedOperatorSession(user)) {
+            window.__ntOperatorVerifiedUid = user.uid;
+            await openAdminEntryAfterAuth();
+            return;
+        }
+        bindBridgeLoginControls();
+        openLoginModal();
+    } finally {
+        _fiveTapUnlockInFlight = false;
+    }
+}
+
 function openLoginModal() {
     const loginModal = document.getElementById('login-modal');
     if (!loginModal) return;
@@ -247,19 +274,7 @@ function armAdminUnlock() {
         clickCount = 0;
 
         triggerHaptic?.();
-        stampAdminChrome();
-        await bootFirebase();
-        watchOperatorSession();
-
-        if (await isVerifiedOperatorSession()) {
-            showToast('Loading admin tools…', 'info', 1500);
-            await openAdminEntryAfterAuth();
-            return;
-        }
-
-        bindBridgeLoginControls();
-        showToast('Operator sign-in', 'info', 1500);
-        openLoginModal();
+        await unlockDevHubFromFiveTap();
     };
 
     appTitle.addEventListener('click', onUnlockTap);
@@ -272,9 +287,7 @@ export function initAdminBridge() {
     if (typeof window === 'undefined') return;
     window.ensureAdminLoaded = ensureAdminLoaded;
     window.ntOpenOperatorSignIn = () => {
-        stampAdminChrome();
-        bindBridgeLoginControls();
-        openLoginModal();
+        unlockDevHubFromFiveTap();
     };
     armAdminUnlock();
 }

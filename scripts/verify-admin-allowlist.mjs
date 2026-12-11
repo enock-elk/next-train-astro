@@ -56,6 +56,13 @@ const hubModals = readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'ut
 ok(!hubModals.includes('id="admin-password"'), 'operator sheet has no password field');
 ok(hubModals.includes('Operator sign-in') && hubModals.includes('id="admin-login-btn"') && hubModals.includes('No password needed.'), 'operator sheet matches the account Google button');
 ok(bridge.includes('startGoogleSignIn') && bridge.includes('preloadGoogleIdentity'), 'operator Google sign-in can stay in the app');
+ok(bridge.includes('async function unlockDevHubFromFiveTap'), 'five taps can reuse a signed-in operator session');
+ok(bridge.includes('Five taps on the title, and nothing else'), 'Dev Hub does not open without the five taps');
+{
+    const unlock = bridge.slice(bridge.indexOf('async function unlockDevHubFromFiveTap'), bridge.indexOf('function openLoginModal'));
+    ok(unlock.includes('isVerifiedOperatorSession') && unlock.indexOf('isVerifiedOperatorSession') < unlock.indexOf('openLoginModal'), 'the five-tap check runs before the sign-in sheet');
+}
+ok(!bridge.includes('firebaseOnAuthStateChanged') || !/firebaseOnAuthStateChanged[\s\S]{0,400}openDevHubUi/.test(bridge), 'an auth change does not open Dev Hub');
 const googleSignIn = readFileSync(join(ROOT, 'src/lib/google-sign-in.js'), 'utf8');
 ok(googleSignIn.includes('use_fedcm_for_prompt: true') && googleSignIn.includes('firebaseSignInWithPopup'), 'Chrome uses the in-app account list and other browsers keep the popup');
 ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page still lets the operator pick an account');

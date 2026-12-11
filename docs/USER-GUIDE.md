@@ -121,7 +121,7 @@ Open **Options** from the bottom nav.
 | **Passenger Type** | Adult / Scholar / Pensioner / Military |
 | **Feedback Hub** | Message the team (optional email / WhatsApp) |
 | **Share App** | Native share: *Say Goodbye to Waiting…* |
-| **Theme & Preferences** | Colour Pack **Classic** / **Earthy**, **Dark Mode**, **Haptic feedback** |
+| **Theme & Preferences** | Colour Pack **Classic** / **Earthy**, appearance **Light** / **Dark** / **System**, **Haptic feedback** |
 | **GPS Network Map** | Interactive network map |
 | **PRASA Route Map** | Static network image |
 | **Check for Updates** | Pull the latest PWA shell |

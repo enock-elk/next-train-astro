@@ -988,8 +988,8 @@ assert(accountJs.includes('displayNameMeetsMinimum(storedName)'), 'an existing s
     assert(sidenav.includes('data-notify-category="delays"'), 'Delays is a live notification type');
     assert(sidenav.includes('Passenger type is used on the Community tab.'), 'Passenger Type keeps the Community one-liner');
     const chrome = readFileSync(new URL('../src/lib/admin-chrome.js', import.meta.url), 'utf8');
-    assert(chrome.includes('insertBefore(cluster, themeToggle)'), 'Passenger Type is inserted before Dark Mode in prefs');
-    assert(chrome.includes("getElementById('settings-theme-toggle')"), 'prefs restack targets the Dark Mode row');
+    assert(chrome.includes('panel.insertBefore(cluster, themeChoice)'), 'Passenger Type is inserted before Appearance in prefs');
+    assert(!chrome.includes("getElementById('settings-theme-toggle')"), 'prefs no longer restack around the old Dark Mode row');
     const liveBoardUi = readFileSync(new URL('../src/lib/live-board-ui.js', import.meta.url), 'utf8');
     assert(liveBoardUi.includes('id="fare-confirm-note"'), 'Ticket Prices modal has fare-confirm-note');
     assert(liveBoardUi.includes('Shorter Trips may cost less. Confirm at station.'), 'Z2+ Ticket Prices note mentions shorter trips');
@@ -1005,7 +1005,7 @@ assert(accountJs.includes('displayNameMeetsMinimum(storedName)'), 'an existing s
     assert(marksSrc.includes('min: 80'), 'Silver starts at 80 points');
     assert(marksSrc.includes('listContributionDays'), 'contributions group by day');
     assert(marksSrc.includes('formatContributionDate'), 'contribution dates use a fixed format');
-    assert(sidenav.includes('id="settings-theme-toggle"'), 'side nav keeps the dark mode toggle');
+    assert(!sidenav.includes('id="settings-theme-toggle"') && !sidenav.includes('id="settings-theme-checkbox"'), 'side nav has no separate Dark Mode switch');
     assert(sidenav.includes('data-account-theme="system"'), 'account appearance can follow the phone');
     assert(sidenav.includes('data-account-theme="light"') && sidenav.includes('data-account-theme="dark"'), 'account appearance keeps light and dark');
     const prefsSrc = readFileSync(new URL('../src/lib/prefs.js', import.meta.url), 'utf8');
@@ -1017,7 +1017,8 @@ assert(accountJs.includes('displayNameMeetsMinimum(storedName)'), 'an existing s
     assert(!accountSrc.includes('toLocaleDateString'), 'account contributions do not use locale dates');
     const hubModals = readFileSync(new URL('../src/components/HubModals.astro', import.meta.url), 'utf8');
     assert(hubModals.includes('id="account-contrib-sheet"'), 'contribution details open in a sheet');
-    assert(hubModals.includes('html[data-account-settings="1"] #settings-theme-toggle'), 'account modal hides the side-nav theme switch');
+    assert(!hubModals.includes('#settings-theme-toggle'), 'account modal no longer hides a side-nav theme switch');
+    assert(prefsSrc.includes("closest?.('[data-account-theme]')") && !prefsSrc.includes("data-account-settings') !== '1'"), 'Light, Dark, and System work in Options and in Account');
     assert(marksSrc.includes('badgeProgress'), 'badges expose fill progress');
     assert(marksSrc.includes('showMarksInCommunity'), 'Community level pref exists');
     assert(marksSrc.includes("el.id === 'settings-account-points'"), 'marks sync does not unhide Options points for guests');

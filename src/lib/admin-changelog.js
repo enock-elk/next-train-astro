@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.11.3': [
+        'Alert sign-off is a list: Next Train Ops, Enock, Thandeka, or another name. Editing an alert replaces the old name. The old text field left the previous name in the message, so a change did not stick. Operator sign-in uses the same sheet as Account: the app icon, Continue with Google, and no password. On Chrome, that Google step asks in the app instead of opening auth.nexttrain.co.za, so the installed app and the Play Store app keep their own window. If the in-app list cannot show, the next tap still opens Google. iPhone still opens Google. The Google script loads only when Account or the operator sheet opens. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.11.2': [
         'Options no longer has a separate Dark Mode switch. Appearance is Light, Dark, or System, in Theme & Preferences and on the Account page. Colour pack and Haptic feedback stay. The map sun button still flips light and dark while a map is open. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

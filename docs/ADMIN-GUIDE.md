@@ -13,7 +13,7 @@ This document describes the Dev Hub tiles and the usual operating paths. Button 
 
 1. Open the live app while signed out or as yourself.
 2. Tap the header title **Next Train** five times.
-3. **Admin Gateway:** **Continue with Google**, then pick the operator Google account. There is no password field: Google's own 2-Step Verification or passkey is the second factor, so keep it on for both operator accounts.
+3. **Operator sign-in:** **Continue with Google**, then pick the operator Google account. There is no password field: Google's own 2-Step Verification or passkey is the second factor, so keep it on for both operator accounts. On Chrome the account list stays in the app. If it cannot, tap Continue with Google again and the full Google page opens.
 4. Non-allowlisted accounts are signed out with *Not an operator account*. An operator email signed in with a password (for example from Account) is not an operator session; the gateway asks for Google.
 5. On success, **Developer Mode** (Dev Hub) opens. An existing Google operator session can reopen Dev Hub without the gateway.
 
@@ -48,7 +48,7 @@ Typical daily path:
 ### Compose (New Alert)
 
 1. **Audience** — chips for Entire Network / regions; route checkboxes under the dropdown. Multi-select. Deselecting a region updates the Channel poster line immediately (stale fetches are ignored).
-2. **Severity** — Info (General) / Warning (Delays) / Critical (Suspended); **Sign-off Name**.
+2. **Severity** — Info (General) / Warning (Delays) / Critical (Suspended). **Sign-off** is Next Train Ops, Enock, Thandeka, or Other name. Editing an alert updates that name.
 3. **Message** — WYSIWYG body.
 4. **Channel poster** — catalog under `public/images/alerts/` (**Add a poster…**). Posting does **not** upload images to Storage; Preview and Post use the same catalog path. Live-count line under the poster reflects current targets. Printed timetable sheets are archived under `public/images/schedules/` (not yet in the poster picker; path is allowlisted for a future Alerts post).
 5. **Options** — Force Popup Alert; **Pin to bottom of feed**; Interactive Poll Mode.

@@ -21091,14 +21091,44 @@ const Admin = {
         bind(editor.parentElement?.querySelector('[data-nt-title]'));
     },
 
+    readAlertSignoff: () => {
+        const select = document.getElementById('alert-signoff');
+        const custom = document.getElementById('alert-signoff-custom');
+        if (!select) return 'Next Train Ops';
+        if (select.value === 'custom') return (custom?.value || '').trim() || 'Next Train Ops';
+        return (select.value || '').trim() || 'Next Train Ops';
+    },
+
+    setAlertSignoff: (name) => {
+        const select = document.getElementById('alert-signoff');
+        const custom = document.getElementById('alert-signoff-custom');
+        const wrap = document.getElementById('alert-signoff-custom-wrap');
+        const clean = String(name || '').replace(/^[-—–]\s*/, '').trim() || 'Next Train Ops';
+        const presets = window.ntAlertSignoff?.presets || ['Next Train Ops', 'Enock', 'Thandeka'];
+        const preset = presets.find((item) => item.toLowerCase() === clean.toLowerCase());
+        if (!select) return;
+        if (preset) {
+            select.value = preset;
+            wrap?.classList.add('hidden');
+            if (custom) custom.value = '';
+            return;
+        }
+        select.value = 'custom';
+        wrap?.classList.remove('hidden');
+        if (custom) custom.value = clean.slice(0, 40);
+    },
+
     draftAlertNotice: (signoff) => {
         const composed = Admin.readAlertCompose();
         let message = String(composed.message || '').trim();
         const hasText = Admin.alertComposeHasBody(message);
         message = (hasText || composed.hasImage) ? Admin.repairMojibake(message) : '';
         const name = String(signoff || '').trim() || 'Next Train Ops';
-        if (hasText && !/<span[^>]*>.*?<\/span>\s*$/i.test(message)) {
-            message += `<br><br><span class="opacity-75 text-[10px] uppercase font-bold tracking-wider">- ${name}</span>`;
+        if (hasText) {
+            const apply = window.ntAlertSignoff?.apply;
+            message = typeof apply === 'function'
+                ? apply(message, name)
+                : `${String(message || '').replace(/(?:<br\s*\/?>|&nbsp;|\s)*<span\b[^>]*>\s*(?:[-—–]|&mdash;|&ndash;)\s*[^<]*<\/span>\s*$/i, '').replace(/(?:<br\s*\/?>|&nbsp;|\s)+$/gi, '')}<br><br><span class="opacity-75 text-[10px] uppercase font-bold tracking-wider">- ${String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`;
         }
         return {
             title: composed.title || null,
@@ -22820,9 +22850,18 @@ const Admin = {
                         </div>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Sign-off Name</label>
-                        <input type="text" id="alert-signoff" class="w-full h-10 px-3 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. Next Train Ops" value="Next Train Ops">
+                        <label class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1" for="alert-signoff">Sign-off</label>
+                        <select id="alert-signoff" class="w-full h-10 px-3 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="Next Train Ops" selected>Next Train Ops</option>
+                            <option value="Enock">Enock</option>
+                            <option value="Thandeka">Thandeka</option>
+                            <option value="custom">Other name</option>
+                        </select>
                     </div>
+                </div>
+                <div id="alert-signoff-custom-wrap" class="hidden">
+                    <label class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1" for="alert-signoff-custom">Name on the alert</label>
+                    <input type="text" id="alert-signoff-custom" maxlength="40" autocomplete="name" class="w-full h-10 px-3 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Name on the alert">
                 </div>
                 </div>
 
@@ -23240,6 +23279,16 @@ const Admin = {
         const activeRefreshBtn = document.getElementById('alert-active-refresh-btn');
         
         const signoffInput = document.getElementById('alert-signoff');
+        if (signoffInput && signoffInput.dataset.bound !== '1') {
+            signoffInput.dataset.bound = '1';
+            signoffInput.addEventListener('change', () => {
+                const wrap = document.getElementById('alert-signoff-custom-wrap');
+                const custom = document.getElementById('alert-signoff-custom');
+                const customOn = signoffInput.value === 'custom';
+                wrap?.classList.toggle('hidden', !customOn);
+                if (customOn) custom?.focus();
+            });
+        }
         const forcePopupToggle = document.getElementById('alert-force-popup');
         const pinToggle = document.getElementById('alert-pin-toggle');
 
@@ -23650,7 +23699,7 @@ const Admin = {
 
         document.getElementById('alert-schedule-save-btn')?.addEventListener('click', async () => {
             await Admin.flushAlertImageMeta();
-            const draft = Admin.draftAlertNotice(signoffInput?.value || '');
+            const draft = Admin.draftAlertNotice(Admin.readAlertSignoff());
             const targets = Admin.getSelectedAlertTargets();
             const posters = Admin.getSelectedAlertPosters();
             if (composeNeedsContentToast(draft.hasContent, posters)) return;
@@ -23662,7 +23711,7 @@ const Admin = {
             const secret = await Admin.getAuthKey();
             if (!secret) { if (typeof showToast === 'function') showToast('Authentication required.', 'error'); return; }
 
-            const signoff = (signoffInput?.value || '').trim() || 'Next Train Ops';
+            const signoff = Admin.readAlertSignoff();
             const schedId = Admin._editingSchedId || `sched_${Date.now()}`;
             const alertExpiresAt = Number(meta.nextRunAt || 0) + Number(meta.expiresInMs || 0);
             const pollClosesAt = readPollClosesAt(alertExpiresAt);
@@ -23735,8 +23784,9 @@ const Admin = {
             header?.classList.add('mb-4');
 
             let cleanedMsg = Admin.repairMojibake(item.message || '');
-            cleanedMsg = cleanedMsg.replace(/(<br\s*\/?>\s*){1,2}<span[^>]*>.*?<\/span>\s*$/i, '');
-            cleanedMsg = cleanedMsg.replace(/<span[^>]*>.*?<\/span>\s*$/i, '');
+            cleanedMsg = typeof window.ntAlertSignoff?.strip === 'function'
+                ? window.ntAlertSignoff.strip(cleanedMsg)
+                : cleanedMsg.replace(/(?:<br\s*\/?>|&nbsp;|\s)*<span\b[^>]*>\s*(?:[-—–]|&mdash;|&ndash;)\s*[^<]*<\/span>\s*$/i, '');
             Admin.loadAlertCompose({ ...item, message: cleanedMsg.trim() });
 
             if (item.expiresAt && dateInput) {
@@ -23750,7 +23800,7 @@ const Admin = {
                     display.innerHTML = Admin._severityLabelHtml(item.severity || 'info');
                 }
             }
-            if (signoffInput) signoffInput.value = item.authorName || item.signoff || 'Next Train Ops';
+            Admin.setAlertSignoff(item.authorName || item.signoff || 'Next Train Ops');
             if (forcePopupToggle) forcePopupToggle.checked = item.forcePopup !== undefined ? !!item.forcePopup : (item.severity === 'critical');
             if (pinToggle) pinToggle.checked = !!(item.pinned === true || item.pinned === 1 || item.pinned === 'true');
             if (sourceNameInput) sourceNameInput.value = item.sourceName || '';
@@ -24343,7 +24393,7 @@ const Admin = {
         if (dateInput) dateInput.value = Admin.endOfTodayLocalValue();
 
         sendBtn.onclick = async () => {
-            const signoff = signoffInput.value.trim() || "Next Train Ops";
+            const signoff = Admin.readAlertSignoff();
             const draft = Admin.draftAlertNotice(signoff);
             const targets = Admin.getSelectedAlertTargets();
             const severity = severitySelect.value;
@@ -24507,7 +24557,7 @@ const Admin = {
                 Admin.clearAlertComposeSlots();
                 setAlertAccordion(optionsBody, optionsChevron, false);
                 setAlertAccordion(srcBody, srcChevron, false);
-                signoffInput.value = "Next Train Ops";
+                Admin.setAlertSignoff('Next Train Ops');
                 if (sourceNameInput) sourceNameInput.value = '';
                 if (sourceUrlInput) sourceUrlInput.value = '';
                 renderSavedSourceDropdown('');

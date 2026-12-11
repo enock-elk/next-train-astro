@@ -18,6 +18,7 @@
  */
 import { atom } from 'nanostores';
 import { bootFirebase } from './firebase-boot.js';
+import { preloadGoogleIdentity, startGoogleSignIn } from './google-sign-in.js';
 import { isAdminEmail, SUPPORT_EMAIL, APP_VERSION, COMMUNITY_WORKER_URL, COMMUNITY_WORKER_FALLBACK_URL } from './config.js';
 import { trackAnalyticsEvent } from './analytics.js';
 import { safeStorage, applyCanonicalDeviceId } from './utils.js';
@@ -861,9 +862,7 @@ export async function signInWithGoogle() {
     const ok = await waitForFirebase();
     if (!ok) throw new Error('Cloud sign-in unavailable offline.');
     await guardAuthAttempt('signIn');
-    const provider = new window.firebaseGoogleProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    const cred = await window.firebaseSignInWithPopup(window.firebaseAuth, provider);
+    const cred = await startGoogleSignIn(window.firebaseAuth);
     await ensureUserProfile(cred.user);
     return cred.user;
 }
@@ -1240,6 +1239,7 @@ function parkHubForAccount() {
 }
 
 export function openAccountModal() {
+    preloadGoogleIdentity();
     parkHubForAccount();
     const modal = typeof document !== 'undefined' ? document.getElementById('account-modal') : null;
     if (modal) {
@@ -2228,7 +2228,11 @@ export function bindAccountUi() {
             const user = await signInWithGoogle();
             afterSignedIn(user);
         } catch (e) {
-            showErr(e?.code === 'auth/popup-closed-by-user' ? 'Sign-in cancelled.' : friendlyAuthError(e) || 'Google sign-in failed.');
+            showErr(e?.code === 'auth/popup-closed-by-user'
+                ? 'Sign-in cancelled.'
+                : (e?.code === 'nt/google-chooser-next' || e?.code === 'nt/google-not-ready')
+                    ? e.message
+                    : (friendlyAuthError(e) || 'Google sign-in failed.'));
         } finally {
             setBusy(false);
         }

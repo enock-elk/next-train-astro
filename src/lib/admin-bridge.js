@@ -15,6 +15,7 @@ import { isAdminEmail } from './config.js';
 import { showToast, openSmoothModal, closeSmoothModal, triggerHaptic } from './ui.js';
 import { bootFirebase } from './firebase-boot.js';
 import { applyAdminAuthedChrome } from './admin-chrome.js';
+import { noteGoogleAccountChooserNeeded, preloadGoogleIdentity, startGoogleSignIn } from './google-sign-in.js';
 
 export const OPERATOR_SIGN_IN_PROVIDER = 'google.com';
 
@@ -135,6 +136,7 @@ function openLoginModal() {
         if (location.hash !== '#login') history.pushState({ modal: 'login' }, '', '#login');
     } catch { /* ignore */ }
     openSmoothModal('login-modal');
+    preloadGoogleIdentity();
     const loginBtn = document.getElementById('admin-login-btn');
     const spinner = document.getElementById('admin-login-spinner');
     if (loginBtn) {
@@ -171,26 +173,25 @@ function bindBridgeLoginControls() {
             showToast('Network disconnected. Cannot authenticate.', 'error');
             return;
         }
-        if (typeof window.firebaseSignInWithPopup !== 'function' || typeof window.firebaseGoogleProvider !== 'function' || !window.firebaseAuth) {
+        if (!window.firebaseAuth) {
             showToast('Sign-in is still loading. Try again.', 'error');
             bootFirebase().catch(() => {});
             return;
         }
 
-        const provider = new window.firebaseGoogleProvider();
-        provider.setCustomParameters({ prompt: 'select_account' });
-        const popup = window.firebaseSignInWithPopup(window.firebaseAuth, provider);
+        const attempt = startGoogleSignIn(window.firebaseAuth);
 
         spinner?.classList.remove('hidden');
         loginBtn.disabled = true;
 
         try {
-            const cred = await popup;
+            const cred = await attempt;
             const user = cred?.user;
             if (!user || !isAdminEmail(user.email)) {
                 try { await window.firebaseSignOut?.(window.firebaseAuth); } catch { /* ignore */ }
                 applyAdminAuthedChrome(false);
-                showToast('Not an operator account', 'error');
+                noteGoogleAccountChooserNeeded();
+                showToast('That Google account is not an operator. Tap again and choose the operator account.', 'error');
                 return;
             }
             if (!(await isVerifiedOperatorSession(user))) {
@@ -206,6 +207,10 @@ function bindBridgeLoginControls() {
         } catch (error) {
             const code = error?.code || 'unknown';
             if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+            if (code === 'nt/google-chooser-next' || code === 'nt/google-not-ready') {
+                showToast(error.message, 'error');
+                return;
+            }
             showToast(`Authentication Failed (${code})`, 'error');
             console.error('Guardian Login Error:', error);
         } finally {

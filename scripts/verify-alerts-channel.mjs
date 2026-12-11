@@ -360,6 +360,20 @@ const now = 1_700_000_000_000;
 }
 
 {
+    const { readFileSync } = await import('node:fs');
+    const { applyAlertSignoff, stripAlertComposeSignoff } = await import('../src/lib/alert-signoff.js');
+    const replaced = applyAlertSignoff('<p>Please take note of this</p><br><span class="opacity-75">- Next Train Ops</span>', 'Enock');
+    assert(replaced.includes('- Enock') && !replaced.includes('Next Train Ops'), `updating sign-off replaces the old name ${replaced}`);
+    const keptFormat = applyAlertSignoff('<p>Delays <span class="font-bold">today</span></p>', 'Thandeka');
+    assert(keptFormat.includes('font-bold') && keptFormat.includes('- Thandeka'), `a formatting span stays and the new name is added ${keptFormat}`);
+    const custom = applyAlertSignoff('<p>Hello</p><br><br><span>- Enock</span>', 'Station desk');
+    assert(custom.includes('- Station desk') && !custom.includes('Enock'), `custom sign-off replaces Enock ${custom}`);
+    assert(stripAlertComposeSignoff('<p>Hello <span>there</span></p>') === '<p>Hello <span>there</span></p>', 'a span that is not a sign-off stays');
+    const adminJs = readFileSync(new URL('../public/js/admin.js', import.meta.url), 'utf8');
+    assert(adminJs.includes('value="Thandeka"') && adminJs.includes('value="custom"'), 'sign-off is a list with Thandeka and a custom name');
+    assert(adminJs.includes('ntAlertSignoff?.apply'), 'compose replaces an existing sign-off');
+    assert(!adminJs.includes('!/<span[^>]*>.*?<\\/span>\\s*$/'), 'compose no longer skips a message that already ends in a span');
+
     const stripped = stripAlertSignoffHtml('<p>Please take note of this</p><br><span class="opacity-75">- Next Train Ops</span>');
     assert(stripped.includes('Please take note') && !stripped.includes('Next Train Ops'), `signoff stripped from html ${stripped}`);
     assert(noticeScopeLabel('all_GP') === 'Gauteng', `scope all_GP ${noticeScopeLabel('all_GP')}`);

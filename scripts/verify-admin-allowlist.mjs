@@ -54,6 +54,11 @@ ok(adminJs.includes('window.__ntOperatorVerifiedUid !== user.uid'), 'admin.js tr
 ok(!adminJs.includes("getElementById('admin-password')") && !adminJs.includes('window.firebaseSignIn('), 'admin.js has no password login');
 const hubModals = readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8');
 ok(!hubModals.includes('id="admin-password"'), 'operator sheet has no password field');
+ok((hubModals.includes('Operator sign-in') || hubModals.includes('Admin Gateway')) && hubModals.includes('id="admin-login-btn"') && hubModals.includes('Continue with Google'), 'operator sheet is Google only');
+ok(bridge.includes('startGoogleSignIn') && bridge.includes('preloadGoogleIdentity'), 'operator Google sign-in can stay in the app');
+const googleSignIn = readFileSync(join(ROOT, 'src/lib/google-sign-in.js'), 'utf8');
+ok(googleSignIn.includes('use_fedcm_for_prompt: true') && googleSignIn.includes('firebaseSignInWithPopup'), 'Chrome uses the in-app account list and other browsers keep the popup');
+ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page still lets the operator pick an account');
 {
     const { readdirSync } = await import('node:fs');
     const srcFiles = [];

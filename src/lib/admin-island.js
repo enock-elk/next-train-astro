@@ -76,6 +76,7 @@ import {
 import { runScheduleQaReport, scanScheduleSheet, summarizeQaFindings, QA_ISSUE_TYPES } from './schedule-qa.js';
 import { runZoneDistanceAudit, DEFAULT_ZONE_KM_BANDS, ZONE_KM_RANGE_LABELS } from './zone-distance-audit.js';
 import { ADMIN_CHANGELOG, adminBuildSnapshot, lookupAdminChangelog, listAdminChangelogVersions, normalizeAdminChangelogKey } from './admin-changelog.js';
+import { ALERT_SIGNOFF_PRESETS, applyAlertSignoff, stripAlertComposeSignoff } from './alert-signoff.js';
 import { formatFeedbackDiagLine, stationChoiceLabel } from './feedback-diag-line.js';
 import { $currentRouteId, $userRegion, $fullDatabase, $globalStationIndex, $deviceId, $isSimMode, $simTime } from '../store.js';
 import {
@@ -148,6 +149,11 @@ function defineLive(name, getter, setter) {
 export function exposeAdminGlobals() {
     if (typeof window === 'undefined') return;
 
+    window.ntAlertSignoff = {
+        apply: applyAlertSignoff,
+        strip: stripAlertComposeSignoff,
+        presets: ALERT_SIGNOFF_PRESETS,
+    };
     window.ROUTES = ROUTES;
     window.DYNAMIC_BASE_URL = DYNAMIC_BASE_URL;
     window.COMMUNITY_WORKER_URL = COMMUNITY_WORKER_URL || COMMUNITY_WORKER_FALLBACK_URL;

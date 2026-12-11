@@ -125,6 +125,32 @@ function checkRate(key, limit = 20) {
     return true;
 }
 
+/**
+ * Session claims of an ID token that accounts:lookup has already accepted.
+ * accounts:lookup returns the account, not how this session signed in, and a
+ * leaked password on an operator email must not count as an operator.
+ */
+function idTokenSession(idToken) {
+    try {
+        const part = String(idToken || '').split('.')[1] || '';
+        const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+        const payload = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
+        return {
+            provider: String(payload?.firebase?.sign_in_provider || ''),
+            emailVerified: payload?.email_verified === true,
+        };
+    } catch {
+        return { provider: '', emailVerified: false };
+    }
+}
+
+/** OPERATOR_SIGN_IN "google" (the default) requires a Google session; "any" is the rollout escape hatch. */
+function operatorSessionOk(env, idToken) {
+    if (String(env?.OPERATOR_SIGN_IN || 'google').trim().toLowerCase() === 'any') return true;
+    const session = idTokenSession(idToken);
+    return session.provider === 'google.com' && session.emailVerified;
+}
+
 async function verifyIdToken(env, idToken) {
     const key = env.FIREBASE_WEB_API_KEY;
     if (!key) throw new Error('FIREBASE_WEB_API_KEY missing');
@@ -160,7 +186,7 @@ async function requireOperator(env, request) {
     } catch (err) {
         return { error: err.message || 'Invalid token', status: 401 };
     }
-    if (!ADMIN_EMAILS.has(user.email)) return { error: 'Operators only', status: 403 };
+    if (!ADMIN_EMAILS.has(user.email) || !operatorSessionOk(env, token)) return { error: 'Operators only', status: 403 };
     const path = new URL(request.url).pathname;
     if (!checkRate(`${user.email}:${path}`, 30)) {
         return { error: 'Too many requests. Wait a minute.', status: 429 };

@@ -4,7 +4,7 @@
     ".write": false,
 
     "config": {
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       "maintenance": { ".read": true },
       "killswitch": { ".read": true },
       "special_event": { ".read": true },
@@ -39,7 +39,7 @@
       },
       "grid_order": {
         ".read": true,
-        ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+        ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
         "$region": {
           ".validate": "$region === 'GP' || $region === 'WC' || $region === 'KZN' || $region === 'EC'",
           "$sheetKey": {
@@ -59,17 +59,17 @@
       },
       "auth_providers": {
         ".read": true,
-        ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')"
+        ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))"
       },
       "shadow_ban_mode": {
-        ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')"
+        ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))"
       }
     },
 
     "push_subscriptions": {
       "$deviceId": {
-        ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || (data.exists() && data.child('uid').val() === auth.uid))",
-        ".write": "auth != null && ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') || (newData.exists() && newData.child('uid').val() === auth.uid && newData.child('deviceId').val() === $deviceId && (!data.exists() || !data.hasChild('uid') || data.child('uid').val() === auth.uid)))",
+        ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || (data.exists() && data.child('uid').val() === auth.uid))",
+        ".write": "auth != null && ((((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) || (newData.exists() && newData.child('uid').val() === auth.uid && newData.child('deviceId').val() === $deviceId && (!data.exists() || !data.hasChild('uid') || data.child('uid').val() === auth.uid)))",
         ".validate": "!newData.exists() || (newData.hasChildren(['token', 'registrationType', 'updatedAt', 'deviceId', 'uid', 'region', 'enabled', 'lab']) && newData.child('token').isString() && newData.child('token').val().length > 10 && newData.child('token').val().length < 500 && (newData.child('registrationType').val() === 'fid' || newData.child('registrationType').val() === 'token') && newData.child('updatedAt').isNumber() && newData.child('deviceId').isString() && newData.child('deviceId').val() === $deviceId && newData.child('deviceId').val().length > 0 && newData.child('deviceId').val().length < 120 && newData.child('uid').isString() && newData.child('uid').val() === auth.uid && (newData.child('region').val() === 'GP' || newData.child('region').val() === 'WC' || newData.child('region').val() === 'KZN' || newData.child('region').val() === 'EC') && newData.child('enabled').isBoolean() && newData.child('lab').isBoolean())",
         "routeIds": {
           "$index": {
@@ -93,7 +93,7 @@
     },
     "holiday_approvals": {
       ".read": true,
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       "$iso": {
         "regions": {
           "$regionCode": {
@@ -104,11 +104,11 @@
     },
     "schedules": {
       ".read": true,
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')"
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))"
     },
     "notices": {
       ".read": true,
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
       "$target": {
         "reactions": {
           "$emoji": {
@@ -127,7 +127,7 @@
 
     "alert_reaction_people": {
       "$noticeKey": {
-        ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+        ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
         "$uid": {
           ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (newData.hasChild('emoji') && (newData.child('emoji').val() === 'like' || newData.child('emoji').val() === 'love' || newData.child('emoji').val() === 'laugh' || newData.child('emoji').val() === 'wow' || newData.child('emoji').val() === 'sad' || newData.child('emoji').val() === 'pray') && (!newData.hasChild('name') || (newData.child('name').isString() && newData.child('name').val().length <= 80)) && (!newData.hasChild('at') || newData.child('at').isNumber())))"
         }
@@ -136,42 +136,42 @@
 
     "notices_meta": {
       ".read": true,
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')"
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')"
     },
 
     "polls": {
       "$pollId": {
         ".read": true,
         "_meta": {
-          ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
+          ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
           ".validate": "!newData.exists() || ((!newData.hasChild('closesAt') || (newData.child('closesAt').isNumber() && newData.child('closesAt').val() > 0)) && (!newData.hasChild('allowMultiple') || newData.child('allowMultiple').isBoolean()) && (newData.hasChild('closesAt') || newData.hasChild('allowMultiple')))"
         },
         "$voteId": {
-          ".write": "(!data.exists() && auth != null && $voteId === auth.uid && $voteId !== '_meta' && (!root.child('polls').child($pollId).child('_meta').hasChild('closesAt') || root.child('polls').child($pollId).child('_meta').child('closesAt').val() > now)) || (auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'))",
+          ".write": "(!data.exists() && auth != null && $voteId === auth.uid && $voteId !== '_meta' && (!root.child('polls').child($pollId).child('_meta').hasChild('closesAt') || root.child('polls').child($pollId).child('_meta').child('closesAt').val() > now)) || (auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)))",
           ".validate": "!newData.exists() || (newData.hasChildren(['optionKey', 'timestamp']) && (newData.child('optionKey').val() === 'A' || newData.child('optionKey').val() === 'B' || newData.child('optionKey').val() === 'C') && newData.child('timestamp').isNumber() && !newData.hasChild('deviceId') && !newData.hasChild('email') && !newData.hasChild('contact') && !newData.hasChild('phone') && (!newData.hasChild('optionText') || (newData.child('optionText').isString() && newData.child('optionText').val().length <= 120)) && (!newData.hasChild('optionKeys') || (newData.child('optionKeys').isString() && newData.child('optionKeys').val().length > 0 && newData.child('optionKeys').val().length <= 11 && newData.child('optionKeys').val().matches(/^[ABC](,[ABC]){0,2}$/))))"
         }
       }
     },
     "exclusions": {
       ".read": true,
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')"
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))"
     },
     "disruptions": {
       ".read": true,
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')"
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))"
     },
 
     "feedback": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       ".indexOn": ["timestamp"],
       "$feedbackId": {
-        ".write": "auth != null && (!data.exists() || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+        ".write": "auth != null && (!data.exists() || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
         ".validate": "!newData.exists() || (newData.hasChildren(['timestamp', 'deviceId']) && newData.child('timestamp').isNumber() && newData.child('deviceId').isString() && newData.child('deviceId').val().length > 0 && newData.child('deviceId').val().length < 120 && (!newData.hasChild('text') || (newData.child('text').isString() && newData.child('text').val().length <= 4000)))"
       }
     },
 
     "votes": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       "$voteId": {
         ".write": "auth != null && !data.exists()",
         ".validate": "newData.hasChildren(['region', 'timestamp']) && newData.child('region').isString() && newData.child('region').val().length < 10"
@@ -179,8 +179,8 @@
     },
 
     "inbox": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       "$deviceId": {
         ".read": true,
         "$messageId": {
@@ -190,9 +190,9 @@
     },
 
     "sys_logs": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       "crashes": {
-        ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+        ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
         ".indexOn": ["timestamp"],
         "$crashId": {
           ".write": "auth != null && !data.exists()",
@@ -200,14 +200,14 @@
         }
       },
       "blackbox": {
-        ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+        ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
         "$exportId": {
           ".write": "auth != null && !data.exists()",
           ".validate": "newData.hasChild('exportedAt') && newData.child('exportedAt').isNumber() && (!newData.hasChild('deviceId') || (newData.child('deviceId').isString() && newData.child('deviceId').val().length < 120))"
         }
       },
       "routing_fails": {
-        ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+        ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
         ".indexOn": ["timestamp"],
         "$deadEndId": {
           ".write": "auth != null && !data.exists()",
@@ -215,34 +215,34 @@
         }
       },
       "fare_votes": {
-        ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+        ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
         "$voteId": {
-          ".write": "(auth != null && !data.exists() && !newData.hasChild('review') && !newData.hasChild('reviewedAt') && !newData.hasChild('reviewedBy')) || (auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && data.exists() && data.child('origin').val() == newData.child('origin').val() && data.child('destination').val() == newData.child('destination').val() && data.child('quotedPrice').val() == newData.child('quotedPrice').val() && data.child('reportedPrice').val() == newData.child('reportedPrice').val() && data.child('deviceId').val() == newData.child('deviceId').val() && data.child('at').val() == newData.child('at').val() && (newData.child('review').val() == 'refuted' || newData.child('review').val() == 'saved'))",
+          ".write": "(auth != null && !data.exists() && !newData.hasChild('review') && !newData.hasChild('reviewedAt') && !newData.hasChild('reviewedBy')) || (auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) && data.exists() && data.child('origin').val() == newData.child('origin').val() && data.child('destination').val() == newData.child('destination').val() && data.child('quotedPrice').val() == newData.child('quotedPrice').val() && data.child('reportedPrice').val() == newData.child('reportedPrice').val() && data.child('deviceId').val() == newData.child('deviceId').val() && data.child('at').val() == newData.child('at').val() && (newData.child('review').val() == 'refuted' || newData.child('review').val() == 'saved'))",
           ".validate": "newData.hasChildren(['origin','destination','quotedPrice','reportedPrice','agree','deviceId','at']) && newData.child('origin').isString() && newData.child('origin').val().length > 0 && newData.child('origin').val().length < 80 && newData.child('destination').isString() && newData.child('destination').val().length > 0 && newData.child('destination').val().length < 80 && newData.child('quotedPrice').isNumber() && newData.child('quotedPrice').val() >= 1 && newData.child('quotedPrice').val() <= 500 && newData.child('reportedPrice').isNumber() && newData.child('reportedPrice').val() >= 1 && newData.child('reportedPrice').val() <= 500 && newData.child('agree').isBoolean() && newData.child('deviceId').isString() && newData.child('deviceId').val().length > 0 && newData.child('deviceId').val().length < 80 && newData.child('at').isNumber() && (!newData.hasChild('ticketUrl') || (newData.child('ticketUrl').isString() && newData.child('ticketUrl').val().length > 12 && newData.child('ticketUrl').val().length < 2000)) && (!newData.hasChild('ticketType') || newData.child('ticketType').val() === 'single' || newData.child('ticketType').val() === 'return' || newData.child('ticketType').val() === 'weekly_mon_fri' || newData.child('ticketType').val() === 'weekly_mon_sat' || newData.child('ticketType').val() === 'monthly') && (!newData.hasChild('review') || newData.child('review').val() === 'refuted' || newData.child('review').val() === 'saved') && (!newData.hasChild('reviewedAt') || newData.child('reviewedAt').isNumber()) && (!newData.hasChild('reviewedBy') || (newData.child('reviewedBy').isString() && newData.child('reviewedBy').val().length > 0 && newData.child('reviewedBy').val().length < 120))"
         }
       },
       "fare_ticket_photos": {
-        ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+        ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
         "$voteId": {
           ".write": "auth != null && !data.exists()",
           ".validate": "newData.hasChildren(['ticketUrl','at','deviceId']) && newData.child('ticketUrl').isString() && newData.child('ticketUrl').val().length > 12 && newData.child('ticketUrl').val().length < 2000 && newData.child('at').isNumber() && newData.child('deviceId').isString() && newData.child('deviceId').val().length > 0 && newData.child('deviceId').val().length < 80"
         }
       },
       "trip_plans": {
-        ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+        ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
         "$batchId": {
           ".write": "auth != null && !data.exists()",
           ".validate": "newData.hasChildren(['flushedAt', 'deviceId']) && newData.child('flushedAt').isNumber() && newData.child('deviceId').isString() && newData.child('deviceId').val().length > 0 && newData.child('deviceId').val().length < 120"
         }
       },
       "trip_plan_users": {
-        ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+        ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
         "$userId": {
           ".write": "auth != null && newData.exists() && newData.hasChild('lastSeen')"
         }
       },
       "trip_plan_pairs": {
-        ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+        ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
         "$pairId": {
           ".write": "auth != null && newData.exists() && newData.hasChild('lastSeen')"
         }
@@ -250,21 +250,21 @@
     },
 
     "admin_state": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       "$adminUid": {
-        ".write": "auth != null && auth.uid === $adminUid && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')"
+        ".write": "auth != null && auth.uid === $adminUid && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))"
       },
       "aliases": {
-        ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')"
+        ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))"
       },
       "alert_sources": {
-        ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')"
+        ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))"
       }
     },
 
     "notice_impressions": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
       "$scope": {
         "$noticeId": {
           ".validate": "!newData.exists() || (newData.hasChildren(['count', 'updatedAt']) && newData.child('count').isNumber() && newData.child('count').val() >= 0 && newData.child('count').val() < 100000000 && newData.child('updatedAt').isNumber())"
@@ -273,42 +273,42 @@
     },
 
     "notices_archive": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')"
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))"
     },
 
     "notices_scheduled": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')"
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')"
     },
 
     "notices_scheduler_status": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')"
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')"
     },
 
     "schedule_qa_status": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || auth.token.email === 'nexttrain-telemetry@metrorail-next-train.iam.gserviceaccount.com')",
       ".validate": "!newData.exists() || (newData.hasChildren(['errors', 'warnings', 'at']) && newData.child('errors').isNumber() && newData.child('errors').val() >= 0 && newData.child('errors').val() <= 100000 && newData.child('warnings').isNumber() && newData.child('warnings').val() >= 0 && newData.child('warnings').val() <= 100000 && newData.child('at').isNumber() && (!newData.hasChild('sheets') || (newData.child('sheets').isNumber() && newData.child('sheets').val() >= 0)) && (!newData.hasChild('lines') || (newData.child('lines').isString() && newData.child('lines').val().length <= 900)))"
     },
 
     "disruptions_archive": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')"
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))"
     },
 
     "roadmap": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')"
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))"
     },
 
     "delay_reports": {
       ".read": true,
       ".indexOn": ["routeId", "timestamp", "trainKey"],
       "$reportId": {
-        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && newData.child('uid').val() === auth.uid && (data.child('uid').val() === auth.uid || !data.hasChild('uid'))) || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-        ".validate": "!newData.exists() || (newData.hasChildren(['reportId', 'routeId', 'timestamp', 'uid']) && newData.child('reportId').isString() && newData.child('reportId').val() === $reportId && newData.child('routeId').isString() && newData.child('routeId').val().length > 0 && newData.child('routeId').val().length < 80 && newData.child('timestamp').isNumber() && newData.child('uid').isString() && (newData.child('uid').val() === auth.uid || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && newData.child('uid').val().length > 0 && newData.child('uid').val().length < 128 && !newData.hasChild('deviceId') && !newData.hasChild('email') && !newData.hasChild('contact') && !newData.hasChild('phone') && (!newData.hasChild('note') || newData.child('note').val() == null || (newData.child('note').isString() && newData.child('note').val().length <= 280)))"
+        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && newData.child('uid').val() === auth.uid && (data.child('uid').val() === auth.uid || !data.hasChild('uid'))) || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['reportId', 'routeId', 'timestamp', 'uid']) && newData.child('reportId').isString() && newData.child('reportId').val() === $reportId && newData.child('routeId').isString() && newData.child('routeId').val().length > 0 && newData.child('routeId').val().length < 80 && newData.child('timestamp').isNumber() && newData.child('uid').isString() && (newData.child('uid').val() === auth.uid || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) && newData.child('uid').val().length > 0 && newData.child('uid').val().length < 128 && !newData.hasChild('deviceId') && !newData.hasChild('email') && !newData.hasChild('contact') && !newData.hasChild('phone') && (!newData.hasChild('note') || newData.child('note').val() == null || (newData.child('note').isString() && newData.child('note').val().length <= 280)))"
       }
     },
 
@@ -316,8 +316,8 @@
       "$routeId": {
         ".read": true,
         "$deviceId": {
-          ".write": "auth != null && ((!data.exists() && newData.child('deviceId').val() === $deviceId) || (data.exists() && data.child('deviceId').val() === $deviceId && newData.child('deviceId').val() === $deviceId) || (data.exists() && data.hasChild('uid') && data.child('uid').val() === auth.uid && newData.child('deviceId').val() === $deviceId) || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-          ".validate": "!newData.exists() || (newData.hasChildren(['routeId', 'deviceId', 'station', 'at', 'expiresAt']) && newData.child('routeId').val() === $routeId && newData.child('deviceId').val() === $deviceId && newData.child('station').isString() && newData.child('station').val().length > 0 && newData.child('station').val().length < 120 && newData.child('at').isNumber() && newData.child('expiresAt').isNumber() && newData.child('expiresAt').val() <= newData.child('at').val() + 1800000 && (!newData.hasChild('coarseLat') || newData.child('coarseLat').isNumber()) && (!newData.hasChild('coarseLng') || newData.child('coarseLng').isNumber()) && (!newData.hasChild('heading') || newData.child('heading').isNumber()) && (!newData.hasChild('speedMps') || newData.child('speedMps').isNumber()) && !newData.hasChild('email') && !newData.hasChild('contact') && !newData.hasChild('phone') && (!newData.hasChild('trackingState') || (newData.child('trackingState').isString() && (newData.child('trackingState').val() === 'active' || newData.child('trackingState').val() === 'paused' || newData.child('trackingState').val() === 'stopped'))) && (!newData.hasChild('pauseReason') || newData.child('pauseReason').isString()) && (!newData.hasChild('projectedLat') || newData.child('projectedLat').isNumber()) && (!newData.hasChild('projectedLng') || newData.child('projectedLng').isNumber()) && (!newData.hasChild('projectedProgress') || newData.child('projectedProgress').isNumber()) && (!newData.hasChild('routeProgressM') || newData.child('routeProgressM').isNumber()) && (!newData.hasChild('acceptedAt') || newData.child('acceptedAt').isNumber()) && (!newData.hasChild('lastSeenLabel') || (newData.child('lastSeenLabel').isString() && newData.child('lastSeenLabel').val().length < 160)) && (!newData.hasChild('bearing') || newData.child('bearing').isNumber()) && (!newData.hasChild('source') || newData.child('source').isString()) && (!newData.hasChild('adminOverrideRole') || (newData.child('adminOverrideRole').isString() && (newData.child('adminOverrideRole').val() === 'train' || newData.child('adminOverrideRole').val() === 'person') && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'))) && (!newData.hasChild('trainStatus') || (newData.child('trainStatus').isString() && (newData.child('trainStatus').val() === 'moving' || newData.child('trainStatus').val() === 'stuck' || newData.child('trainStatus').val() === 'cancelled'))) && (!newData.hasChild('voteResetAt') || newData.child('voteResetAt').isNumber()))"
+          ".write": "auth != null && ((!data.exists() && newData.child('deviceId').val() === $deviceId) || (data.exists() && data.child('deviceId').val() === $deviceId && newData.child('deviceId').val() === $deviceId) || (data.exists() && data.hasChild('uid') && data.child('uid').val() === auth.uid && newData.child('deviceId').val() === $deviceId) || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['routeId', 'deviceId', 'station', 'at', 'expiresAt']) && newData.child('routeId').val() === $routeId && newData.child('deviceId').val() === $deviceId && newData.child('station').isString() && newData.child('station').val().length > 0 && newData.child('station').val().length < 120 && newData.child('at').isNumber() && newData.child('expiresAt').isNumber() && newData.child('expiresAt').val() <= newData.child('at').val() + 1800000 && (!newData.hasChild('coarseLat') || newData.child('coarseLat').isNumber()) && (!newData.hasChild('coarseLng') || newData.child('coarseLng').isNumber()) && (!newData.hasChild('heading') || newData.child('heading').isNumber()) && (!newData.hasChild('speedMps') || newData.child('speedMps').isNumber()) && !newData.hasChild('email') && !newData.hasChild('contact') && !newData.hasChild('phone') && (!newData.hasChild('trackingState') || (newData.child('trackingState').isString() && (newData.child('trackingState').val() === 'active' || newData.child('trackingState').val() === 'paused' || newData.child('trackingState').val() === 'stopped'))) && (!newData.hasChild('pauseReason') || newData.child('pauseReason').isString()) && (!newData.hasChild('projectedLat') || newData.child('projectedLat').isNumber()) && (!newData.hasChild('projectedLng') || newData.child('projectedLng').isNumber()) && (!newData.hasChild('projectedProgress') || newData.child('projectedProgress').isNumber()) && (!newData.hasChild('routeProgressM') || newData.child('routeProgressM').isNumber()) && (!newData.hasChild('acceptedAt') || newData.child('acceptedAt').isNumber()) && (!newData.hasChild('lastSeenLabel') || (newData.child('lastSeenLabel').isString() && newData.child('lastSeenLabel').val().length < 160)) && (!newData.hasChild('bearing') || newData.child('bearing').isNumber()) && (!newData.hasChild('source') || newData.child('source').isString()) && (!newData.hasChild('adminOverrideRole') || (newData.child('adminOverrideRole').isString() && (newData.child('adminOverrideRole').val() === 'train' || newData.child('adminOverrideRole').val() === 'person') && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)))) && (!newData.hasChild('trainStatus') || (newData.child('trainStatus').isString() && (newData.child('trainStatus').val() === 'moving' || newData.child('trainStatus').val() === 'stuck' || newData.child('trainStatus').val() === 'cancelled'))) && (!newData.hasChild('voteResetAt') || newData.child('voteResetAt').isNumber()))"
         }
       }
     },
@@ -327,7 +327,7 @@
         ".read": true,
         "$sharerDeviceId": {
           "$voterDeviceId": {
-            ".write": "auth != null && $voterDeviceId !== $sharerDeviceId && (!newData.exists() || newData.child('voterDeviceId').val() === $voterDeviceId) && (!data.exists() || data.child('voterDeviceId').val() === $voterDeviceId || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+            ".write": "auth != null && $voterDeviceId !== $sharerDeviceId && (!newData.exists() || newData.child('voterDeviceId').val() === $voterDeviceId) && (!data.exists() || data.child('voterDeviceId').val() === $voterDeviceId || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
             ".validate": "!newData.exists() || (newData.hasChildren(['vote', 'at', 'voterDeviceId']) && newData.child('vote').isNumber() && (newData.child('vote').val() === 1 || newData.child('vote').val() === -1) && newData.child('at').isNumber() && newData.child('at').val() <= now + 300000 && newData.child('voterDeviceId').isString() && newData.child('voterDeviceId').val().length > 0 && newData.child('voterDeviceId').val().length < 120 && !newData.hasChild('email') && !newData.hasChild('contact') && !newData.hasChild('phone') && (!newData.hasChild('uid') || newData.child('uid').isString() || newData.child('uid').val() == null))"
           }
         }
@@ -335,11 +335,11 @@
     },
 
     "ride_share_log": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       "$region": {
         ".indexOn": ["at", "routeId"],
         "$entryId": {
-          ".write": "auth != null && (newData.child('uid').val() === auth.uid || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && (!data.exists() || data.child('uid').val() === newData.child('uid').val())",
+          ".write": "auth != null && (newData.child('uid').val() === auth.uid || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) && (!data.exists() || data.child('uid').val() === newData.child('uid').val())",
           ".validate": "newData.hasChildren(['routeId', 'deviceId', 'action', 'at', 'uid']) && newData.child('routeId').isString() && newData.child('routeId').val().length > 0 && newData.child('routeId').val().length < 80 && newData.child('deviceId').isString() && newData.child('deviceId').val().length > 0 && newData.child('deviceId').val().length < 120 && newData.child('uid').isString() && newData.child('action').isString() && newData.child('action').val().matches(/^(start|stop|session)$/) && newData.child('at').isNumber() && (!newData.hasChild('trainId') || newData.child('trainId').isString() || newData.child('trainId').val() == null) && (!newData.hasChild('email') || newData.child('email').isString() || newData.child('email').val() == null) && (!newData.hasChild('source') || newData.child('source').isString()) && (!newData.hasChild('stopSource') || newData.child('stopSource').isString()) && (!newData.hasChild('status') || (newData.child('status').isString() && newData.child('status').val().matches(/^(live|stopped)$/))) && (!newData.hasChild('startedAt') || newData.child('startedAt').isNumber()) && (!newData.hasChild('stoppedAt') || newData.child('stoppedAt').isNumber()) && (!newData.hasChild('appVersion') || newData.child('appVersion').isString()) && (!newData.hasChild('passes') || (newData.child('passes').isString() && newData.child('passes').val().length <= 8000))"
         }
       }
@@ -369,17 +369,17 @@
       "$deviceId": {
         ".read": true,
         "$messageId": {
-          ".write": "auth != null && ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') || !newData.exists())",
+          ".write": "auth != null && ((((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) || !newData.exists())",
           ".validate": "!newData.exists() || (newData.hasChildren(['kind', 'emoji', 'at', 'deviceId', 'from']) && newData.child('kind').val() === 'feedback' && newData.child('deviceId').val() === $deviceId && newData.child('emoji').isString() && newData.child('emoji').val().matches(/^(like|love|laugh|wow|sad|pray)$/) && newData.child('at').isNumber() && newData.child('from').isString() && newData.child('from').val().length > 0 && newData.child('from').val().length <= 128 && (!newData.hasChild('name') || (newData.child('name').isString() && newData.child('name').val().length <= 80)))"
         }
       }
     },
 
     "community_deleted": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       "$routeId": {
         "$messageId": {
-          ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+          ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
           ".validate": "!newData.exists() || (newData.hasChildren(['body', 'uid', 'timestamp', 'deletedAt', 'deletedBy', 'routeId', 'postId']) && newData.child('body').isString() && newData.child('body').val().length > 0 && newData.child('body').val().length <= 4000 && newData.child('uid').isString() && newData.child('uid').val().length > 0 && newData.child('uid').val().length <= 128 && newData.child('timestamp').isNumber() && newData.child('deletedAt').isNumber() && (newData.child('deletedBy').val() === 'author' || newData.child('deletedBy').val() === 'admin') && newData.child('routeId').val() === $routeId && newData.child('postId').isString() && newData.child('postId').val().length > 0 && newData.child('postId').val().length <= 80 && (!newData.hasChild('displayName') || (newData.child('displayName').isString() && newData.child('displayName').val().length <= 80)) && (!newData.hasChild('linkUrl') || (newData.child('linkUrl').isString() && newData.child('linkUrl').val().length > 0 && newData.child('linkUrl').val().length <= 400)) && (!newData.hasChild('replyId') || (newData.child('replyId').isString() && newData.child('replyId').val().length > 0 && newData.child('replyId').val().length <= 80)))"
         }
       }
@@ -391,18 +391,18 @@
           ".read": true,
           ".indexOn": ["timestamp"],
           "$postId": {
-            ".write": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && ((!data.exists() && newData.child('uid').val() === auth.uid && !(root.child('users').child(auth.uid).child('flags').child('shadowBanned').val() === true && (!root.child('users').child(auth.uid).child('flags').child('shadowBannedUntil').exists() || root.child('users').child(auth.uid).child('flags').child('shadowBannedUntil').val() === 0 || root.child('users').child(auth.uid).child('flags').child('shadowBannedUntil').val() > now))) || (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'))",
-            ".validate": "!newData.exists() || (newData.hasChildren(['postId', 'routeId', 'body', 'uid', 'timestamp']) && newData.child('body').isString() && newData.child('body').val().length > 0 && newData.child('body').val().length <= 4000 && (!newData.hasChild('attachments') || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && (!newData.hasChild('linkUrl') || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && newData.child('linkUrl').isString() && newData.child('linkUrl').val().length > 0 && newData.child('linkUrl').val().length <= 400)) && newData.child('timestamp').isNumber() && (newData.child('uid').val() === auth.uid || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && (!newData.hasChild('email') || (newData.child('email').isString() && newData.child('email').val().length <= 120)) && (!newData.hasChild('deviceId') || (newData.child('deviceId').isString() && newData.child('deviceId').val().length <= 120)) && (!newData.hasChild('contact') || (newData.child('contact').isString() && newData.child('contact').val().length <= 120)) && (!newData.hasChild('phone') || (newData.child('phone').isString() && newData.child('phone').val().length <= 40)) && (!newData.hasChild('accountUid') || (newData.child('accountUid').isString() && newData.child('accountUid').val().length <= 128)) && (!newData.hasChild('reportedByEmail') || (newData.child('reportedByEmail').isString() && newData.child('reportedByEmail').val().length <= 120)))",
+            ".write": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && ((!data.exists() && newData.child('uid').val() === auth.uid && !(root.child('users').child(auth.uid).child('flags').child('shadowBanned').val() === true && (!root.child('users').child(auth.uid).child('flags').child('shadowBannedUntil').exists() || root.child('users').child(auth.uid).child('flags').child('shadowBannedUntil').val() === 0 || root.child('users').child(auth.uid).child('flags').child('shadowBannedUntil').val() > now))) || (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)))",
+            ".validate": "!newData.exists() || (newData.hasChildren(['postId', 'routeId', 'body', 'uid', 'timestamp']) && newData.child('body').isString() && newData.child('body').val().length > 0 && newData.child('body').val().length <= 4000 && (!newData.hasChild('attachments') || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) && (!newData.hasChild('linkUrl') || ((((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) && newData.child('linkUrl').isString() && newData.child('linkUrl').val().length > 0 && newData.child('linkUrl').val().length <= 400)) && newData.child('timestamp').isNumber() && (newData.child('uid').val() === auth.uid || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) && (!newData.hasChild('email') || (newData.child('email').isString() && newData.child('email').val().length <= 120)) && (!newData.hasChild('deviceId') || (newData.child('deviceId').isString() && newData.child('deviceId').val().length <= 120)) && (!newData.hasChild('contact') || (newData.child('contact').isString() && newData.child('contact').val().length <= 120)) && (!newData.hasChild('phone') || (newData.child('phone').isString() && newData.child('phone').val().length <= 40)) && (!newData.hasChild('accountUid') || (newData.child('accountUid').isString() && newData.child('accountUid').val().length <= 128)) && (!newData.hasChild('reportedByEmail') || (newData.child('reportedByEmail').isString() && newData.child('reportedByEmail').val().length <= 120)))",
             "replyCount": {
               ".write": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous'",
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100000 && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || !data.exists() || newData.val() === data.val() + 1)"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100000 && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || !data.exists() || newData.val() === data.val() + 1)"
             },
             "replies": {
               ".read": true,
               ".indexOn": ["timestamp"],
               "$replyId": {
-                ".write": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && ((!data.exists() && newData.child('uid').val() === auth.uid && !(root.child('users').child(auth.uid).child('flags').child('shadowBanned').val() === true && (!root.child('users').child(auth.uid).child('flags').child('shadowBannedUntil').exists() || root.child('users').child(auth.uid).child('flags').child('shadowBannedUntil').val() === 0 || root.child('users').child(auth.uid).child('flags').child('shadowBannedUntil').val() > now))) || (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'))",
-                ".validate": "!newData.exists() || (newData.hasChildren(['replyId', 'postId', 'body', 'uid', 'timestamp']) && newData.child('body').isString() && newData.child('body').val().length > 0 && newData.child('body').val().length <= 4000 && (!newData.hasChild('attachments') || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && (!newData.hasChild('linkUrl') || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && newData.child('linkUrl').isString() && newData.child('linkUrl').val().length > 0 && newData.child('linkUrl').val().length <= 400)) && newData.child('timestamp').isNumber() && (newData.child('uid').val() === auth.uid || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && (!newData.hasChild('email') || (newData.child('email').isString() && newData.child('email').val().length <= 120)) && (!newData.hasChild('deviceId') || (newData.child('deviceId').isString() && newData.child('deviceId').val().length <= 120)) && (!newData.hasChild('contact') || (newData.child('contact').isString() && newData.child('contact').val().length <= 120)) && (!newData.hasChild('phone') || (newData.child('phone').isString() && newData.child('phone').val().length <= 40)) && (!newData.hasChild('accountUid') || (newData.child('accountUid').isString() && newData.child('accountUid').val().length <= 128)) && (!newData.hasChild('reportedByEmail') || (newData.child('reportedByEmail').isString() && newData.child('reportedByEmail').val().length <= 120)))"
+                ".write": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && ((!data.exists() && newData.child('uid').val() === auth.uid && !(root.child('users').child(auth.uid).child('flags').child('shadowBanned').val() === true && (!root.child('users').child(auth.uid).child('flags').child('shadowBannedUntil').exists() || root.child('users').child(auth.uid).child('flags').child('shadowBannedUntil').val() === 0 || root.child('users').child(auth.uid).child('flags').child('shadowBannedUntil').val() > now))) || (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)))",
+                ".validate": "!newData.exists() || (newData.hasChildren(['replyId', 'postId', 'body', 'uid', 'timestamp']) && newData.child('body').isString() && newData.child('body').val().length > 0 && newData.child('body').val().length <= 4000 && (!newData.hasChild('attachments') || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) && (!newData.hasChild('linkUrl') || ((((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) && newData.child('linkUrl').isString() && newData.child('linkUrl').val().length > 0 && newData.child('linkUrl').val().length <= 400)) && newData.child('timestamp').isNumber() && (newData.child('uid').val() === auth.uid || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) && (!newData.hasChild('email') || (newData.child('email').isString() && newData.child('email').val().length <= 120)) && (!newData.hasChild('deviceId') || (newData.child('deviceId').isString() && newData.child('deviceId').val().length <= 120)) && (!newData.hasChild('contact') || (newData.child('contact').isString() && newData.child('contact').val().length <= 120)) && (!newData.hasChild('phone') || (newData.child('phone').isString() && newData.child('phone').val().length <= 40)) && (!newData.hasChild('accountUid') || (newData.child('accountUid').isString() && newData.child('accountUid').val().length <= 128)) && (!newData.hasChild('reportedByEmail') || (newData.child('reportedByEmail').isString() && newData.child('reportedByEmail').val().length <= 120)))"
               }
             }
           }
@@ -425,7 +425,7 @@
           ".read": true,
           "$postId": {
             ".read": true,
-            ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+            ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
             "$uid": {
               ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider != 'anonymous'",
               ".validate": "!newData.exists() || (newData.hasChildren(['emoji', 'at']) && newData.child('emoji').isString() && (newData.child('emoji').val() === 'thumb' || newData.child('emoji').val() === 'heart' || newData.child('emoji').val() === 'laugh' || newData.child('emoji').val() === 'wow' || newData.child('emoji').val() === 'sad' || newData.child('emoji').val() === 'pray') && newData.child('at').isNumber())"
@@ -436,11 +436,11 @@
     },
 
     "community_activity": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       "$routeId": {
         ".indexOn": ["timestamp"],
         "$messageId": {
-          ".write": "auth != null && ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') || (auth.token.firebase.sign_in_provider != 'anonymous' && !data.exists() && newData.child('uid').val() === auth.uid && ((newData.child('kind').val() === 'post' && newData.child('postId').val() === $messageId && root.child('route_community').child($routeId).child('posts').child($messageId).child('uid').val() === auth.uid && root.child('route_community').child($routeId).child('posts').child($messageId).child('timestamp').val() === newData.child('timestamp').val() && root.child('route_community').child($routeId).child('posts').child($messageId).child('hidden').val() !== true) || (newData.child('kind').val() === 'reply' && newData.child('replyId').val() === $messageId && root.child('route_community').child($routeId).child('posts').child(newData.child('postId').val()).child('replies').child($messageId).child('uid').val() === auth.uid && root.child('route_community').child($routeId).child('posts').child(newData.child('postId').val()).child('replies').child($messageId).child('timestamp').val() === newData.child('timestamp').val() && root.child('route_community').child($routeId).child('posts').child(newData.child('postId').val()).child('replies').child($messageId).child('hidden').val() !== true))))",
+          ".write": "auth != null && ((((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) || (auth.token.firebase.sign_in_provider != 'anonymous' && !data.exists() && newData.child('uid').val() === auth.uid && ((newData.child('kind').val() === 'post' && newData.child('postId').val() === $messageId && root.child('route_community').child($routeId).child('posts').child($messageId).child('uid').val() === auth.uid && root.child('route_community').child($routeId).child('posts').child($messageId).child('timestamp').val() === newData.child('timestamp').val() && root.child('route_community').child($routeId).child('posts').child($messageId).child('hidden').val() !== true) || (newData.child('kind').val() === 'reply' && newData.child('replyId').val() === $messageId && root.child('route_community').child($routeId).child('posts').child(newData.child('postId').val()).child('replies').child($messageId).child('uid').val() === auth.uid && root.child('route_community').child($routeId).child('posts').child(newData.child('postId').val()).child('replies').child($messageId).child('timestamp').val() === newData.child('timestamp').val() && root.child('route_community').child($routeId).child('posts').child(newData.child('postId').val()).child('replies').child($messageId).child('hidden').val() !== true))))",
           ".validate": "!newData.exists() || (newData.hasChildren(['kind', 'postId', 'uid', 'timestamp']) && newData.child('kind').isString() && (newData.child('kind').val() === 'post' || newData.child('kind').val() === 'reply') && newData.child('postId').isString() && newData.child('postId').val().length > 0 && newData.child('postId').val().length <= 80 && newData.child('uid').isString() && newData.child('uid').val().length > 0 && newData.child('uid').val().length <= 128 && newData.child('timestamp').isNumber() && ((newData.child('kind').val() === 'post' && newData.child('postId').val() === $messageId && !newData.hasChild('replyId')) || (newData.child('kind').val() === 'reply' && newData.hasChild('replyId') && newData.child('replyId').isString() && newData.child('replyId').val() === $messageId)))"
         }
       }
@@ -451,38 +451,38 @@
       "$routeId": {
         ".indexOn": ["t"],
         "$messageId": {
-          ".write": "auth != null && ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') || (auth.token.firebase.sign_in_provider != 'anonymous' && !data.exists() && newData.child('u').val() === auth.uid && ((!newData.hasChild('p') && root.child('route_community').child($routeId).child('posts').child($messageId).child('uid').val() === auth.uid && root.child('route_community').child($routeId).child('posts').child($messageId).child('timestamp').val() === newData.child('t').val() && root.child('route_community').child($routeId).child('posts').child($messageId).child('hidden').val() !== true) || (newData.child('p').isString() && root.child('route_community').child($routeId).child('posts').child(newData.child('p').val()).child('replies').child($messageId).child('uid').val() === auth.uid && root.child('route_community').child($routeId).child('posts').child(newData.child('p').val()).child('replies').child($messageId).child('timestamp').val() === newData.child('t').val() && root.child('route_community').child($routeId).child('posts').child(newData.child('p').val()).child('replies').child($messageId).child('hidden').val() !== true))))",
+          ".write": "auth != null && ((((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) || (auth.token.firebase.sign_in_provider != 'anonymous' && !data.exists() && newData.child('u').val() === auth.uid && ((!newData.hasChild('p') && root.child('route_community').child($routeId).child('posts').child($messageId).child('uid').val() === auth.uid && root.child('route_community').child($routeId).child('posts').child($messageId).child('timestamp').val() === newData.child('t').val() && root.child('route_community').child($routeId).child('posts').child($messageId).child('hidden').val() !== true) || (newData.child('p').isString() && root.child('route_community').child($routeId).child('posts').child(newData.child('p').val()).child('replies').child($messageId).child('uid').val() === auth.uid && root.child('route_community').child($routeId).child('posts').child(newData.child('p').val()).child('replies').child($messageId).child('timestamp').val() === newData.child('t').val() && root.child('route_community').child($routeId).child('posts').child(newData.child('p').val()).child('replies').child($messageId).child('hidden').val() !== true))))",
           ".validate": "!newData.exists() || (newData.hasChildren(['t', 'u']) && newData.child('t').isNumber() && newData.child('t').val() > 0 && newData.child('u').isString() && newData.child('u').val().length > 0 && newData.child('u').val().length <= 128 && (!newData.hasChild('p') || (newData.child('p').isString() && newData.child('p').val().length > 0 && newData.child('p').val().length <= 80)) && !newData.hasChild('email') && !newData.hasChild('deviceId') && !newData.hasChild('diagnostics') && !newData.hasChild('contact') && !newData.hasChild('phone'))"
         }
       }
     },
 
     "moderation_queue": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-      ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+      ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       ".indexOn": ["timestamp"],
       "$reportId": {
-        ".write": "(!data.exists() && auth != null) || (auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'))",
-        ".validate": "!newData.exists() || (newData.hasChildren(['reportId', 'timestamp', 'status']) && newData.child('timestamp').isNumber() && (newData.child('status').val() === 'open' || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'))"
+        ".write": "(!data.exists() && auth != null) || (auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['reportId', 'timestamp', 'status']) && newData.child('timestamp').isNumber() && (newData.child('status').val() === 'open' || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)))"
       }
     },
 
     "account_deletions": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       ".indexOn": ["status"],
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-        ".write": "(auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider != 'anonymous' && newData.exists() && (!data.exists() || data.child('status').val() === 'pending') && newData.child('uid').val() === auth.uid && newData.child('status').val() === 'pending') || (auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'))",
+        ".read": "auth != null && (auth.uid === $uid || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+        ".write": "(auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider != 'anonymous' && newData.exists() && (!data.exists() || data.child('status').val() === 'pending') && newData.child('uid').val() === auth.uid && newData.child('status').val() === 'pending') || (auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)))",
         ".validate": "!newData.exists() || (newData.hasChildren(['uid', 'requestedAt', 'status']) && newData.child('uid').val() === $uid && newData.child('requestedAt').isNumber() && (newData.child('status').val() === 'pending' || newData.child('status').val() === 'done'))"
       }
     },
 
     "account_directory": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       ".indexOn": ["createdAt"],
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-        ".write": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && (auth.uid === $uid || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+        ".read": "auth != null && (auth.uid === $uid || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && (auth.uid === $uid || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
         ".validate": "!newData.exists() || (newData.hasChild('createdAt') && newData.child('createdAt').isNumber() && (!newData.hasChild('displayName') || newData.child('displayName').val() == null || (newData.child('displayName').isString() && newData.child('displayName').val().length <= 80)) && (!newData.hasChild('email') || newData.child('email').val() == null || (newData.child('email').isString() && newData.child('email').val().length <= 160)) && (!newData.hasChild('provider') || newData.child('provider').val() == null || (newData.child('provider').isString() && newData.child('provider').val().length <= 40)) && (!newData.hasChild('region') || newData.child('region').val() == null || (newData.child('region').isString() && newData.child('region').val().length <= 8)) && (!newData.hasChild('lastRouteId') || newData.child('lastRouteId').val() == null || (newData.child('lastRouteId').isString() && newData.child('lastRouteId').val().length <= 40)) && (!newData.hasChild('appVersion') || newData.child('appVersion').val() == null || (newData.child('appVersion').isString() && newData.child('appVersion').val().length <= 24)) && (!newData.hasChild('updatedAt') || newData.child('updatedAt').isNumber()))"
       }
     },
@@ -496,24 +496,24 @@
     },
 
     "users": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       ".indexOn": ["deletionRequestedAt"],
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-        ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-        ".validate": "!newData.exists() || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com' || ((!data.hasChild('flags') || (newData.hasChild('flags') && newData.child('flags').child('shadowBanned').val() == data.child('flags').child('shadowBanned').val() && newData.child('flags').child('role').val() == data.child('flags').child('role').val() && (newData.child('flags').child('shadowBannedUntil').val() == data.child('flags').child('shadowBannedUntil').val() || (!data.child('flags').hasChild('shadowBannedUntil') && newData.child('flags').child('shadowBannedUntil').val() === 0)))) && (data.hasChild('flags') || !newData.hasChild('flags') || (newData.child('flags').child('shadowBanned').val() == false && newData.child('flags').child('role').val() === 'user' && (!newData.child('flags').hasChild('shadowBannedUntil') || newData.child('flags').child('shadowBannedUntil').val() === 0))) && (!newData.hasChild('communityAllowance') || newData.child('communityAllowance').val() == data.child('communityAllowance').val()) && (!newData.hasChild('trustScore') || newData.child('trustScore').val() == data.child('trustScore').val() || (!data.hasChild('trustScore') && newData.child('trustScore').val() === 0)))",
+        ".read": "auth != null && (auth.uid === $uid || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+        ".write": "auth != null && (auth.uid === $uid || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+        ".validate": "!newData.exists() || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true) || ((!data.hasChild('flags') || (newData.hasChild('flags') && newData.child('flags').child('shadowBanned').val() == data.child('flags').child('shadowBanned').val() && newData.child('flags').child('role').val() == data.child('flags').child('role').val() && (newData.child('flags').child('shadowBannedUntil').val() == data.child('flags').child('shadowBannedUntil').val() || (!data.child('flags').hasChild('shadowBannedUntil') && newData.child('flags').child('shadowBannedUntil').val() === 0)))) && (data.hasChild('flags') || !newData.hasChild('flags') || (newData.child('flags').child('shadowBanned').val() == false && newData.child('flags').child('role').val() === 'user' && (!newData.child('flags').hasChild('shadowBannedUntil') || newData.child('flags').child('shadowBannedUntil').val() === 0))) && (!newData.hasChild('communityAllowance') || newData.child('communityAllowance').val() == data.child('communityAllowance').val()) && (!newData.hasChild('trustScore') || newData.child('trustScore').val() == data.child('trustScore').val() || (!data.hasChild('trustScore') && newData.child('trustScore').val() === 0)))",
         "communityAllowance": {
-          ".read": "auth != null && (auth.uid === $uid || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-          ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+          ".read": "auth != null && (auth.uid === $uid || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+          ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
           ".validate": "!newData.exists() || (newData.hasChild('max') && newData.child('max').isNumber() && newData.child('max').val() >= 8 && newData.child('max').val() <= 200 && (!newData.hasChild('updatedAt') || newData.child('updatedAt').isNumber()))"
         },
         "flags": {
           ".read": "auth != null",
-          ".write": "(auth != null && auth.uid === $uid && !data.exists() && newData.child('shadowBanned').val() == false && newData.child('role').val() === 'user') || (auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'))"
+          ".write": "(auth != null && auth.uid === $uid && !data.exists() && newData.child('shadowBanned').val() == false && newData.child('role').val() === 'user') || (auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)))"
         },
         "trustScore": {
           ".read": "auth != null",
-          ".write": "(auth != null && auth.uid === $uid && !data.exists() && newData.isNumber() && newData.val() === 0) || (auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'))"
+          ".write": "(auth != null && auth.uid === $uid && !data.exists() && newData.isNumber() && newData.val() === 0) || (auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)))"
         },
         "marks": {
           ".read": "auth != null && auth.uid === $uid",
@@ -533,21 +533,21 @@
     },
 
     "devices": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       "$deviceId": {
-        ".read": "auth != null && ((data.exists() && auth.uid === data.child('uid').val()) || auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-        ".write": "(auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')) || (auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && (!data.exists() || data.child('uid').val() === auth.uid) && newData.child('uid').val() === auth.uid)"
+        ".read": "auth != null && ((data.exists() && auth.uid === data.child('uid').val()) || ((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+        ".write": "(auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))) || (auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && (!data.exists() || data.child('uid').val() === auth.uid) && newData.child('uid').val() === auth.uid)"
       }
     },
 
     "station_reviews": {
-      ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
       "$slug": {
-        ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+        ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
         "$reviewId": {
-          ".read": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
-          ".write": "!data.exists() || (auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'))",
-          ".validate": "!newData.exists() || (newData.hasChildren(['stationSlug', 'rating', 'text', 'status', 'createdAt']) && newData.child('stationSlug').isString() && newData.child('stationSlug').val() === $slug && newData.child('stationSlug').val().length > 0 && newData.child('stationSlug').val().length < 80 && newData.child('rating').isNumber() && newData.child('rating').val() >= 1 && newData.child('rating').val() <= 5 && newData.child('text').isString() && newData.child('text').val().length >= 12 && newData.child('text').val().length <= 1200 && ((!data.exists() && newData.child('status').val() === 'pending') || (data.exists() && auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && (newData.child('status').val() === 'pending' || newData.child('status').val() === 'approved' || newData.child('status').val() === 'rejected'))) && newData.child('createdAt').isNumber() && (!newData.hasChild('displayName') || newData.child('displayName').val() == null || (newData.child('displayName').isString() && newData.child('displayName').val().length <= 80)) && (!newData.hasChild('contact') || newData.child('contact').val() == null || (newData.child('contact').isString() && newData.child('contact').val().length <= 120)))"
+          ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
+          ".write": "!data.exists() || (auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['stationSlug', 'rating', 'text', 'status', 'createdAt']) && newData.child('stationSlug').isString() && newData.child('stationSlug').val() === $slug && newData.child('stationSlug').val().length > 0 && newData.child('stationSlug').val().length < 80 && newData.child('rating').isNumber() && newData.child('rating').val() >= 1 && newData.child('rating').val() <= 5 && newData.child('text').isString() && newData.child('text').val().length >= 12 && newData.child('text').val().length <= 1200 && ((!data.exists() && newData.child('status').val() === 'pending') || (data.exists() && auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)) && (newData.child('status').val() === 'pending' || newData.child('status').val() === 'approved' || newData.child('status').val() === 'rejected'))) && newData.child('createdAt').isNumber() && (!newData.hasChild('displayName') || newData.child('displayName').val() == null || (newData.child('displayName').isString() && newData.child('displayName').val().length <= 80)) && (!newData.hasChild('contact') || newData.child('contact').val() == null || (newData.child('contact').isString() && newData.child('contact').val().length <= 120)))"
         }
       }
     },
@@ -556,7 +556,7 @@
       "$slug": {
         ".read": true,
         "$reviewId": {
-          ".write": "auth != null && (auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com')",
+          ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true))",
           ".validate": "!newData.exists() || (newData.hasChildren(['stationSlug', 'rating', 'text', 'status', 'createdAt']) && newData.child('stationSlug').isString() && newData.child('stationSlug').val() === $slug && newData.child('rating').isNumber() && newData.child('rating').val() >= 1 && newData.child('rating').val() <= 5 && newData.child('text').isString() && newData.child('text').val().length >= 12 && newData.child('text').val().length <= 1200 && newData.child('status').val() === 'approved' && newData.child('createdAt').isNumber() && !newData.hasChild('contact'))"
         }
       }

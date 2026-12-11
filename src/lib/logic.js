@@ -2444,8 +2444,9 @@ export function executeRegionSwap(newRegion, isFromWelcomeScreen = false) {
     $currentRouteId.set(null);
 
     if (typeof document !== 'undefined') {
-        // Keep shell visible; show Loading schedules… instead of a blank board
-        showRegionSwapLoader();
+        // Keep shell visible; show Loading schedules… instead of a blank board.
+        // Welcome already has its list. The loader would flash behind it.
+        if (!isFromWelcomeScreen) showRegionSwapLoader();
         const mainContent = document.getElementById('main-content');
         if (mainContent) mainContent.style.display = '';
 

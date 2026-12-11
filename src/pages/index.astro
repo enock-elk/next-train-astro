@@ -359,12 +359,22 @@ const faqLd = {
 
     // Paint header + tabs + board shell for 2 frames before dropping the logo overlay
     // (avoids the “Next Train / Loading… + pure white” flash on slow devices).
-    requestAnimationFrame(() => {
+    // A first visit keeps that cover until Welcome has decided, so the board
+    // does not flash and then get covered again.
+    let holdWelcomeCover = false;
+    try { holdWelcomeCover = localStorage.getItem('welcomeSeen') !== 'true'; } catch (e) {}
+    if (!holdWelcomeCover) {
         requestAnimationFrame(() => {
-            revealAppShell();
+            requestAnimationFrame(() => {
+                revealAppShell();
+            });
         });
-    });
-    setTimeout(revealAppShell, 700);
+        setTimeout(revealAppShell, 700);
+    } else {
+        const releaseWelcomeCover = () => revealAppShell();
+        window.addEventListener('nt-welcome-decided', releaseWelcomeCover, { once: true });
+        setTimeout(releaseWelcomeCover, 4000);
+    }
 
     // Early reachability probe — radio up ≠ usable internet
     try { ensureReachabilityProbed(); } catch (e) { /* ignore */ }

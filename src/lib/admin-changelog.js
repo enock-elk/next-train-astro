@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.11.5': [
+        'Welcome keeps the starting screen until the route list is ready, then it stays. An automatic restart waits until that screen is finished, so the list does not reload under a new commuter. A service update that opens on its own shows Opening a service update for a second, then the sheet. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.11.4': [
         'Five taps on the title still open Dev Hub. They do not open it on their own. If this phone is already signed in with an operator Google account, those five taps check that session and open Dev Hub. There is no second sign-in sheet. A password session on an operator email still asks for Google, because the database rules require it. No new database read. The check reads the sign-in token already on the phone. No commuter What\'s New. forceShow stays false.',
     ],

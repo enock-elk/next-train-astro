@@ -2963,19 +2963,26 @@ export async function checkServiceAlerts(opts = {}) {
                     window._alertsChannelOpening = false;
                     return;
                 }
-                triggerHaptic();
-                trackAlertEvent('auto_open_alert', {
-                    severity: autoNotice.severity || 'critical',
-                    route_id: routeId || 'all',
-                    notice_id: autoNotice.id || '',
-                });
-                openAlertsChannel({
-                    notices: validNotices,
-                    highlightId: autoNotice.id || null,
-                    resetVisible: true,
-                    focusTop: true,
-                });
-                window._alertsChannelOpening = false;
+                showToast('Opening a service update', 'info', 1000);
+                setTimeout(() => {
+                    if (sharedAlertSheetOpen() || !canAutoOpenHomeNotices()) {
+                        window._alertsChannelOpening = false;
+                        return;
+                    }
+                    triggerHaptic();
+                    trackAlertEvent('auto_open_alert', {
+                        severity: autoNotice.severity || 'critical',
+                        route_id: routeId || 'all',
+                        notice_id: autoNotice.id || '',
+                    });
+                    openAlertsChannel({
+                        notices: validNotices,
+                        highlightId: autoNotice.id || null,
+                        resetVisible: true,
+                        focusTop: true,
+                    });
+                    window._alertsChannelOpening = false;
+                }, 1000);
             });
         }
         const pushNotice = autoNotice || validNotices[0];

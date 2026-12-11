@@ -13,13 +13,13 @@ This document describes the Dev Hub tiles and the usual operating paths. Button 
 
 1. Open the live app while signed out or as yourself.
 2. Tap the header title **Next Train** five times.
-3. **Admin Gateway:** email + password → **Sign In**.
-4. Non-allowlisted accounts are signed out with *Not an operator account*.
-5. On success, **Developer Mode** (Dev Hub) opens. An existing allowlisted session can reopen Dev Hub without the gateway.
+3. **Admin Gateway:** **Continue with Google**, then pick the operator Google account. There is no password field: Google's own 2-Step Verification or passkey is the second factor, so keep it on for both operator accounts.
+4. Non-allowlisted accounts are signed out with *Not an operator account*. An operator email signed in with a password (for example from Account) is not an operator session; the gateway asks for Google.
+5. On success, **Developer Mode** (Dev Hub) opens. An existing Google operator session can reopen Dev Hub without the gateway.
 
 Admin chrome also reveals pilot tabs (Map / Community / Account) for that session. Sign out to hide them again.
 
-**Rules:** Firebase RTDB and workers gate writes on the two operator emails. Do not remove Thandeka from allowlists. Do not invent a `trains/` RTDB tree.
+**Rules:** Firebase RTDB and workers gate writes on the two operator emails, signed in with Google (verified email). Workers read `OPERATOR_SIGN_IN` (`google`, or `any` only during a rollout). Do not remove Thandeka from allowlists. Do not invent a `trains/` RTDB tree.
 
 ---
 

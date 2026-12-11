@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.11.5': [
+        'Lab keeps the premium look. The Community feed is a step darker than the message bubbles, mixed from each colour pack\'s own ink in light and from black in dark, so the bubbles read apart from the background. Classic, Midnight, Contrast, Signal, and Earthy are covered. The doodle stays off. Header chrome stays the canvas. Dev Hub still opens only after five taps. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.11.4': [
         'Five taps on the title still open Dev Hub. They do not open it on their own. If this phone is already signed in with an operator Google account, those five taps check that session and open Dev Hub. There is no second sign-in sheet. A password session on an operator email still asks for Google, because the database rules require it. No new database read. The check reads the sign-in token already on the phone. No commuter What\'s New. forceShow stays false.',
     ],

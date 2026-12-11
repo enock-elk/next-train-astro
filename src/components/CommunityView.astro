@@ -543,10 +543,14 @@
     transform: none;
     transition: none;
   }
-  /* Community is the flat canvas: no doodle, no wash. Bubbles carry the
-     contrast. Alerts and Feedback Hub keep their own wallpaper. */
+  /* The feed sits a step behind the bubbles, from the pack's own ink,
+     so a light pack is not white on white. The doodle stays off.
+     Header chrome stays the canvas. Alerts and Feedback Hub keep their wallpaper. */
   #view-community .nt-pack-wallpaper {
-    background-color: var(--nt-canvas);
+    background-color: color-mix(in srgb, var(--nt-text) 16%, var(--nt-canvas));
+  }
+  html.dark #view-community .nt-pack-wallpaper {
+    background-color: color-mix(in srgb, #000 14%, var(--nt-canvas));
   }
   #view-community .nt-pack-wallpaper::before {
     opacity: 0;

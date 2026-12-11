@@ -62,7 +62,24 @@ function armQuietSkipWaiting(getRegistration) {
  * PWAs treat that query as a new site (empty localStorage → Welcome + reload loop).
  * If this boot still has a leftover numeric `?v=`, hop to the clean start URL.
  */
+function welcomeScreenOpen() {
+    if (typeof document === 'undefined') return false;
+    const welcome = document.getElementById('welcome-modal');
+    return !!(welcome && !welcome.classList.contains('hidden'));
+}
+
 export function reloadToApplyUpdate(reason = 'force_update') {
+    const userAsked = reason === 'check_updates' || reason === 'cache_sync';
+    if (!userAsked && welcomeScreenOpen()) {
+        if (window.__ntWelcomeReloadWait) return;
+        window.__ntWelcomeReloadWait = true;
+        console.log(`🛡️ Guardian: Holding restart (${reason}) until Welcome is finished.`);
+        window.addEventListener('nt-welcome-closed', () => {
+            window.__ntWelcomeReloadWait = false;
+            reloadToApplyUpdate(reason);
+        }, { once: true });
+        return;
+    }
     markPendingReload(reason, 800);
     if (typeof window === 'undefined') return;
     try {

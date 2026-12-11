@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.11.6': [
+        'Lab keeps the premium look. Welcome keeps the starting screen until the route list is ready, then it stays. An automatic restart waits until that screen is finished, so the list does not reload under a new commuter. A service update that opens on its own shows Opening a service update for a second, then the sheet. Feedback Hub uses the same darker wash as the Community feed, mixed from each colour pack\'s own ink in light and from black in dark. The Community feed shows the same wallpaper drawing as Feedback Hub. Header chrome stays the canvas. Classic, Midnight, Contrast, Signal, and Earthy are covered. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.11.5': [
         'Lab keeps the premium look. The Community feed is a step darker than the message bubbles, mixed from each colour pack\'s own ink in light and from black in dark, so the bubbles read apart from the background. Classic, Midnight, Contrast, Signal, and Earthy are covered. The doodle stays off. Header chrome stays the canvas. Dev Hub still opens only after five taps. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

@@ -207,7 +207,7 @@ import { withBase } from '../lib/config.js';
         <div class="nt-chip mb-6">Unofficial & independent</div>
         <div class="text-center space-y-4 text-sm text-gray-600 dark:text-gray-300 leading-relaxed mb-8">
             <div class="flex flex-col items-center mb-3">
-                <span class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 mb-2 border border-gray-200 dark:border-gray-700" aria-hidden="true">
+                <span id="about-story-mark" class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 mb-2 border border-gray-200 dark:border-gray-700" aria-hidden="true">
                     <svg class="w-7 h-7" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <!-- Head -->
                         <circle cx="24" cy="18" r="7" stroke="currentColor" stroke-width="2.5"/>
@@ -1240,13 +1240,13 @@ import { withBase } from '../lib/config.js';
     position: relative;
     background: transparent;
   }
-  /* Same wash as the community room, so white bubbles sit forward of the pattern. */
+  /* Same wash as the community room, so the bubbles sit forward of the pattern. */
   #feedback-panel .feedback-thread-chat.nt-pack-wallpaper {
-    background-color: color-mix(in srgb, #111827 6%, color-mix(in srgb, var(--nt-chrome-header) 16%, var(--nt-canvas)));
+    background-color: color-mix(in srgb, var(--nt-text) 16%, var(--nt-canvas));
     background-image: none;
   }
   html.dark #feedback-panel .feedback-thread-chat.nt-pack-wallpaper {
-    background-color: color-mix(in srgb, #000 8%, color-mix(in srgb, var(--nt-chrome-header) 16%, var(--nt-canvas)));
+    background-color: color-mix(in srgb, #000 14%, var(--nt-canvas));
     background-image: none;
   }
   #feedback-panel .feedback-thread-chat.nt-pack-wallpaper::before {

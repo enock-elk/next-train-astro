@@ -252,21 +252,35 @@ import { withBase } from '../lib/config.js';
         }
 
         let welcomeChromeBound = false;
+        let paintedWelcomeRegion = '';
+        const paintWelcome = (region) => {
+            const next = region || 'GP';
+            const list = document.getElementById('welcome-route-list');
+            updateRegionButtons(next);
+            if (next === paintedWelcomeRegion && list && list.children.length) return;
+            paintedWelcomeRegion = next;
+            renderWelcomeRoutes(next);
+        };
+        const signalWelcomeDecided = () => {
+            try { window.dispatchEvent(new CustomEvent('nt-welcome-decided')); } catch (e) {}
+        };
         const presentWelcome = (region) => {
             try {
-                if (sessionStorage.getItem('nt_deeplink_surface')) return;
+                if (sessionStorage.getItem('nt_deeplink_surface')) {
+                    signalWelcomeDecided();
+                    return;
+                }
             } catch { /* ignore */ }
             markWelcomeShownThisVisit();
             modal.classList.remove('hidden');
             import('../lib/prefs.js').then(({ applyNavChrome }) => applyNavChrome()).catch(() => {});
             const active = region || $userRegion.get() || 'GP';
-            updateRegionButtons(active);
-            renderWelcomeRoutes(active);
+            paintWelcome(active);
+            signalWelcomeDecided();
             if (welcomeChromeBound) return;
             welcomeChromeBound = true;
             $userRegion.subscribe(newRegion => {
-                updateRegionButtons(newRegion);
-                renderWelcomeRoutes(newRegion);
+                paintWelcome(newRegion);
             });
             document.querySelectorAll('#welcome-region-selector button').forEach(btn => {
                 btn.addEventListener('click', (e) => {
@@ -301,6 +315,7 @@ import { withBase } from '../lib/config.js';
             // Pin restore / SEO Open may mint welcomeSeen after Layout stamped
             // nt-onboarding. Re-apply chrome so the bottom bar is not stuck hidden.
             import('../lib/prefs.js').then(({ syncInAppChrome }) => syncInAppChrome()).catch(() => {});
+            try { window.dispatchEvent(new CustomEvent('nt-welcome-decided')); } catch (e) {}
             if (returningAtBoot) {
                 maybeAutoLocateBoard().catch(() => {});
             }

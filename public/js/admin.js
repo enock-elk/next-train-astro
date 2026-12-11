@@ -7412,16 +7412,13 @@ const Admin = {
     // The Google sign-in sheet belongs to src/lib/admin-bridge.js (ntOpenOperatorSignIn).
     // Do not bind a password form here: operators sign in with Google only.
     setupLoginAccess: () => {
-        const appTitle = document.getElementById('app-title');
+        const appTitle = document.getElementById('about-story-mark');
         const devModal = document.getElementById('dev-modal');
 
         if (!appTitle) return;
 
         let clickCount = 0;
         let clickTimer = null;
-
-        appTitle.style.cursor = 'pointer'; 
-        appTitle.title = "Metrorail Next Train";
 
         appTitle.addEventListener('click', (e) => {
             e.preventDefault(); 

@@ -4237,8 +4237,8 @@ export function initPlanner() {
             
             if (pClickCount >= 5) {
                 pClickCount = 0;
-                const appTitle = document.getElementById('app-title');
-                if (appTitle) appTitle.click(); 
+                const portrait = document.getElementById('about-story-mark');
+                if (portrait) portrait.click(); 
             }
         });
     }

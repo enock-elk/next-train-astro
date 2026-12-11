@@ -132,7 +132,7 @@ async function openAdminEntryAfterAuth() {
 let _fiveTapUnlockInFlight = false;
 
 /**
- * Five taps on the title, and nothing else, reach this.
+ * Five taps on the About page, and nothing else, reach this.
  * A signed-in operator Google session opens Dev Hub with no second sheet.
  * The check reads the token already on the phone. It does not run on its own.
  */
@@ -248,15 +248,13 @@ function bindBridgeLoginControls() {
 }
 
 /**
- * Arms the 5-tap title unlock. Opens the sign-in sheet only. The admin island
- * is not fetched until a verified operator session exists.
+ * Arms the 5-tap on the About portrait. Opens the sign-in sheet only.
+ * The admin island is not fetched until a verified operator session exists.
  */
 function armAdminUnlock() {
-    const appTitle = document.getElementById('app-title');
+    const appTitle = document.getElementById('about-story-mark');
     if (!appTitle || appTitle.dataset.adminUnlockArmed === '1') return;
     appTitle.dataset.adminUnlockArmed = '1';
-    appTitle.style.cursor = 'pointer';
-    if (!appTitle.title) appTitle.title = 'Metrorail Next Train';
 
     let clickCount = 0;
     let clickTimer = null;

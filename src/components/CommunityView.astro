@@ -544,8 +544,8 @@
     transition: none;
   }
   /* The feed sits a step behind the bubbles, from the pack's own ink,
-     so a light pack is not white on white. The doodle stays off.
-     Header chrome stays the canvas. Alerts and Feedback Hub keep their wallpaper. */
+     so a light pack is not white on white. The wallpaper drawing matches
+     Feedback Hub. Header chrome stays the canvas. */
   #view-community .nt-pack-wallpaper {
     background-color: color-mix(in srgb, var(--nt-text) 16%, var(--nt-canvas));
   }
@@ -553,7 +553,7 @@
     background-color: color-mix(in srgb, #000 14%, var(--nt-canvas));
   }
   #view-community .nt-pack-wallpaper::before {
-    opacity: 0;
+    opacity: 0.11;
   }
   #view-community .community-chrome {
     background-color: var(--nt-canvas) !important;

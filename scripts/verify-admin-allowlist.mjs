@@ -54,7 +54,12 @@ ok(adminJs.includes('window.__ntOperatorVerifiedUid !== user.uid'), 'admin.js tr
 ok(!adminJs.includes("getElementById('admin-password')") && !adminJs.includes('window.firebaseSignIn('), 'admin.js has no password login');
 const hubModals = readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8');
 ok(!hubModals.includes('id="admin-password"'), 'operator sheet has no password field');
-ok(hubModals.includes('Operator sign-in') && hubModals.includes('id="admin-login-btn"') && hubModals.includes('No password needed.'), 'operator sheet matches the account Google button');
+{
+    const loginAt = hubModals.indexOf('id="login-modal"');
+    const loginBlock = hubModals.slice(loginAt, hubModals.indexOf('id="dev-modal"'));
+    ok(loginBlock.includes('Operator sign-in') && loginBlock.includes('id="admin-login-btn"') && loginBlock.includes('justify-end'), 'operator sheet is a bottom sheet');
+    ok(!loginBlock.includes('No password needed.') && !loginBlock.includes('Sign in with the Google account'), 'operator sheet does not explain the Google step');
+}
 ok(bridge.includes('startGoogleSignIn') && bridge.includes('preloadGoogleIdentity'), 'operator Google sign-in can stay in the app');
 ok(bridge.includes('async function unlockDevHubFromFiveTap'), 'five taps can reuse a signed-in operator session');
 ok(bridge.includes('Five taps on the About page, and nothing else'), 'Dev Hub does not open without the five taps');
@@ -66,7 +71,9 @@ ok(adminJs.includes("getElementById('about-story-mark')") && !/setupLoginAccess[
 }
 ok(!bridge.includes('firebaseOnAuthStateChanged') || !/firebaseOnAuthStateChanged[\s\S]{0,400}openDevHubUi/.test(bridge), 'an auth change does not open Dev Hub');
 const googleSignIn = readFileSync(join(ROOT, 'src/lib/google-sign-in.js'), 'utf8');
-ok(googleSignIn.includes("'https://nexttrain.co.za'") && googleSignIn.includes('use_fedcm_for_prompt: true') && googleSignIn.includes('firebaseSignInWithPopup'), 'Chrome on nexttrain.co.za uses the in-app list and other hosts keep the popup');
+ok(googleSignIn.includes("'https://nexttrain.co.za'") && googleSignIn.includes("mediation: 'required'") && googleSignIn.includes('firebaseSignInWithPopup'), 'Chrome on nexttrain.co.za uses the in-app list and other hosts keep the popup');
+ok(!googleSignIn.includes('isNotDisplayed') && !googleSignIn.includes('isDismissedMoment'), 'a finished Google choice is not read as a cancel');
+ok(readFileSync(join(ROOT, 'src/lib/account.js'), 'utf8').includes('const attempt = startGoogleSignIn(window.firebaseAuth);'), 'account Google sign-in starts before any wait');
 ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page still lets the operator pick an account');
 {
     const { readdirSync } = await import('node:fs');

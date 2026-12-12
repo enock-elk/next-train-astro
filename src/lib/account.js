@@ -19,6 +19,7 @@
 import { atom } from 'nanostores';
 import { bootFirebase } from './firebase-boot.js';
 import { preloadGoogleIdentity, startGoogleSignIn } from './google-sign-in.js';
+import { rtdbWriteGuard } from './rtdb-rate.js';
 import { isAdminEmail, SUPPORT_EMAIL, APP_VERSION, COMMUNITY_WORKER_URL, COMMUNITY_WORKER_FALLBACK_URL } from './config.js';
 import { trackAnalyticsEvent } from './analytics.js';
 import { safeStorage, applyCanonicalDeviceId } from './utils.js';
@@ -859,10 +860,23 @@ async function guardAuthAttempt(kind = 'signIn') {
 }
 
 export async function signInWithGoogle() {
+    if (!window.firebaseAuth || typeof window.firebaseSignInWithPopup !== 'function' || typeof window.firebaseGoogleProvider !== 'function') {
+        const err = new Error('Sign-in is still loading. Try again.');
+        err.code = 'nt/google-not-ready';
+        throw err;
+    }
+    const limited = rtdbWriteGuard('signIn');
+    if (limited) {
+        const err = new Error(AUTH_WAIT_MESSAGE);
+        err.code = 'auth/too-many-requests';
+        throw err;
+    }
+    // The account list must open before any await. A list opened after a wait
+    // is dropped, and the phone reports that as a cancelled sign-in.
+    const attempt = startGoogleSignIn(window.firebaseAuth);
     const ok = await waitForFirebase();
     if (!ok) throw new Error('Cloud sign-in unavailable offline.');
-    await guardAuthAttempt('signIn');
-    const cred = await startGoogleSignIn(window.firebaseAuth);
+    const cred = await attempt;
     await ensureUserProfile(cred.user);
     return cred.user;
 }

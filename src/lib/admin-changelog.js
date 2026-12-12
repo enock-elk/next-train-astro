@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.12.3': [
+        'Account Google sign-in opens the account list in the same tap, before any wait. A finished choice is no longer reported as cancelled. The operator sheet sits on the bottom of the screen, with the title and Continue with Google. A timetable note keeps one info mark, in the title. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.12.2': [
         'Chrome on nexttrain.co.za, www, and lab uses the in-app Google account list again. Those addresses are registered on the web client. iPhone and any other host still open the Firebase window. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

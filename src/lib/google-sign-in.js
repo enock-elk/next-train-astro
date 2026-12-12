@@ -1,11 +1,12 @@
 /**
- * Chrome on a registered page address shows the account list in the app
- * (FedCM). That list sends the page address, so it only runs where that
- * address is an Authorized JavaScript origin. Every other host, and iPhone,
- * keep the Firebase popup on auth.nexttrain.co.za.
+ * Chrome on a registered page address shows the account list in the app.
+ * The list is the browser account chooser (FedCM), started in the same turn
+ * as the tap. One Tap's prompt status methods report a finished choice as a
+ * cancel, so the button does not use them.
  *
- * The popup is started in the same turn as the tap. iOS drops a popup opened
- * after an await.
+ * Every other host, and iPhone, keep the Firebase popup on auth.nexttrain.co.za.
+ * That popup is also started in the same turn as the tap. iOS drops a popup
+ * opened after an await.
  *
  * The web client id is the public Firebase Google client. It is not a secret.
  */
@@ -52,53 +53,42 @@ function popupSignIn(auth) {
     return window.firebaseSignInWithPopup(auth, provider);
 }
 
+function cancelledSignIn() {
+    const err = new Error('cancelled');
+    err.code = 'auth/popup-closed-by-user';
+    return err;
+}
+
+function unavailableSignIn() {
+    const err = new Error('in-app Google list unavailable');
+    err.code = 'nt/fedcm-unavailable';
+    return err;
+}
+
 function inAppSignIn(auth) {
-    return new Promise((resolve, reject) => {
-        let settled = false;
-        const finish = (err, cred) => {
-            if (settled) return;
-            settled = true;
-            if (err) reject(err);
-            else resolve(cred);
-        };
-        window.google.accounts.id.initialize({
-            client_id: GOOGLE_WEB_CLIENT_ID,
-            use_fedcm_for_prompt: true,
-            auto_select: false,
-            cancel_on_tap_outside: true,
-            callback: async (response) => {
-                const token = response?.credential;
-                if (!token || typeof window.firebaseSignInWithCredential !== 'function') {
-                    const err = new Error('in-app Google list unavailable');
-                    err.code = 'nt/fedcm-unavailable';
-                    finish(err);
-                    return;
-                }
-                try {
-                    const googleCred = window.firebaseGoogleProvider.credential(token);
-                    finish(null, await window.firebaseSignInWithCredential(auth, googleCred));
-                } catch (err) {
-                    finish(err);
-                }
-            },
-        });
-        window.google.accounts.id.prompt((notification) => {
-            if (settled) return;
-            const dismissed = typeof notification?.isDismissedMoment === 'function' && notification.isDismissedMoment();
-            if (dismissed) {
-                const err = new Error('cancelled');
-                err.code = 'auth/popup-closed-by-user';
-                finish(err);
-                return;
-            }
-            const unavailable = (typeof notification?.isNotDisplayed === 'function' && notification.isNotDisplayed())
-                || (typeof notification?.isSkippedMoment === 'function' && notification.isSkippedMoment());
-            if (unavailable) {
-                const err = new Error('in-app Google list unavailable');
-                err.code = 'nt/fedcm-unavailable';
-                finish(err);
-            }
-        });
+    if (typeof navigator.credentials?.get !== 'function' || typeof window.firebaseSignInWithCredential !== 'function') {
+        return Promise.reject(unavailableSignIn());
+    }
+    return navigator.credentials.get({
+        identity: {
+            context: 'signin',
+            providers: [{
+                configURL: 'https://accounts.google.com/gsi/fedcm.json',
+                clientId: GOOGLE_WEB_CLIENT_ID,
+            }],
+        },
+        mediation: 'required',
+    }).then((cred) => {
+        const token = cred?.token;
+        if (!token) throw cancelledSignIn();
+        const googleCred = window.firebaseGoogleProvider.credential(token);
+        return window.firebaseSignInWithCredential(auth, googleCred);
+    }).catch((err) => {
+        if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'nt/fedcm-unavailable') throw err;
+        if (typeof err?.code === 'string' && err.code.startsWith('auth/')) throw err;
+        const name = err?.name || '';
+        if (name === 'NotAllowedError' || name === 'AbortError') throw cancelledSignIn();
+        throw unavailableSignIn();
     });
 }
 
@@ -112,7 +102,7 @@ export function startGoogleSignIn(auth) {
         err.code = 'nt/google-not-ready';
         return Promise.reject(err);
     }
-    if (forceAccountChooser || !canUseInAppGoogleChooser() || !window.google?.accounts?.id) {
+    if (forceAccountChooser || !canUseInAppGoogleChooser()) {
         forceAccountChooser = false;
         return popupSignIn(auth);
     }

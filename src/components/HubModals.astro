@@ -691,16 +691,15 @@ import { withBase } from '../lib/config.js';
 <!-- Operator chrome is stamped after 5-tap unlock. Keep it out of the crawlable homepage. -->
 <template id="nt-admin-chrome-template">
 <!-- LOGIN -->
-<div id="login-modal" class="fixed inset-0 z-[120] hidden flex items-end sm:items-center justify-center bg-black/40 p-0 backdrop-blur-md sm:p-4" data-nosnippet>
-    <div class="relative w-full max-w-md rounded-t-[28px] bg-[#f2f2f7] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 shadow-2xl dark:bg-black sm:rounded-[28px]">
+<div id="login-modal" class="fixed inset-0 z-[120] hidden flex flex-col justify-end bg-black/40 p-0 backdrop-blur-md" data-nosnippet>
+    <div class="relative w-full rounded-t-[28px] bg-[#f2f2f7] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 shadow-2xl dark:bg-black">
         <div class="flex justify-center pt-1 pb-2" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
         <div class="pointer-events-none absolute left-1/2 top-8 h-[10rem] w-[18rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(76,141,255,0.22),transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(76,141,255,0.16),transparent_70%)]" aria-hidden="true"></div>
-        <div class="relative space-y-1.5 text-center">
+        <div class="relative text-center">
             <div class="mx-auto h-14 w-14 rounded-[16px] bg-gradient-to-br from-[#4C8DFF]/25 to-[#4C8DFF]/5 p-[1px] shadow-[0_10px_28px_rgba(76,141,255,0.22)]">
                 <img src={withBase('icons/icon-192.png')} alt="" width="56" height="56" class="h-full w-full rounded-[15px]">
             </div>
-            <h3 id="admin-gateway" class="text-[26px] font-bold leading-tight tracking-tight text-gray-900 dark:text-white">Operator sign-in</h3>
-            <p class="text-[14px] font-normal leading-snug text-gray-500 dark:text-gray-400">Sign in with the Google account for Next Train.</p>
+            <h3 id="admin-gateway" class="mt-1.5 text-[26px] font-bold leading-tight tracking-tight text-gray-900 dark:text-white">Operator sign-in</h3>
         </div>
         <div class="relative mt-5 space-y-2.5">
             <button type="button" id="admin-login-btn" class="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-gray-300 bg-white text-[15px] font-semibold text-gray-900 shadow-sm focus:outline-none dark:border-gray-600 dark:bg-black dark:text-white">
@@ -708,7 +707,6 @@ import { withBase } from '../lib/config.js';
                 <span>Continue with Google</span>
                 <svg id="admin-login-spinner" class="ml-1 hidden h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
             </button>
-            <p class="text-center text-[12px] font-normal text-gray-500">No password needed.</p>
             <button type="button" id="admin-cancel-btn" class="h-11 w-full rounded-full text-[15px] font-semibold text-[#4C8DFF] focus:outline-none">Cancel</button>
         </div>
     </div>

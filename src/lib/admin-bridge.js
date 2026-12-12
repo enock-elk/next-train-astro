@@ -39,11 +39,21 @@ function currentAllowlistedUser() {
  * network unless the token expired). linked providers on the account do not
  * count: a password session on a Google-linked account is still a password session.
  */
+function tokenIsGoogleOperator(res, user) {
+    const provider = res?.signInProvider || res?.claims?.firebase?.sign_in_provider || '';
+    const verified = res?.claims?.email_verified === true || user?.emailVerified === true;
+    return provider === OPERATOR_SIGN_IN_PROVIDER && verified;
+}
+
 export async function isVerifiedOperatorSession(user = currentAllowlistedUser()) {
     if (!user || user.isAnonymous || !isAdminEmail(user.email)) return false;
     try {
-        const res = await user.getIdTokenResult();
-        return res?.signInProvider === OPERATOR_SIGN_IN_PROVIDER && res?.claims?.email_verified === true;
+        const cached = await user.getIdTokenResult();
+        if (tokenIsGoogleOperator(cached, user)) return true;
+        // The first token can still be the previous session. One refresh reads the Google sign-in.
+        const fresh = await user.getIdTokenResult(true);
+        const live = window.firebaseAuth?.currentUser?.uid === user.uid ? window.firebaseAuth.currentUser : user;
+        return tokenIsGoogleOperator(fresh, live);
     } catch {
         return false;
     }
@@ -129,6 +139,28 @@ async function openAdminEntryAfterAuth() {
     return true;
 }
 
+let _operatorEntry = null;
+
+/** Close the operator sheet and open Dev Hub once this Google session checks out. */
+async function dismissOperatorSheetAndOpenHub(user) {
+    if (_operatorEntry) return _operatorEntry;
+    const run = (async () => {
+        if (!(await isVerifiedOperatorSession(user))) return false;
+        const sheet = document.getElementById('login-modal');
+        if (sheet && !sheet.classList.contains('hidden')) closeSmoothModal('login-modal', true);
+        window.__ntOperatorVerifiedUid = user.uid;
+        const ok = await openAdminEntryAfterAuth();
+        if (ok) showToast('Welcome back!', 'success');
+        return ok;
+    })();
+    _operatorEntry = run;
+    try {
+        return await run;
+    } finally {
+        if (_operatorEntry === run) _operatorEntry = null;
+    }
+}
+
 let _fiveTapUnlockInFlight = false;
 
 function reportDevProbe(kind, email) {
@@ -157,11 +189,7 @@ async function unlockDevHubFromFiveTap() {
         await bootFirebase();
         watchOperatorSession();
         const user = window.firebaseAuth?.currentUser;
-        if (await isVerifiedOperatorSession(user)) {
-            window.__ntOperatorVerifiedUid = user.uid;
-            await openAdminEntryAfterAuth();
-            return;
-        }
+        if (await dismissOperatorSheetAndOpenHub(user)) return;
         bindBridgeLoginControls();
         openLoginModal();
         reportDevProbe('unlock');
@@ -227,28 +255,26 @@ function bindBridgeLoginControls() {
 
         try {
             const cred = await attempt;
-            const user = cred?.user;
+            const user = cred?.user || window.firebaseAuth?.currentUser;
             if (!user || !isAdminEmail(user.email)) {
                 try { await window.firebaseSignOut?.(window.firebaseAuth); } catch { /* ignore */ }
                 applyAdminAuthedChrome(false);
                 noteGoogleAccountChooserNeeded();
                 showToast('That Google account is not an operator. Tap again and choose the operator account.', 'error');
-                reportDevProbe('refused', user.email);
+                reportDevProbe('refused', user?.email);
                 return;
             }
-            if (!(await isVerifiedOperatorSession(user))) {
-                showToast('This Google account is not verified for operator access.', 'error');
-                return;
-            }
-
-            closeSmoothModal('login-modal', true);
-            window.__ntOperatorVerifiedUid = user.uid;
-            const ok = await openAdminEntryAfterAuth();
-            if (!ok) return;
-            showToast('Welcome back!', 'success');
+            const opened = await dismissOperatorSheetAndOpenHub(user);
+            if (!opened) showToast('This Google account is not verified for operator access.', 'error');
         } catch (error) {
             const code = error?.code || 'unknown';
-            if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+            if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+                // Google's account bar can report a cancel after it has already signed the operator in.
+                await new Promise((resolve) => setTimeout(resolve, 600));
+                const signedIn = window.firebaseAuth?.currentUser;
+                if (signedIn && await dismissOperatorSheetAndOpenHub(signedIn)) return;
+                return;
+            }
             if (code === 'nt/google-chooser-next' || code === 'nt/google-not-ready') {
                 showToast(error.message, 'error');
                 return;

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.12.5': [
+        'Operator sign-in closes the sheet and opens Dev Hub when Google finishes, including when Google reports a cancel after the account is already signed in. A stale token is read again before the sheet is left up. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.12.4': [
         'Password reset stays on its three steps. Send email opens Check your email, then Choose a new password. Pasting the newest link sets the password in the app. A second email waits a minute, because a new email replaces the older link. The hosted reset page says the link expired because the API key in that email is no longer accepted. Set the password reset and email verification action URL to https://nexttrain.co.za/auth-action so the button opens this app. Creating an account with Google uses the in-app list as sign-up, then opens the account. Apple sign-in is wired and stays off until the Apple provider is saved in Firebase and the Dev Hub switch is on. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

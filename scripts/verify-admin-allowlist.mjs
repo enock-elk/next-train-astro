@@ -44,7 +44,8 @@ ok(bridge.includes('return isAdminEmail(user.email) ? user : null'), 'bridge ski
 
 // Operator sign-in is Google only, and the admin island loads only after it.
 ok(bridge.includes("OPERATOR_SIGN_IN_PROVIDER = 'google.com'"), 'bridge requires a Google session for operators');
-ok(bridge.includes('res?.signInProvider === OPERATOR_SIGN_IN_PROVIDER') && bridge.includes('email_verified === true'), 'bridge reads the session provider and a verified email from the ID token');
+ok(bridge.includes('res?.signInProvider') && bridge.includes('email_verified === true') && bridge.includes('getIdTokenResult(true)'), 'bridge reads the session provider and refreshes a stale token');
+ok(bridge.includes('dismissOperatorSheetAndOpenHub'), 'a finished Google sign-in closes the operator sheet');
 ok(bridge.includes("await import('./admin-island.js')"), 'bridge imports the admin island dynamically');
 ok(!/^import[^;]*admin-island/m.test(bridge), 'bridge never imports the admin island statically');
 ok(!/admin-changelog|reply-suggest|operator-brief|schedule-qa/.test(bridge), 'build notes, Co-Pilot, brief and QA stay out of the bridge');
@@ -67,7 +68,7 @@ ok(bridge.includes("getElementById('about-story-mark')") && !bridge.includes("ge
 ok(adminJs.includes("getElementById('about-story-mark')") && !/setupLoginAccess[\s\S]{0,500}getElementById\('app-title'\)/.test(adminJs), 'admin.js listens on the About portrait');
 {
     const unlock = bridge.slice(bridge.indexOf('async function unlockDevHubFromFiveTap'), bridge.indexOf('function openLoginModal'));
-    ok(unlock.includes('isVerifiedOperatorSession') && unlock.indexOf('isVerifiedOperatorSession') < unlock.indexOf('openLoginModal'), 'the five-tap check runs before the sign-in sheet');
+    ok(unlock.includes('dismissOperatorSheetAndOpenHub') && unlock.indexOf('dismissOperatorSheetAndOpenHub') < unlock.indexOf('openLoginModal'), 'the five-tap check runs before the sign-in sheet');
 }
 ok(!bridge.includes('firebaseOnAuthStateChanged') || !/firebaseOnAuthStateChanged[\s\S]{0,400}openDevHubUi/.test(bridge), 'an auth change does not open Dev Hub');
 const googleSignIn = readFileSync(join(ROOT, 'src/lib/google-sign-in.js'), 'utf8');

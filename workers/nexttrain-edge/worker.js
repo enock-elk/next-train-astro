@@ -3,17 +3,26 @@
  * no-store for the update probes.
  *
  * GitHub Pages sends max-age=600 (the PSI "efficient cache lifetimes" hit).
- * Routes are only /app-version.json and /sw.js (no-store so PWA/TWA Check
- * for Updates and NUKE are not stuck on a 10-minute origin cache).
+ * Routes are /app-version.json, /sw.js, and /images/schedules/* (printed
+ * timetable pictures, counted after the same file is returned).
  * /_astro/* and /icons/* are not routed here. HTML is not routed here.
  */
+import { isSheetImage, recordSheetView } from '../abuse-log.js';
+
 export default {
-  async fetch(request) {
+  async fetch(request, env, ctx) {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return fetch(request);
     }
 
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/images/schedules/')) {
+      const res = await fetch(request);
+      if (request.method === 'GET' && isSheetImage(url.pathname) && ctx?.waitUntil) {
+        ctx.waitUntil(recordSheetView(env, request, url.pathname).catch(() => {}));
+      }
+      return res;
+    }
     const hashed = url.pathname.startsWith('/_astro/');
     const icon = url.pathname.startsWith('/icons/');
     const versionProbe = url.pathname === '/app-version.json' || url.pathname === '/sw.js';

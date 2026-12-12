@@ -16885,6 +16885,7 @@ const Admin = {
                                 <option value="google.com">Google</option>
                                 <option value="password">Email</option>
                                 <option value="facebook.com">Facebook</option>
+                                <option value="apple.com">Apple</option>
                                 <option value="other">Other</option>
                             </select>
                             <select id="ut-accounts-route" class="col-span-2 h-10 px-2 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white outline-none">
@@ -17325,7 +17326,7 @@ const Admin = {
                 if ([...routeSelect.options].some((opt) => opt.value === previous)) routeSelect.value = previous;
                 Admin.bindPremiumSelect(routeSelect);
             }
-            const knownProviders = new Set(['google.com', 'password', 'facebook.com']);
+            const knownProviders = new Set(['google.com', 'password', 'facebook.com', 'apple.com']);
             const sortKey = String(document.getElementById('ut-accounts-sort')?.value || 'joined-desc');
             const filtered = rows.filter((row) => {
                 const phoneHay = (row.phones || []).join(' ');
@@ -17344,13 +17345,14 @@ const Admin = {
             else if (sortKey === 'name') filtered.sort((a, b) => String(a.displayName || '').localeCompare(String(b.displayName || '')));
             else filtered.sort(byNumber('joinedAt', -1));
             const tally = { GP: 0, WC: 0, KZN: 0, EC: 0, none: 0 };
-            const signIn = { google: 0, email: 0, facebook: 0, other: 0 };
+            const signIn = { google: 0, email: 0, facebook: 0, apple: 0, other: 0 };
             rows.forEach((row) => {
                 if (tally[row.region] != null && row.region) tally[row.region] += 1;
                 else tally.none += 1;
                 const key = row.provider === 'google.com' ? 'google'
                     : row.provider === 'password' ? 'email'
                     : row.provider === 'facebook.com' ? 'facebook'
+                    : row.provider === 'apple.com' ? 'apple'
                     : 'other';
                 signIn[key] += 1;
             });
@@ -17384,6 +17386,7 @@ const Admin = {
                     chip(`Google ${signIn.google}`),
                     chip(`Email ${signIn.email}`),
                     chip(`Facebook ${signIn.facebook}`),
+                    chip(`Apple ${signIn.apple}`),
                     tally.none ? chip(`No region ${tally.none}`) : '',
                 ].filter(Boolean).join('');
             }
@@ -17406,6 +17409,9 @@ const Admin = {
                 }
                 if (key === 'facebook.com') {
                     return `<span class="ut-provider" title="Facebook" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h3l1-3h-4v-2c0-.6.4-1 1-1z"/></svg></span>`;
+                }
+                if (key === 'apple.com') {
+                    return `<span class="ut-provider" title="Apple" aria-label="Apple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.3-.1-2.6.8-3.3.8s-1.7-.8-2.9-.8c-1.5 0-2.8.9-3.6 2.2-1.5 2.7-.4 6.6 1.1 8.8.7 1.1 1.6 2.3 2.7 2.2 1.1 0 1.5-.7 2.8-.7s1.7.7 2.9.7 1.9-1.1 2.6-2.2c.8-1.2 1.1-2.3 1.2-2.4-.1 0-2.2-.9-2.2-3.5z"/></svg></span>`;
                 }
                 return '';
             };
@@ -29513,6 +29519,20 @@ const Admin = {
                         <div id="admin-changelog-list" class="space-y-2 max-h-48 overflow-y-auto custom-scrollbar text-[11px] text-slate-700 dark:text-slate-300"></div>
                     </div>
                 </div>
+
+                <!-- SECURITY: one read when opened. Counts stay on the edge. -->
+                <div class="bg-slate-50 dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm transition-all">
+                    <button id="abuse-header-btn" type="button" class="w-full px-3 py-3 bg-slate-100/70 dark:bg-slate-900/50 text-left text-[10px] font-black text-slate-800 dark:text-slate-300 uppercase tracking-widest flex items-center justify-between focus:outline-none transition-colors hover:bg-slate-200/50 dark:hover:bg-slate-900/70">
+                        <span class="flex items-center">
+                            <svg class="w-4 h-4 mr-2 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l7 4v5c0 4.2-2.8 7.4-7 8.5C7.8 19.4 5 16.2 5 12V7l7-4z"></path></svg>
+                            Security
+                        </span>
+                        <svg id="abuse-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="abuse-body" class="p-3 hidden">
+                        <div id="abuse-lines" class="space-y-2 text-[11px] leading-snug text-slate-700 dark:text-slate-300">Open to load the last 24 hours.</div>
+                    </div>
+                </div>
                 
                 <!-- GUARDIAN PHASE 1: Global Target Region (Controls Both Panels) -->
                 <div class="bg-gray-50 dark:bg-gray-900 p-3 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
@@ -30454,6 +30474,84 @@ const Admin = {
                 adminClBody.classList.toggle('hidden');
                 if (adminClBody.classList.contains('hidden')) adminClChevron.classList.add('-rotate-90');
                 else adminClChevron.classList.remove('-rotate-90');
+            };
+        }
+
+        const abuseHeader = document.getElementById('abuse-header-btn');
+        const abuseBody = document.getElementById('abuse-body');
+        const abuseChevron = document.getElementById('abuse-chevron');
+        const abuseLines = document.getElementById('abuse-lines');
+        let abuseLoading = false;
+        const abuseEsc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const abuseWhen = (at) => {
+            const ms = Number(at || 0);
+            if (!ms) return '';
+            try {
+                return new Date(ms).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+            } catch { return ''; }
+        };
+        const abuseLabel = (status) => status === 'watch' ? 'Watch' : 'Quiet';
+        const paintAbuse = (payload) => {
+            if (!abuseLines) return;
+            const dev = payload?.dev || {};
+            const sheets = payload?.sheets || {};
+            const schedules = payload?.schedules || {};
+            const line = (title, status, detail) => `<p><span class="font-black uppercase tracking-wide ${status === 'watch' ? 'text-amber-700 dark:text-amber-300' : 'text-slate-500'}">${abuseEsc(abuseLabel(status))}</span> <span class="font-bold">${abuseEsc(title)}</span> ${detail}</p>`;
+            const refused = Array.isArray(dev.refused) ? dev.refused : [];
+            const refusedText = refused.map((row) => {
+                const when = abuseWhen(row.at);
+                return `${abuseEsc(row.email)} ${Number(row.count || 1)} time${Number(row.count) === 1 ? '' : 's'}${when ? `, last ${abuseEsc(when)}` : ''}`;
+            }).join('. ');
+            const sheetWatch = Array.isArray(sheets.watch) ? sheets.watch : [];
+            const sheetText = sheetWatch.map((row) => `${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)} · ${Number(row.files || 0)} files · ${Number(row.requests || 0)} requests`).join('. ');
+            const scheduleWatch = Array.isArray(schedules.watch) ? schedules.watch : [];
+            const scheduleText = scheduleWatch.map((row) => `${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)} · ${Number(row.count || 0)} reads in one hour`).join('. ');
+            const blockedWatch = Array.isArray(schedules.blockedWatch) ? schedules.blockedWatch : [];
+            const blockedText = blockedWatch.map((row) => `${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)} · ${Number(row.count || 0)} refused`).join('. ');
+            const note = payload?.ready === false
+                ? `<p class="text-amber-800 dark:text-amber-200">${abuseEsc(payload.note || 'The edge log is not connected yet.')}</p>`
+                : '';
+            abuseLines.innerHTML = `
+                ${note}
+                ${line('Dev panel.', dev.status, `${Number(dev.attempts || 0)} checks did not open Dev Hub.${refusedText ? ` ${refusedText}.` : ''}`)}
+                ${line('Printed sheets.', sheets.status, `${Number(sheets.total || 0)} views.${sheetText ? ` ${sheetText}.` : ''}`)}
+                ${line('Live times.', schedules.status, `${Number(schedules.total || 0)} reads. ${Number(schedules.blocked || 0)} blocked.${scheduleText ? ` ${scheduleText}.` : ''}${blockedText ? ` ${blockedText}.` : ''}`)}
+                <p class="text-[10px] text-slate-500 dark:text-slate-400">${abuseEsc(payload?.unseen || '')}</p>
+            `;
+        };
+        const loadAbuse = async () => {
+            if (abuseLoading || !abuseLines) return;
+            abuseLoading = true;
+            abuseLines.textContent = 'Loading the last 24 hours.';
+            try {
+                const secret = await Admin.getAuthKey();
+                if (!secret) {
+                    abuseLines.textContent = 'Sign in again to read this.';
+                    return;
+                }
+                const res = await fetch('https://nexttrain-telemetry.enock.workers.dev/admin/abuse-summary', {
+                    headers: { Authorization: `Bearer ${secret}` },
+                });
+                const payload = await res.json().catch(() => null);
+                if (!res.ok || !payload) {
+                    abuseLines.textContent = 'The summary did not load.';
+                    return;
+                }
+                paintAbuse(payload);
+            } catch {
+                abuseLines.textContent = 'The summary did not load.';
+            } finally {
+                abuseLoading = false;
+            }
+        };
+        if (abuseHeader && abuseBody) {
+            abuseHeader.onclick = () => {
+                abuseBody.classList.toggle('hidden');
+                if (abuseBody.classList.contains('hidden')) abuseChevron?.classList.add('-rotate-90');
+                else {
+                    abuseChevron?.classList.remove('-rotate-90');
+                    loadAbuse();
+                }
             };
         }
 
@@ -31865,6 +31963,11 @@ const Admin = {
                             <span class="text-sm font-bold text-slate-900 dark:text-slate-100">Facebook</span>
                             <input type="checkbox" id="auth-provider-facebook" class="rounded border-slate-400 text-slate-600 focus:ring-slate-500">
                         </label>
+                        <label class="flex items-center justify-between gap-3">
+                            <span class="text-sm font-bold text-slate-900 dark:text-slate-100">Apple</span>
+                            <input type="checkbox" id="auth-provider-apple" class="rounded border-slate-400 text-slate-600 focus:ring-slate-500">
+                        </label>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">Apple is the iCloud sign-in. Leave it off until the Apple provider is saved in Firebase. The redirect is https://auth.nexttrain.co.za/__/auth/handler</p>
                         <button type="button" id="auth-providers-save" class="w-full bg-slate-700 hover:bg-slate-800 text-white font-bold py-2.5 rounded-lg text-xs uppercase tracking-wide focus:outline-none">Save sign-in options</button>
                     </div>
                 </div>
@@ -32403,6 +32506,7 @@ const Admin = {
         const authProviderGoogle = document.getElementById('auth-provider-google');
         const authProviderEmail = document.getElementById('auth-provider-email');
         const authProviderFacebook = document.getElementById('auth-provider-facebook');
+        const authProviderApple = document.getElementById('auth-provider-apple');
         const authProvidersSave = document.getElementById('auth-providers-save');
         const expFeaturesHeader = document.getElementById('exp-features-header');
         const expFeaturesBody = document.getElementById('exp-features-body');
@@ -32980,6 +33084,7 @@ const Admin = {
                         if (authProviderGoogle) authProviderGoogle.checked = typeof cfg?.google === 'boolean' ? cfg.google : true;
                         if (authProviderEmail) authProviderEmail.checked = typeof cfg?.email === 'boolean' ? cfg.email : true;
                         if (authProviderFacebook) authProviderFacebook.checked = typeof cfg?.facebook === 'boolean' ? cfg.facebook : false;
+                        if (authProviderApple) authProviderApple.checked = typeof cfg?.apple === 'boolean' ? cfg.apple : false;
                     }
                 } catch (ape) { /* keep safe defaults */ }
 
@@ -33242,6 +33347,7 @@ const Admin = {
                         google: !!authProviderGoogle?.checked,
                         email: !!authProviderEmail?.checked,
                         facebook: !!authProviderFacebook?.checked,
+                        apple: !!authProviderApple?.checked,
                         updatedAt: Date.now(),
                         updatedBy: Admin.currentUser?.email || 'Admin',
                     };

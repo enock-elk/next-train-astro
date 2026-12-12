@@ -1,6 +1,8 @@
 /**
  * Firebase email-link handler for /auth-action.html.
- * Unused until the console action URL points here.
+ * Password reset and email verification finish here, with the app's own
+ * API key. The hosted page on auth.nexttrain.co.za uses the key in the
+ * email, and that key is no longer accepted.
  */
 import { bootFirebase } from './firebase-boot.js';
 import { withBase } from './config.js';

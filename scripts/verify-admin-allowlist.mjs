@@ -44,7 +44,8 @@ ok(bridge.includes('return isAdminEmail(user.email) ? user : null'), 'bridge ski
 
 // Operator sign-in is Google only, and the admin island loads only after it.
 ok(bridge.includes("OPERATOR_SIGN_IN_PROVIDER = 'google.com'"), 'bridge requires a Google session for operators');
-ok(bridge.includes('res?.signInProvider === OPERATOR_SIGN_IN_PROVIDER') && bridge.includes('email_verified === true'), 'bridge reads the session provider and a verified email from the ID token');
+ok(bridge.includes('res?.signInProvider') && bridge.includes('email_verified === true') && bridge.includes('getIdTokenResult(true)'), 'bridge reads the session provider and refreshes a stale token');
+ok(bridge.includes('dismissOperatorSheetAndOpenHub'), 'a finished Google sign-in closes the operator sheet');
 ok(bridge.includes("await import('./admin-island.js')"), 'bridge imports the admin island dynamically');
 ok(!/^import[^;]*admin-island/m.test(bridge), 'bridge never imports the admin island statically');
 ok(!/admin-changelog|reply-suggest|operator-brief|schedule-qa/.test(bridge), 'build notes, Co-Pilot, brief and QA stay out of the bridge');
@@ -54,7 +55,12 @@ ok(adminJs.includes('window.__ntOperatorVerifiedUid !== user.uid'), 'admin.js tr
 ok(!adminJs.includes("getElementById('admin-password')") && !adminJs.includes('window.firebaseSignIn('), 'admin.js has no password login');
 const hubModals = readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8');
 ok(!hubModals.includes('id="admin-password"'), 'operator sheet has no password field');
-ok((hubModals.includes('Operator sign-in') || hubModals.includes('Admin Gateway')) && hubModals.includes('id="admin-login-btn"') && hubModals.includes('Continue with Google'), 'operator sheet is Google only');
+{
+    const loginAt = hubModals.indexOf('id="login-modal"');
+    const loginBlock = hubModals.slice(loginAt, hubModals.indexOf('id="dev-modal"'));
+    ok(loginBlock.includes('Operator sign-in') && loginBlock.includes('id="admin-login-btn"') && loginBlock.includes('justify-end'), 'operator sheet is a bottom sheet');
+    ok(!loginBlock.includes('No password needed.') && !loginBlock.includes('Sign in with the Google account'), 'operator sheet does not explain the Google step');
+}
 ok(bridge.includes('startGoogleSignIn') && bridge.includes('preloadGoogleIdentity'), 'operator Google sign-in can stay in the app');
 ok(bridge.includes('async function unlockDevHubFromFiveTap'), 'five taps can reuse a signed-in operator session');
 ok(bridge.includes('Five taps on the About page, and nothing else'), 'Dev Hub does not open without the five taps');
@@ -62,11 +68,13 @@ ok(bridge.includes("getElementById('about-story-mark')") && !bridge.includes("ge
 ok(adminJs.includes("getElementById('about-story-mark')") && !/setupLoginAccess[\s\S]{0,500}getElementById\('app-title'\)/.test(adminJs), 'admin.js listens on the About portrait');
 {
     const unlock = bridge.slice(bridge.indexOf('async function unlockDevHubFromFiveTap'), bridge.indexOf('function openLoginModal'));
-    ok(unlock.includes('isVerifiedOperatorSession') && unlock.indexOf('isVerifiedOperatorSession') < unlock.indexOf('openLoginModal'), 'the five-tap check runs before the sign-in sheet');
+    ok(unlock.includes('dismissOperatorSheetAndOpenHub') && unlock.indexOf('dismissOperatorSheetAndOpenHub') < unlock.indexOf('openLoginModal'), 'the five-tap check runs before the sign-in sheet');
 }
 ok(!bridge.includes('firebaseOnAuthStateChanged') || !/firebaseOnAuthStateChanged[\s\S]{0,400}openDevHubUi/.test(bridge), 'an auth change does not open Dev Hub');
 const googleSignIn = readFileSync(join(ROOT, 'src/lib/google-sign-in.js'), 'utf8');
-ok(googleSignIn.includes('use_fedcm_for_prompt: true') && googleSignIn.includes('firebaseSignInWithPopup'), 'Chrome uses the in-app account list and other browsers keep the popup');
+ok(googleSignIn.includes("'https://nexttrain.co.za'") && googleSignIn.includes("mediation: 'required'") && googleSignIn.includes('firebaseSignInWithPopup'), 'Chrome on nexttrain.co.za uses the in-app list and other hosts keep the popup');
+ok(!googleSignIn.includes('isNotDisplayed') && !googleSignIn.includes('isDismissedMoment'), 'a finished Google choice is not read as a cancel');
+ok(readFileSync(join(ROOT, 'src/lib/account.js'), 'utf8').includes('const attempt = startGoogleSignIn(window.firebaseAuth,'), 'account Google sign-in starts before any wait');
 ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page still lets the operator pick an account');
 {
     const { readdirSync } = await import('node:fs');

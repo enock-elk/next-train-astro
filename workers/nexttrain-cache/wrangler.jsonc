@@ -7,5 +7,12 @@
   // Custom domain creates the proxied DNS record. workers.dev stays as the fallback.
   "routes": [
     { "pattern": "cache.nexttrain.co.za", "custom_domain": true }
+  ],
+  "vars": {
+    "ABUSE_IP_SALT": "nexttrain-abuse-v1"
+  },
+  // Same ABUSE_LOG id as nexttrain-telemetry and nexttrain-edge.
+  "kv_namespaces": [
+    { "binding": "ABUSE_LOG", "id": "ABUSE_LOG_NAMESPACE_ID" }
   ]
 }

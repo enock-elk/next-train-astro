@@ -1,0 +1,138 @@
+/**
+ * Security watch: hourly edge buckets, one operator read, no database.
+ */
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+    acceptBlocked,
+    acceptDevReport,
+    acceptSchedule,
+    acceptSheet,
+    emptyBucket,
+    hashNet,
+    isRegionSchedule,
+    isSheetImage,
+    readAbuseSummary,
+    recordDevReport,
+    summarizeAbuse,
+} from '../workers/abuse-log.js';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (path) => readFileSync(join(root, path), 'utf8');
+const failures = [];
+const ok = (cond, msg) => { if (!cond) failures.push(msg); };
+
+const bridge = read('src/lib/admin-bridge.js');
+ok(bridge.includes("reportDevProbe('unlock')"), 'a check that does not open Dev Hub is reported');
+ok(bridge.includes("reportDevProbe('refused', user.email)"), 'a refused Google account is reported');
+ok(bridge.includes('/abuse/dev'), 'the report goes to the telemetry worker');
+ok(!bridge.includes('reportDevProbe(\'unlock\')') || bridge.indexOf("reportDevProbe('unlock')") > bridge.indexOf('openLoginModal()'), 'the report follows the sign-in sheet');
+
+const admin = read('public/js/admin.js');
+ok(admin.includes('id="abuse-body" class="p-3 hidden"'), 'Security stays closed until it is opened');
+ok(admin.includes('/admin/abuse-summary'), 'Security reads one summary');
+ok(!/setInterval\([\s\S]{0,80}loadAbuse/.test(admin), 'Security does not poll');
+
+const edge = read('workers/nexttrain-edge/worker.js');
+const edgeCfg = read('workers/nexttrain-edge/wrangler.jsonc');
+ok(edge.includes('recordSheetView') && edge.includes('return res'), 'a printed sheet is counted after the same file is returned');
+ok(edge.includes("url.pathname === '/app-version.json'"), 'update probes stay on the edge worker');
+ok(edgeCfg.includes('nexttrain.co.za/images/schedules/*'), 'printed sheets are routed');
+ok(!edgeCfg.includes('nexttrain.co.za/_astro/'), 'hashed assets stay off the worker');
+
+const cache = read('workers/nexttrain-cache/worker.js');
+ok(cache.includes('recordBlocked') && cache.includes('recordScheduleRead'), 'the cache edge counts refusals and schedule reads');
+ok(cache.includes('isRegionSchedule'), 'only region schedule files are counted');
+
+const telemetry = read('workers/nexttrain-telemetry/worker.js');
+ok(telemetry.includes("url.pathname === '/abuse/dev'"), 'dev reports have a route');
+ok(telemetry.includes("url.pathname === '/admin/abuse-summary'"), 'the summary is an operator route');
+ok(telemetry.includes('requireConfiguredKey: true'), 'the summary does not skip auth');
+
+const notes = read('src/lib/admin-changelog.js');
+const note = notes.split("'V10_12.11.6'")[1]?.split("'V10_12.11.5'")[0] || '';
+ok(note.includes('Security accordion'), 'build notes name the Security accordion');
+ok(!/about-story-mark|About portrait|five taps/i.test(note), 'build notes do not describe the tap mark');
+ok(note.includes('No database read'), 'build notes say there is no database read');
+ok(!notes.includes("abuse/"), 'build notes do not invent a database path');
+
+ok(isSheetImage('/images/schedules/wc/sheet.jpg'), 'a sheet jpg counts');
+ok(!isSheetImage('/images/schedules/manifest.json'), 'the catalogue manifest is not a sheet');
+ok(!isSheetImage('/images/schedules/wc/../alerts/x.jpg'), 'a path that steps out does not count');
+ok(isRegionSchedule('/schedules/gauteng.json'), 'a region file counts');
+ok(!isRegionSchedule('/full-database.json'), 'the full dump is not a region file');
+
+const now = Date.UTC(2026, 11, 11, 18, 0, 0);
+const quiet = emptyBucket();
+ok(summarizeAbuse([quiet]).dev.status === 'quiet', 'an empty hour is quiet');
+
+const refused = emptyBucket();
+acceptDevReport(refused, { kind: 'refused', email: 'enockelk@gmail.com', net: 'aaaa1111', country: 'ZA', now });
+ok(refused.refused.length === 0, 'an operator address is not stored');
+acceptDevReport(refused, { kind: 'refused', email: 'Someone@Example.com', net: 'bbbb2222', country: 'ZA', now });
+ok(refused.refused[0].email === 'someone@example.com', 'a refused account is stored in lower case');
+ok(summarizeAbuse([refused]).dev.status === 'watch', 'one refused account is Watch');
+
+const flood = emptyBucket();
+for (let i = 0; i < 12; i += 1) {
+    acceptDevReport(flood, { kind: 'unlock', net: 'cccc3333', country: 'ZA', now });
+}
+ok(flood.devAttempts === 10, 'ten reports an hour are kept and the rest are dropped');
+
+const unlocks = emptyBucket();
+for (let i = 0; i < 8; i += 1) unlocks.devByNet.dddd4444 = { count: 8, country: 'ZA' };
+ok(summarizeAbuse([unlocks]).dev.status === 'watch', 'eight checks from one network is Watch');
+
+const sheets = emptyBucket();
+for (let i = 0; i < 25; i += 1) {
+    acceptSheet(sheets, { net: 'eeee5555', country: 'DE', path: `/images/schedules/wc/s${i}.jpg`, now: now + i * 1000 });
+}
+const sheetSummary = summarizeAbuse([sheets]);
+ok(sheetSummary.sheets.status === 'watch' && sheetSummary.sheets.watch[0].files === 25, '25 sheets in 10 minutes is Watch');
+
+const spaced = emptyBucket();
+for (let i = 0; i < 25; i += 1) {
+    acceptSheet(spaced, { net: 'ffff6666', country: 'ZA', path: `/images/schedules/gp/s${i}.jpg`, now: now + i * 11 * 60 * 1000 });
+}
+ok(summarizeAbuse([spaced]).sheets.status === 'quiet', 'the same 25 sheets spread over hours stay quiet');
+
+const schedules = emptyBucket();
+for (let i = 0; i < 12; i += 1) acceptSchedule(schedules, { net: 'gggg7777', country: 'ZA' });
+ok(summarizeAbuse([schedules]).schedules.status === 'quiet', '12 schedule reads stay quiet');
+acceptSchedule(schedules, { net: 'gggg7777', country: 'ZA' });
+ok(summarizeAbuse([schedules]).schedules.watch[0].count === 13, '13 schedule reads in one hour is Watch');
+
+const blocked = emptyBucket();
+for (let i = 0; i < 30; i += 1) acceptBlocked(blocked, { net: 'hhhh8888', country: '' });
+ok(summarizeAbuse([blocked]).schedules.blocked === 30, 'firewall refusals are counted');
+ok(summarizeAbuse([blocked]).schedules.status === 'watch', 'a burst of refusals is Watch');
+
+const kv = new Map();
+const fakeKv = {
+    async get(key, type) {
+        const raw = kv.get(key);
+        if (!raw) return null;
+        return type === 'json' ? JSON.parse(raw) : raw;
+    },
+    async put(key, value) { kv.set(key, value); },
+};
+const env = { ABUSE_LOG: fakeKv, ABUSE_IP_SALT: 'test-salt' };
+const request = new Request('https://nexttrain-telemetry.enock.workers.dev/abuse/dev', {
+    method: 'POST',
+    headers: { 'CF-Connecting-IP': '203.0.113.9' },
+    body: JSON.stringify({ kind: 'refused', email: 'nope@example.com' }),
+});
+Object.defineProperty(request, 'cf', { value: { country: 'US' } });
+await recordDevReport(env, request, { kind: 'refused', email: 'nope@example.com' });
+const summary = await readAbuseSummary(env, Date.now());
+ok(summary.dev.refused.some((row) => row.email === 'nope@example.com'), 'the summary reads the hour just written');
+ok(!JSON.stringify(summary).includes('203.0.113.9'), 'the summary does not contain the raw address');
+const hashed = await hashNet('203.0.113.9', 'test-salt');
+ok(hashed.length === 8, 'a network is an 8 character hash');
+
+if (failures.length) {
+    console.error('verify-abuse-watch failed:\n - ' + failures.join('\n - '));
+    process.exit(1);
+}
+console.log('verify-abuse-watch: ok');

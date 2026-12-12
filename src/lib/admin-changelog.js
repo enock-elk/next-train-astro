@@ -5,17 +5,32 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.12.5': [
+        'Lab keeps the premium look, the darker Feedback Hub and Community feed, and the Community wallpaper. Operator sign-in closes the sheet and opens Dev Hub when Google finishes, including when Google reports a cancel after the account is already signed in. A stale token is read again before the sheet is left up. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.12.4': [
+        'Password reset stays on its three steps. Send email opens Check your email, then Choose a new password. Pasting the newest link sets the password in the app. A second email waits a minute, because a new email replaces the older link. The hosted reset page says the link expired because the API key in that email is no longer accepted. Set the password reset and email verification action URL to https://nexttrain.co.za/auth-action so the button opens this app. Creating an account with Google uses the in-app list as sign-up, then opens the account. Apple sign-in is wired and stays off until the Apple provider is saved in Firebase and the Dev Hub switch is on. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.12.3': [
+        'Account Google sign-in opens the account list in the same tap, before any wait. A finished choice is no longer reported as cancelled. The operator sheet sits on the bottom of the screen, with the title and Continue with Google. A timetable note keeps one info mark, in the title. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.12.2': [
+        'Chrome on nexttrain.co.za, www, and lab uses the in-app Google account list again. Those addresses are registered on the web client. iPhone and any other host still open the Firebase window. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
+    'V10_12.12.1': [
+        'Google sign-in uses the Firebase window again. The in-app account list was sending the site address to Google, and Google answered origin_mismatch because that address is not registered on the web client. Account and operator sign-in both use this path. The address bar can show for that window. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.11.6': [
-        'Lab keeps the premium look. Welcome keeps the starting screen until the route list is ready, then it stays. An automatic restart waits until that screen is finished, so the list does not reload under a new commuter. A service update that opens on its own shows Opening a service update for a second, then the sheet. Feedback Hub uses the same darker wash as the Community feed, mixed from each colour pack\'s own ink in light and from black in dark. The Community feed shows the same wallpaper drawing as Feedback Hub. Header chrome stays the canvas. Classic, Midnight, Contrast, Signal, and Earthy are covered. No new database read. No commuter What\'s New. forceShow stays false.',
+        'System Health has a Security accordion. It stays closed until it is opened. One read of the last 24 hours: sign-in checks that did not open Dev Hub, printed timetable pictures, live timetable files, and hosts the cache edge already refused. Counts stay on the edge. A commuter phone does not read them. No database read. A printed sheet takes one extra hop at the edge and still returns the same file. Publish the telemetry, edge, and cache workers after the ABUSE_LOG namespace exists. Lab keeps the premium look. Feedback Hub uses the same darker wash as the Community feed. The Community feed shows the wallpaper drawing. No commuter What\'s New. forceShow stays false.',
     ],
     'V10_12.11.5': [
-        'Lab keeps the premium look. The Community feed is a step darker than the message bubbles, mixed from each colour pack\'s own ink in light and from black in dark, so the bubbles read apart from the background. Classic, Midnight, Contrast, Signal, and Earthy are covered. The doodle stays off. Header chrome stays the canvas. Dev Hub still opens only after five taps. No new database read. No commuter What\'s New. forceShow stays false.',
+        'Welcome keeps the starting screen until the route list is ready, then it stays. An automatic restart waits until that screen is finished, so the list does not reload under a new commuter. A service update that opens on its own shows Opening a service update for a second, then the sheet. Lab keeps the premium look. The Community feed is a step darker than the message bubbles. No new database read. No commuter What\'s New. forceShow stays false.',
     ],
     'V10_12.11.4': [
         'Five taps on the title still open Dev Hub. They do not open it on their own. If this phone is already signed in with an operator Google account, those five taps check that session and open Dev Hub. There is no second sign-in sheet. A password session on an operator email still asks for Google, because the database rules require it. No new database read. The check reads the sign-in token already on the phone. No commuter What\'s New. forceShow stays false.',
     ],
     'V10_12.11.3': [
-        'Lab keeps the premium look from V10_12.10.16. This build adds the main work since that split: Google-only admin sign-in, admin tools that load only after that sign-in, and one Appearance control in Options and Account. Alert sign-off is a list: Next Train Ops, Enock, Thandeka, or another name. Editing an alert replaces the old name. On Chrome, operator Google sign-in asks in the app instead of opening auth.nexttrain.co.za. No new database read. No commuter What\'s New. forceShow stays false.',
+        'Lab keeps the premium look. Alert sign-off is a list: Next Train Ops, Enock, Thandeka, or another name. Editing an alert replaces the old name. The old text field left the previous name in the message, so a change did not stick. Operator sign-in uses the same sheet as Account: the app icon, Continue with Google, and no password. On Chrome, that Google step asks in the app instead of opening auth.nexttrain.co.za. No new database read. No commuter What\'s New. forceShow stays false.',
     ],
     'V10_12.11.2': [
         'Options no longer has a separate Dark Mode switch. Appearance is Light, Dark, or System, in Theme & Preferences and on the Account page. Colour pack and Haptic feedback stay. The map sun button still flips light and dark while a map is open. No new database read. No commuter What\'s New. forceShow stays false.',

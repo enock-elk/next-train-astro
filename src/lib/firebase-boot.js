@@ -16,6 +16,7 @@ import {
     browserLocalPersistence,
     GoogleAuthProvider,
     FacebookAuthProvider,
+    OAuthProvider,
     signInWithPopup,
     signInWithCredential,
     updateProfile,
@@ -95,6 +96,10 @@ export async function bootFirebase() {
         // Facebook stays wired here; the Account button stays off until
         // docs/facebook-login-setup.md is finished and Dev Hub enables it.
         window.firebaseFacebookProvider = FacebookAuthProvider;
+        // Apple stays off until a Services ID is on the Firebase Apple provider
+        // and Dev Hub turns the switch on. The redirect is
+        // https://auth.nexttrain.co.za/__/auth/handler
+        window.firebaseOAuthProvider = OAuthProvider;
         window.firebaseUpdateProfile = updateProfile;
         window.firebaseSendEmailVerification = sendEmailVerification;
         window.firebaseSendPasswordResetEmail = sendPasswordResetEmail;

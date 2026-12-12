@@ -19,11 +19,13 @@ const defaults = normalizeAuthProviders(null);
 ok(defaults.google === true, 'Google defaults enabled');
 ok(defaults.email === true, 'email defaults enabled');
 ok(defaults.facebook === false, 'Facebook defaults disabled');
+ok(defaults.apple === false, 'Apple defaults disabled');
 ok(DEFAULT_AUTH_PROVIDERS.facebook === false, 'exported defaults keep Facebook disabled');
+ok(DEFAULT_AUTH_PROVIDERS.apple === false, 'exported defaults keep Apple disabled');
 
 const partial = normalizeAuthProviders({ google: false, futureProvider: true });
 ok(partial.google === false, 'explicit provider flags override defaults');
-ok(partial.email === true && partial.facebook === false, 'missing flags use per-provider defaults');
+ok(partial.email === true && partial.facebook === false && partial.apple === false, 'missing flags use per-provider defaults');
 
 const scoped = normalizeAuthProviders({ google: true, email: true, facebook: false });
 ok(!isAuthProviderActionDisabled('google', scoped, false), 'disabled Facebook does not disable Google');
@@ -45,7 +47,7 @@ const modals = readFileSync(new URL('../src/components/HubModals.astro', import.
 ok(account.includes("querySelectorAll('[data-account-provider]')"), 'provider state is scoped to provider buttons');
 ok(account.includes('syncAuthProviderUi(getAuthProviders(), _accountUiBusy)'), 'busy cleanup reapplies provider configuration');
 ok(account.includes("code === 'auth/operation-not-allowed'"), 'operation-not-allowed fallback remains');
-for (const provider of ['google', 'email', 'facebook']) {
+for (const provider of ['google', 'email', 'facebook', 'apple']) {
     ok(modals.includes(`data-account-provider="${provider}"`), `${provider} buttons declare their provider scope`);
 }
 ok(modals.includes('nt-account-provider-disabled'), 'inactive provider styling is present');
@@ -59,6 +61,7 @@ for (const id of [
     'auth-provider-google',
     'auth-provider-email',
     'auth-provider-facebook',
+    'auth-provider-apple',
     'auth-providers-save',
 ]) {
     ok(admin.includes(`id="${id}"`), `System Controls exposes #${id}`);
@@ -67,6 +70,10 @@ ok(admin.includes('config/auth_providers.json'), 'admin reads and saves the auth
 const saveStart = admin.indexOf('if (authProvidersSave)');
 const saveEnd = admin.indexOf('if (schedOverrideSave', saveStart);
 const saveHandler = admin.slice(saveStart, saveEnd);
+ok(saveHandler.includes('apple: !!authProviderApple?.checked'), 'admin can turn Apple sign-in on');
+ok(account.includes("showAccountGuestScreen('reset-sent')"), 'a reset email stays on the check-email step');
+ok(account.includes('confirmAccountPasswordReset'), 'a pasted reset link can set the new password in the app');
+ok(account.includes("context: screen === 'create' ? 'signup' : 'signin'"), 'creating an account asks Google for sign-up');
 ok(saveHandler.includes("method: 'PATCH'"), 'admin patches provider flags without wiping unknown fields');
 ok(!saveHandler.includes("method: 'PUT'"), 'admin does not replace the auth provider object');
 

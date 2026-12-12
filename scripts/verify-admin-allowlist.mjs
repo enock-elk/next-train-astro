@@ -72,8 +72,9 @@ ok(adminJs.includes("getElementById('about-story-mark')") && !/setupLoginAccess[
 }
 ok(!bridge.includes('firebaseOnAuthStateChanged') || !/firebaseOnAuthStateChanged[\s\S]{0,400}openDevHubUi/.test(bridge), 'an auth change does not open Dev Hub');
 const googleSignIn = readFileSync(join(ROOT, 'src/lib/google-sign-in.js'), 'utf8');
-ok(googleSignIn.includes("'https://nexttrain.co.za'") && googleSignIn.includes("mediation: 'required'") && googleSignIn.includes('firebaseSignInWithPopup'), 'Chrome on nexttrain.co.za uses the in-app list and other hosts keep the popup');
-ok(!googleSignIn.includes('isNotDisplayed') && !googleSignIn.includes('isDismissedMoment'), 'a finished Google choice is not read as a cancel');
+ok(googleSignIn.includes("'https://nexttrain.co.za'") && googleSignIn.includes('use_fedcm_for_prompt: true') && googleSignIn.includes('firebaseSignInWithPopup'), 'Chrome on nexttrain.co.za uses the in-app list and other hosts keep the popup');
+ok(!googleSignIn.includes('navigator.credentials') && !googleSignIn.includes('gsi/fedcm.json'), 'sign-in does not open the broken Google page');
+ok(googleSignIn.includes("reason === 'credential_returned'") && !googleSignIn.includes('isNotDisplayed'), 'a finished Google choice is not read as a cancel');
 ok(readFileSync(join(ROOT, 'src/lib/account.js'), 'utf8').includes('const attempt = startGoogleSignIn(window.firebaseAuth,'), 'account Google sign-in starts before any wait');
 ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page still lets the operator pick an account');
 {

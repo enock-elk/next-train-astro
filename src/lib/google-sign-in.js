@@ -1,12 +1,15 @@
 /**
  * Chrome on a registered page address shows the account list in the app.
- * The list is the browser account chooser (FedCM), started in the same turn
- * as the tap. One Tap's prompt status methods report a finished choice as a
- * cancel, so the button does not use them.
+ * That list is Google's own FedCM prompt. It stays inside the app and sends
+ * a complete sign-in request.
  *
- * Every other host, and iPhone, keep the Firebase popup on auth.nexttrain.co.za.
- * That popup is also started in the same turn as the tap. iOS drops a popup
- * opened after an await.
+ * The raw browser credential call is not used. On a phone it can leave the
+ * app and open accounts.google.com without a response_type, which Google
+ * shows as Access blocked. The Firebase window is the fallback, and it
+ * always sends response_type.
+ *
+ * The popup is started in the same turn as the tap. iOS drops a popup opened
+ * after an await.
  *
  * The web client id is the public Firebase Google client. It is not a secret.
  */
@@ -65,30 +68,53 @@ function unavailableSignIn() {
     return err;
 }
 
-function inAppSignIn(auth, context) {
-    if (typeof navigator.credentials?.get !== 'function' || typeof window.firebaseSignInWithCredential !== 'function') {
-        return Promise.reject(unavailableSignIn());
-    }
-    return navigator.credentials.get({
-        identity: {
-            context: context === 'signup' ? 'signup' : 'signin',
-            providers: [{
-                configURL: 'https://accounts.google.com/gsi/fedcm.json',
-                clientId: GOOGLE_WEB_CLIENT_ID,
-            }],
-        },
-        mediation: 'required',
-    }).then((cred) => {
-        const token = cred?.token;
-        if (!token) throw cancelledSignIn();
-        const googleCred = window.firebaseGoogleProvider.credential(token);
-        return window.firebaseSignInWithCredential(auth, googleCred);
-    }).catch((err) => {
-        if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'nt/fedcm-unavailable') throw err;
-        if (typeof err?.code === 'string' && err.code.startsWith('auth/')) throw err;
-        const name = err?.name || '';
-        if (name === 'NotAllowedError' || name === 'AbortError') throw cancelledSignIn();
-        throw unavailableSignIn();
+function inAppSignIn(auth) {
+    return new Promise((resolve, reject) => {
+        if (!window.google?.accounts?.id || typeof window.firebaseSignInWithCredential !== 'function') {
+            reject(unavailableSignIn());
+            return;
+        }
+        let settled = false;
+        const finish = (err, cred) => {
+            if (settled) return;
+            settled = true;
+            if (err) reject(err);
+            else resolve(cred);
+        };
+        window.google.accounts.id.initialize({
+            client_id: GOOGLE_WEB_CLIENT_ID,
+            use_fedcm_for_prompt: true,
+            auto_select: false,
+            cancel_on_tap_outside: true,
+            callback: async (response) => {
+                const token = response?.credential;
+                if (!token) {
+                    finish(cancelledSignIn());
+                    return;
+                }
+                try {
+                    const googleCred = window.firebaseGoogleProvider.credential(token);
+                    finish(null, await window.firebaseSignInWithCredential(auth, googleCred));
+                } catch (err) {
+                    finish(err);
+                }
+            },
+        });
+        window.google.accounts.id.prompt((notification) => {
+            if (settled) return;
+            const dismissed = typeof notification?.isDismissedMoment === 'function' && notification.isDismissedMoment();
+            if (dismissed) {
+                const reason = typeof notification.getDismissedReason === 'function'
+                    ? notification.getDismissedReason()
+                    : '';
+                // A finished choice also dismisses the list. The credential callback signs them in.
+                if (reason === 'credential_returned') return;
+                finish(cancelledSignIn());
+                return;
+            }
+            const skipped = typeof notification?.isSkippedMoment === 'function' && notification.isSkippedMoment();
+            if (skipped) finish(unavailableSignIn());
+        });
     });
 }
 
@@ -102,12 +128,11 @@ export function startGoogleSignIn(auth, options = {}) {
         err.code = 'nt/google-not-ready';
         return Promise.reject(err);
     }
-    const context = options.context === 'signup' ? 'signup' : 'signin';
-    if (forceAccountChooser || !canUseInAppGoogleChooser()) {
+    if (forceAccountChooser || !canUseInAppGoogleChooser() || !window.google?.accounts?.id) {
         forceAccountChooser = false;
         return popupSignIn(auth);
     }
-    return inAppSignIn(auth, context).catch((err) => {
+    return inAppSignIn(auth).catch((err) => {
         if (err?.code !== 'nt/fedcm-unavailable') throw err;
         forceAccountChooser = true;
         const again = new Error('Tap Continue with Google again to choose an account.');

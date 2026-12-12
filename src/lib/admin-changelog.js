@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.12.7': [
+        'Lab Feedback Hub uses the same darker wash as the Community room, from each colour pack\'s own ink in light and from black in dark. The wallpaper drawing stays. Header chrome stays the canvas. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.12.6': [
         'Google sign-in no longer opens accounts.google.com without a response type. That page was Access blocked, Authorisation error, 400 invalid_request. Chrome still uses the in-app account list. If that list cannot show, the next tap opens the Firebase window, which sends a complete request. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

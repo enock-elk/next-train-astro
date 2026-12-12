@@ -1276,6 +1276,16 @@ import { withBase } from '../lib/config.js';
   #feedback-panel .feedback-thread-chat.nt-pack-wallpaper::before {
     opacity: 0.11;
   }
+  /* Commuter Feedback Hub uses the same wash as the Community room. */
+  #messages-thread-modal .nt-pack-wallpaper {
+    background-color: color-mix(in srgb, var(--nt-text) 16%, var(--nt-canvas));
+  }
+  html.dark #messages-thread-modal .nt-pack-wallpaper {
+    background-color: color-mix(in srgb, #000 14%, var(--nt-canvas));
+  }
+  #messages-thread-modal .nt-pack-wallpaper::before {
+    opacity: 0.11;
+  }
   /* .nt-pack-wallpaper is pointer-events:none and that value is inherited.
      On Alerts the decoration is an empty sibling. Here it is the chat itself,
      so a commuter photo was visible and untappable. Children take hits again. */

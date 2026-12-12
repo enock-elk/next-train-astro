@@ -1,8 +1,8 @@
 /**
- * Google sign-in uses the Firebase popup on auth.nexttrain.co.za.
- * The in-app account list (FedCM) sends the page address, https://nexttrain.co.za,
- * and Google answers origin_mismatch until that address is added as an
- * Authorized JavaScript origin on the web client. Leave the list off until then.
+ * Chrome on a registered page address shows the account list in the app
+ * (FedCM). That list sends the page address, so it only runs where that
+ * address is an Authorized JavaScript origin. Every other host, and iPhone,
+ * keep the Firebase popup on auth.nexttrain.co.za.
  *
  * The popup is started in the same turn as the tap. iOS drops a popup opened
  * after an await.
@@ -10,7 +10,14 @@
  * The web client id is the public Firebase Google client. It is not a secret.
  */
 
-const IN_APP_GOOGLE_CHOOSER = false;
+const IN_APP_GOOGLE_ORIGINS = new Set([
+    'http://localhost',
+    'http://localhost:5000',
+    'https://metrorail-next-train.firebaseapp.com',
+    'https://nexttrain.co.za',
+    'https://www.nexttrain.co.za',
+    'https://lab.nexttrain.co.za',
+]);
 
 const GOOGLE_WEB_CLIENT_ID = '449872137774-10d3t24d4jfi093sv6sgfsi9n25e4p0n.apps.googleusercontent.com';
 
@@ -32,8 +39,8 @@ export function noteGoogleAccountChooserNeeded() {
 }
 
 export function canUseInAppGoogleChooser() {
-    if (!IN_APP_GOOGLE_CHOOSER) return false;
-    if (typeof navigator === 'undefined') return false;
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+    if (!IN_APP_GOOGLE_ORIGINS.has(window.location.origin)) return false;
     const ua = navigator.userAgent || '';
     if (/iPhone|iPad|iPod/.test(ua)) return false;
     return /Chrome|Chromium/.test(ua) && !/Edg\/|OPR\/|SamsungBrowser/.test(ua);

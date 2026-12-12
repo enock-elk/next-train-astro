@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.12.2': [
+        'Chrome on nexttrain.co.za, www, and lab uses the in-app Google account list again. Those addresses are registered on the web client. iPhone and any other host still open the Firebase window. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.12.1': [
         'Google sign-in uses the Firebase window again. The in-app account list was sending the site address to Google, and Google answered origin_mismatch because that address is not registered on the web client. Account and operator sign-in both use this path. The address bar can show for that window. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

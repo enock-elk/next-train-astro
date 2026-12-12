@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.12.6': [
+        'Google sign-in no longer opens accounts.google.com without a response type. That page was Access blocked, Authorisation error, 400 invalid_request. Chrome still uses the in-app account list. If that list cannot show, the next tap opens the Firebase window, which sends a complete request. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.12.5': [
         'Operator sign-in closes the sheet and opens Dev Hub when Google finishes, including when Google reports a cancel after the account is already signed in. A stale token is read again before the sheet is left up. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.12.4': [
+        'Password reset stays on its three steps. Send email opens Check your email, then Choose a new password. Pasting the newest link sets the password in the app. A second email waits a minute, because a new email replaces the older link. The hosted reset page says the link expired because the API key in that email is no longer accepted. Set the password reset and email verification action URL to https://nexttrain.co.za/auth-action so the button opens this app. Creating an account with Google uses the in-app list as sign-up, then opens the account. Apple sign-in is wired and stays off until the Apple provider is saved in Firebase and the Dev Hub switch is on. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.12.3': [
         'Account Google sign-in opens the account list in the same tap, before any wait. A finished choice is no longer reported as cancelled. The operator sheet sits on the bottom of the screen, with the title and Continue with Google. A timetable note keeps one info mark, in the title. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

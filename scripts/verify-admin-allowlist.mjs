@@ -73,7 +73,7 @@ ok(!bridge.includes('firebaseOnAuthStateChanged') || !/firebaseOnAuthStateChange
 const googleSignIn = readFileSync(join(ROOT, 'src/lib/google-sign-in.js'), 'utf8');
 ok(googleSignIn.includes("'https://nexttrain.co.za'") && googleSignIn.includes("mediation: 'required'") && googleSignIn.includes('firebaseSignInWithPopup'), 'Chrome on nexttrain.co.za uses the in-app list and other hosts keep the popup');
 ok(!googleSignIn.includes('isNotDisplayed') && !googleSignIn.includes('isDismissedMoment'), 'a finished Google choice is not read as a cancel');
-ok(readFileSync(join(ROOT, 'src/lib/account.js'), 'utf8').includes('const attempt = startGoogleSignIn(window.firebaseAuth);'), 'account Google sign-in starts before any wait');
+ok(readFileSync(join(ROOT, 'src/lib/account.js'), 'utf8').includes('const attempt = startGoogleSignIn(window.firebaseAuth,'), 'account Google sign-in starts before any wait');
 ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page still lets the operator pick an account');
 {
     const { readdirSync } = await import('node:fs');

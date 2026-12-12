@@ -16885,6 +16885,7 @@ const Admin = {
                                 <option value="google.com">Google</option>
                                 <option value="password">Email</option>
                                 <option value="facebook.com">Facebook</option>
+                                <option value="apple.com">Apple</option>
                                 <option value="other">Other</option>
                             </select>
                             <select id="ut-accounts-route" class="col-span-2 h-10 px-2 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white outline-none">
@@ -17325,7 +17326,7 @@ const Admin = {
                 if ([...routeSelect.options].some((opt) => opt.value === previous)) routeSelect.value = previous;
                 Admin.bindPremiumSelect(routeSelect);
             }
-            const knownProviders = new Set(['google.com', 'password', 'facebook.com']);
+            const knownProviders = new Set(['google.com', 'password', 'facebook.com', 'apple.com']);
             const sortKey = String(document.getElementById('ut-accounts-sort')?.value || 'joined-desc');
             const filtered = rows.filter((row) => {
                 const phoneHay = (row.phones || []).join(' ');
@@ -17344,13 +17345,14 @@ const Admin = {
             else if (sortKey === 'name') filtered.sort((a, b) => String(a.displayName || '').localeCompare(String(b.displayName || '')));
             else filtered.sort(byNumber('joinedAt', -1));
             const tally = { GP: 0, WC: 0, KZN: 0, EC: 0, none: 0 };
-            const signIn = { google: 0, email: 0, facebook: 0, other: 0 };
+            const signIn = { google: 0, email: 0, facebook: 0, apple: 0, other: 0 };
             rows.forEach((row) => {
                 if (tally[row.region] != null && row.region) tally[row.region] += 1;
                 else tally.none += 1;
                 const key = row.provider === 'google.com' ? 'google'
                     : row.provider === 'password' ? 'email'
                     : row.provider === 'facebook.com' ? 'facebook'
+                    : row.provider === 'apple.com' ? 'apple'
                     : 'other';
                 signIn[key] += 1;
             });
@@ -17384,6 +17386,7 @@ const Admin = {
                     chip(`Google ${signIn.google}`),
                     chip(`Email ${signIn.email}`),
                     chip(`Facebook ${signIn.facebook}`),
+                    chip(`Apple ${signIn.apple}`),
                     tally.none ? chip(`No region ${tally.none}`) : '',
                 ].filter(Boolean).join('');
             }
@@ -17406,6 +17409,9 @@ const Admin = {
                 }
                 if (key === 'facebook.com') {
                     return `<span class="ut-provider" title="Facebook" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h3l1-3h-4v-2c0-.6.4-1 1-1z"/></svg></span>`;
+                }
+                if (key === 'apple.com') {
+                    return `<span class="ut-provider" title="Apple" aria-label="Apple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.3-.1-2.6.8-3.3.8s-1.7-.8-2.9-.8c-1.5 0-2.8.9-3.6 2.2-1.5 2.7-.4 6.6 1.1 8.8.7 1.1 1.6 2.3 2.7 2.2 1.1 0 1.5-.7 2.8-.7s1.7.7 2.9.7 1.9-1.1 2.6-2.2c.8-1.2 1.1-2.3 1.2-2.4-.1 0-2.2-.9-2.2-3.5z"/></svg></span>`;
                 }
                 return '';
             };
@@ -31957,6 +31963,11 @@ const Admin = {
                             <span class="text-sm font-bold text-slate-900 dark:text-slate-100">Facebook</span>
                             <input type="checkbox" id="auth-provider-facebook" class="rounded border-slate-400 text-slate-600 focus:ring-slate-500">
                         </label>
+                        <label class="flex items-center justify-between gap-3">
+                            <span class="text-sm font-bold text-slate-900 dark:text-slate-100">Apple</span>
+                            <input type="checkbox" id="auth-provider-apple" class="rounded border-slate-400 text-slate-600 focus:ring-slate-500">
+                        </label>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">Apple is the iCloud sign-in. Leave it off until the Apple provider is saved in Firebase. The redirect is https://auth.nexttrain.co.za/__/auth/handler</p>
                         <button type="button" id="auth-providers-save" class="w-full bg-slate-700 hover:bg-slate-800 text-white font-bold py-2.5 rounded-lg text-xs uppercase tracking-wide focus:outline-none">Save sign-in options</button>
                     </div>
                 </div>
@@ -32495,6 +32506,7 @@ const Admin = {
         const authProviderGoogle = document.getElementById('auth-provider-google');
         const authProviderEmail = document.getElementById('auth-provider-email');
         const authProviderFacebook = document.getElementById('auth-provider-facebook');
+        const authProviderApple = document.getElementById('auth-provider-apple');
         const authProvidersSave = document.getElementById('auth-providers-save');
         const expFeaturesHeader = document.getElementById('exp-features-header');
         const expFeaturesBody = document.getElementById('exp-features-body');
@@ -33072,6 +33084,7 @@ const Admin = {
                         if (authProviderGoogle) authProviderGoogle.checked = typeof cfg?.google === 'boolean' ? cfg.google : true;
                         if (authProviderEmail) authProviderEmail.checked = typeof cfg?.email === 'boolean' ? cfg.email : true;
                         if (authProviderFacebook) authProviderFacebook.checked = typeof cfg?.facebook === 'boolean' ? cfg.facebook : false;
+                        if (authProviderApple) authProviderApple.checked = typeof cfg?.apple === 'boolean' ? cfg.apple : false;
                     }
                 } catch (ape) { /* keep safe defaults */ }
 
@@ -33334,6 +33347,7 @@ const Admin = {
                         google: !!authProviderGoogle?.checked,
                         email: !!authProviderEmail?.checked,
                         facebook: !!authProviderFacebook?.checked,
+                        apple: !!authProviderApple?.checked,
                         updatedAt: Date.now(),
                         updatedBy: Admin.currentUser?.email || 'Admin',
                     };

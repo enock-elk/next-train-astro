@@ -25,8 +25,13 @@ const home = withBase('');
     </header>
     <main class="max-w-md mx-auto px-4 pt-6 pb-16">
       <section id="auth-action-card" class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm px-4 py-5 space-y-3">
-        <h1 id="auth-action-title" class="text-xl font-black tracking-tight">One moment</h1>
-        <p id="auth-action-copy" class="text-[15px] leading-relaxed text-gray-600 dark:text-gray-300">Finishing this step, then opening Next Train.</p>
+        <div class="flex gap-2" aria-hidden="true">
+          <div class="h-1 flex-1 rounded-full bg-[#4C8DFF]"></div>
+          <div class="h-1 flex-1 rounded-full bg-[#4C8DFF]"></div>
+          <div class="h-1 flex-1 rounded-full bg-[#4C8DFF]"></div>
+        </div>
+        <h1 id="auth-action-title" class="text-xl font-black tracking-tight">Choose a new password</h1>
+        <p id="auth-action-copy" class="text-[15px] leading-relaxed text-gray-600 dark:text-gray-300">Checking this link.</p>
         <form id="auth-reset-form" class="hidden space-y-3">
           <label class="block text-[13px] text-gray-500" for="auth-reset-password">New password</label>
           <input id="auth-reset-password" type="password" minlength="8" autocomplete="new-password" class="w-full h-11 px-3 rounded-xl bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-[15px] focus:outline-none">

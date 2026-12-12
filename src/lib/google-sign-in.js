@@ -65,13 +65,13 @@ function unavailableSignIn() {
     return err;
 }
 
-function inAppSignIn(auth) {
+function inAppSignIn(auth, context) {
     if (typeof navigator.credentials?.get !== 'function' || typeof window.firebaseSignInWithCredential !== 'function') {
         return Promise.reject(unavailableSignIn());
     }
     return navigator.credentials.get({
         identity: {
-            context: 'signin',
+            context: context === 'signup' ? 'signup' : 'signin',
             providers: [{
                 configURL: 'https://accounts.google.com/gsi/fedcm.json',
                 clientId: GOOGLE_WEB_CLIENT_ID,
@@ -96,17 +96,18 @@ function inAppSignIn(auth) {
  * Start Google sign-in. Call this in the tap handler before any await when
  * the popup path must run (the iPhone case, and the "choose an account" retry).
  */
-export function startGoogleSignIn(auth) {
+export function startGoogleSignIn(auth, options = {}) {
     if (!auth || typeof window.firebaseSignInWithPopup !== 'function' || typeof window.firebaseGoogleProvider !== 'function') {
         const err = new Error('Sign-in is still loading. Try again.');
         err.code = 'nt/google-not-ready';
         return Promise.reject(err);
     }
+    const context = options.context === 'signup' ? 'signup' : 'signin';
     if (forceAccountChooser || !canUseInAppGoogleChooser()) {
         forceAccountChooser = false;
         return popupSignIn(auth);
     }
-    return inAppSignIn(auth).catch((err) => {
+    return inAppSignIn(auth, context).catch((err) => {
         if (err?.code !== 'nt/fedcm-unavailable') throw err;
         forceAccountChooser = true;
         const again = new Error('Tap Continue with Google again to choose an account.');

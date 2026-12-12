@@ -859,7 +859,7 @@ async function guardAuthAttempt(kind = 'signIn') {
     }
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(options = {}) {
     if (!window.firebaseAuth || typeof window.firebaseSignInWithPopup !== 'function' || typeof window.firebaseGoogleProvider !== 'function') {
         const err = new Error('Sign-in is still loading. Try again.');
         err.code = 'nt/google-not-ready';
@@ -873,7 +873,32 @@ export async function signInWithGoogle() {
     }
     // The account list must open before any await. A list opened after a wait
     // is dropped, and the phone reports that as a cancelled sign-in.
-    const attempt = startGoogleSignIn(window.firebaseAuth);
+    const attempt = startGoogleSignIn(window.firebaseAuth, {
+        context: options.context === 'signup' ? 'signup' : 'signin',
+    });
+    const ok = await waitForFirebase();
+    if (!ok) throw new Error('Cloud sign-in unavailable offline.');
+    const cred = await attempt;
+    await ensureUserProfile(cred.user);
+    return cred.user;
+}
+
+export async function signInWithApple() {
+    if (!window.firebaseAuth || typeof window.firebaseSignInWithPopup !== 'function' || typeof window.firebaseOAuthProvider !== 'function') {
+        const err = new Error('Sign-in is still loading. Try again.');
+        err.code = 'nt/google-not-ready';
+        throw err;
+    }
+    const limited = rtdbWriteGuard('signIn');
+    if (limited) {
+        const err = new Error(AUTH_WAIT_MESSAGE);
+        err.code = 'auth/too-many-requests';
+        throw err;
+    }
+    const provider = new window.firebaseOAuthProvider('apple.com');
+    provider.addScope('email');
+    provider.addScope('name');
+    const attempt = window.firebaseSignInWithPopup(window.firebaseAuth, provider);
     const ok = await waitForFirebase();
     if (!ok) throw new Error('Cloud sign-in unavailable offline.');
     const cred = await attempt;
@@ -1076,6 +1101,17 @@ export async function signUpWithEmail(email, password, displayName) {
     return cred.user;
 }
 
+const PASSWORD_RESET_CONTINUE_URL = 'https://nexttrain.co.za/auth-action.html';
+const RESET_AGAIN_MS = 60000;
+let resetSentAt = 0;
+
+export function oobCodeFromResetLink(value) {
+    const compact = String(value || '').replace(/\s+/g, '');
+    const match = compact.match(/[?&]oobCode=([^&#]+)/i);
+    if (!match) return '';
+    try { return decodeURIComponent(match[1]); } catch { return match[1]; }
+}
+
 export async function sendAccountPasswordReset(email) {
     const ok = await waitForFirebase();
     if (!ok) throw new Error('Cloud sign-in unavailable offline.');
@@ -1083,7 +1119,34 @@ export async function sendAccountPasswordReset(email) {
     if (typeof window.firebaseSendPasswordResetEmail !== 'function') {
         throw new Error('Password reset is unavailable.');
     }
-    await window.firebaseSendPasswordResetEmail(window.firebaseAuth, String(email).trim());
+    const address = String(email).trim();
+    const settings = { url: PASSWORD_RESET_CONTINUE_URL, handleCodeInApp: false };
+    try {
+        await window.firebaseSendPasswordResetEmail(window.firebaseAuth, address, settings);
+    } catch (e) {
+        const code = e?.code || '';
+        if (code === 'auth/unauthorized-continue-uri' || code === 'auth/invalid-continue-uri') {
+            await window.firebaseSendPasswordResetEmail(window.firebaseAuth, address);
+        } else {
+            throw e;
+        }
+    }
+    resetSentAt = Date.now();
+}
+
+export async function confirmAccountPasswordReset(link, password) {
+    const ok = await waitForFirebase();
+    if (!ok) throw new Error('Cloud sign-in unavailable offline.');
+    const code = oobCodeFromResetLink(link);
+    if (!code) throw new Error('Paste the full link from the newest email.');
+    if (!passwordMeetsNewAccountRule(password)) {
+        throw new Error('Use at least 8 characters, with a letter and a number.');
+    }
+    if (typeof window.firebaseVerifyPasswordResetCode !== 'function' || typeof window.firebaseConfirmPasswordReset !== 'function') {
+        throw new Error('Password reset is unavailable.');
+    }
+    await window.firebaseVerifyPasswordResetCode(window.firebaseAuth, code);
+    await window.firebaseConfirmPasswordReset(window.firebaseAuth, code, password);
 }
 
 export async function resendAccountVerification() {
@@ -1141,7 +1204,7 @@ export function showAccountGuestScreen(screen) {
     const guest = document.getElementById('account-guest');
     if (!guest) return;
     accountAuthFlow = true;
-    const name = screen === 'signin' || screen === 'reset' || screen === 'invalid'
+    const name = screen === 'signin' || screen === 'reset' || screen === 'reset-sent' || screen === 'reset-choose' || screen === 'invalid'
         ? screen
         : 'create';
     guest.setAttribute('data-account-screen', name);
@@ -1157,6 +1220,24 @@ export function showAccountGuestScreen(screen) {
     if (title && !signedOpen) title.textContent = '';
     document.getElementById('account-settings-host')?.classList.toggle('hidden', !signedOpen);
     document.getElementById('account-prefs-label')?.classList.add('hidden');
+    const step = name === 'reset-choose' ? 3 : name === 'reset-sent' ? 2 : name === 'reset' ? 1 : 0;
+    guest.querySelectorAll('[data-reset-bar]').forEach((bar) => {
+        const on = Number(bar.getAttribute('data-reset-bar')) <= step;
+        bar.classList.toggle('bg-[#4C8DFF]', on);
+        bar.classList.toggle('bg-gray-200', !on);
+        bar.classList.toggle('dark:bg-gray-700', !on);
+    });
+    const password = document.getElementById('account-password');
+    if (password) password.setAttribute('autocomplete', name === 'create' ? 'new-password' : 'current-password');
+    if (name === 'reset-sent') {
+        const copy = document.getElementById('account-reset-sent-copy');
+        const email = document.getElementById('account-email')?.value?.trim();
+        if (copy) {
+            copy.textContent = email
+                ? `Open the newest message sent to ${email}. An older message will not work.`
+                : 'Open the newest message. An older message will not work.';
+        }
+    }
 }
 
 /** Open sign-in when an action needs an account. Resolves false if they close it. */
@@ -1792,6 +1873,10 @@ export function syncAuthProviderUi(providers = getAuthProviders(), busy = _accou
     document.querySelectorAll('[data-account-provider]').forEach((button) => {
         const provider = button.getAttribute('data-account-provider');
         const unavailable = isAuthProviderActionDisabled(provider, providers, false);
+        if (provider === 'apple' || provider === 'facebook') {
+            button.classList.toggle('hidden', unavailable);
+            button.classList.toggle('flex', !unavailable);
+        }
         button.disabled = isAuthProviderActionDisabled(provider, providers, busy);
         button.setAttribute('aria-disabled', button.disabled ? 'true' : 'false');
         button.classList.toggle('nt-account-provider-disabled', unavailable);
@@ -2141,8 +2226,16 @@ export function bindAccountUi() {
         const guest = document.getElementById('account-guest');
         const screen = guest?.getAttribute('data-account-screen') || 'create';
         const guestOpen = guest && !guest.classList.contains('hidden');
+        if (guestOpen && screen === 'reset-choose') {
+            showAccountGuestScreen('reset-sent');
+            return;
+        }
         if (guestOpen && accountAuthFromHub) {
             showAccountHub();
+            return;
+        }
+        if (guestOpen && (screen === 'reset' || screen === 'reset-sent')) {
+            showAccountGuestScreen('signin');
             return;
         }
         if (guestOpen && screen !== 'create') {
@@ -2237,16 +2330,33 @@ export function bindAccountUi() {
     };
 
     document.getElementById('account-google-btn')?.addEventListener('click', async () => {
+        const screen = document.getElementById('account-guest')?.getAttribute('data-account-screen');
         setBusy(true);
         try {
-            const user = await signInWithGoogle();
+            const user = await signInWithGoogle({ context: screen === 'create' ? 'signup' : 'signin' });
             afterSignedIn(user);
+            showAccountHub();
         } catch (e) {
             showErr(e?.code === 'auth/popup-closed-by-user'
                 ? 'Sign-in cancelled.'
                 : (e?.code === 'nt/google-chooser-next' || e?.code === 'nt/google-not-ready')
                     ? e.message
                     : (friendlyAuthError(e) || 'Google sign-in failed.'));
+        } finally {
+            setBusy(false);
+        }
+    });
+
+    document.getElementById('account-apple-btn')?.addEventListener('click', async () => {
+        setBusy(true);
+        try {
+            const user = await signInWithApple();
+            afterSignedIn(user);
+            showAccountHub();
+        } catch (e) {
+            showErr(e?.code === 'auth/popup-closed-by-user'
+                ? 'Sign-in cancelled.'
+                : (friendlyAuthError(e) || 'Apple sign-in failed.'));
         } finally {
             setBusy(false);
         }
@@ -2293,9 +2403,49 @@ export function bindAccountUi() {
         try {
             await sendAccountPasswordReset(email);
             if (typeof window.showToast === 'function') window.showToast('Password reset email sent', 'success');
-            showAccountGuestScreen('signin');
+            showAccountGuestScreen('reset-sent');
         } catch (e) {
             showErr(friendlyAuthError(e) || e?.message || 'Could not send reset email.');
+        } finally {
+            setBusy(false);
+        }
+    });
+    document.getElementById('account-reset-continue-btn')?.addEventListener('click', () => {
+        clearErr();
+        showAccountGuestScreen('reset-choose');
+    });
+    document.getElementById('account-reset-again-btn')?.addEventListener('click', async () => {
+        const wait = RESET_AGAIN_MS - (Date.now() - resetSentAt);
+        if (wait > 0) {
+            showErr('Check the newest email. You can send another in a moment. A new email replaces the older link.');
+            return;
+        }
+        const email = document.getElementById('account-email')?.value;
+        setBusy(true);
+        try {
+            await sendAccountPasswordReset(email);
+            if (typeof window.showToast === 'function') window.showToast('New email sent. Use that one.', 'success');
+            showAccountGuestScreen('reset-sent');
+        } catch (e) {
+            showErr(friendlyAuthError(e) || e?.message || 'Could not send reset email.');
+        } finally {
+            setBusy(false);
+        }
+    });
+    document.getElementById('account-reset-save-btn')?.addEventListener('click', async () => {
+        const link = document.getElementById('account-reset-link')?.value;
+        const password = document.getElementById('account-reset-password')?.value;
+        setBusy(true);
+        try {
+            await confirmAccountPasswordReset(link, password);
+            const linkInput = document.getElementById('account-reset-link');
+            const passwordInput = document.getElementById('account-reset-password');
+            if (linkInput) linkInput.value = '';
+            if (passwordInput) passwordInput.value = '';
+            if (typeof window.showToast === 'function') window.showToast('Password saved. Sign in with the new one.', 'success');
+            showAccountGuestScreen('signin');
+        } catch (e) {
+            showErr(friendlyAuthError(e) || e?.message || 'Could not save that password.');
         } finally {
             setBusy(false);
         }
@@ -2316,6 +2466,7 @@ export function bindAccountUi() {
         setBusy(true);
         try {
             await signUpWithEmail(email, password, displayName);
+            showAccountHub();
             if (typeof window.showToast === 'function') {
                 window.showToast(
                     accountNeedsEmailVerify() ? 'Check your email to verify this account' : 'Account created',
@@ -2647,7 +2798,10 @@ function friendlyAuthError(e) {
     if (code === 'auth/network-request-failed') return 'Network error - try again.';
     if (code === 'auth/unauthorized-domain') return 'This site cannot sign in. Open nexttrain.co.za.';
     if (code === 'auth/popup-blocked') return 'Popup blocked. Allow popups and try again.';
-    if (code === 'auth/operation-not-allowed') return 'Facebook sign-in is not enabled yet. Try Google or email.';
+    if (code === 'auth/operation-not-allowed') return 'That sign-in is not enabled yet. Try Google or email.';
+    if (code === 'auth/expired-action-code' || code === 'auth/invalid-action-code') {
+        return 'That link has already been replaced. Send one new email and use only that message.';
+    }
     if (code === 'auth/account-exists-with-different-credential') {
         return 'That email is already used with another sign-in method.';
     }

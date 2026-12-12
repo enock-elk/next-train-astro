@@ -7,6 +7,9 @@ export const DEFAULT_AUTH_PROVIDERS = Object.freeze({
     google: true,
     email: true,
     facebook: false,
+    // Apple is the iCloud / Apple ID sign-in. Off until Firebase has the
+    // Apple provider and an operator turns this on.
+    apple: false,
 });
 
 export const AUTH_PROVIDERS_PATH = 'config/auth_providers';
@@ -18,6 +21,7 @@ export function normalizeAuthProviders(value) {
         google: typeof source.google === 'boolean' ? source.google : DEFAULT_AUTH_PROVIDERS.google,
         email: typeof source.email === 'boolean' ? source.email : DEFAULT_AUTH_PROVIDERS.email,
         facebook: typeof source.facebook === 'boolean' ? source.facebook : DEFAULT_AUTH_PROVIDERS.facebook,
+        apple: typeof source.apple === 'boolean' ? source.apple : DEFAULT_AUTH_PROVIDERS.apple,
     };
 }
 

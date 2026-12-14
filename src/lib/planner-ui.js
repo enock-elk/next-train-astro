@@ -2505,16 +2505,11 @@ export async function openTripMapRenderer(routeData) {
         modal.className = 'fixed inset-0 bg-black bg-opacity-90 z-[120] hidden flex items-center justify-center p-0 full-screen backdrop-blur-md transition-opacity duration-300';
         modal.innerHTML = `
             <div class="bg-gray-100 dark:bg-gray-900 rounded-none shadow-2xl w-full h-full flex flex-col transform transition-transform duration-300 scale-100 overflow-hidden relative">
-                <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-gray-100 dark:bg-gray-800 z-20 relative shrink-0 shadow-sm">
-                    <div class="flex items-center space-x-3 min-w-0 pr-2">
-                        <div class="flex flex-col min-w-0">
-                            <h3 class="text-base font-black text-gray-900 dark:text-white truncate tracking-tight mb-0.5" id="trip-map-title">Route Map</h3>
-                            <p class="text-xs font-bold truncate" id="trip-map-subtitle"><span id="trip-map-stop-count" class="text-blue-600 dark:text-blue-400">Loading...</span><span id="trip-map-distance" class="text-gray-900 dark:text-white"></span></p>
-                        </div>
+                <div class="p-4 border-b border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 z-20 relative shrink-0 shadow-sm">
+                    <div class="flex flex-col min-w-0">
+                        <h3 class="text-base font-black text-gray-900 dark:text-white truncate tracking-tight mb-0.5" id="trip-map-title">Route Map</h3>
+                        <p class="text-xs font-bold truncate" id="trip-map-subtitle"><span id="trip-map-stop-count" class="text-blue-600 dark:text-blue-400">Loading...</span><span id="trip-map-distance" class="text-gray-900 dark:text-white"></span></p>
                     </div>
-                    <button type="button" id="close-trip-map-btn" class="p-2 rounded-full bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white transition focus:outline-none shrink-0" aria-label="Close Map">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                    </button>
                 </div>
 
                 <div class="flex-grow w-full bg-gray-200 dark:bg-gray-800 relative z-10 min-h-0">

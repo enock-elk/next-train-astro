@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.14.1': [
+        'A sheet with a Close bar no longer also has a corner X. Ticket Prices, upcoming trains, Network Map, the trip map, Trip fare, Legal, and Trip Planner Tips keep the bottom button. Today\'s schedule stays Got it. The full timetable keeps its header X, because that grid is the long tool. Alerts, Account, Feedback Hub, and the Guide keep the back arrow. Lab keeps the darker Feedback Hub wash. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.12.7': [
         'Lab Feedback Hub uses the same darker wash as the Community room, from each colour pack\'s own ink in light and from black in dark. The wallpaper drawing stays. Header chrome stays the canvas. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

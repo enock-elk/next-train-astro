@@ -24,6 +24,7 @@ export const MARK_POINTS = {
     community_message: 2,
     community_reaction: 1,
     alert_reaction: 1,
+    seo_review: 2,
     first_share_day: 2,
     join_confirm: 1,
     delay_report: 2,
@@ -66,6 +67,13 @@ export const MARK_CATALOG = [
         title: 'Alert reaction',
         how: 'React to a service alert. One point for each alert.',
         points: MARK_POINTS.alert_reaction,
+        badge: false,
+    },
+    {
+        id: 'seo_review',
+        title: 'Station review',
+        how: 'Leave a review on a station page. Points once per service day.',
+        points: MARK_POINTS.seo_review,
         badge: false,
     },
     {
@@ -745,7 +753,8 @@ export function awardMark(action, opts = {}) {
         || action === 'delay_report'
         || action === 'first_community_post'
         || action === 'community_message'
-        || action === 'delay_confirm';
+        || action === 'delay_confirm'
+        || action === 'seo_review';
 
     if (countsAsServiceDay && !opts._nested) {
         const bumped = bumpServiceStreak(state);

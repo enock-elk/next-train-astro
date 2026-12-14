@@ -14431,8 +14431,19 @@ const Admin = {
                 const when = row.createdAt ? Admin.formatDate(Number(row.createdAt)) : '-';
                 const stars = '★'.repeat(Math.max(0, Math.min(5, Number(row.rating) || 0)))
                     + '☆'.repeat(Math.max(0, 5 - Math.max(0, Math.min(5, Number(row.rating) || 0))));
+                const amenityLabel = (id) => ({
+                    tickets: 'Do they sell tickets',
+                    toilets: 'Are there toilets',
+                    safe: 'Is it safe',
+                    lights: 'Are there lights',
+                    lit: 'Well lit after dark',
+                    clean: 'Usually clean',
+                    staff: 'Staff or security present',
+                    shelter: 'Shelter from rain / sun',
+                    accessible: 'Easy access (ramps / lifts)',
+                }[id] || id);
                 const amenities = Array.isArray(row.amenities) && row.amenities.length
-                    ? `<p class="text-[10px] text-gray-500 dark:text-gray-400 mt-1">${esc(row.amenities.join(' · '))}</p>`
+                    ? `<p class="text-[10px] text-gray-500 dark:text-gray-400 mt-1">${esc(row.amenities.map(amenityLabel).join(' · '))}</p>`
                     : '';
                 const contact = row.contact
                     ? `<p class="text-[10px] font-mono text-gray-500 dark:text-gray-400 mt-1 break-all">Contact: ${esc(row.contact)}</p>`
@@ -14623,6 +14634,24 @@ const Admin = {
             if (!reportId) throw new Error('Missing moderation report id');
             const { kind, routeId, postId, replyId, payload } = validateHeldCommunityPublish(report);
             const routePath = `route_community/${routeId}/posts/${postId}`;
+            const livePath = kind === 'community_post' ? routePath : `${routePath}/replies/${replyId}`;
+            const liveRes = await fetch(`${dynamicEndpoint}${livePath}.json?auth=${secret}`);
+            const live = liveRes.ok ? await liveRes.json() : null;
+            const alreadyDeleted = !!(live && (
+                live.deleted === true
+                || live.body === 'Deleted message'
+                || live.body === 'Deleted by an Admin'
+            ));
+            if (alreadyDeleted) {
+                await markModerationStatus(dynamicEndpoint, secret, reportId, {
+                    status: 'approved',
+                    resolution: 'already_deleted',
+                    approvedAt: Date.now(),
+                });
+                const err = new Error('This message is already deleted.');
+                err.alreadyDeleted = true;
+                throw err;
+            }
             let replyCount = 0;
             if (kind === 'community_reply') {
                 const repliesRes = await fetch(`${dynamicEndpoint}${routePath}/replies.json?auth=${secret}`);
@@ -14891,6 +14920,7 @@ const Admin = {
                     }
                 }
                 Admin._communityMonitorRows = rows;
+                try { Admin.syncHoldModal?.(); } catch { /* the sheet is optional until the thread opens */ }
                 const totalUnread = rows.reduce((sum, row) => sum + row.unread, 0);
                 Admin._communityChatUnread = totalUnread;
                 const mqSeenAt = Date.now();
@@ -14912,6 +14942,107 @@ const Admin = {
                 Admin.fetchStationReviews?.({ silent: true });
 
                 const esc = (value) => ntAdminSecureEscape(String(value == null ? '' : value));
+                const openCommunityHolds = (row) => (row?.held || []).filter((item) => {
+                    const type = String(item?.type || '').toLowerCase();
+                    const status = String(item?.status || 'open');
+                    const done = ['closed', 'resolved', 'approved', 'rejected', 'dismissed'].includes(status);
+                    const community = type === 'auto_hold' && (item?.publish?.kind === 'community_post' || item?.publish?.kind === 'community_reply');
+                    return community && !done;
+                });
+                Admin._holdMinimized = Admin._holdMinimized === true;
+                const ensureHoldChrome = () => {
+                    if (document.getElementById('nt-hold-modal')) return;
+                    const modal = document.createElement('div');
+                    modal.id = 'nt-hold-modal';
+                    modal.className = 'fixed inset-0 z-[140] hidden';
+                    modal.innerHTML = `
+                        <div class="nt-hold-scrim absolute inset-0 bg-black/45"></div>
+                        <div class="absolute inset-x-0 bottom-0 z-[1] mx-auto w-full max-w-md rounded-t-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-2xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-labelledby="nt-hold-title">
+                            <div class="flex items-center justify-between gap-3 mb-2">
+                                <h3 id="nt-hold-title" class="text-base font-black text-gray-900 dark:text-white">Held message</h3>
+                                <button type="button" id="nt-hold-min" class="h-9 px-3 rounded-full bg-gray-100 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 focus:outline-none">Minimize</button>
+                            </div>
+                            <p id="nt-hold-route" class="text-[13px] text-gray-500 dark:text-gray-400"></p>
+                            <div id="nt-hold-body" class="mt-3 space-y-3 max-h-[50vh] overflow-y-auto"></div>
+                        </div>`;
+                    document.body.appendChild(modal);
+                    const floatBtn = document.createElement('button');
+                    floatBtn.id = 'nt-hold-float';
+                    floatBtn.type = 'button';
+                    floatBtn.className = 'hidden fixed z-[140] right-4 h-12 px-4 rounded-full bg-amber-500 text-white text-sm font-bold shadow-lg focus:outline-none';
+                    floatBtn.style.bottom = 'calc(5.5rem + env(safe-area-inset-bottom, 0px))';
+                    floatBtn.textContent = 'Held';
+                    document.body.appendChild(floatBtn);
+                    modal.querySelector('.nt-hold-scrim')?.addEventListener('click', () => Admin.minimizeHoldModal?.());
+                    document.getElementById('nt-hold-min')?.addEventListener('click', () => Admin.minimizeHoldModal?.());
+                    floatBtn.addEventListener('click', () => {
+                        Admin._holdMinimized = false;
+                        Admin.syncHoldModal?.();
+                    });
+                };
+                Admin.minimizeHoldModal = () => {
+                    Admin._holdMinimized = true;
+                    document.getElementById('nt-hold-modal')?.classList.add('hidden');
+                    const count = Number(document.getElementById('nt-hold-float')?.dataset.count || 0);
+                    const floatBtn = document.getElementById('nt-hold-float');
+                    if (floatBtn) {
+                        floatBtn.classList.toggle('hidden', count < 1);
+                        floatBtn.textContent = count > 1 ? `Held ${count}` : 'Held';
+                    }
+                };
+                Admin.syncHoldModal = () => {
+                    ensureHoldChrome();
+                    const routeId = document.getElementById('mq-thread')?.dataset?.route || Admin._mqOpenCard?.dataset?.communityRoute || '';
+                    const row = (Admin._communityMonitorRows || []).find((item) => item.routeId === routeId);
+                    const holds = openCommunityHolds(row);
+                    const modal = document.getElementById('nt-hold-modal');
+                    const floatBtn = document.getElementById('nt-hold-float');
+                    const body = document.getElementById('nt-hold-body');
+                    const routeEl = document.getElementById('nt-hold-route');
+                    const previous = Number(floatBtn?.dataset.count || 0);
+                    if (floatBtn) floatBtn.dataset.count = String(holds.length);
+                    if (holds.length !== previous) {
+                        try { window.ntTrace?.('info', holds.length ? `NT Hold: ${holds.length} waiting` : 'NT Hold: clear'); } catch { /* ignore */ }
+                    }
+                    if (!holds.length || !routeId) {
+                        modal?.classList.add('hidden');
+                        floatBtn?.classList.add('hidden');
+                        Admin._holdMinimized = false;
+                        return;
+                    }
+                    const routesObj = (typeof ROUTES !== 'undefined' && ROUTES) || window.ROUTES || {};
+                    const routeName = String(routesObj[routeId]?.name || Admin._mqOpenCard?.dataset?.communityName || routeId).replace(/\s*<->\s*/g, ' – ');
+                    if (routeEl) routeEl.textContent = holds.length > 1 ? `${routeName} · ${holds.length} held` : routeName;
+                    if (body) {
+                        body.innerHTML = holds.map((item) => {
+                            const snippet = esc(item.snippet || item.body || item.publish?.payload?.body || '');
+                            const reason = esc(item.reason || 'review');
+                            const id = esc(item.reportId || item._key);
+                            const uid = item.targetUid || item.publish?.payload?.uid || '';
+                            return `<article class="rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/30 p-3" data-mq-id="${id}">
+                                <p class="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">${reason}</p>
+                                ${snippet ? `<p class="mt-1 text-[15px] leading-snug text-gray-900 dark:text-white break-words">"${snippet}"</p>` : ''}
+                                <div class="mq-report-actions">
+                                    <button type="button" class="mq-approve-community" data-id="${id}">Approve</button>
+                                    <button type="button" class="mq-reject-community" data-id="${id}">Reject</button>
+                                    <button type="button" class="mq-safe" data-id="${id}">Safe</button>
+                                    ${uid ? `<button type="button" class="mq-lookup-uid" data-uid="${esc(uid)}">Look up</button>` : ''}
+                                </div>
+                            </article>`;
+                        }).join('');
+                        Admin.bindHeldActions?.(body);
+                    }
+                    if (Admin._holdMinimized) {
+                        modal?.classList.add('hidden');
+                        if (floatBtn) {
+                            floatBtn.classList.remove('hidden');
+                            floatBtn.textContent = holds.length > 1 ? `Held ${holds.length}` : 'Held';
+                        }
+                        return;
+                    }
+                    floatBtn?.classList.add('hidden');
+                    modal?.classList.remove('hidden');
+                };
                 const formatWhen = (value) => value ? Admin.formatDate(Number(value)) : 'No activity yet';
                 const reportClosed = (status) => ['closed', 'resolved', 'approved', 'rejected', 'dismissed'].includes(String(status || 'open'));
                 const renderHeld = (r) => {
@@ -15407,9 +15538,15 @@ const Admin = {
                     }
                     const held = document.getElementById('mq-thread-held');
                     if (held) {
-                        held.innerHTML = row ? (row.held || []).map(renderHeld).join('') : '';
-                        bindHeldActions(held);
+                        const inline = (row?.held || []).filter((item) => {
+                            const type = String(item?.type || '').toLowerCase();
+                            return !(type === 'auto_hold' && (item?.publish?.kind === 'community_post' || item?.publish?.kind === 'community_reply'));
+                        });
+                        held.innerHTML = inline.map(renderHeld).join('');
+                        Admin.bindHeldActions?.(held);
                     }
+                    Admin._holdMinimized = false;
+                    Admin.syncHoldModal?.();
                     try {
                         await Promise.all([Admin._communityLoadRoute(card), markRouteSeen(card)]);
                     } catch (e) {
@@ -15682,7 +15819,7 @@ const Admin = {
                     Admin._mqClearSelection?.();
                 });
 
-                const bindHeldActions = (root) => {
+                Admin.bindHeldActions = (root) => {
                 if (!root) return;
                 root.querySelectorAll('.mq-safe').forEach((btn) => {
                     btn.onclick = async () => {
@@ -15762,6 +15899,11 @@ const Admin = {
                             if (typeof showToast === 'function') showToast('Community message approved', 'success');
                             Admin.fetchModerationQueue();
                         } catch (e) {
+                            if (e?.alreadyDeleted) {
+                                if (typeof showToast === 'function') showToast('This message is already deleted.', 'warning');
+                                Admin.fetchModerationQueue();
+                                return;
+                            }
                             if (typeof showToast === 'function') showToast(e?.message || 'Approve failed', 'error');
                             btn.disabled = false;
                         }
@@ -15849,7 +15991,7 @@ const Admin = {
                     box.innerHTML = reports.length
                         ? reports.map(renderHeld).join('')
                         : `<p class="text-[15px] text-gray-400 text-center py-8">${mode === 'dismissed' ? 'No dismissed reports.' : 'No open reports.'}</p>`;
-                    bindHeldActions(box);
+                    Admin.bindHeldActions?.(box);
                     box.onclick = list.onclick;
                 };
                 Admin.paintCommunityReports();
@@ -16234,14 +16376,39 @@ const Admin = {
                 });
                 if (!banAtRes.ok) throw new Error(`Ban write failed (${banAtRes.status}) at devices/.../bannedAt`);
             }
+            const writeBanIndex = async (id, source) => {
+                if (!id) return;
+                const res = await fetch(`${dynamicEndpoint}shadow_bans/${encodeURIComponent(id)}.json?auth=${secret}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id,
+                        until,
+                        mode: banMode,
+                        bannedAt: now,
+                        source,
+                        displayName: null,
+                    }),
+                });
+                if (!res.ok) throw new Error(`Ban index failed (${res.status})`);
+            };
+            try {
+                await writeBanIndex(uid, 'user');
+                if (deviceId && deviceId !== uid) await writeBanIndex(deviceId, 'device');
+            } catch (indexErr) {
+                console.warn('Ban index', indexErr);
+            }
             if (banMode !== 'warning') {
                 if (typeof window.trustAddToBlockList === 'function') {
-                    window.trustAddToBlockList(uid);
-                    if (deviceId) window.trustAddToBlockList(deviceId);
+                    window.trustAddToBlockList(uid, until);
+                    if (deviceId) window.trustAddToBlockList(deviceId, until);
                 } else if (window.trustLocalBlockList) {
                     window.trustLocalBlockList.add(uid);
                     if (deviceId) window.trustLocalBlockList.add(deviceId);
                 }
+            }
+            if (typeof window.trustRefreshShadowBanCloak === 'function') {
+                window.trustRefreshShadowBanCloak().catch(() => {});
             }
             if (typeof showToast === 'function') showToast(`${banMode === 'warning' ? 'Warning set' : 'Shadow-banned'} (${choice.label}) - mode: ${modeLabel}`, 'success');
             if (typeof Admin.fetchActiveBans === 'function') Admin.fetchActiveBans();
@@ -16276,9 +16443,22 @@ const Admin = {
             };
             await clearFlag(`users/${encodeURIComponent(uid)}/flags`);
             if (deviceId) await clearFlag(`devices/${encodeURIComponent(deviceId)}/flags`);
+            const dropIndex = async (id) => {
+                if (!id) return;
+                await fetch(`${dynamicEndpoint}shadow_bans/${encodeURIComponent(id)}.json?auth=${secret}`, { method: 'DELETE' });
+            };
+            try {
+                await dropIndex(uid);
+                if (deviceId && deviceId !== uid) await dropIndex(deviceId);
+            } catch (indexErr) {
+                console.warn('Ban index', indexErr);
+            }
             if (typeof window.trustRemoveFromBlockList === 'function') {
                 window.trustRemoveFromBlockList(uid);
                 if (deviceId) window.trustRemoveFromBlockList(deviceId);
+            }
+            if (typeof window.trustRefreshShadowBanCloak === 'function') {
+                window.trustRefreshShadowBanCloak().catch(() => {});
             }
             if (typeof showToast === 'function') showToast('Ban lifted', 'success');
             if (typeof Admin.fetchActiveBans === 'function') Admin.fetchActiveBans();
@@ -16739,11 +16919,12 @@ const Admin = {
         }
         select.dataset.premiumBound = '1';
         const span2 = select.classList.contains('col-span-2');
+        const flex1 = select.classList.contains('flex-1');
         select.classList.add('sr-only');
         select.tabIndex = -1;
-        select.classList.remove('col-span-2', 'h-10', 'h-11', 'px-2', 'px-3');
+        select.classList.remove('col-span-2', 'flex-1', 'h-10', 'h-11', 'px-2', 'px-3');
         const wrap = document.createElement('div');
-        wrap.className = `nt-premium-select relative min-w-0${span2 ? ' col-span-2' : ''}`;
+        wrap.className = `nt-premium-select relative min-w-0${span2 ? ' col-span-2' : ''}${flex1 ? ' flex-1' : ''}`;
         select.parentNode.insertBefore(wrap, select);
         wrap.appendChild(select);
         const trigger = document.createElement('button');
@@ -16765,6 +16946,21 @@ const Admin = {
             document.addEventListener('click', () => {
                 document.querySelectorAll('.nt-premium-list').forEach((el) => el.classList.add('hidden'));
             });
+            const watchRoot = document.getElementById('dev-modal') || document.body;
+            if (typeof MutationObserver === 'function' && !window.__ntPremiumSelectWatch) {
+                window.__ntPremiumSelectWatch = true;
+                let pending = false;
+                const watch = new MutationObserver(() => {
+                    if (pending) return;
+                    pending = true;
+                    requestAnimationFrame(() => {
+                        pending = false;
+                        Admin.upgradeAdminMenus(document.getElementById('dev-modal') || document.body);
+                    });
+                });
+                watch.observe(watchRoot, { childList: true, subtree: true });
+            }
+            Admin.upgradeAdminMenus(watchRoot);
         }
         select.addEventListener('change', paint);
         if (typeof MutationObserver === 'function') {
@@ -16793,6 +16989,24 @@ const Admin = {
             list.style.zIndex = '260';
         };
         trigger.addEventListener('click', () => requestAnimationFrame(place));
+    },
+
+    /** In-app menu for admin <select>s. Skips hidden fields and the maintenance menus. */
+    upgradeAdminMenus: (root) => {
+        const scope = root && root.querySelectorAll ? root : document.getElementById('dev-modal');
+        if (!scope) return;
+        scope.querySelectorAll('select').forEach((select) => {
+            if (!select || select.multiple) return;
+            if (select.hidden || select.hasAttribute('hidden')) return;
+            if (select.classList.contains('hidden') || select.classList.contains('sr-only') || select.classList.contains('nt-native-select')) return;
+            if (select.id === 'maint-icon' || select.id === 'maint-tone') return;
+            if (select.dataset.premiumBound === '1') {
+                Admin.liftPremiumSelect(select);
+                return;
+            }
+            Admin.bindPremiumSelect(select);
+            Admin.liftPremiumSelect(select);
+        });
     },
 
     // --- PHASE 7: USER TRUST / SHADOW-BAN LOOKUP ---
@@ -17462,23 +17676,20 @@ const Admin = {
                 if (!secret) throw new Error('not signed in - open Admin while logged in as an admin account');
                 const dynamicEndpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
                 const auth = `?auth=${encodeURIComponent(secret)}`;
-                const [usersRes, devicesRes] = await Promise.all([
-                    fetch(`${dynamicEndpoint}users.json${auth}`),
-                    fetch(`${dynamicEndpoint}devices.json${auth}`),
-                ]);
-                if (!usersRes.ok) throw new Error(`users HTTP ${usersRes.status}`);
-                const users = await usersRes.json() || {};
-                const devices = devicesRes.ok ? (await devicesRes.json() || {}) : {};
                 const now = Date.now();
                 const seen = new Set();
                 const bans = [];
-
                 const pushBan = (id, record, source) => {
                     if (!id || seen.has(id)) return;
-                    const flags = record?.flags || {};
-                    if (flags.shadowBanned !== true) return;
-                    const until = Number(flags.shadowBannedUntil || 0);
-                    if (until > 0 && now > until) return; // expired
+                    const flags = record?.flags || record || {};
+                    const active = flags.shadowBanned === true || flags.mode;
+                    if (flags.shadowBanned === false) return;
+                    if (!active && !flags.mode) return;
+                    if (flags.shadowBanned != null && flags.shadowBanned !== true && !flags.mode) return;
+                    const until = Number(flags.shadowBannedUntil != null ? flags.shadowBannedUntil : flags.until || 0);
+                    if (flags.shadowBanned === true || flags.mode) {
+                        if (until > 0 && now > until) return;
+                    } else return;
                     seen.add(id);
                     bans.push({
                         id,
@@ -17486,19 +17697,39 @@ const Admin = {
                         displayName: record.displayName || (source === 'device' ? 'Device guest' : '-'),
                         email: record.email || null,
                         until,
-                        bannedAt: Number(flags.shadowBannedAt || 0),
-                        mode: flags.shadowBanMode || 'offline',
+                        bannedAt: Number(flags.shadowBannedAt || flags.bannedAt || 0),
+                        mode: flags.shadowBanMode || flags.mode || 'offline',
                         bannedBy: flags.shadowBannedBy || null,
-                        deviceId: source === 'device' ? id : null,
+                        deviceId: source === 'device' ? id : (record.deviceId || null),
                     });
                 };
-
-                Object.entries(users).forEach(([uid, u]) => pushBan(uid, u, /^usr_/i.test(uid) ? 'device-stub' : 'user'));
-                Object.entries(devices).forEach(([deviceId, d]) => {
-                    // Prefer linked account if already listed; else show device-level ban
-                    if (d?.uid && seen.has(d.uid)) return;
-                    pushBan(deviceId, { flags: d?.flags || {}, displayName: d?.uid ? `Device / ${d.uid}` : 'Device' }, 'device');
+                const indexRes = await fetch(`${dynamicEndpoint}shadow_bans.json${auth}`);
+                const index = indexRes.ok ? (await indexRes.json() || {}) : {};
+                Object.entries(index || {}).forEach(([id, row]) => {
+                    if (!row || typeof row !== 'object' || String(id).startsWith('_')) return;
+                    pushBan(id, {
+                        displayName: row.displayName || null,
+                        flags: {
+                            shadowBanned: true,
+                            shadowBannedUntil: row.until,
+                            shadowBannedAt: row.bannedAt,
+                            shadowBanMode: row.mode,
+                        },
+                        deviceId: row.source === 'device' ? id : null,
+                    }, row.source === 'device' ? 'device' : 'user');
                 });
+                const me = Admin.currentUser?.uid || '';
+                const ownDevice = (typeof window !== 'undefined' && (window.NEXT_TRAIN_DEVICE_ID || (typeof safeStorage !== 'undefined' ? safeStorage.getItem('next_train_device_id') : ''))) || '';
+                const readFlags = async (path, id, source) => {
+                    if (!id) return;
+                    const res = await fetch(`${dynamicEndpoint}${path}.json${auth}`);
+                    if (!res.ok) return;
+                    const flags = await res.json();
+                    if (!flags || flags.shadowBanned !== true) return;
+                    pushBan(id, { flags, displayName: source === 'device' ? 'This phone' : 'This account' }, source);
+                };
+                await readFlags(`users/${encodeURIComponent(me)}/flags`, me, 'user');
+                if (ownDevice && ownDevice !== me) await readFlags(`devices/${encodeURIComponent(ownDevice)}/flags`, ownDevice, 'device');
 
                 bans.sort((a, b) => (b.bannedAt || 0) - (a.bannedAt || 0));
 

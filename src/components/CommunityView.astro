@@ -498,9 +498,10 @@
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-sm p-5">
         <h3 id="community-delete-title" class="text-base font-black text-gray-900 dark:text-white mb-2">Delete this message?</h3>
         <p id="community-delete-body" class="text-sm text-gray-600 dark:text-gray-300 leading-relaxed mb-4"></p>
-        <div class="flex gap-2">
-            <button type="button" id="community-delete-cancel" class="flex-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-900 dark:text-white font-bold py-3 px-4 rounded-lg transition-colors focus:outline-none">Cancel</button>
-            <button type="button" id="community-delete-confirm" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg transition-colors focus:outline-none">Delete</button>
+        <div class="flex flex-col gap-2">
+            <button type="button" id="community-delete-confirm" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg transition-colors focus:outline-none">Delete</button>
+            <button type="button" id="community-delete-purge" class="hidden w-full bg-gray-900 hover:bg-black text-white font-bold py-3 px-4 rounded-lg transition-colors focus:outline-none">Remove completely</button>
+            <button type="button" id="community-delete-cancel" class="w-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-900 dark:text-white font-bold py-3 px-4 rounded-lg transition-colors focus:outline-none">Cancel</button>
         </div>
     </div>
 </div>

@@ -243,6 +243,11 @@ const reviewsComp = readFileSync(new URL('../src/components/SeoStationReviews.as
 ok(reviewsComp.includes('station_reviews_public/'), 'SEO reviews list the public approved mirror');
 ok(reviewsComp.includes("status: 'pending'"), 'SEO form still submits pending reviews');
 ok(reviewsComp.includes('station_reviews/'), 'SEO form still writes into station_reviews');
+ok(reviewsComp.includes('Do they sell tickets'), 'station reviews ask whether tickets are sold');
+ok(reviewsComp.includes('Are there toilets'), 'station reviews ask about toilets');
+ok(reviewsComp.includes('Is it safe'), 'station reviews ask whether it is safe');
+ok(reviewsComp.includes('Are there lights'), 'station reviews ask about lights');
+ok(reviewsComp.includes("awardMark('seo_review'"), 'a signed-in station review can earn points');
 const rules = readFileSync(new URL('../firebase-database.rules.json', import.meta.url), 'utf8');
 ok(rules.includes('"station_reviews_public"'), 'RTDB rules expose station_reviews_public');
 ok(rules.includes("!data.exists() && newData.child('status').val() === 'pending'"), 'anonymous creates stay pending');

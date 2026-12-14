@@ -1186,29 +1186,34 @@ function safeCommunityWriteError(message, status) {
 
 let communityDeleteAsk = null;
 
-function askCommunityDelete({ title, body, confirmLabel } = {}) {
+function askCommunityDelete({ title, body, confirmLabel, purgeLabel } = {}) {
     if (communityDeleteAsk) return Promise.resolve(false);
     const modal = document.getElementById('community-delete-modal');
-    const prompt = [title, body].filter(Boolean).join('\n\n');
+    const prompt = [title, body, purgeLabel].filter(Boolean).join('\n\n');
     if (!modal) {
-        return Promise.resolve(typeof window.confirm === 'function' ? window.confirm(prompt) : false);
+        return Promise.resolve(typeof window.confirm === 'function' && window.confirm(prompt) ? 'delete' : false);
     }
     const pending = new Promise((resolve) => {
         const titleEl = document.getElementById('community-delete-title');
         const bodyEl = document.getElementById('community-delete-body');
         const okBtn = document.getElementById('community-delete-confirm');
+        const purgeBtn = document.getElementById('community-delete-purge');
         const cancelBtn = document.getElementById('community-delete-cancel');
         if (titleEl) titleEl.textContent = title || 'Delete this message?';
         if (bodyEl) bodyEl.textContent = body || '';
         if (okBtn) okBtn.textContent = confirmLabel || 'Delete';
+        if (purgeBtn) {
+            purgeBtn.textContent = purgeLabel || 'Remove completely';
+            purgeBtn.classList.toggle('hidden', !purgeLabel);
+        }
         let settled = false;
-        const finish = (ok) => {
+        const finish = (choice) => {
             if (settled) return;
             settled = true;
             communityDeleteAsk = null;
             modal.classList.add('hidden');
             document.removeEventListener('keydown', onKey);
-            resolve(!!ok);
+            resolve(choice);
         };
         const onKey = (ev) => {
             if (ev.key !== 'Escape') return;
@@ -1226,7 +1231,12 @@ function askCommunityDelete({ title, body, confirmLabel } = {}) {
         if (okBtn) okBtn.onclick = (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
-            finish(true);
+            finish('delete');
+        };
+        if (purgeBtn) purgeBtn.onclick = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            finish('purge');
         };
         document.addEventListener('keydown', onKey);
         modal.classList.remove('hidden');
@@ -6873,30 +6883,34 @@ export function bindCommunityUi() {
             closeReactionSheet();
             document.getElementById('community-select-menu')?.classList.add('hidden');
             if (!routeId || !postId) return;
-            const ask = mode === 'purge'
+            const operator = isAdminAuthed();
+            const ask = operator
                 ? {
-                    title: 'Remove this message?',
-                    body: 'This takes the bubble away. Quotes people already made keep their text.',
-                    confirmLabel: 'Remove',
+                    title: 'Delete this message?',
+                    body: 'Delete leaves Deleted by an Admin. Remove completely takes the bubble away. Quotes people already made keep their text.',
+                    confirmLabel: 'Delete',
+                    purgeLabel: 'Remove completely',
                 }
-                : (as === 'admin'
+                : (mode === 'purge'
                     ? {
-                        title: 'Deleted by an Admin?',
-                        body: 'The bubble will say Deleted by an Admin. Quotes people already made keep their text.',
-                        confirmLabel: 'Delete',
+                        title: 'Remove this message?',
+                        body: 'This takes the bubble away. Quotes people already made keep their text.',
+                        confirmLabel: 'Remove',
                     }
                     : {
                         title: 'Delete this message?',
                         body: 'It will say Deleted message. Quotes people already made keep their text.',
                         confirmLabel: 'Delete',
                     });
-            const ok = await askCommunityDelete(ask);
-            if (!ok) return;
+            const choice = await askCommunityDelete(ask);
+            if (!choice) return;
+            const chosenMode = choice === 'purge' ? 'purge' : (mode === 'purge' && !operator ? 'purge' : 'tombstone');
+            const chosenAs = operator ? 'admin' : as;
             clearCommunitySelection();
             try {
-                await deleteCommunityMessage({ routeId, postId, replyId, mode, as });
+                await deleteCommunityMessage({ routeId, postId, replyId, mode: chosenMode, as: chosenAs });
             if (communityEditTarget?.postId === postId && !replyId) clearCommunityEdit();
-                showToast(mode === 'purge' ? 'Message removed.' : 'Message deleted.', 'success');
+                showToast(chosenMode === 'purge' ? 'Message removed.' : 'Message deleted.', 'success');
                 triggerHaptic();
             } catch (err) {
                 showToast(err?.message || 'Could not delete this message.', 'error');

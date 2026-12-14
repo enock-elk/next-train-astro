@@ -90,6 +90,8 @@ assert.match(rules.ride_pings.$routeId.$deviceId['.validate'], /!newData\.hasChi
 assert.match(worker, /stripPublicPersonalData/, 'the community worker can delete personal fields already stored on public rows');
 assert.doesNotMatch(community, /diagnostics: feedbackDiagnostics\(\),\s*\n\s*\};/, 'a public community payload does not carry phone diagnostics');
 assert.match(rules.users.$uid['.validate'], /shadowBanned/, 'an account cannot lift its own ban');
+assert.match(rules.shadow_bans['.read'], /enockelk@gmail\.com/, 'the ban index is operator-only');
+assert.match(rules.shadow_bans.$id['.validate'], /!newData\.hasChild\('email'\)/, 'the ban index cannot store an email');
 assert.match(worker, /const contactEmail/, 'the public community write keeps the email off the room');
 assert.doesNotMatch(worker, /email: String\(body\.email/);
 assert.equal(rules.config.community_champions['.read'], true, 'community champions config is publicly readable for About');

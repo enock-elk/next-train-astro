@@ -91,6 +91,7 @@ import {
     renderAlertVideoMarkup,
     videoPosterMap,
     renderAlertPdfMarkup,
+    renderOfficeFileMarkup,
     sanitizeAlertVideoUrl,
 } from './alerts-feed.js';
 import {
@@ -161,7 +162,11 @@ async function uploadFeedbackAttachments(fileList) {
         await new Promise((resolve, reject) => {
             task.on('state_changed', null, reject, resolve);
         });
-        urls.push(await window.firebaseGetDownloadURL(task.snapshot.ref));
+        const stored = await window.firebaseGetDownloadURL(task.snapshot.ref);
+        const label = (typeof window.sanitizeDocumentLabel === 'function'
+            ? window.sanitizeDocumentLabel(file.name)
+            : '') || '';
+        urls.push(label ? `${stored}#name=${encodeURIComponent(label)}` : stored);
     }
     return urls;
 }
@@ -1769,7 +1774,7 @@ function bindChatAccountListener() {
 
 function inboxMediaFromHtml(html, extraUrls = [], linkPreview = null) {
     const laid = layoutMessageMedia(html || '', extraUrls);
-    let media = `${laid.imageUrls.length ? renderLazyPosterHtml(laid.imageUrls) : ''}${renderAlertVideoMarkup(laid.videoUrls, videoPosterMap(linkPreview, laid.videoUrls))}${renderAlertPdfMarkup(laid.pdfUrls)}`;
+    let media = `${laid.imageUrls.length ? renderLazyPosterHtml(laid.imageUrls) : ''}${renderAlertVideoMarkup(laid.videoUrls, videoPosterMap(linkPreview, laid.videoUrls))}${renderAlertPdfMarkup(laid.pdfUrls, laid.pdfNames)}${renderOfficeFileMarkup(laid.officeItems)}`;
     if (media && laid.imageUrls.length) {
         media = media.replace(
             /class="[^"]*"(\s+data-alert-media)/,

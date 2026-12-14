@@ -602,6 +602,34 @@ export function splitAlertTitleAndBody(html, explicitTitle = '') {
 const PUBLIC_IMAGE_FILE = /\.(jpe?g|png|gif|webp)$/i;
 const PUBLIC_VIDEO_FILE = /\.(mp4|webm|mov|m4v|ogv)$/i;
 const PUBLIC_PDF_FILE = /\.pdf$/i;
+const PUBLIC_OFFICE_FILE = /\.(doc|docx|xls|xlsx|ppt|pptx)$/i;
+
+function officeKindFromPath(path) {
+    let value = String(path || '');
+    try { value = decodeURIComponent(new URL(value, 'https://nexttrain.co.za').pathname || value); } catch { /* keep the raw path */ }
+    const ext = value.toLowerCase().match(/\.(doc|docx|xls|xlsx|ppt|pptx)$/)?.[1] || '';
+    if (ext === 'doc' || ext === 'docx') return 'word';
+    if (ext === 'xls' || ext === 'xlsx') return 'excel';
+    if (ext === 'ppt' || ext === 'pptx') return 'powerpoint';
+    return '';
+}
+
+function nameFromUrl(url) {
+    try {
+        const hash = new URL(String(url || '')).hash.replace(/^#/, '');
+        return cleanDocLabel(new URLSearchParams(hash).get('name') || '');
+    } catch {
+        return '';
+    }
+}
+
+function cleanDocLabel(raw) {
+    const text = String(raw || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!text || text.length > 80) return '';
+    if (/^(view attached pdf|view doc \d+|open pdf|pdf document|document)$/i.test(text)) return '';
+    if (/^(inline|feedback|admin|file)[_\s-]\d/i.test(text)) return '';
+    return text;
+}
 
 function isStoredImageHost(host) {
     const name = String(host || '').toLowerCase();
@@ -789,6 +817,23 @@ export function sanitizeAlertPdfUrl(url) {
     }
 }
 
+/** A Word, Excel, or PowerPoint file on a host we already trust for PDFs. */
+export function sanitizeOfficeFileUrl(url) {
+    const clean = cleanHttpUrl(String(url || '').trim().replace(/&amp;/gi, '&'));
+    if (!clean || !isPublicPreviewUrl(clean)) return null;
+    try {
+        const pub = new URL(clean);
+        if (pub.username || pub.password) return null;
+        if (!isPdfHost(pub.hostname)) return null;
+        let path = pub.pathname || '';
+        try { path = decodeURIComponent(path); } catch { /* keep the raw path */ }
+        if (!PUBLIC_OFFICE_FILE.test(path)) return null;
+        return pub.href;
+    } catch {
+        return null;
+    }
+}
+
 function pushPdfUrl(urls, raw) {
     const clean = sanitizeAlertPdfUrl(raw);
     if (clean && !urls.includes(clean)) urls.push(clean);
@@ -797,20 +842,55 @@ function pushPdfUrl(urls, raw) {
 /** Lift PDF links out of the body. The file stays put until Open PDF is tapped. */
 export function extractAlertPdfUrls(html) {
     const urls = [];
+    const names = {};
     let body = String(html || '');
-    body = body.replace(/<a\b[^>]*\bhref=["']([^"']+)["'][^>]*>[\s\S]*?<\/a>/gi, (tag, href) => {
-        const before = urls.length;
+    body = body.replace(/<a\b([^>]*)\bhref=["']([^"']+)["']([^>]*)>([\s\S]*?)<\/a>/gi, (tag, before, href, after, inner) => {
+        const start = urls.length;
         pushPdfUrl(urls, href);
-        return urls.length > before ? '' : tag;
+        if (urls.length === start) return tag;
+        const named = `${before} ${after}`.match(/\bdata-doc-name=["']([^"']+)["']/i);
+        const plain = String(inner || '').replace(/<[^>]+>/g, ' ');
+        const label = cleanDocLabel(plain) || cleanDocLabel(named?.[1]) || nameFromUrl(href);
+        if (label) names[urls[urls.length - 1]] = label;
+        return '';
     });
     body = body.replace(/https:\/\/[^\s<>"']+/gi, (raw) => {
         const trimmed = raw.replace(/[),.;]+$/, '');
         const before = urls.length;
         pushPdfUrl(urls, trimmed);
         if (urls.length === before) return raw;
+        const label = nameFromUrl(trimmed);
+        if (label) names[urls[urls.length - 1]] = label;
         return raw.slice(trimmed.length);
     });
-    return { urls, body };
+    return { urls, names, body };
+}
+
+function pushOfficeUrl(items, raw, name) {
+    const clean = sanitizeOfficeFileUrl(raw);
+    if (!clean || items.some((item) => item.url === clean)) return false;
+    const kind = officeKindFromPath(clean);
+    if (!kind) return false;
+    items.push({ url: clean, name: cleanDocLabel(name) || nameFromUrl(clean), kind });
+    return true;
+}
+
+/** Lift Office files out of the body. The tile opens the file. */
+export function extractOfficeFileUrls(html) {
+    const items = [];
+    let body = String(html || '');
+    body = body.replace(/<a\b([^>]*)\bhref=["']([^"']+)["']([^>]*)>([\s\S]*?)<\/a>/gi, (tag, before, href, after, inner) => {
+        const named = `${before} ${after}`.match(/\bdata-doc-name=["']([^"']+)["']/i);
+        const plain = String(inner || '').replace(/<[^>]+>/g, ' ');
+        const label = cleanDocLabel(named?.[1]) || cleanDocLabel(plain);
+        return pushOfficeUrl(items, href, label) ? '' : tag;
+    });
+    body = body.replace(/https:\/\/[^\s<>"']+/gi, (raw) => {
+        const trimmed = raw.replace(/[),.;]+$/, '');
+        if (!pushOfficeUrl(items, trimmed, '')) return raw;
+        return raw.slice(trimmed.length);
+    });
+    return { items, body };
 }
 
 function pushVideoUrl(urls, raw) {
@@ -845,7 +925,7 @@ export function extractAlertVideoUrls(html) {
 function pushImageUrl(urls, raw) {
     const clean = sanitizeInlineAlertImageUrl(String(raw || '').trim().replace(/&amp;/gi, '&'));
     if (!clean || urls.includes(clean)) return;
-    if (sanitizeAlertVideoUrl(clean) || sanitizeAlertPdfUrl(clean)) return;
+    if (sanitizeAlertVideoUrl(clean) || sanitizeAlertPdfUrl(clean) || sanitizeOfficeFileUrl(clean)) return;
     urls.push(clean);
 }
 
@@ -857,6 +937,8 @@ export function layoutMessageMedia(text, extraUrls = []) {
     const imageUrls = [];
     const videoUrls = [];
     const pdfUrls = [];
+    const pdfNames = {};
+    const officeItems = [];
     const take = (raw) => {
         const value = String(raw || '').trim();
         if (!value) return;
@@ -866,8 +948,11 @@ export function layoutMessageMedia(text, extraUrls = []) {
         }
         if (sanitizeAlertPdfUrl(value)) {
             pushPdfUrl(pdfUrls, value);
+            const label = nameFromUrl(value);
+            if (label) pdfNames[pdfUrls[pdfUrls.length - 1]] = label;
             return;
         }
+        if (pushOfficeUrl(officeItems, value, '')) return;
         pushImageUrl(imageUrls, value);
     };
     (Array.isArray(extraUrls) ? extraUrls : []).forEach(take);
@@ -879,7 +964,11 @@ export function layoutMessageMedia(text, extraUrls = []) {
     body = videos.body;
     const pdfs = extractAlertPdfUrls(body);
     pdfs.urls.forEach((url) => pushPdfUrl(pdfUrls, url));
+    Object.assign(pdfNames, pdfs.names || {});
     body = pdfs.body;
+    const offices = extractOfficeFileUrls(body);
+    offices.items.forEach((item) => pushOfficeUrl(officeItems, item.url, item.name));
+    body = offices.body;
     body = body.replace(/https:\/\/[^\s<>"']+/gi, (raw) => {
         const trimmed = raw.replace(/[),.;]+$/, '');
         const before = imageUrls.length;
@@ -892,6 +981,8 @@ export function layoutMessageMedia(text, extraUrls = []) {
         imageUrls: imageUrls.slice(0, 8),
         videoUrls: videoUrls.slice(0, 2),
         pdfUrls: pdfUrls.slice(0, 2),
+        pdfNames,
+        officeItems: officeItems.slice(0, 4),
         body: body.trim(),
     };
 }
@@ -973,12 +1064,17 @@ export function layoutAlertPost(notice) {
     pushPdfUrl(pdfs, notice?.ctaUrl);
     const extractedPdf = extractAlertPdfUrls(extracted.body);
     extractedPdf.urls.forEach((u) => pushPdfUrl(pdfs, u));
+    const offices = [];
+    const extractedOffice = extractOfficeFileUrls(extractedPdf.body);
+    extractedOffice.items.forEach((item) => pushOfficeUrl(offices, item.url, item.name));
     return {
         title: split.title,
-        imageUrls: images.filter((u) => !sanitizeAlertVideoUrl(u) && !sanitizeAlertPdfUrl(u)).slice(0, ALERT_POSTER_MAX),
+        imageUrls: images.filter((u) => !sanitizeAlertVideoUrl(u) && !sanitizeAlertPdfUrl(u) && !sanitizeOfficeFileUrl(u)).slice(0, ALERT_POSTER_MAX),
         videoUrls: videos.slice(0, 2),
         pdfUrls: pdfs.slice(0, 2),
-        body: stripAlertSignoffHtml(extractedPdf.body),
+        pdfNames: extractedPdf.names || {},
+        officeItems: offices.slice(0, 4),
+        body: stripAlertSignoffHtml(extractedOffice.body),
     };
 }
 
@@ -994,13 +1090,35 @@ function escapeAlertAttr(value) {
 
 const ALERT_PDF_ICON = `<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M14 3v6h6"></path></svg>`;
 
+const DOC_KIND_LABEL = { pdf: 'PDF', word: 'Word', excel: 'Excel', powerpoint: 'PowerPoint' };
+
+function documentTile(href, name, kind, asButton) {
+    const label = cleanDocLabel(name) || (kind === 'pdf' ? 'PDF document' : 'Document');
+    const kindLabel = DOC_KIND_LABEL[kind] || 'File';
+    const action = kind === 'pdf' ? 'Open PDF' : `Open ${kindLabel}`;
+    const inner = `${ALERT_PDF_ICON}<span class="nt-doc-copy"><span class="nt-doc-title">${escapeAlertAttr(label)}</span><span class="nt-doc-kind">${escapeAlertAttr(action)}</span></span>`;
+    if (asButton) {
+        return `<button type="button" class="nt-doc-tile" data-alert-pdf="${escapeAlertAttr(href)}" data-doc-name="${escapeAlertAttr(label)}">${inner}</button>`;
+    }
+    return `<a class="nt-doc-tile" href="${escapeAlertAttr(href)}" target="_blank" rel="noopener noreferrer" data-doc-name="${escapeAlertAttr(label)}">${inner}</a>`;
+}
+
 /** A button only. The PDF is not fetched until the commuter taps it. */
-export function renderAlertPdfMarkup(urls) {
+export function renderAlertPdfMarkup(urls, names = null) {
     const list = (Array.isArray(urls) ? urls : []).map((u) => sanitizeAlertPdfUrl(u)).filter(Boolean).slice(0, 2);
     if (!list.length) return '';
-    return list.map((href) => (
-        `<button type="button" class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-sm font-bold text-gray-900 focus:outline-none dark:border-gray-600 dark:bg-gray-900 dark:text-white" data-alert-pdf="${escapeAlertAttr(href)}">${ALERT_PDF_ICON}<span>Open PDF</span></button>`
-    )).join('');
+    const named = names && typeof names === 'object' ? names : {};
+    return list.map((href) => documentTile(href, named[href], 'pdf', true)).join('');
+}
+
+/** Office files open in the phone. They are not drawn as a spreadsheet. */
+export function renderOfficeFileMarkup(items) {
+    const list = (Array.isArray(items) ? items : []).slice(0, 4);
+    return list.map((item) => {
+        const href = sanitizeOfficeFileUrl(item?.url || item);
+        if (!href) return '';
+        return documentTile(href, item?.name, item?.kind || officeKindFromPath(href), false);
+    }).join('');
 }
 
 export function renderAlertVideoMarkup(urls, posters = null) {
@@ -1073,6 +1191,7 @@ if (typeof window !== 'undefined') {
     window.layoutMessageMedia = layoutMessageMedia;
     window.renderAlertVideoMarkup = renderAlertVideoMarkup;
     window.renderAlertPdfMarkup = renderAlertPdfMarkup;
+    window.renderOfficeFileMarkup = renderOfficeFileMarkup;
 }
 
 export function isLegacySingleNotice(node) {

@@ -258,11 +258,11 @@ if (capeMeta.length > 160) fail(`Cape Town route meta must stay within 160 chars
   if (indexAstro.includes("pageDescription =\n  'Train schedule today.")) {
     fail('homepage meta description must not start with Train schedule today');
   }
-  if (!indexAstro.includes('Train times for today (Weekdays, Saturdays and Public Holidays).')) {
-    fail('homepage meta description must weave today into a later sentence');
+  if (!indexAstro.includes('2026 FNB App of the Year winner')) {
+    fail('homepage meta description must end with the 2026 FNB App of the Year line');
   }
   const homeDescMatch = indexAstro.match(/const pageDescription =\n  '([^']+)'/);
-  const homeDescription = 'Get PRASA Metrorail timetables and schedules for Gauteng (Pretoria, Johannesburg), Cape Town, Durban and East London. Train times for today (Weekdays, Saturdays and Public Holidays).';
+  const homeDescription = 'Get PRASA Metrorail timetables and schedules for Gauteng (Pretoria, Johannesburg), Cape Town, Durban and East London. 2026 FNB App of the Year winner';
   if (homeDescMatch && homeDescMatch[1] !== homeDescription && homeDescMatch[1].length > 160) {
     fail(`homepage meta description must stay within 160 chars (${homeDescMatch[1].length})`);
   }
@@ -430,8 +430,14 @@ if (!gridPathSa.includes('d=sa') || gridPathSa.includes('dir=')) {
     fail('WC holiday landing must tag seoPageType region_holidays');
   }
   const festivePage = readFileSync(new URL('../src/pages/festive-season.astro', import.meta.url), 'utf8');
-  if (!festivePage.includes('PRASA has not released the official scaled-down timetable')) {
-    fail('festive page must say the scaled-down timetable is not released');
+  if (!festivePage.includes('Western Cape has a scaled-down timetable from 14 December 2026 to 10 January 2027')) {
+    fail('festive page must name the Cape Town sheet dates');
+  }
+  if (!festivePage.includes('documents/wc-festive-14-dec-2026-10-jan-2027.pdf')) {
+    fail('festive page must link the Cape Town sheet');
+  }
+  if (!festivePage.includes('Gauteng, Durban, and East London do not have a festive sheet yet')) {
+    fail('festive page must leave the other regions unconfirmed');
   }
   if (!festivePage.includes('December 2026 to January 2027')) {
     fail('festive page must name December 2026 to January 2027');
@@ -916,8 +922,8 @@ if (existsSync(DIST)) {
   if (!/Get PRASA Metrorail timetables and schedules for Gauteng \(Pretoria, Johannesburg\), Cape Town, Durban and East London/i.test(indexHtml)) {
     fail('homepage meta should lead with Get PRASA Metrorail timetables…');
   }
-  if (!/Train times for today \(Weekdays, Saturdays and Public Holidays\)/i.test(indexHtml)) {
-    fail('homepage meta should weave today into a later sentence');
+  if (!/2026 FNB App of the Year winner/i.test(indexHtml)) {
+    fail('homepage meta should name the 2026 FNB App of the Year win');
   }
   if (/content="Today:/i.test(indexHtml) || /content="Train schedule today\./i.test(indexHtml)) {
     fail('homepage meta description must not start with Today or Train schedule today');
@@ -934,7 +940,7 @@ if (existsSync(DIST)) {
     if (/live train tracking/i.test(bit)) {
       fail(`homepage meta must not advertise live train tracking: "${bit}"`);
     }
-    if (bit.length > 160 && !bit.includes('Train times for today (Weekdays, Saturdays and Public Holidays).')) {
+    if (bit.length > 160 && !bit.includes('2026 FNB App of the Year winner')) {
       fail(`homepage description meta must stay within 160 chars (${bit.length}): "${bit}"`);
     }
   }

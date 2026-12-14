@@ -255,7 +255,7 @@ const now = 1_700_000_000_000;
     assert(legacyInstalledAlertImages(catalogOnly)[0] === '/images/alerts/fare.png', 'installed phones still show a catalog poster');
     const adminJs = readFileSync(new URL('../public/js/admin.js', import.meta.url), 'utf8');
     assert(adminJs.includes('noticeForInstalledPhones'), 'posting shapes the notice for installed phones');
-    assert(adminJs.includes('accept="image/*,.pdf" multiple'), 'Media can take several files in one pick');
+    assert(adminJs.includes('accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" multiple'), 'Media can take several files in one pick');
     assert(adminJs.includes('id="alert-poster-upload" accept="image/jpeg,image/png,image/webp,image/gif" multiple'), 'poster upload can take several photos');
     assert(!messageWithLegacyAlertImages('<p>Hi</p>', ['/images/alerts/fare.png']).includes('<img'), 'catalog path is not copied into the text');
     assert(sanitizeInlineAlertImageUrl('https://firebasestorage.googleapis.com/v0/b/app/o/x.png') === 'https://firebasestorage.googleapis.com/v0/b/app/o/x.png', 'firebase storage allowed');

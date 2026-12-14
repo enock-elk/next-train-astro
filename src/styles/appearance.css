@@ -2197,22 +2197,43 @@ html.dark .nt-link-preview-desc { color: #aebac1; }
   text-transform: uppercase;
   color: #8696a0;
 }
-.nt-pdf-tile {
+.nt-pdf-tile,
+.nt-doc-tile {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  width: 100%;
   margin-top: 0.65rem;
   padding: 0.7rem 0.8rem;
   border-radius: 0.85rem;
   text-decoration: none;
-  background: #f4f7fb;
-  border: 1px solid #d7e0ea;
-  color: #1e293b;
+  text-align: left;
+  background: var(--nt-surface, #f4f7fb);
+  border: 1px solid var(--nt-border, #d7e0ea);
+  color: var(--nt-text, #1e293b);
 }
-html.dark .nt-pdf-tile {
-  background: #1e293b;
-  border-color: #334155;
-  color: #f8fafc;
+html.dark .nt-pdf-tile,
+html.dark .nt-doc-tile {
+  background: var(--nt-surface, #1e293b);
+  border-color: var(--nt-border, #334155);
+  color: var(--nt-text, #f8fafc);
+}
+.nt-doc-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.nt-doc-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.nt-doc-kind {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--nt-text, #64748b) 62%, transparent);
 }
 .nt-pdf-badge {
   display: flex;

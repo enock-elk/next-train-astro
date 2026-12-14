@@ -16,9 +16,9 @@ import { APP_VERSION, withBase } from '../lib/config.js';
 
 /** SPA-parity homepage SEO (full brand). Short "Next Train" remains PWA homescreen only. */
 const pageTitle = 'Metrorail Next Train | 2026 PRASA Train Times and Schedules';
-/** Lead with the brand promise; weave "today" later. Keep within ~160 SERP chars. */
+/** Lead with the brand promise. Keep within ~160 SERP chars. */
 const pageDescription =
-  'Get PRASA Metrorail timetables and schedules for Gauteng (Pretoria, Johannesburg), Cape Town, Durban and East London. Train times for today (Weekdays, Saturdays and Public Holidays).';
+  'Get PRASA Metrorail timetables and schedules for Gauteng (Pretoria, Johannesburg), Cape Town, Durban and East London. 2026 FNB App of the Year winner';
 const ogTitle = 'Metrorail Next Train | 2026 PRASA Train Times';
 const ogDescription = pageDescription;
 const twitterDescription = pageDescription;
@@ -27,8 +27,9 @@ const softwareAppLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Metrorail Next Train',
-  alternateName: 'NextTrain',
+  alternateName: ['Next Train', 'NextTrain', 'Metrorail Next Train'],
   award: 'Best Township Solution, FNB App of the Year Awards 2026',
+  sameAs: 'https://www.linkedin.com/posts/app-of-the-year_fnbappoftheyear-nexttrain-townshipinnovation-activity-7536066594142101504-xit9',
   operatingSystem: 'Web, iOS, Android',
   applicationCategory: 'TravelApplication',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'ZAR' },
@@ -44,6 +45,7 @@ const webSiteLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: 'Metrorail Next Train',
+  alternateName: ['Next Train', 'NextTrain', 'Metrorail Next Train'],
   url: 'https://nexttrain.co.za/',
   potentialAction: {
     '@type': 'SearchAction',

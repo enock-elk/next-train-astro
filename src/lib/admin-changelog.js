@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.14.3': [
+        'The homepage description keeps the timetable sentence and ends with 2026 FNB App of the Year winner. Search also knows Next Train, NextTrain, and Metrorail Next Train. The Western Cape festive sheet for 14 December 2026 to 10 January 2027 is on the festive page. Gauteng, Durban, and East London stay unconfirmed. A PDF or Office file shows the original file name, and an operator can edit that name in the message. Word, Excel, PowerPoint, and Google or Microsoft links open as a document card. Editing a message keeps its blank lines. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.14.2': [
         'Station pages ask whether tickets are sold, whether there are toilets, whether it is safe, and whether there are lights. A signed-in review earns 2 points once on that service day, on the marks save the app already uses. An ended notice in Community opens the picture, and does not open Alerts. Deleting as an operator can leave Deleted by an Admin or remove the bubble. Holiday and other Dev Hub menus use the in-app list. A held message is a sheet that can sit as a Held button until Approve, Reject, or Safe. Approving a message the rider already deleted says so and closes the sheet. A lie-fi ban follows the account flags: it ends when the time is up, a lift clears it without resetting the app, and the bans list reads shadow_bans plus this phone. One flags read when the app opens, and about every 45 seconds only while a cloak is on. Deploy firebase-database.rules.json so the ban index can be saved. Toasts and ban changes are written to the black box. No commuter What\'s New. forceShow stays false.',
     ],

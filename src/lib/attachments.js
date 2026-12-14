@@ -9,7 +9,35 @@ import { sanitizeAlertImageUrl, sanitizeInlineAlertImageUrl } from './alerts-fee
 export const ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024;
 export const ATTACHMENT_MAX_FILES = 4;
 
-const REJECTED_TYPE_MSG = 'Use a JPEG, PNG, GIF, WebP photo or a PDF (max 5MB).';
+const REJECTED_TYPE_MSG = 'Use a photo, a PDF, or a Word, Excel, or PowerPoint file (max 5MB).';
+
+const OFFICE_MIME = {
+    doc: 'application/msword',
+    xls: 'application/vnd.ms-excel',
+    ppt: 'application/vnd.ms-powerpoint',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+};
+
+const OFFICE_KIND = {
+    doc: 'word',
+    docx: 'word',
+    xls: 'excel',
+    xlsx: 'excel',
+    ppt: 'powerpoint',
+    pptx: 'powerpoint',
+};
+
+/** The name a person chose. Generated storage stems stay off the tile. */
+export function sanitizeDocumentLabel(raw) {
+    let text = String(raw || '').replace(/<[^>]+>/g, ' ').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
+    text = text.split(/[/\\]/).pop() || '';
+    if (!text || text.length > 80) return '';
+    if (/^(view attached pdf|view doc \d+|open pdf|pdf document|document)$/i.test(text)) return '';
+    if (/^(inline|feedback|admin|file)[_\s-]\d/i.test(text)) return '';
+    return text;
+}
 
 export function attachmentRejectMessage() {
     return REJECTED_TYPE_MSG;
@@ -38,8 +66,23 @@ function ascii(bytes, start, len) {
     return String.fromCharCode(...bytes.slice(start, start + len));
 }
 
-/** Identify real type from magic bytes. Returns { ext, mime } or null. */
-export function sniffAttachmentBytes(bytes) {
+function officeFromName(fileName) {
+    const ext = String(fileName || '').toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || '';
+    const kind = OFFICE_KIND[ext];
+    if (!kind || !OFFICE_MIME[ext]) return null;
+    return { ext, mime: OFFICE_MIME[ext], kind };
+}
+
+function officeFromZip(bytes) {
+    const text = new TextDecoder('latin1').decode(bytes.slice(0, Math.min(bytes.length, 8192)));
+    if (text.includes('word/')) return officeFromName('file.docx');
+    if (text.includes('xl/')) return officeFromName('file.xlsx');
+    if (text.includes('ppt/')) return officeFromName('file.pptx');
+    return null;
+}
+
+/** Identify real type from magic bytes. Returns { ext, mime, kind? } or null. */
+export function sniffAttachmentBytes(bytes, fileName = '') {
     const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
     if (b.length < 4) return null;
     if (bytesMatch(b, [0xFF, 0xD8, 0xFF])) return { ext: 'jpg', mime: 'image/jpeg' };
@@ -47,14 +90,16 @@ export function sniffAttachmentBytes(bytes) {
     const gif = ascii(b, 0, 6);
     if (gif === 'GIF87a' || gif === 'GIF89a') return { ext: 'gif', mime: 'image/gif' };
     if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WEBP') return { ext: 'webp', mime: 'image/webp' };
-    if (ascii(b, 0, 4) === '%PDF') return { ext: 'pdf', mime: 'application/pdf' };
+    if (ascii(b, 0, 4) === '%PDF') return { ext: 'pdf', mime: 'application/pdf', kind: 'pdf' };
+    if (bytesMatch(b, [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1])) return officeFromName(fileName);
+    if (bytesMatch(b, [0x50, 0x4B, 0x03, 0x04])) return officeFromZip(b);
     return null;
 }
 
 export async function sniffAttachmentFile(file) {
     if (!file || typeof file.size !== 'number') return null;
     if (file.size <= 0 || file.size > ATTACHMENT_MAX_BYTES) return null;
-    const headerLen = Math.min(16, file.size);
+    const headerLen = Math.min(8192, file.size);
     if (typeof file.slice !== 'function') return null;
     const blob = file.slice(0, headerLen);
     if (!blob || typeof blob.arrayBuffer !== 'function') return null;
@@ -64,7 +109,7 @@ export async function sniffAttachmentFile(file) {
     } catch {
         return null;
     }
-    return sniffAttachmentBytes(new Uint8Array(buf));
+    return sniffAttachmentBytes(new Uint8Array(buf), file.name || '');
 }
 
 export function randomAttachmentStem(prefix) {
@@ -131,6 +176,7 @@ export function classifyAttachmentUrl(url) {
     }
     const lower = withoutAppBase(path).toLowerCase();
     if (/\.pdf$/.test(lower)) return 'pdf';
+    if (/\.(docx?|xlsx?|pptx?)$/.test(lower)) return OFFICE_KIND[lower.match(/\.(docx?|xlsx?|pptx?)$/)[1]] || 'word';
     if (/\.(jpe?g|png|gif|webp)$/.test(lower) || lower.includes('/images/alerts/') || lower.includes('/images/schedules/')) return 'image';
     // Commuter uploads are only photos or PDFs. A storage link with no extension is still a photo.
     if (isStorageAttachmentHost(safe)) return 'image';
@@ -175,6 +221,7 @@ if (typeof window !== 'undefined') {
     window.attachmentPreviewHtml = attachmentPreviewHtml;
     window.randomAttachmentStem = randomAttachmentStem;
     window.attachmentRejectMessage = attachmentRejectMessage;
+    window.sanitizeDocumentLabel = sanitizeDocumentLabel;
     window.ATTACHMENT_MAX_BYTES = ATTACHMENT_MAX_BYTES;
     window.ATTACHMENT_MAX_FILES = ATTACHMENT_MAX_FILES;
 }

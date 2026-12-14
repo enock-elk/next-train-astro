@@ -2565,13 +2565,16 @@ const Admin = {
             sniff,
             isPdf: sniff.ext === 'pdf',
             fileName: `${stem}.${sniff.ext}`,
+            displayName: (typeof window.sanitizeDocumentLabel === 'function'
+                ? window.sanitizeDocumentLabel(file.name)
+                : '') || sniff.ext.toUpperCase(),
             metadata: { contentType: sniff.mime },
         };
     },
 
     uploadAlertImage: async (file, secret) => {
         const prepared = await Admin.prepareSafeUpload(file);
-        if (prepared.isPdf) throw new Error('Choose a photo, not a PDF.');
+        if (prepared.isPdf || prepared.sniff?.kind) throw new Error('Choose a photo, not a document.');
         if (file.size > 4 * 1024 * 1024) throw new Error('Photo is too large. Max 4MB.');
         const token = secret || await Admin.getAuthKey();
         if (!token) throw new Error('Sign in again to post.');
@@ -2618,8 +2621,8 @@ const Admin = {
         for (const file of chosen) {
             try {
                 const prepared = await Admin.prepareSafeUpload(file);
-                if (prepared.isPdf) {
-                    if (typeof showToast === 'function') showToast('Choose a photo, not a PDF.', 'error');
+                if (prepared.isPdf || prepared.sniff?.kind) {
+                    if (typeof showToast === 'function') showToast('Choose a photo, not a document.', 'error');
                     continue;
                 }
                 const url = await Admin.uploadAlertImage(file, secret);
@@ -2647,14 +2650,19 @@ const Admin = {
             : (notice || {})
     ),
 
-    inlineAttachmentHtml: function(url, isPdf) {
+    inlineAttachmentHtml: function(url, isPdf, label) {
         const safe = typeof window.sanitizeAttachmentDisplayUrl === 'function'
             ? window.sanitizeAttachmentDisplayUrl(url)
             : '';
         if (!safe) return '';
         const href = typeof escapeHTML === 'function' ? escapeHTML(safe) : safe;
-        if (isPdf) {
-            return `&nbsp;<a href="${href}" target="_blank" rel="noopener noreferrer" class="text-blue-500 dark:text-blue-400 underline font-bold px-1 inline-flex items-center gap-1">${Admin.icon('file', 'w-3.5 h-3.5')} View Attached PDF</a>&nbsp;`;
+        const kind = isPdf === true ? 'pdf' : (typeof isPdf === 'string' ? isPdf : '');
+        if (kind) {
+            const clean = (typeof window.sanitizeDocumentLabel === 'function'
+                ? window.sanitizeDocumentLabel(label)
+                : '') || (kind === 'pdf' ? 'PDF document' : 'Document');
+            const shown = typeof escapeHTML === 'function' ? escapeHTML(clean) : clean;
+            return `&nbsp;<a href="${href}" target="_blank" rel="noopener noreferrer" data-doc-name="${shown}" data-doc-kind="${kind}" class="text-blue-500 dark:text-blue-400 underline font-bold px-1 inline-flex items-center gap-1">${Admin.icon('file', 'w-3.5 h-3.5')} ${shown}</a>&nbsp;`;
         }
         return `<br><img src="${href}" data-nt-src="${href}" alt="" referrerpolicy="no-referrer" draggable="false" class="nt-composer-image" style="display:block;width:100%;max-width:100%;height:auto;min-height:4rem;white-space:normal;object-fit:contain;background:#f3f4f6;border-radius:12px;margin:8px 0"><br>`;
     },
@@ -2710,7 +2718,8 @@ const Admin = {
                 ? window.renderLazyPosterHtml(laid.imageUrls)
                 : '';
             if (typeof window.renderAlertVideoMarkup === 'function') media += window.renderAlertVideoMarkup(laid.videoUrls);
-            if (typeof window.renderAlertPdfMarkup === 'function') media += window.renderAlertPdfMarkup(laid.pdfUrls);
+            if (typeof window.renderAlertPdfMarkup === 'function') media += window.renderAlertPdfMarkup(laid.pdfUrls, laid.pdfNames);
+            if (typeof window.renderOfficeFileMarkup === 'function') media += window.renderOfficeFileMarkup(laid.officeItems);
             if (media && laid.imageUrls.length) {
                 media = media.replace(
                     /class="[^"]*"(\s+data-alert-media)/,
@@ -18748,7 +18757,7 @@ const Admin = {
                             <div>
                                 <label for="admin-reply-guide-files" class="block text-[11px] font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-1.5">Attachments for this draft</label>
                                 <p class="text-[11px] text-gray-500 dark:text-gray-400 leading-snug mb-2">Photos or PDFs the AI should read with your note (ticket photos, notices, screenshots).</p>
-                                <input id="admin-reply-guide-files" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" multiple class="block w-full text-xs text-gray-600 dark:text-gray-300" />
+                                <input id="admin-reply-guide-files" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" multiple class="block w-full text-xs text-gray-600 dark:text-gray-300" />
                                 <p id="admin-reply-guide-files-meta" class="mt-2 text-[10px] text-gray-500 dark:text-gray-400"></p>
                             </div>
                         </div>
@@ -20097,7 +20106,7 @@ const Admin = {
                                 if (labelEl) labelEl.innerHTML = originalLabel;
                                 try {
                                     const url = await window.firebaseGetDownloadURL(uploadTask.snapshot.ref);
-                                    if (!editor || !Admin.placeComposerAttachment(editor, url, isPdf, savedRange)) {
+                                    if (!editor || !Admin.placeComposerAttachment(editor, url, prepared.sniff?.kind || isPdf, savedRange, prepared.displayName)) {
                                         if (typeof showToast === 'function') showToast("Failed to insert attachment link", "error");
                                         this.value = '';
                                         return;
@@ -20703,7 +20712,7 @@ const Admin = {
         const sep = `<div class="w-px h-4 bg-gray-300 dark:bg-gray-600 my-auto mx-0.5 shrink-0"></div>`;
         const media = fileInputId
             ? `<button type="button" id="${fileLabelId}" onmousedown="event.preventDefault(); Admin.saveCursorRange();" ontouchstart="Admin.saveCursorRange()" onclick="Admin.pickMediaSource('${fileInputId}', '${id}')" class="shrink-0 px-2 py-1 text-xs font-medium text-purple-600 dark:text-purple-400 hover:bg-gray-200 dark:hover:bg-gray-600 rounded flex items-center justify-center gap-1 focus:outline-none cursor-pointer whitespace-nowrap" title="Add up to ${Admin.composerImageMax || 10} photos, a GIF, a PDF, or a YouTube / Vimeo / video link">${Admin.icon('paperclip', 'w-3.5 h-3.5')} Media</button>
-                            <input type="file" id="${fileInputId}" class="hidden" accept="image/*,.pdf" multiple>`
+                            <input type="file" id="${fileInputId}" class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" multiple>`
             : '';
         const alignL = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h16"></path></svg>';
         const alignC = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M7 12h10M4 18h16"></path></svg>';
@@ -21012,10 +21021,11 @@ const Admin = {
         slot.classList.add('hidden');
     },
 
-    placeComposerAttachment: (editor, url, isPdf, savedRange) => {
+    placeComposerAttachment: (editor, url, isPdf, savedRange, label) => {
         if (!editor) return false;
-        if (!isPdf && Admin.addComposerImage(editor, url)) return true;
-        const htmlToInsert = Admin.inlineAttachmentHtml(url, isPdf);
+        const kind = isPdf === true ? 'pdf' : (typeof isPdf === 'string' ? isPdf : '');
+        if (!kind && Admin.addComposerImage(editor, url)) return true;
+        const htmlToInsert = Admin.inlineAttachmentHtml(url, kind || 'pdf', label);
         if (!htmlToInsert) return false;
         Admin.focusEditorSafely(editor);
         if (savedRange) {
@@ -24410,7 +24420,7 @@ const Admin = {
                                 if (labelEl) labelEl.innerHTML = originalLabel;
                                 try {
                                     const url = await window.firebaseGetDownloadURL(uploadTask.snapshot.ref);
-                                    if (!editor || !Admin.placeComposerAttachment(editor, url, isPdf, savedRange)) {
+                                    if (!editor || !Admin.placeComposerAttachment(editor, url, prepared.sniff?.kind || isPdf, savedRange, prepared.displayName)) {
                                         if (typeof showToast === 'function') showToast("Failed to insert attachment link", "error");
                                         this.value = '';
                                         return;
@@ -25735,7 +25745,7 @@ const Admin = {
                                 if (labelEl) labelEl.innerHTML = originalLabel;
                                 try {
                                     const url = await window.firebaseGetDownloadURL(uploadTask.snapshot.ref);
-                                    if (!editor || !Admin.placeComposerAttachment(editor, url, isPdf, savedRange)) {
+                                    if (!editor || !Admin.placeComposerAttachment(editor, url, prepared.sniff?.kind || isPdf, savedRange, prepared.displayName)) {
                                         if (typeof showToast === 'function') showToast("Failed to insert attachment link", "error");
                                         this.value = '';
                                         return;

@@ -2362,13 +2362,15 @@ body.nav-bottom:not(.nt-immersive) #sidenav {
 #alerts-channel-scroll {
   background-color: transparent !important;
 }
-/* Alerts sits on the flat canvas like Community. The shared doodle stays
-   for Feedback Hub. */
+/* Same wash and doodle as the Community feed (CommunityView.astro). */
 #alerts-channel-wallpaper {
-  background-color: var(--nt-canvas);
+  background-color: color-mix(in srgb, var(--nt-text) 16%, var(--nt-canvas));
+}
+html.dark #alerts-channel-wallpaper {
+  background-color: color-mix(in srgb, #000 14%, var(--nt-canvas));
 }
 #alerts-channel-wallpaper::before {
-  opacity: 0;
+  opacity: 0.11;
 }
 #alerts-channel header {
   background-color: var(--nt-chrome-header) !important;
@@ -5189,6 +5191,7 @@ html.dark .nt-card-meta {
 [data-header-dest] {
   color: var(--nt-text) !important;
   font-weight: 800;
+  text-transform: uppercase;
 }
 #modal-list > .flex {
   border: 1px solid color-mix(in srgb, var(--nt-text) 14%, transparent);

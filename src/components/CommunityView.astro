@@ -560,14 +560,25 @@
     background-color: var(--nt-canvas) !important;
     border-bottom-color: var(--nt-border-subtle) !important;
   }
+  /* One tinted pill so the name, unread badge and chevron read as a single
+     touch target. */
   #community-route-trigger {
-    background-color: transparent !important;
-    border-color: transparent !important;
+    background-color: color-mix(in srgb, var(--nt-primary) 9%, var(--nt-surface)) !important;
+    border-color: color-mix(in srgb, var(--nt-primary) 22%, var(--nt-border)) !important;
     box-shadow: none !important;
-    padding-left: 0.25rem;
+    padding: 0.375rem 0.375rem 0.375rem 0.75rem;
+    border-radius: 9999px;
   }
-  #community-route-trigger:hover {
-    background-color: color-mix(in srgb, var(--nt-text) 5%, transparent) !important;
+  #community-route-trigger:hover,
+  #community-route-dropdown.is-open #community-route-trigger {
+    background-color: color-mix(in srgb, var(--nt-primary) 15%, var(--nt-surface)) !important;
+  }
+  #community-route-chevron {
+    box-sizing: content-box;
+    padding: 0.25rem;
+    border-radius: 9999px;
+    color: var(--nt-primary);
+    background-color: color-mix(in srgb, var(--nt-primary) 14%, transparent);
   }
   .community-day-chip {
     font-size: 0.6875rem;

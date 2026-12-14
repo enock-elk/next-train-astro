@@ -805,7 +805,7 @@ function fillPlannerFareBreakdown(trip, { km, crowKm, zone, fare } = {}) {
         : fare.dayType === 'sunday' ? 'Sunday'
         : fare.dayType === 'public_holiday' ? 'Public holiday'
         : 'Weekday';
-    const depLabel = fare.depTime ? compactTime(fare.depTime) : '';
+    const depLabel = fare.depTime ? formatTimeDisplay(compactTime(fare.depTime)) : '';
     const peakLabel = fare.alwaysDiscount
         ? '50% all day'
         : (fare.isOffPeak ? 'Off-peak' : 'Peak');

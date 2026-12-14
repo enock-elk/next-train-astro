@@ -879,9 +879,10 @@ export function buildGridOrderWriteRecord({ order, via, action, updatedAt, updat
 
 export function formatTimeDisplay(timeStr) {
     if (!isRealTime(timeStr)) return "--:--";
-    const s = String(timeStr).trim();
-    const parts = s.split(':');
-    return `${parts[0]}:${parts[1]}`;
+    const parts = String(timeStr).trim().split(':');
+    const hour = parseInt(parts[0], 10);
+    const minute = parseInt(parts[1], 10);
+    return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
 /**

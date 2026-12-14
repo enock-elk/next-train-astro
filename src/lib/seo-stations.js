@@ -5,7 +5,7 @@
  * upcoming-trains modal, but static full-day lists for crawlers.
  */
 import { ROUTES, getCorridorLabel } from './config.js';
-import { shortSharedSourceLabel, timeToSeconds } from './utils.js';
+import { shortSharedSourceLabel, timeToSeconds, formatTimeDisplay } from './utils.js';
 import {
   displayRouteName,
   gridStationLabel,
@@ -163,7 +163,7 @@ export function departuresOnSheet(db, sheetKey, stationName, boardDestLabel) {
       if (i === fromIdx) {
         trains.set(trainId, {
           trainId,
-          departureTime: clock,
+          departureTime: formatTimeDisplay(clock),
           departureSec: timeToSeconds(String(row[trainId]).trim()),
           actualDestination: null,
           continued: false,

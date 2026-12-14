@@ -5,6 +5,7 @@
  * The click stays in the app. A live train opens Map even when that tab is off.
  */
 import { DYNAMIC_BASE_URL, ROUTES } from './config.js';
+import { formatTimeDisplay } from './utils.js';
 import { noticeQuotePlain } from './feedback-quote.js';
 import {
     alertPhotoIndex,
@@ -67,7 +68,9 @@ export function describeShareUrl(href) {
     }
     const planner = parsePlannerDeepLink(search);
     if (planner?.from && planner?.to) {
-        const time = compactTime(planner.time);
+        const stored = compactTime(planner.time);
+        const shown = stored ? formatTimeDisplay(stored) : '';
+        const time = shown && shown !== '--:--' ? shown : stored;
         let label = `${titleStation(planner.from)} → ${titleStation(planner.to)}`;
         if (time) label += ` • ${time}`;
         const day = dayWord(planner.day);

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.14.7': [
+        'Clock times show a leading zero, so 6:43 reads 06:43 on the board, the upcoming list, the planner, share chips, and station departure lists. The timetable grid and its download keep the times as stored. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.14.6': [
         'See next available day sits closer to the departed notice and the trip card. Trip fare is a hairline row, not a filled button. In the timetable, each row uses one shade across the station column and the times, and the left and right scroll fades use the same strength. Dev Hub uses the pack: canvas sheet, surface cards, sentence-case tiles. Taps, badges, and panels are unchanged. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

@@ -1317,7 +1317,8 @@ export const Renderer = {
                                 : `<button type="button" class="nt-expr-btn text-[10px] font-black tracking-wide text-[#7f1d1d] dark:text-red-400 underline decoration-dotted focus:outline-none" data-expr-skip="1" data-expr-station="${escapeHTML(shownStation)}" data-expr-train="${escapeHTML(String(col))}" aria-label="Train ${escapeHTML(String(col))} does not stop at ${escapeHTML(shownStation)}">EXPR</button>`;
                         } else if (val !== "-") {
                             if (isRealTime(val)) {
-                                val = formatTimeDisplay(val); 
+                                const parts = String(val).trim().split(':');
+                                val = `${parts[0]}:${parts[1]}`;
                             } else {
                                 val = "-";
                             }

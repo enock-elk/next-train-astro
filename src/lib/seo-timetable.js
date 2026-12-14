@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FARE_CONFIG, ROUTES } from './config.js';
 import { getGridOrderManifest, orderGridTrainIds } from './grid-order.js';
-import { isRealTime, isExpressSkip, isVariantStationName, timeToSeconds, flattenPublicHolidays } from './utils.js';
+import { isRealTime, isExpressSkip, isVariantStationName, timeToSeconds, flattenPublicHolidays, formatTimeDisplay } from './utils.js';
 import { displayRouteName, gridStationLabel, stationLabel, wcRoutesWithHolidaySheets } from './seo-routes.js';
 import { buildBreadcrumbList, clipMetaDescription } from './seo-meta.js';
 import {
@@ -337,11 +337,11 @@ export function extractSeoGrid(db, sheetKey, originName, options = {}) {
         stations,
         trainIds,
         cells,
-        first,
-        last,
+        first: first ? formatTimeDisplay(first) : first,
+        last: last ? formatTimeDisplay(last) : last,
         originStation,
         destStation,
-        departures: departuresFromRow(originRow, trainIds),
+        departures: departuresFromRow(originRow, trainIds).map((t) => formatTimeDisplay(t)),
         lastUpdated: rawEffective || null,
         effectiveFrom: effectiveFrom || null,
     };

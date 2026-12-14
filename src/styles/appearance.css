@@ -2384,13 +2384,18 @@ body.nav-bottom:not(.nt-immersive) #sidenav {
 #alerts-channel-scroll {
   background-color: transparent !important;
 }
-/* Alerts sits on the flat canvas like Community. The shared doodle stays
-   for Feedback Hub. */
-#alerts-channel-wallpaper {
-  background-color: var(--nt-canvas);
+/* Alerts keeps main's wallpaper: header colour mixed into the canvas, and
+   the shared doodle. Lab Classic uses a grey header, so this sheet borrows
+   main's Classic header and canvas. Other packs already share those tokens,
+   in light and in dark. Community and Feedback Hub keep their own washes. */
+html:not(.dark):not([data-colour-pack]) #alerts-channel-wallpaper,
+html[data-colour-pack="classic"]:not(.dark) #alerts-channel-wallpaper {
+  background-color: color-mix(in srgb, #1d4ed8 16%, #e8eef4);
 }
-#alerts-channel-wallpaper::before {
-  opacity: 0;
+html.dark:not([data-colour-pack]) #alerts-channel-wallpaper,
+html.dark[data-colour-pack="classic"] #alerts-channel-wallpaper,
+html[data-colour-pack="classic"].dark #alerts-channel-wallpaper {
+  background-color: color-mix(in srgb, #0b1f3a 16%, #07090d);
 }
 #alerts-channel header {
   background-color: var(--nt-chrome-header) !important;

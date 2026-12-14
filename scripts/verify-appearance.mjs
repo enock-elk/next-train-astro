@@ -368,6 +368,9 @@ assert(
 );
 assert(css.includes('mask-image'), 'alerts wallpaper tiles via mask-image so pack tokens colour it');
 assert(css.includes('color-mix(in srgb, var(--nt-chrome-header) 16%, var(--nt-canvas))'), 'alerts wallpaper wash follows chrome + canvas');
+assert(css.includes('color-mix(in srgb, #1d4ed8 16%, #e8eef4)'), 'Classic light alerts wash matches main');
+assert(css.includes('color-mix(in srgb, #0b1f3a 16%, #07090d)'), 'Classic dark alerts wash matches main');
+assert(!/#alerts-channel-wallpaper::before\s*\{[^}]*opacity:\s*0\s*;/.test(css), 'alerts doodle stays on');
 assert(css.includes('border-top-left-radius: 0.85rem'), 'alert strip follows the card’s top corners');
 assert(/nt-alert-strip-info \{\s*background-color: color-mix\(in srgb, var\(--nt-primary\)/.test(css), 'info strip is a quiet primary wash');
 assert(!/nt-alert-strip-info \{\s*background-color: #2563eb/.test(css), 'info strip is no longer a solid blue banner');

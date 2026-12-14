@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.14.5': [
+        'Alerts uses the same wallpaper as main. The wash is the header colour mixed 16 percent into the canvas, and the doodle stays at the shared opacity. Lab Classic keeps the grey header, so this sheet borrows the main Classic header and canvas for that wash only. Midnight, Contrast, Signal, and Earthy already share those tokens, in light and in dark. Community and Feedback Hub keep their own washes. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.14.4': [
         'V11 is the quieter lab look. The header sits on the page colour, and blue is for buttons. The home route name uses the line colour, darkened or lightened when that hue would be hard to read. Station names on the board use title case. Trip fare is a button. See next available day sits under the All trains departed notice. Show Next Train stays in title case. Commuter What\'s New lists the bar, the route colour, station names, the fare button, and the next-day notice. forceShow stays false. No new database read.',
     ],

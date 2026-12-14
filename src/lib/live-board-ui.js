@@ -471,11 +471,8 @@ export function openFareModal(fareDetails, routeIdOverride) {
         modal.className = 'fixed inset-0 bg-black/80 z-[140] hidden flex items-center justify-center p-2 backdrop-blur-sm transition-opacity duration-300';
         modal.innerHTML = `
             <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md flex flex-col transform transition-transform duration-300 scale-95 max-h-[85vh]">
-                <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-white dark:bg-gray-800 rounded-t-2xl shrink-0">
+                <div class="p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 rounded-t-2xl shrink-0">
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white flex flex-col items-start justify-center" id="fare-zone-badge">Ticket Prices</h3>
-                    <button type="button" id="fare-modal-x-btn" class="p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none" aria-label="Close">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                    </button>
                 </div>
                 <div class="p-6 overflow-y-auto flex-grow text-gray-700 dark:text-gray-300">
                     <div id="fare-table-content" class="space-y-0"></div>
@@ -487,7 +484,6 @@ export function openFareModal(fareDetails, routeIdOverride) {
                 </div>
             </div>`;
         document.body.appendChild(modal);
-        document.getElementById('fare-modal-x-btn')?.addEventListener('click', () => closeFareModal());
         document.getElementById('fare-modal-close-btn')?.addEventListener('click', () => closeFareModal());
     }
 

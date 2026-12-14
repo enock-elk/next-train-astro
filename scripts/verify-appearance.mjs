@@ -306,12 +306,13 @@ const plannerModals = readFileSync(new URL('../src/components/PlannerModals.astr
 assert(plannerModals.includes('id="planner-train-sheet-modal"') && plannerModals.includes('flex-1 min-h-0 flex flex-col'), 'full train sheet fills the screen');
 assert(!plannerModals.includes('h-[min(96dvh,100%)]'), 'full train sheet is not capped short of the screen');
 assert(!plannerModals.includes('max-h-[58dvh]'), 'trip planner tips are not capped short of the card');
-assert(plannerModals.includes('id="close-help-btn"') && plannerModals.includes('text-gray-700 dark:text-gray-200'), 'Tips close uses ink on a chip');
+assert(!plannerModals.includes('id="close-help-btn"'), 'Trip Planner Tips closes with Got it only');
+assert(plannerModals.includes('Got it'), 'Trip Planner Tips keeps Got it');
 assert(!plannerModals.includes('text-gray-50 hover:text-gray-700'), 'Tips close is not white-on-white');
 
 const fareUi = readFileSync(new URL('../src/lib/live-board-ui.js', import.meta.url), 'utf8');
-assert(!fareUi.includes('text-gray-50 hover:text-gray-900'), 'fare close is not white-on-white');
-assert(fareUi.includes('text-gray-700 dark:text-gray-200 hover:bg-gray-300'), 'fare close uses ink on a chip');
+assert(!fareUi.includes('id="fare-modal-x-btn"'), 'Ticket Prices closes with the bottom Close only');
+assert(fareUi.includes('id="fare-modal-close-btn"'), 'Ticket Prices keeps the Close bar');
 
 const mapApp = readFileSync(new URL('../public/js/map-app.js', import.meta.url), 'utf8');
 assert(mapApp.includes('ntCartoVoyagerUrl'), 'network map uses ntCartoVoyagerUrl');

@@ -4,7 +4,7 @@
 /**
  * App version scheme: V{major}_{MM.DD}.{n}
  *
- * - major: product generation (currently 10)
+ * - major: product generation (currently 11)
  * - MM.DD: calendar date of this development session (use today's date)
  * - n: deployment counter for that date (1 = first ship that day)
  *
@@ -14,7 +14,7 @@
  * Changelog / What’s New is optional: skip both, or write only "no release notes."
  * Always add ADMIN_CHANGELOG[APP_VERSION] (System Health Build notes).
  */
-export const APP_VERSION = "V10_12.14.4";
+export const APP_VERSION = "V11_12.14.4";
 
 /** Public support channels (About modal, lifeboat help.html, Safe Mode). */
 export const SUPPORT_EMAIL = 'admin@nexttrain.co.za';
@@ -997,6 +997,19 @@ export const HERC_KOED_JUNCTIONS = ['KOEDOESPOORT', 'HERCULES'];
 // comma, a period, or a hyphen. Do not explain strategy or "we fixed."
 // Leave every forceShow false. Never auto-open What's New over the welcome screen.
 export const CHANGELOG_DATA = [
+    {
+        id: "V11_12.14.4",
+        title: "A quieter look",
+        date: "14 Dec 2026",
+        forceShow: false,
+        features: [
+            "The top bar matches the page. Blue is for buttons.",
+            "The route name on the home board uses the colour of that line.",
+            "Station names on the board read in title case.",
+            "Trip fare is a button, with the price on the button.",
+            "When every train has left, See next available day sits under that notice."
+        ]
+    },
     {
         id: "V10_11.20.3",
         title: "Monthly fares",

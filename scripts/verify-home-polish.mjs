@@ -218,9 +218,13 @@ assert(hub.includes("if (!latest?.forceShow) return"), 'What’s New auto-open i
 assert(hub.includes('verLabel.textContent = APP_VERSION'), 'sidenav version always paints APP_VERSION');
 assert(hub.includes('getChangelogVersionId(latest)'), 'unread What’s New badge still uses the latest public card id');
 assert(hub.includes('changelogDotVisible'), 'What’s New dot follows a detailed listing, not the version chip');
-assert(changelogDotVisible('', 'V10_11.20.3') === true, 'an unseen detailed listing for this build shows the dot');
-assert(changelogDotVisible('V10_11.20.3', 'V10_11.20.3') === false, 'opening that listing clears the dot');
-assert(changelogDotVisible('', APP_VERSION) === false, 'a version bump with no new listing hides the dot');
+assert(changelogDotVisible('', APP_VERSION) === true, 'an unseen V11 listing for this build shows the dot');
+assert(changelogDotVisible(APP_VERSION, APP_VERSION) === false, 'opening the V11 listing clears the dot');
+assert(changelogDotVisible('', 'V10_12.14.4') === false, 'a version bump with no new listing hides the dot');
+assert(wn('V11_12.14.4').title === 'A quieter look', 'V11 What\'s New names the quieter look');
+assert(wn('V11_12.14.4').features.some((f) => f.includes('colour of that line')), 'V11 What\'s New mentions the route colour');
+assert(wn('V11_12.14.4').features.some((f) => f.includes('Trip fare is a button')), 'V11 What\'s New mentions the fare button');
+assert(wn('V11_12.14.4').forceShow === false, 'V11 What\'s New does not auto-open');
 assert(changelogDotVisible('', 'V10_12.09.2', [{ id: 'V10_12.09.2', features: ['no release notes.'] }]) === false, 'a no-release-notes card does not light the dot');
 assert(hub.includes("from './feedback-contact.js'"), 'hub validates optional contact');
 assert(hub.includes('paintContactField'), 'hub paints contact validity on input and submit');

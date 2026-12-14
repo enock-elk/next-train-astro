@@ -1,5 +1,13 @@
 # Changelog
 
+## V11_12.14.4
+
+- The top bar matches the page. Blue is for buttons.
+- The route name on the home board uses the colour of that line.
+- Station names on the board read in title case.
+- Trip fare is a button, with the price on the button.
+- When every train has left, See next available day sits under that notice.
+
 ## V10_12.04.2 — no release notes
 
 ## V10_12.04.1 — no release notes

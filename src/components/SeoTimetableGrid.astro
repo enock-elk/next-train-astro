@@ -219,13 +219,16 @@ const effectiveFrom = grid?.effectiveFrom || '';
 <script>
   function bindSeoTimetableEdges() {
     const narrow = window.matchMedia('(max-width: 840px)');
-    document.querySelectorAll('[data-seo-tt-scroll]').forEach((wrap) => {
+    document.querySelectorAll('[data-seo-tt-scroll]').forEach((node) => {
+      if (!(node instanceof HTMLElement)) return;
+      const wrap = node;
       const frame = wrap.parentElement;
       if (!frame || frame.dataset.bound === '1') return;
       frame.dataset.bound = '1';
+      const cells = () => [...wrap.querySelectorAll('thead th:first-child, tbody th')].filter((el): el is HTMLElement => el instanceof HTMLElement);
       const fitStations = () => {
-        const cells = wrap.querySelectorAll('thead th:first-child, tbody th');
-        cells.forEach((el) => {
+        const heads = cells();
+        heads.forEach((el) => {
           el.style.width = '';
           el.style.minWidth = '';
           el.style.maxWidth = '';
@@ -235,13 +238,13 @@ const effectiveFrom = grid?.effectiveFrom || '';
         probe.style.cssText = 'position:absolute;left:-9999px;top:0;white-space:nowrap;font:700 13px system-ui,sans-serif;';
         document.body.appendChild(probe);
         let widest = 0;
-        cells.forEach((el) => {
+        heads.forEach((el) => {
           probe.textContent = (el.textContent || '').trim();
           widest = Math.max(widest, probe.offsetWidth);
         });
         probe.remove();
         const px = Math.min(Math.max(widest + 20, 72), 132);
-        cells.forEach((el) => {
+        heads.forEach((el) => {
           el.style.width = `${px}px`;
           el.style.minWidth = `${px}px`;
           el.style.maxWidth = `${px}px`;

@@ -1135,7 +1135,7 @@ export const Renderer = {
         const stationHeadLabel = isExport ? 'Station' : '<div class="w-max max-w-[140px] truncate">Station</div>';
         
         let tableClass = isExport ? (showRightAnchor ? 'export-compact' : '') : 'bg-white dark:bg-gray-900';
-        let theadClass = isExport ? '' : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-200'; 
+        let theadClass = isExport ? '' : 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-200'; 
         let stickyHeaderClass = isExport ? '' : 'bg-gray-200 dark:bg-gray-700 border-gray-300 dark:border-gray-600'; 
         let borderClass = isExport ? '' : 'border-gray-300 dark:border-gray-700';
         let tbodyClass = isExport ? '' : 'bg-white dark:bg-gray-900';
@@ -1292,9 +1292,13 @@ export const Renderer = {
                 currentStickyCellClass = 'nt-station-col bg-gray-200 dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white';
             }
 
-            let rowClass = shadeWholeRow && !isExport
-                ? 'bg-gray-100 dark:bg-gray-800'
-                : (isSelectedRow ? 'bg-blue-50 dark:bg-blue-900/20' : (isZebra && !isExport ? 'bg-gray-50 dark:bg-gray-800/40' : ''));
+            let rowClass = '';
+            if (!isExport) {
+                if (shadeWholeRow) rowClass = 'bg-gray-100 dark:bg-gray-800';
+                else if (isSelectedRow) rowClass = 'bg-blue-100 dark:bg-blue-800';
+                else if (isZebra) rowClass = 'bg-gray-200 dark:bg-gray-700';
+                else rowClass = 'bg-gray-100 dark:bg-gray-800';
+            }
             if (isZebra && isExport) rowClass += ' export-zebra';
             if (shadeWholeRow && isExport) rowClass += ' export-disrupted-row';
             const disrRowAttrs = (!isExport && isDisruptedRow)

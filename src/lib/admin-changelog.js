@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.14.6': [
+        'See next available day sits closer to the departed notice and the trip card. Trip fare is a hairline row, not a filled button. In the timetable, each row uses one shade across the station column and the times, and the left and right scroll fades use the same strength. Dev Hub uses the pack: canvas sheet, surface cards, sentence-case tiles. Taps, badges, and panels are unchanged. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.14.5': [
         'Alerts uses the same wallpaper as main. The wash is the header colour mixed 16 percent into the canvas, and the doodle stays at the shared opacity. Lab Classic keeps the grey header, so this sheet borrows the main Classic header and canvas for that wash only. Midnight, Contrast, Signal, and Earthy already share those tokens, in light and in dark. Community and Feedback Hub keep their own washes. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

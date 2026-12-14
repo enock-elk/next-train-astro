@@ -1073,10 +1073,10 @@ html.dark .nt-grid-edge-fade-times {
   box-shadow: none;
 }
 .nt-grid-frame.can-scroll-x-start #grid-container .nt-station-scroll-shade {
-  box-shadow: 4px 0 8px -6px rgba(15, 23, 42, 0.28);
+  box-shadow: none;
 }
 html.dark .nt-grid-frame.can-scroll-x-start #grid-container .nt-station-scroll-shade {
-  box-shadow: 4px 0 10px -6px rgba(0, 0, 0, 0.5);
+  box-shadow: none;
 }
 /* Same edge darkening as the timetable, turned on its side. It sits just
    above the bottom bar and only while #app-scroll still has more below. */
@@ -1622,6 +1622,14 @@ html.dark .nt-brief-fact dd {
 }
 .planner-next-day-cta {
   display: flex;
+  margin-top: 0.35rem !important;
+  margin-bottom: 0.35rem !important;
+}
+#planner-results-list > .planner-notice {
+  margin-bottom: 0;
+}
+#planner-results-list > .planner-next-day-cta + * {
+  margin-top: 0.5rem !important;
 }
 /* Notices are a flat tint of their tone on the card colour, no edge. */
 .planner-notice {
@@ -1649,24 +1657,24 @@ html[data-colour-pack="earthy"] .planner-notice-schedule { --nt-notice-tone: var
   justify-content: space-between;
   gap: 0.75rem;
   width: 100%;
-  margin-top: 0.85rem;
-  min-height: 2.75rem;
-  padding: 0.65rem 0.9rem;
+  margin-top: 0.55rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.75rem;
   border: 0;
   border-radius: var(--nt-radius-control);
-  background-color: var(--nt-tonal);
-  color: var(--nt-tonal-fg);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-primary) 38%, var(--nt-border));
+  background-color: transparent;
+  color: var(--nt-text);
+  box-shadow: inset 0 0 0 1px var(--nt-border);
   line-height: 1.2;
   cursor: pointer;
 }
 .planner-trip-fare:hover {
-  background-color: var(--nt-tonal-hover);
+  background-color: color-mix(in srgb, var(--nt-text) 5%, transparent);
 }
 html[data-colour-pack="earthy"] .planner-trip-fare {
-  background-color: color-mix(in srgb, var(--nt-text) 8%, var(--nt-surface));
+  background-color: transparent;
   color: var(--nt-text);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 32%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 22%, transparent);
 }
 #planner-input-section,
 #planner-from-search,
@@ -1748,6 +1756,45 @@ html.dark #admin-reply-guide-modal textarea,
 html.dark #admin-write-text {
   background-color: #243044 !important;
   border-color: #3d4f66;
+}
+/* Dev Hub uses the same pack as the app: canvas sheet, surface cards,
+   sentence-case tiles. Layout, taps, and badges stay as they are. */
+#dev-modal > div {
+  background-color: var(--nt-canvas) !important;
+  color: var(--nt-text);
+  border-radius: 1.25rem;
+}
+#dev-modal > div > .border-b {
+  border-color: var(--nt-border) !important;
+}
+#dev-modal h3 {
+  color: var(--nt-text);
+  letter-spacing: -0.01em;
+}
+#dev-modal .uppercase.tracking-wider,
+#dev-modal .uppercase.tracking-widest {
+  letter-spacing: 0;
+  text-transform: none;
+}
+#dev-modal [id$="-panel"],
+#dev-modal .admin-inner-tile {
+  background-color: var(--nt-surface);
+  border-color: var(--nt-border);
+  box-shadow: none;
+  color: var(--nt-text);
+}
+#dev-modal .admin-grid-view > div:not(#operator-brief-slot):not(.hidden):not([data-admin-shell="empty"]):not([data-admin-subview="true"]) {
+  background-color: var(--nt-surface) !important;
+  border: 1px solid var(--nt-border) !important;
+  border-radius: var(--nt-radius-card, 1rem) !important;
+  box-shadow: none !important;
+}
+#dev-modal #telemetry-metrics-tray,
+#dev-modal #telemetry-panel .bg-gray-50,
+#dev-modal #telemetry-panel .dark\:bg-gray-800\/50 {
+  background-color: color-mix(in srgb, var(--nt-text) 4%, var(--nt-surface)) !important;
+  border-color: var(--nt-border) !important;
+  box-shadow: none !important;
 }
 /* In-app menus keep a native select for the value. It must not paint a second control on iPad. */
 select.nt-native-select {

@@ -485,7 +485,7 @@ assert(hubModals.includes('id="cache-clear-modal"'), 'Check for Updates has a co
 assert(hubModals.includes('id="phone-reset-modal"') && hubModals.indexOf('phone-reset-modal') < hubModals.indexOf('M19 7l-.867 12.142A2'), 'Reset this App uses the same icon sheet as Check for Updates');
 assert(hubModals.includes('id="account-signout-modal"'), 'Sign out opens a confirm sheet');
 assert(!hubModals.includes('id="account-signout-confirm"'), 'Sign out no longer expands inside Account');
-assert(/\.planner-trip-fare \{[\s\S]*?background-color: var\(--nt-tonal\)/.test(css), 'Trip fare is a tonal button');
+assert(/\.planner-trip-fare \{[\s\S]*?background-color: transparent/.test(css), 'Trip fare is a quiet hairline button');
 assert(css.includes('html[data-colour-pack="earthy"] .planner-trip-fare'), 'Earthy Trip fare keeps a visible edge');
 assert(hubModals.includes('id="cache-clear-confirm-btn"'), 'Check for Updates confirm has Update');
 assert(hubModals.includes('This downloads the latest app onto this phone, then restarts Next Train.'), 'Check for Updates confirm explains the restart');

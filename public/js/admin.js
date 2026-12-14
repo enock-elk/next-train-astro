@@ -10149,7 +10149,7 @@ const Admin = {
                     .admin-grid-view > #telemetry-panel { overflow: hidden !important; }
                     .admin-grid-view > #telemetry-panel [id$="-header-btn"] { overflow: hidden; }
                     .admin-grid-view > #telemetry-panel #telemetry-last-sync { display: none !important; }
-                    .admin-grid-view > div:not(.hidden):not(:empty):not([data-admin-shell="empty"]):not([data-admin-subview="true"]):hover { transform: scale(1.02); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); border-color: #3b82f6; }
+                    .admin-grid-view > div:not(.hidden):not(:empty):not([data-admin-shell="empty"]):not([data-admin-subview="true"]):hover { transform: none; box-shadow: none; border-color: color-mix(in srgb, var(--nt-primary) 35%, var(--nt-border)); background: color-mix(in srgb, var(--nt-primary) 6%, var(--nt-surface)); }
                     .admin-grid-view > div [id$="-body"] { display: none !important; }
                     .admin-grid-view > div [id$="-header-btn"] { flex-direction: column; justify-content: center; height: 100%; align-items: center; text-align: center; margin-bottom: 0 !important; position: relative; overflow: visible; }
                     .admin-grid-view > div [id$="-header-btn"] > span:not(.admin-unread-badge) { flex-direction: column; align-items: center; width: 100%; display: flex; }
@@ -10185,34 +10185,36 @@ const Admin = {
                       justify-content: center;
                       align-items: center;
                       cursor: pointer;
-                      background: #fff;
-                      border: 1px solid #e5e7eb;
-                      border-radius: 0.75rem;
-                      box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
+                      background: var(--nt-surface);
+                      border: 1px solid var(--nt-border);
+                      border-radius: var(--nt-radius-card, 1rem);
+                      box-shadow: none;
                       padding: 1rem;
-                      transition: transform 0.2s, box-shadow 0.2s;
-                      color: #64748b;
+                      transition: background-color 0.15s ease, border-color 0.15s ease;
+                      color: var(--nt-text);
                     }
                     .dark .admin-inner-tile {
-                      background: #1f2937;
-                      border-color: #374151;
-                      color: #94a3b8;
+                      background: var(--nt-surface);
+                      border-color: var(--nt-border);
+                      color: var(--nt-text);
                     }
                     .admin-inner-tile:hover {
-                      transform: scale(1.02);
-                      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-                      border-color: #3b82f6;
+                      transform: none;
+                      box-shadow: none;
+                      border-color: color-mix(in srgb, var(--nt-primary) 35%, var(--nt-border));
+                      background: color-mix(in srgb, var(--nt-primary) 6%, var(--nt-surface));
                     }
                     .admin-inner-tile .admin-tile-icon { margin-bottom: 8px; }
                     .admin-inner-tile .admin-tile-icon svg { width: 1.75rem; height: 1.75rem; }
                     .admin-inner-tile > span > span:not(.admin-tile-icon) {
-                      font-size: 10px;
-                      font-weight: 800;
-                      letter-spacing: 0.04em;
-                      text-transform: uppercase;
-                      line-height: 1.15;
+                      font-size: 0.8125rem;
+                      font-weight: 650;
+                      letter-spacing: 0;
+                      text-transform: none;
+                      line-height: 1.2;
                       text-align: center;
                       padding: 0 4px;
+                      color: var(--nt-text);
                     }
 
                     /* Compact corner unread pills - never stretch across the tile */
@@ -10252,30 +10254,30 @@ const Admin = {
                     }
                     /* Ensure tile titles stay readable in dark grid cards */
                     .admin-grid-view > div [id$="-header-btn"] {
-                      color: #64748b;
+                      color: var(--nt-text);
                     }
                     .dark .admin-grid-view > div [id$="-header-btn"] {
-                      color: #94a3b8;
+                      color: var(--nt-text);
                     }
                     .admin-grid-view > div [id$="-header-btn"] > span > span:not(.admin-tile-icon):not(.admin-unread-badge) {
                       opacity: 1 !important;
-                      color: inherit !important;
+                      color: var(--nt-text) !important;
                       max-width: 100%;
                       padding: 0 4px;
-                      line-height: 1.15;
-                      font-size: 10px;
-                      font-weight: 800;
-                      letter-spacing: 0.04em;
-                      text-transform: uppercase;
+                      line-height: 1.2;
+                      font-size: 0.8125rem;
+                      font-weight: 650;
+                      letter-spacing: 0;
+                      text-transform: none;
                     }
                 `;
                 document.head.appendChild(gridStyleEl);
             } else {
-                if (!gridStyleEl.textContent.includes('text-transform: uppercase')) {
+                if (gridStyleEl.textContent.includes('text-transform: uppercase')) {
                     gridStyleEl.textContent += `
-                    .admin-grid-view > div [id$="-header-btn"] > span > span:not(.admin-tile-icon):not(.admin-unread-badge) {
-                      opacity: 1 !important; max-width: 100%; padding: 0 4px; line-height: 1.15;
-                      font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+                    .admin-grid-view > div [id$="-header-btn"] > span > span:not(.admin-tile-icon):not(.admin-unread-badge),
+                    .admin-inner-tile > span > span:not(.admin-tile-icon) {
+                      font-size: 0.8125rem; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--nt-text);
                     }`;
                 }
                 // Patch live sessions that still force display:flex onto empty/hidden shells
@@ -10297,7 +10299,7 @@ const Admin = {
                     #alert-hub.admin-inner-hub.hidden { display: none !important; }
                     .admin-inner-tile { height: 110px; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; background: #fff; border: 1px solid #e5e7eb; border-radius: 0.75rem; box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1); padding: 1rem; color: #64748b; }
                     .dark .admin-inner-tile { background: #1f2937; border-color: #374151; color: #94a3b8; }
-                    .admin-inner-tile > span > span:not(.admin-tile-icon) { font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }`;
+                    .admin-inner-tile > span > span:not(.admin-tile-icon) { font-size: 0.8125rem; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--nt-text); }`;
                 }
             }
 

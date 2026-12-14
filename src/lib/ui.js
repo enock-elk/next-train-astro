@@ -966,6 +966,12 @@ function toastAllowsShow(message, type, options = {}) {
 
 export function showToast(message, type = 'info', duration = 2500, actionHTML = '', options = {}) { 
     const plainToast = String(message || '').replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
+    if (plainToast) {
+        try {
+            const level = type === 'error' ? 'warn' : 'info';
+            window.ntTrace?.(level, `NT Toast: ${type} ${plainToast}`.slice(0, 220));
+        } catch { /* the black box is optional */ }
+    }
     if (type === 'error' && plainToast) console.error('Toast:', plainToast);
     if (typeof document === 'undefined') return false;
     const toastEl = document.getElementById('toast');

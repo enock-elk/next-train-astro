@@ -427,7 +427,12 @@ if (typeof window !== 'undefined' && !window.__ntShareChipBound) {
         if (alertCard) {
             event.preventDefault();
             event.stopPropagation();
-            if (alertCard.dataset.alertShareLive !== '1') return;
+            if (alertCard.dataset.alertShareLive !== '1' || alertCard.classList.contains('is-ended')) {
+                const img = alertCard.querySelector('img');
+                const src = img?.currentSrc || img?.getAttribute('src') || '';
+                if (src && typeof window.openLightbox === 'function') window.openLightbox(src, img || alertCard);
+                return;
+            }
             if (alertCard.closest('#messages-thread-modal, #feedback-modal')) {
                 const { closeSmoothModal } = await import('./ui.js');
                 closeSmoothModal('messages-thread-modal');

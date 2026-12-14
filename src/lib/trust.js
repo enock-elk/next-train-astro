@@ -23,6 +23,8 @@ export {
 
 /** In-session block list (admin ban takes effect without reload) */
 export const localBlockList = new Set();
+/** until timestamp per id. 0 means the account record said permanent. */
+const localBanUntil = new Map();
 
 /** Persist soft block list across reloads on this device */
 const BLOCK_LIST_KEY = 'nt_local_block_list_v1';
@@ -30,22 +32,48 @@ const RECENT_BODIES_KEY = 'nt_recent_bodies_v1';
 
 try {
     const saved = JSON.parse(safeStorage.getItem(BLOCK_LIST_KEY) || '[]');
-    if (Array.isArray(saved)) saved.forEach((id) => localBlockList.add(id));
+    if (Array.isArray(saved)) {
+        saved.forEach((entry) => {
+            if (!entry || typeof entry !== 'object' || !entry.id) return;
+            const until = Number(entry.until) || 0;
+            if (until > 0 && Date.now() > until) return;
+            localBlockList.add(entry.id);
+            localBanUntil.set(entry.id, until);
+        });
+    }
 } catch { /* ignore */ }
 
 export function persistLocalBlockList() {
-    safeStorage.setItem(BLOCK_LIST_KEY, JSON.stringify([...localBlockList]));
+    const rows = [...localBlockList].map((id) => ({ id, until: Number(localBanUntil.get(id)) || 0 }));
+    safeStorage.setItem(BLOCK_LIST_KEY, JSON.stringify(rows));
 }
 
-export function addToLocalBlockList(uid) {
+function localBanActive(id) {
+    if (!id || !localBlockList.has(id)) return false;
+    const until = Number(localBanUntil.get(id)) || 0;
+    if (until > 0 && Date.now() > until) {
+        removeFromLocalBlockList(id);
+        return false;
+    }
+    return true;
+}
+
+export function addToLocalBlockList(uid, until = 0) {
     if (!uid) return;
+    const exp = Number(until) || 0;
+    if (exp > 0 && Date.now() > exp) {
+        removeFromLocalBlockList(uid);
+        return;
+    }
     localBlockList.add(uid);
+    localBanUntil.set(uid, exp);
     persistLocalBlockList();
 }
 
 export function removeFromLocalBlockList(uid) {
     if (!uid) return;
     localBlockList.delete(uid);
+    localBanUntil.delete(uid);
     persistLocalBlockList();
 }
 
@@ -254,15 +282,21 @@ export async function fetchDeviceFlags(deviceId) {
  * Also respects device-level bans under devices/{deviceId}/flags.
  */
 export async function isShadowBanned(uid) {
-    if (uid && localBlockList.has(uid)) return true;
-    if (uid && flagsAreCloaked(await fetchUserFlags(uid))) return true;
+    const userFlags = uid ? await fetchUserFlags(uid) : null;
+    if (uid && userFlags && !flagsAreBanned(userFlags)) removeFromLocalBlockList(uid);
+    if (flagsAreCloaked(userFlags)) return true;
+    if (uid && !userFlags && localBanActive(uid)) return true;
 
     const deviceId = (typeof window !== 'undefined' && (window.NEXT_TRAIN_DEVICE_ID || safeStorage.getItem('next_train_device_id'))) || null;
     if (deviceId && deviceId !== uid) {
-        if (localBlockList.has(deviceId)) return true;
-        if (flagsAreCloaked(await fetchDeviceFlags(deviceId))) return true;
+        const deviceFlags = await fetchDeviceFlags(deviceId);
+        if (deviceFlags && !flagsAreBanned(deviceFlags)) removeFromLocalBlockList(deviceId);
+        if (flagsAreCloaked(deviceFlags)) return true;
+        if (!deviceFlags && localBanActive(deviceId)) return true;
         // Guest ban stubs may also live at users/{deviceId}
-        if (flagsAreCloaked(await fetchUserFlags(deviceId))) return true;
+        const stub = await fetchUserFlags(deviceId);
+        if (stub && !flagsAreBanned(stub)) removeFromLocalBlockList(deviceId);
+        if (flagsAreCloaked(stub)) return true;
     }
     return false;
 }
@@ -498,20 +532,30 @@ async function resolveShadowBanEnforcement() {
 
     let banned = false;
     let modeFromFlags = null;
+    let until = 0;
+    let sawRemote = false;
 
-    const considerFlags = (flags) => {
-        if (!flagsAreBanned(flags)) return;
+    const considerFlags = (id, flags, clearLocal) => {
+        if (!flags) return;
+        sawRemote = true;
+        if (!flagsAreBanned(flags)) {
+            if (clearLocal && id) removeFromLocalBlockList(id);
+            return;
+        }
         banned = true;
         if (flags?.shadowBanMode) modeFromFlags = flags.shadowBanMode;
+        const exp = Number(flags.shadowBannedUntil) || 0;
+        if (!until || (exp > 0 && exp < until)) until = exp;
+        if (id) addToLocalBlockList(id, exp);
     };
 
-    if (uid && localBlockList.has(uid)) banned = true;
-    if (uid) considerFlags(await fetchUserFlags(uid));
+    if (uid) considerFlags(uid, await fetchUserFlags(uid), true);
+    if (!sawRemote && localBanActive(uid)) banned = true;
 
     if (deviceId && deviceId !== uid) {
-        if (localBlockList.has(deviceId)) banned = true;
-        considerFlags(await fetchDeviceFlags(deviceId));
-        considerFlags(await fetchUserFlags(deviceId));
+        considerFlags(deviceId, await fetchDeviceFlags(deviceId), true);
+        considerFlags(deviceId, await fetchUserFlags(deviceId), false);
+        if (!banned && localBanActive(deviceId)) banned = true;
     }
 
     if (!banned) return null;
@@ -519,7 +563,7 @@ async function resolveShadowBanEnforcement() {
     const mode = normalizeShadowBanMode(
         modeFromFlags || (await fetchGlobalShadowBanMode())
     );
-    return { banned: true, mode };
+    return { banned: true, mode, until };
 }
 
 function applyBanModeOffline() {
@@ -541,7 +585,8 @@ function applyBanModeOffline() {
             setTimeout(() => { if (window.__ntShadowBanCloak) pulseOffline(); }, 900 + Math.random() * 1600);
         }
     };
-    setInterval(flicker, 7000);
+    if (window.__ntBanFlicker) clearInterval(window.__ntBanFlicker);
+    window.__ntBanFlicker = setInterval(flicker, 7000);
 
     try {
         document.documentElement.classList.remove('nt-shell-ready');
@@ -673,33 +718,114 @@ function applyBanModeLost() {
     }
 }
 
-/**
- * Cloaked enforcement for shadow-banned devices/accounts.
- * Mode comes from per-ban flags.shadowBanMode, else safe default (offline).
- * Never tells the user they are banned.
- */
-export async function applyShadowBanCloak() {
-    if (typeof window === 'undefined' || window.__ntBanCloakApplied) return false;
-    // Offline: do not touch Firebase — RTDB get() can hang and block boot.
-    if (!trustNetworkAvailable()) return false;
+function traceBan(message) {
+    try { window.ntTrace?.('info', `NT Ban: ${message}`.slice(0, 220)); } catch { /* ignore */ }
+}
 
+/** Undo a cloak so a lift or an expiry restores the app without a reset. */
+export function releaseShadowBanCloak() {
+    if (typeof window === 'undefined') return;
+    if (window.__ntBanFlicker) {
+        clearInterval(window.__ntBanFlicker);
+        window.__ntBanFlicker = 0;
+    }
+    if (window.__ntBanFoucWatch) {
+        clearInterval(window.__ntBanFoucWatch);
+        window.__ntBanFoucWatch = 0;
+    }
+    if (window.__ntBanExpiryTimer) {
+        clearTimeout(window.__ntBanExpiryTimer);
+        window.__ntBanExpiryTimer = 0;
+    }
+    const wasOn = !!(window.__ntShadowBanCloak || window.__ntBanCloakApplied);
+    window.__ntShadowBanCloak = false;
+    window.__ntBanCloakApplied = false;
+    window.__ntShadowBanMode = '';
+    clearLostBanFlag();
+    try { document.getElementById('nt-ban-freeze-overlay')?.remove(); } catch { /* ignore */ }
+    try { document.getElementById('nt-ban-fouc-offline')?.remove(); } catch { /* ignore */ }
+    try { document.getElementById('nt-account-warning-banner')?.remove(); } catch { /* ignore */ }
+    try {
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+    } catch { /* ignore */ }
+    try {
+        document.querySelectorAll('[data-nt-ban-fouc]').forEach((el) => {
+            el.disabled = false;
+            el.removeAttribute('data-nt-ban-fouc');
+            if (el.tagName === 'LINK') el.removeAttribute('media');
+            if (el.tagName === 'STYLE' && el.dataset.ntBanFoucPrev != null) {
+                el.textContent = el.dataset.ntBanFoucPrev;
+                delete el.dataset.ntBanFoucPrev;
+            }
+        });
+    } catch { /* ignore */ }
+    if (wasOn) {
+        try {
+            if (typeof navigator === 'undefined' || navigator.onLine !== false) $isOffline.set(false);
+        } catch { /* ignore */ }
+        traceBan('cloak lifted');
+    }
+}
+
+function armBanExpiry(until) {
+    if (typeof window === 'undefined') return;
+    if (window.__ntBanExpiryTimer) clearTimeout(window.__ntBanExpiryTimer);
+    const ms = Number(until) - Date.now();
+    if (!(ms > 0) || ms > 24 * 60 * 60 * 1000) return;
+    window.__ntBanExpiryTimer = setTimeout(() => {
+        refreshShadowBanCloak().catch(() => {});
+    }, ms + 400);
+}
+
+function ensureBanWatch() {
+    if (typeof window === 'undefined' || window.__ntBanWatch) return;
+    window.__ntBanWatch = true;
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        refreshShadowBanCloak().catch(() => {});
+    });
+    setInterval(() => {
+        if (!window.__ntShadowBanCloak && !window.__ntBanCloakApplied) return;
+        if (document.visibilityState === 'hidden') return;
+        refreshShadowBanCloak().catch(() => {});
+    }, 45000);
+}
+
+/**
+ * Re-read this phone's ban flags. A lift or an expiry clears the cloak.
+ * One small flags read. The 45 second repeat runs only while a cloak is on.
+ */
+export async function refreshShadowBanCloak() {
+    if (typeof window === 'undefined') return false;
+    if (!trustNetworkAvailable()) {
+        if (window.__ntShadowBanCloak || window.__ntBanCloakApplied) {
+            const uid = safeStorage.getItem('authUid') || '';
+            const deviceId = $deviceId.get() || safeStorage.getItem('next_train_device_id') || '';
+            const still = localBanActive(uid) || (deviceId && deviceId !== uid && localBanActive(deviceId));
+            if (!still) releaseShadowBanCloak();
+        }
+        return !!window.__ntShadowBanCloak;
+    }
     const verdict = await resolveShadowBanEnforcement();
     if (!verdict?.banned) {
-        clearLostBanFlag();
+        releaseShadowBanCloak();
         return false;
     }
-
     const mode = normalizeShadowBanMode(verdict.mode);
+    armBanExpiry(verdict.until);
+    if (window.__ntBanCloakApplied && window.__ntShadowBanMode === mode) return true;
+    releaseShadowBanCloak();
     window.__ntBanCloakApplied = true;
     window.__ntShadowBanMode = mode;
-
+    traceBan(`cloak ${mode}${verdict.until ? ` until ${verdict.until}` : ''}`);
     if (mode === 'warning') {
         window.__ntShadowBanCloak = false;
         clearLostBanFlag();
         applyBanModeWarning();
+        armBanExpiry(verdict.until);
         return true;
     }
-
     window.__ntShadowBanCloak = true;
     if (mode === 'freeze') applyBanModeFreeze();
     else if (mode === 'fouc') applyBanModeFouc();
@@ -708,13 +834,26 @@ export async function applyShadowBanCloak() {
         clearLostBanFlag();
         applyBanModeOffline();
     }
-
+    armBanExpiry(verdict.until);
     return true;
+}
+
+/**
+ * Cloaked enforcement for shadow-banned devices/accounts.
+ * Mode comes from per-ban flags.shadowBanMode, else safe default (offline).
+ * Never tells the user they are banned.
+ */
+export async function applyShadowBanCloak() {
+    if (typeof window === 'undefined') return false;
+    ensureBanWatch();
+    return refreshShadowBanCloak();
 }
 
 if (typeof window !== 'undefined') {
     window.trustIsShadowBanned = isShadowBanned;
     window.trustApplyShadowBanCloak = applyShadowBanCloak;
+    window.trustRefreshShadowBanCloak = refreshShadowBanCloak;
+    window.trustReleaseShadowBanCloak = releaseShadowBanCloak;
     window.trustLocalBlockList = localBlockList;
     window.trustAddToBlockList = addToLocalBlockList;
     window.trustRemoveFromBlockList = removeFromLocalBlockList;

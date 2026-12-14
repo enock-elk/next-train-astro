@@ -10,8 +10,11 @@ const { station } = Astro.props;
 const name = station?.name || 'This station';
 const slug = station?.slug || '';
 const amenityQuestions = [
+  { id: 'tickets', label: 'Do they sell tickets' },
+  { id: 'toilets', label: 'Are there toilets' },
+  { id: 'safe', label: 'Is it safe' },
+  { id: 'lights', label: 'Are there lights' },
   { id: 'clean', label: 'Usually clean' },
-  { id: 'safe', label: 'Feels safe in daytime' },
   { id: 'lit', label: 'Well lit after dark' },
   { id: 'staff', label: 'Staff or security present' },
   { id: 'shelter', label: 'Shelter from rain / sun' },
@@ -92,7 +95,7 @@ const amenityQuestions = [
       <div id="seo-review-thanks" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-labelledby="seo-review-thanks-title">
         <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-xl border border-slate-200 dark:border-slate-800">
           <h3 id="seo-review-thanks-title" class="text-base font-bold text-slate-900 dark:text-white">Review sent</h3>
-          <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Thanks. We read every review and aim to approve or decline within 24 hours. Approved notes show on this page. Your contact stays private.</p>
+          <p id="seo-review-thanks-body" class="mt-2 text-sm text-slate-600 dark:text-slate-300">Thanks. We read every review and aim to approve or decline within 24 hours. Approved notes show on this page. Your contact stays private.</p>
           <button type="button" id="seo-review-thanks-ok" class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">OK</button>
         </div>
       </div>
@@ -109,6 +112,20 @@ const amenityQuestions = [
 
 <script>
   // @ts-nocheck — client form script; DOM casts trip astro check without this.
+  import { awardMark, contributionDayKey } from '../lib/rider-marks.js';
+
+  const AMENITY_LABELS = {
+    tickets: 'Do they sell tickets',
+    toilets: 'Are there toilets',
+    safe: 'Is it safe',
+    lights: 'Are there lights',
+    lit: 'Well lit after dark',
+    clean: 'Usually clean',
+    staff: 'Staff or security present',
+    shelter: 'Shelter from rain / sun',
+    accessible: 'Easy access (ramps / lifts)',
+  };
+
   function bindSeoStationReviews() {
     const root = document.querySelector('[data-seo-station-reviews]');
     if (!root || root.dataset.bound === '1') return;
@@ -189,7 +206,11 @@ const amenityQuestions = [
         const body = String(row.text || '').replace(/[<>&]/g, (m) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]));
         const amenities = Array.isArray(row.amenities) ? row.amenities : [];
         const amenityHtml = amenities.length
-          ? `<ul class="mt-2 flex flex-wrap gap-1.5">${amenities.map((a) => `<li class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${String(a).replace(/[<>&]/g, '')}</li>`).join('')}</ul>`
+          ? `<ul class="mt-2 flex flex-wrap gap-1.5">${amenities.map((a) => {
+            const id = String(a || '');
+            const label = AMENITY_LABELS[id] || id;
+            return `<li class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${label.replace(/[<>&]/g, '')}</li>`;
+          }).join('')}</ul>`
           : '';
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
@@ -265,6 +286,23 @@ const amenityQuestions = [
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         recordSubmit(gate.data, gate.now);
+        let earned = 0;
+        try {
+          const signedIn = !!String(localStorage.getItem('authUid') || '').trim();
+          if (signedIn) {
+            const result = awardMark('seo_review', {
+              key: `seo_review:${contributionDayKey()}`,
+              detail: { route: stationName },
+            });
+            if (result?.awarded) earned = Number(result.added) || 0;
+          }
+        } catch { /* the review is saved even if points cannot be written */ }
+        const thanksBody = document.getElementById('seo-review-thanks-body');
+        if (thanksBody) {
+          thanksBody.textContent = earned
+            ? `Thanks. You earned ${earned} points. We read every review and aim to approve or decline within 24 hours. Approved notes show on this page. Your contact stays private.`
+            : 'Thanks. We read every review and aim to approve or decline within 24 hours. Approved notes show on this page. Your contact stays private.';
+        }
         form.reset();
         rating = 0;
         paintStars();

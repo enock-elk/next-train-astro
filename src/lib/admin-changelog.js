@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.14.2': [
+        'Station pages ask whether tickets are sold, whether there are toilets, whether it is safe, and whether there are lights. A signed-in review earns 2 points once on that service day, on the marks save the app already uses. An ended notice in Community opens the picture, and does not open Alerts. Deleting as an operator can leave Deleted by an Admin or remove the bubble. Holiday and other Dev Hub menus use the in-app list. A held message is a sheet that can sit as a Held button until Approve, Reject, or Safe. Approving a message the rider already deleted says so and closes the sheet. A lie-fi ban follows the account flags: it ends when the time is up, a lift clears it without resetting the app, and the bans list reads shadow_bans plus this phone. One flags read when the app opens, and about every 45 seconds only while a cloak is on. Deploy firebase-database.rules.json so the ban index can be saved. Toasts and ban changes are written to the black box. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.14.1': [
         'A sheet with a Close bar no longer also has a corner X. Ticket Prices, upcoming trains, Network Map, the trip map, Trip fare, Legal, and Trip Planner Tips keep the bottom button. Today\'s schedule stays Got it. The full timetable keeps its header X, because that grid is the long tool. Alerts, Account, Feedback Hub, and the Guide keep the back arrow. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

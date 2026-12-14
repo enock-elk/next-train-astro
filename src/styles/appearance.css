@@ -39,15 +39,15 @@
   --nt-canvas: #f4f6f9;
   --nt-surface: #ffffff;
   --nt-surface-muted: #f3f5f8;
-  --nt-chrome-header: #f4f6f9;
-  --nt-chrome-header-border: #e6e9ef;
-  --nt-chrome-fg: #0f172a;
-  --nt-chrome-muted: #4b5563;
+  --nt-chrome-header: #1d4ed8;
+  --nt-chrome-header-border: #1e40af;
+  --nt-chrome-fg: #ffffff;
+  --nt-chrome-muted: rgba(255, 255, 255, 0.82);
   --nt-text: #111827;
   --nt-text-muted: #4b5563;
   --nt-text-faint: #6b7280;
   --nt-border: #e5e7eb;
-  --nt-theme-meta: #f4f6f9;
+  --nt-theme-meta: #1d4ed8;
   --nt-env-bottom: env(safe-area-inset-bottom, 0px);
   --nt-sys-bottom: var(--nt-env-bottom);
   --nt-app-h: 100svh;
@@ -105,8 +105,8 @@ html[data-colour-pack="classic"].dark {
   --nt-surface: #161a22;
   --nt-surface-raised: #222834;
   --nt-surface-muted: #0f1218;
-  --nt-chrome-header: #0b0d12;
-  --nt-chrome-header-border: #1c212b;
+  --nt-chrome-header: #0b1f3a;
+  --nt-chrome-header-border: #163258;
   --nt-chrome-nav: #11141a;
   --nt-chrome-nav-border: #232936;
   --nt-chrome-fg: #f1f5f9;
@@ -117,7 +117,7 @@ html[data-colour-pack="classic"].dark {
   --nt-text-muted: #a8b1be;
   --nt-text-faint: #87909e;
   --nt-border: #272d39;
-  --nt-theme-meta: #0b0d12;
+  --nt-theme-meta: #0b1f3a;
   --nt-chrome-nav-active: rgba(96, 165, 250, 0.16);
 }
 
@@ -130,19 +130,19 @@ html[data-colour-pack="classic"]:not(.dark) {
   --nt-canvas: #f4f6f9;
   --nt-surface: #ffffff;
   --nt-surface-muted: #f3f5f8;
-  --nt-chrome-header: #f4f6f9;
-  --nt-chrome-header-border: #e6e9ef;
+  --nt-chrome-header: #1d4ed8;
+  --nt-chrome-header-border: #1e40af;
   --nt-chrome-nav: #ffffff;
   --nt-chrome-nav-border: #e5e7eb;
-  --nt-chrome-fg: #0f172a;
+  --nt-chrome-fg: #ffffff;
   --nt-nav-fg: #2563eb;
   --nt-nav-fg-idle: #6b7280;
-  --nt-chrome-muted: #4b5563;
+  --nt-chrome-muted: rgba(255, 255, 255, 0.82);
   --nt-text: #111827;
   --nt-text-muted: #4b5563;
   --nt-text-faint: #6b7280;
   --nt-border: #e5e7eb;
-  --nt-theme-meta: #f4f6f9;
+  --nt-theme-meta: #1d4ed8;
   --nt-chrome-nav-active: #e8f0fe;
   --nt-blue-50: 239 246 255;
   --nt-blue-100: 219 234 254;

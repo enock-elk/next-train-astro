@@ -1557,7 +1557,23 @@
                     return { station: '', lat: null, lon: null };
                 }
             }
+            function readRouteFocusQuery() {
+                try {
+                    return String(new URLSearchParams(location.search).get('route') || '').trim();
+                } catch (_) {
+                    return '';
+                }
+            }
+            function readLinesAllQuery() {
+                try {
+                    return new URLSearchParams(location.search).get('lines') === 'all';
+                } catch (_) {
+                    return false;
+                }
+            }
             const stationFocusQuery = readStationFocusQuery();
+            const routeFocusId = readRouteFocusQuery();
+            const showAllLines = readLinesAllQuery();
             const stationFocusZoom = 16;
             if (stationFocusQuery.station) {
                 try { document.documentElement.classList.add('nt-map-station-focus'); } catch (_) {}
@@ -2370,8 +2386,9 @@
 
             // Map-tab embed follows the pinned corridor. Station SEO (?station=) must
             // isolate that stop instead — skip corridor fitBounds so the preview
-            // does not open on the whole line.
-            if (isMapTabEmbed() && !stationFocusQuery.station) {
+            // does not open on the whole line. A route SEO link (?route=) and a
+            // region map (?lines=all) are applied after the legend exists.
+            if (isMapTabEmbed() && !stationFocusQuery.station && !routeFocusId && !showAllLines) {
                 let pinned = '';
                 try { pinned = localStorage.getItem('defaultRoute_' + currentRegion) || ''; } catch (_) {}
                 applyEmbedCorridorFocus(pinned);
@@ -2582,6 +2599,24 @@
                         applySelectedLine(item.routeId);
                     });
                     legendContent.appendChild(row);
+                });
+            }
+
+            if (showAllLines && !stationFocusQuery.station && !routeFocusId) {
+                try { map.invalidateSize(false); } catch (_) {}
+                fitNetworkView();
+            }
+
+            // Route SEO: open on that whole line. Show all lines still clears it.
+            if (routeFocusId && !stationFocusQuery.station) {
+                const focusRouteLine = () => {
+                    if (!drawnRoutes.some((r) => r.routeId === routeFocusId)) return;
+                    applyEmbedCorridorFocus(routeFocusId);
+                };
+                focusRouteLine();
+                requestAnimationFrame(() => {
+                    try { map.invalidateSize(false); } catch (_) {}
+                    focusRouteLine();
                 });
             }
 

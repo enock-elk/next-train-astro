@@ -82,7 +82,7 @@ if (ui.includes('· Earlier')) fail('departure rows do not say Earlier');
 if (ui.includes('>Later</li>')) fail('departure rows do not say Later');
 if (!ui.includes('decoration-dotted')) fail('planner train names use a dotted underline');
 if (!ui.includes('planner-departed-next')) fail('Show Next Train is its own button');
-if (!ui.includes('Show next train')) fail('departed card still offers Show next train');
+if (!ui.includes('Show Next Train')) fail('departed card still offers Show Next Train');
 if (ui.includes('getInjectionHtml(0) ?')) fail('must not double-call getInjectionHtml(0)');
 if (!ui.includes('const injAtOrigin = getInjectionHtml(0)')) fail('TRAIN TERMINATES at origin is injected once');
 if (ui.includes('allowedDisrIds.size && !allowedDisrIds.has')) fail('empty allow-set must not paint every incident on the trip map');

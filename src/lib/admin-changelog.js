@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.14.4': [
+        'Trip fare is a button again. Show Next Train is back in title case. See next available day sits under the All trains departed notice. The home route name uses the line colour, darkened or lightened when that hue would be hard to read. The colour dot is gone. The Community tab keeps both message bubbles when it is selected. Route, corridor, and region pages open a GPS map near the top. A route page shows that whole line, and Show all lines brings the rest back. The map sits beside the community preview on a wide screen. The community preview bar is dark, Live is green with a pulse, and the feed behind the bubbles is a step darker. On a narrow timetable the station column fits the names, up to a cap, and a shadow marks more trains off the right. Scrolling the times adds a shadow on the station edge. No new database read. The GPS preview is the same map page a station landing already loads. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.14.3': [
         'The homepage description keeps the timetable sentence and ends with 2026 FNB App of the Year winner. Search also knows Next Train, NextTrain, and Metrorail Next Train. The Western Cape festive sheet for 14 December 2026 to 10 January 2027 is on the festive page. Gauteng, Durban, and East London stay unconfirmed. A PDF or Office file shows the original file name, and an operator can edit that name in the message. Word, Excel, PowerPoint, and Google or Microsoft links open as a document card. Editing a message keeps its blank lines. Lab keeps the darker Feedback Hub wash. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

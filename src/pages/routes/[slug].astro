@@ -4,7 +4,7 @@ import SeoPageHeader from '../../components/SeoPageHeader.astro';
 import SeoAppPreview from '../../components/SeoAppPreview.astro';
 import SeoFareTable from '../../components/SeoFareTable.astro';
 import SeoTimetableGrid from '../../components/SeoTimetableGrid.astro';
-import SeoNetworkMap from '../../components/SeoNetworkMap.astro';
+import SeoLeafletMap from '../../components/SeoLeafletMap.astro';
 import { withBase } from '../../lib/config.js';
 import {
   listSeoRoutes,
@@ -174,7 +174,16 @@ const related = [
         ))}
       </div>
 
-      <SeoRouteCommunity routeId={route.id} routeName={name} communityHref={liveCommunityHref} />
+      <div class="seo-route-pair">
+        <SeoLeafletMap
+          title={`${name} on the map`}
+          region={route.region}
+          regionLabel={province}
+          routeId={route.id}
+          caption={`${name} on the GPS map. Tap to open it. Show all lines brings back the rest of ${province}.`}
+        />
+        <SeoRouteCommunity routeId={route.id} routeName={name} communityHref={liveCommunityHref} />
+      </div>
 
       <div class="mt-4 grid grid-cols-2 gap-2 text-sm">
         <div class="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60 px-3 py-2.5">
@@ -426,8 +435,6 @@ const related = [
           ))}
         </ul>
       </section>
-
-      <SeoNetworkMap region={route.region} regionLabel={province} />
 
       <SeoCrossLinks region={route.region} current="route" />
 

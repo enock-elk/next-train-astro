@@ -137,8 +137,10 @@ assert(ui.includes('function canShowTripPrice() {\n    return true;\n}'), 'trip 
 assert(!ui.includes('isFeatureEnabled(FEATURE_KEYS.TRIP_PRICE)'), 'planner does not read the tripPrice flag');
 assert(!ui.includes("canAccessPilotSurface('tripPrice')"), 'planner does not use the tripPrice pilot surface');
 assert(ui.includes('Trip fare</span>'), 'fare label is Trip fare');
-assert(ui.includes("plannerMoneySvg('w-4 h-4 text-gray-500 dark:text-gray-400')}Trip fare"), 'money mark sits left of Trip fare');
-assert(ui.includes('planner-departed-next nt-btn-tonal'), 'Show next train is a tonal button above the plain fare row');
+assert(ui.includes("plannerMoneySvg('w-4 h-4')}Trip fare"), 'money mark sits left of Trip fare');
+assert(ui.includes('class="planner-trip-fare'), 'Trip fare is its own button');
+assert(ui.includes('planner-departed-next nt-btn-tonal'), 'Show Next Train is a tonal button above the fare button');
+assert(ui.includes('Show Next Train'), 'departed card says Show Next Train');
 assert(!ui.includes('TRIP FARE:'), 'fare label is not all-caps TRIP FARE');
 assert(ui.includes('text-base font-black text-gray-900'), 'Trip fare price is conspicuous');
 assert(ui.includes('plannerMoneySvg') || ui.includes('M3 7.5h13.5'), 'trip fare button has a money SVG');

@@ -3,7 +3,7 @@
  * Thin controller bridging DOM ↔ live-board.js engine ↔ Renderer
  */
 import { ROUTES, FARE_CONFIG, fareMultiplierForListedTicket, getCorridorLabel } from './config.js';
-import { normalizeStationName, timeToSeconds, safeStorage, escapeHTML, formatTimeDisplay, formatRouteLabelPlain, formatRouteLabelHtml, expandJhbLabel, applyFittedLabel, fitRouteNameNodes, fitJhbNodes, isRealTime, shortSharedSourceLabel, routeInkClass, trainEndLabelHtml, schedulesBelongToRoute, sheetStationTitle, displayStationName } from './utils.js';
+import { normalizeStationName, timeToSeconds, safeStorage, escapeHTML, formatTimeDisplay, formatRouteLabelPlain, formatRouteLabelHtml, expandJhbLabel, applyFittedLabel, fitRouteNameNodes, fitJhbNodes, isRealTime, shortSharedSourceLabel, routeInkClass, routeHexFromClass, readableRouteInk, trainEndLabelHtml, schedulesBelongToRoute, sheetStationTitle, displayStationName } from './utils.js';
 import { $currentRouteId, $userRegion, $userProfile, $fullDatabase, $schedules } from '../store.js';
 import { currentTime, loadAllSchedules, processRouteDataFromDBAsync } from './logic.js';
 import { showToast, triggerHaptic, openSmoothModal, closeSmoothModal, yieldToPaint } from './ui.js';
@@ -647,15 +647,19 @@ export function updateNextTrainView() {
 
     const title = document.getElementById('route-subtitle-text');
     if (title) {
-        const color = 'text-base sm:text-lg font-bold text-gray-900 dark:text-white';
+        const color = 'text-base sm:text-lg font-bold';
         const fitClass = expands ? 'whitespace-nowrap overflow-hidden' : 'line-clamp-2';
-        title.className = `${color} transition-colors ${fitClass} w-full text-center leading-tight`;
-        const lineHex = String(route?.colorClass || '').match(/#([0-9a-fA-F]{6})/);
+        title.className = `${color} ${fitClass} w-full text-center leading-tight`;
+        const lineHex = routeHexFromClass(route?.colorClass);
         if (lineHex) {
-            title.style.setProperty('--nt-line', `#${lineHex[1]}`);
             title.dataset.ntLine = '1';
+            title.style.setProperty('--nt-line', lineHex);
+            const card = title.closest('#route-selector-pill') || title;
+            const bg = typeof getComputedStyle === 'function' ? getComputedStyle(card).backgroundColor : '';
+            title.style.color = readableRouteInk(lineHex, bg) || lineHex;
         } else {
             title.style.removeProperty('--nt-line');
+            title.style.removeProperty('color');
             delete title.dataset.ntLine;
         }
         if (expands) applyFittedLabel(title, shortHtml, longHtml, true);

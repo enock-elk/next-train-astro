@@ -84,8 +84,8 @@ assert(css.includes('#bottom-nav .nt-nav-icon-fill { display: none;'), 'idle tab
 assert(css.includes('color-mix(in srgb, var(--nt-chrome-fg) 45%, transparent)'), 'inactive tabs fall back to a dimmer mix when a pack has no idle ink');
 assert(!css.includes('color-mix(in srgb, var(--nt-chrome-fg) 70%, transparent)'), 'inactive tabs are not 70% white');
 assert(!css.includes('#bottom-nav .bottom-nav-item.is-active::before'), 'active tab has no top bar');
-assert(/#route-subtitle-text\[data-nt-line\]::before \{[\s\S]*?background-color: var\(--nt-line\)/.test(css), 'line colour is a dot before the route name');
-assert(!/#route-subtitle-text \{\s*text-shadow/.test(css), 'route name is plain ink with no shadow');
+assert(/#route-subtitle-text\[data-nt-line\] \{[\s\S]*?color: var\(--nt-line\)/.test(css), 'route name uses the line colour');
+assert(!css.includes('#route-subtitle-text[data-nt-line]::before'), 'route name has no colour dot');
 assert(css.includes('html.dark [id$="-modal"].fixed > div[class*="rounded-xl"]'), 'dark floating modals keep a visible edge');
 assert(css.includes('color-mix(in srgb, var(--nt-text) 22%, transparent)'), 'dark modal edge is a quiet line');
 assert(!css.includes('color-mix(in srgb, var(--nt-text) 58%, transparent)'), 'dark modal edge is not a white halo');
@@ -482,7 +482,8 @@ assert(hubModals.includes('id="cache-clear-modal"'), 'Check for Updates has a co
 assert(hubModals.includes('id="phone-reset-modal"') && hubModals.indexOf('phone-reset-modal') < hubModals.indexOf('M19 7l-.867 12.142A2'), 'Reset this App uses the same icon sheet as Check for Updates');
 assert(hubModals.includes('id="account-signout-modal"'), 'Sign out opens a confirm sheet');
 assert(!hubModals.includes('id="account-signout-confirm"'), 'Sign out no longer expands inside Account');
-assert(!css.includes('html[data-colour-pack="earthy"].dark .planner-trip-fare'), 'Trip fare is a plain row, so Earthy dark needs no chip override');
+assert(/\.planner-trip-fare \{[\s\S]*?background-color: var\(--nt-tonal\)/.test(css), 'Trip fare is a tonal button');
+assert(css.includes('html[data-colour-pack="earthy"] .planner-trip-fare'), 'Earthy Trip fare keeps a visible edge');
 assert(hubModals.includes('id="cache-clear-confirm-btn"'), 'Check for Updates confirm has Update');
 assert(hubModals.includes('This downloads the latest app onto this phone, then restarts Next Train.'), 'Check for Updates confirm explains the restart');
 assert(hubModals.includes('Your pinned route stays.'), 'Check for Updates confirm says the pinned route stays');

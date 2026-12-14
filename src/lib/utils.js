@@ -294,8 +294,57 @@ function safeRouteInk(colorClass) {
 
 /** `text-[#00a650]` from ROUTES colorClass to `#00a650`. Anything else is ignored. */
 export function routeHexFromClass(colorClass) {
-    const m = /^text-\[(#[0-9A-Fa-f]{6})\]$/.exec(String(colorClass || '').trim());
-    return m ? m[1].toLowerCase() : '';
+    const raw = String(colorClass || '').trim();
+    const m = /^text-\[(#[0-9A-Fa-f]{6})\]$/.exec(raw);
+    if (m) return m[1].toLowerCase();
+    if (raw === 'text-yellow-500') return '#eab308';
+    return '';
+}
+
+function channelLum(v) {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+function relLum(rgb) {
+    return 0.2126 * channelLum(rgb[0]) + 0.7152 * channelLum(rgb[1]) + 0.0722 * channelLum(rgb[2]);
+}
+
+function contrastRatio(a, b) {
+    const hi = Math.max(relLum(a), relLum(b));
+    const lo = Math.min(relLum(a), relLum(b));
+    return (hi + 0.05) / (lo + 0.05);
+}
+
+function hexToRgb(hex) {
+    const n = parseInt(String(hex || '').replace('#', ''), 16);
+    if (!Number.isFinite(n)) return null;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function rgbToHex(rgb) {
+    return `#${rgb.map((c) => Math.max(0, Math.min(255, c)).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * Line colour for the route name. Keeps the route hue, and darkens or
+ * lightens it until it clears 4.5:1 on the card behind it.
+ * `backgroundCss` is a computed `rgb()` / `rgba()` string.
+ */
+export function readableRouteInk(hex, backgroundCss) {
+    const fg = hexToRgb(hex);
+    if (!fg) return '';
+    const m = String(backgroundCss || '').match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/);
+    const bg = m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [255, 255, 255];
+    if (contrastRatio(fg, bg) >= 4.5) return rgbToHex(fg);
+    const toward = relLum(bg) > 0.4 ? [26, 20, 8] : [255, 255, 255];
+    let mixed = fg;
+    for (let i = 1; i <= 16; i += 1) {
+        const t = i / 16;
+        mixed = fg.map((c, k) => Math.round(c * (1 - t) + toward[k] * t));
+        if (contrastRatio(mixed, bg) >= 4.5) break;
+    }
+    return rgbToHex(mixed);
 }
 
 /**

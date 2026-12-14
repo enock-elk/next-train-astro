@@ -279,8 +279,8 @@ if (capeMeta.length > 160) fail(`Cape Town route meta must stay within 160 chars
   if (/description:\s*['"]Today:/.test(regionAstro)) {
     fail('region descriptions must not start with Today');
   }
-  if (!regionAstro.includes('<SeoNetworkMap') || !regionAstro.includes('figureId="region-seo-map"')) {
-    fail('region pages must offer desktop zoom on the network map');
+  if (!regionAstro.includes('<SeoLeafletMap') || !regionAstro.includes('sectionId="region-seo-map"')) {
+    fail('region pages must offer the GPS map high on the page');
   }
   const faqLine = 'Commuters can send a delay note, and some testers can share a trip location.';
   if (!indexAstro.includes(faqLine)) {
@@ -525,8 +525,11 @@ if (!gridPathSa.includes('d=sa') || gridPathSa.includes('dir=')) {
   if (!gridComponent.includes('downloadHref') || gridComponent.indexOf('seo-tt-toolbar') > gridComponent.indexOf('seo-tt-wrap')) {
     fail('SeoTimetableGrid must put Download above the timetable wrap');
   }
-  if (!routePage.includes('<SeoNetworkMap')) {
-    fail('route landings must show the static network map');
+  if (!routePage.includes('<SeoLeafletMap') || !routePage.includes('routeId={route.id}')) {
+    fail('route landings must preview that route on the GPS map');
+  }
+  if (!routePage.includes('seo-route-pair')) {
+    fail('route landings must place the GPS map beside the community preview');
   }
   const appPreview = readFileSync(new URL('../src/components/SeoAppPreview.astro', import.meta.url), 'utf8');
   if (!appPreview.includes('getSeoAppPreview') || !appPreview.includes('preview.image')) {
@@ -542,8 +545,8 @@ if (!gridPathSa.includes('d=sa') || gridPathSa.includes('dir=')) {
   if (!corridorPage.includes('isPtaJhb ? ptaJhbPlannerHref')) {
     fail('Pretoria-JHB corridor Open CTA must go to the planner, not ?region=');
   }
-  if (!corridorPage.includes('<SeoNetworkMap')) {
-    fail('corridor landings must show the static network map');
+  if (!corridorPage.includes('<SeoLeafletMap') || !corridorPage.includes('linesAll={true}')) {
+    fail('corridor landings must preview the GPS network map');
   }
   const mapPreview = readFileSync(new URL('../src/components/SeoNetworkMap.astro', import.meta.url), 'utf8');
   if (!mapPreview.includes('loading="lazy"') || mapPreview.includes('fetchpriority')) {
@@ -1020,11 +1023,11 @@ if (existsSync(DIST)) {
     if (effIdx < 0 || dlIdx < 0 || tableIdx < 0 || !(effIdx < tableIdx && dlIdx < tableIdx)) {
       fail('Kempton route HTML must put effective-from and Download above the timetable table');
     }
-    if (!html.includes('GPS Network Map · GP')) {
-      fail('Kempton route HTML missing the GPS Network Map link');
+    if (!html.includes('route=pta-kempton') || !html.includes('embed=1')) {
+      fail('Kempton route HTML missing the route GPS map preview');
     }
-    if (!html.includes('data-seo-map-open') || !html.includes('id="seo-map-lightbox"')) {
-      fail('Kempton route HTML missing the enlargeable network map lightbox');
+    if (!html.includes('data-seo-leaflet-open') || !html.includes('id="seo-leaflet-lightbox"')) {
+      fail('Kempton route HTML missing the full GPS map');
     }
     if (!html.includes('v=g') || !html.includes('rt=pta-kempton')) {
       fail('Kempton route HTML missing in-app grid deep link (?rt=&v=g)');
@@ -1170,13 +1173,12 @@ if (existsSync(DIST)) {
   if (existsSync(region)) {
     const html = readFileSync(region, 'utf8');
     if (/<html[^>]*class="[^"]*\bdark\b/.test(html)) fail('Gauteng region page has html.dark');
-    if (!html.includes('id="region-seo-map"')) fail('Gauteng region page missing #region-seo-map figure');
-    if (/<a[^>]+href="[^"]*map\.html[^"]*"[^>]*>[\s\S]{0,800}network-map/.test(html)) {
-      fail('Gauteng network map image must not be wrapped in a map.html link');
+    if (!html.includes('id="region-seo-map"')) fail('Gauteng region page missing #region-seo-map');
+    if (!html.includes('lines=all') || !html.includes('region=GP')) {
+      fail('Gauteng region page missing the GPS network map');
     }
-    if (!html.includes('GPS Network Map')) fail('Gauteng region page missing GPS Network Map control');
-    if (!html.includes('data-seo-map-open') || !html.includes('id="seo-map-lightbox"')) {
-      fail('Gauteng region page missing the enlargeable network map lightbox');
+    if (!html.includes('data-seo-leaflet-open') || !html.includes('id="seo-leaflet-lightbox"')) {
+      fail('Gauteng region page missing the full GPS map');
     }
     const gautengHeader = html.match(/<header\b[\s\S]*?<\/header>/i)?.[0] || '';
     if (gautengHeader.includes('Open Next Train · Gauteng')) {

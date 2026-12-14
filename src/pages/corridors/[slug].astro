@@ -14,7 +14,7 @@ import {
 } from '../../lib/seo-routes.js';
 import SeoCrossLinks from '../../components/SeoCrossLinks.astro';
 import SeoAppPreview from '../../components/SeoAppPreview.astro';
-import SeoNetworkMap from '../../components/SeoNetworkMap.astro';
+import SeoLeafletMap from '../../components/SeoLeafletMap.astro';
 import JhbFit from '../../components/JhbFit.astro';
 import { buildBreadcrumbList, clipMetaDescription } from '../../lib/seo-meta.js';
 
@@ -107,6 +107,13 @@ const jsonLd = {
           <p>{para}</p>
         ))}
       </div>
+      <SeoLeafletMap
+        title={`${province} network map`}
+        region={entry.region}
+        regionLabel={province}
+        linesAll={true}
+        caption={`GPS network map for ${province}. Tap to open it. Show all lines is at the top of the map.`}
+      />
       {corridorInsight && (
         <>
           <div class="mt-3 text-base text-slate-600 dark:text-slate-300 leading-relaxed space-y-3">
@@ -144,8 +151,6 @@ const jsonLd = {
           ))}
         </ul>
       </section>
-
-      <SeoNetworkMap region={entry.region} regionLabel={province} />
 
       <a
         href={appHref}

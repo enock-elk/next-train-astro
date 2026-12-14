@@ -1,0 +1,288 @@
+---
+/**
+ * Leaflet GPS preview for route, corridor, and region SEO pages.
+ * Station pages keep SeoStationMap. A route id opens that whole line.
+ * Show all lines stays on the map. The preview tap opens the same map full-screen.
+ */
+import { withBase } from '../lib/config.js';
+
+const {
+  title = 'GPS Network Map',
+  region = '',
+  regionLabel = '',
+  routeId = '',
+  linesAll = false,
+  sectionId = '',
+  caption = '',
+} = Astro.props;
+
+const params = new URLSearchParams();
+if (region) params.set('region', region);
+if (routeId) params.set('route', routeId);
+if (linesAll && !routeId) params.set('lines', 'all');
+const previewParams = new URLSearchParams(params);
+previewParams.set('embed', '1');
+const previewSrc = withBase(`map.html?${previewParams.toString()}`);
+const fullSrc = withBase(`map.html?${params.toString()}`);
+const label = regionLabel || region;
+const heading = title;
+const figCaption = caption
+  || (routeId
+    ? `${heading}. Show all lines opens the rest of the ${label} network.`
+    : `GPS network map for ${label}. Show all lines is on the map. Tap to open it full screen.`);
+---
+
+<section class="seo-leaflet" id={sectionId || undefined} data-seo-leaflet>
+  <h2 class="seo-leaflet-title">{heading}</h2>
+  <figure class="seo-leaflet-frame">
+    <button
+      type="button"
+      class="seo-leaflet-open"
+      data-seo-leaflet-open
+      aria-label={`Open ${heading}`}
+    >
+      <div class="seo-leaflet-stage">
+        <iframe
+          title={heading}
+          class="seo-leaflet-preview"
+          src={previewSrc}
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          tabindex="-1"
+          aria-hidden="true"
+        ></iframe>
+        <span class="seo-leaflet-hint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
+          </svg>
+          Tap to open full map
+        </span>
+      </div>
+    </button>
+    <figcaption class="seo-leaflet-caption">{figCaption}</figcaption>
+  </figure>
+</section>
+
+<div
+  id="seo-leaflet-lightbox"
+  class="fixed inset-0 bg-black/90 z-[115] hidden flex-col items-stretch justify-center p-0 backdrop-blur-md"
+  role="dialog"
+  aria-modal="true"
+  aria-hidden="true"
+  aria-label={heading}
+  data-seo-leaflet-lightbox
+  data-map-src={fullSrc}
+>
+  <div class="bg-white dark:bg-gray-900 w-full h-full flex flex-col overflow-hidden">
+    <div class="relative flex-1 min-h-0 overflow-hidden bg-gray-200 dark:bg-gray-950">
+      <iframe
+        id="seo-leaflet-frame"
+        title={heading}
+        class="absolute inset-0 w-full h-full border-0"
+        referrerpolicy="no-referrer-when-downgrade"
+        allow="geolocation"
+      ></iframe>
+    </div>
+    <div class="p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 z-20 shrink-0">
+      <button
+        type="button"
+        data-seo-leaflet-close
+        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition-colors focus:outline-none"
+      >
+        Close Map
+      </button>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .seo-leaflet { margin-top: 1.25rem; }
+  .seo-route-pair .seo-leaflet { margin-top: 0; }
+  .seo-leaflet-title {
+    margin: 0 0 0.65rem;
+    font-size: 1.125rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .dark .seo-leaflet-title { color: #f8fafc; }
+  .seo-leaflet-frame {
+    margin: 0;
+    overflow: hidden;
+    border-radius: 1rem;
+    border: 1px solid #e2e8f0;
+    background: #e2e8f0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  }
+  .dark .seo-leaflet-frame {
+    border-color: #1e293b;
+    background: #0f172a;
+  }
+  .seo-leaflet-open {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+  }
+  .seo-leaflet-open:focus { outline: none; }
+  .seo-leaflet-open:focus-visible { box-shadow: inset 0 0 0 2px #2563eb; }
+  .seo-leaflet-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #e2e8f0;
+  }
+  @media (min-width: 640px) {
+    .seo-leaflet-stage { aspect-ratio: 16 / 10; }
+  }
+  .seo-leaflet-preview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    pointer-events: none;
+  }
+  .seo-leaflet-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 2.2rem 0.75rem 0.7rem;
+    background: linear-gradient(to top, rgba(15, 23, 42, 0.72), transparent);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 800;
+    pointer-events: none;
+  }
+  .seo-leaflet-hint svg { width: 1rem; height: 1rem; }
+  .seo-leaflet-caption {
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: #475569;
+    background: #fff;
+  }
+  .dark .seo-leaflet-caption {
+    color: #cbd5e1;
+    background: rgba(15, 23, 42, 0.6);
+  }
+  .seo-route-pair {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+    align-items: start;
+  }
+  .seo-route-pair .seo-room { margin-top: 0; }
+  .seo-route-pair .seo-room-layout { grid-template-columns: 1fr; }
+  @media (min-width: 1024px) {
+    .seo-route-pair {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 1.25rem;
+    }
+    .seo-route-pair .seo-leaflet-stage,
+    .seo-route-pair .seo-room-stage {
+      aspect-ratio: 4 / 3;
+      height: auto;
+    }
+  }
+</style>
+
+<script>
+  function bindSeoLeafletMap() {
+    const overlay = document.getElementById('seo-leaflet-lightbox');
+    const frameEl = document.getElementById('seo-leaflet-frame');
+    if (!overlay || !(frameEl instanceof HTMLIFrameElement) || overlay.dataset.bound === '1') return;
+    const frame = frameEl;
+    overlay.dataset.bound = '1';
+
+    let open = false;
+    const mapSrc = overlay.getAttribute('data-map-src') || '';
+
+    const frameIsMap = () => {
+      let href = '';
+      try { href = frame.contentWindow?.location?.href || ''; } catch { return true; }
+      if (!href || href === 'about:blank') return true;
+      try {
+        const path = new URL(href).pathname.replace(/\/+$/, '');
+        return /\/map(?:\.html)?$/i.test(path);
+      } catch { return true; }
+    };
+
+    const lockScroll = () => document.body.classList.add('modal-active');
+    const unlockScroll = () => {
+      if (document.getElementById('alerts-channel')?.classList.contains('hidden') === false) return;
+      document.body.classList.remove('modal-active');
+    };
+
+    const hideSheet = () => {
+      open = false;
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      overlay.setAttribute('aria-hidden', 'true');
+      unlockScroll();
+      try { frame.src = 'about:blank'; } catch { /* ignore */ }
+    };
+
+    const close = (fromPopState = false) => {
+      if (!open) return;
+      if (!fromPopState && location.hash === '#gps-map') {
+        try { history.back(); return; } catch { /* fall through */ }
+      }
+      hideSheet();
+    };
+
+    const openMap = () => {
+      if (!mapSrc) return;
+      frame.setAttribute('src', mapSrc);
+      open = true;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      overlay.setAttribute('aria-hidden', 'false');
+      lockScroll();
+      if (location.hash !== '#gps-map') {
+        try { history.pushState({ modal: 'gps-map' }, '', '#gps-map'); } catch { /* ignore */ }
+      }
+    };
+
+    document.querySelectorAll('[data-seo-leaflet-open]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        openMap();
+      });
+    });
+    overlay.querySelectorAll('[data-seo-leaflet-close]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        close();
+      });
+    });
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) close();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!open || e.key !== 'Escape') return;
+      e.preventDefault();
+      close();
+    });
+    window.addEventListener('popstate', () => {
+      if (open && location.hash !== '#gps-map') close(true);
+    });
+    frame.addEventListener('load', () => {
+      if (!open) return;
+      if (frameIsMap()) return;
+      if (location.hash === '#gps-map') {
+        try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* ignore */ }
+      }
+      hideSheet();
+    });
+  }
+
+  bindSeoLeafletMap();
+</script>

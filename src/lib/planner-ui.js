@@ -3636,7 +3636,7 @@ export const PlannerRenderer = {
                 <div class="flex flex-col items-start min-w-0">
                     <p class="nt-eyebrow">Departed</p>
                     <button type="button" onclick="if(typeof window._plannerCurrentTripIndex !== 'undefined' && typeof window._selectCustomTrip === 'function') window._selectCustomTrip(window._plannerCurrentTripIndex + 1);" class="planner-departed-next nt-btn-tonal nt-btn-sm mt-1 whitespace-nowrap focus:outline-none">
-                        Show next train <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
+                        Show Next Train <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
                     </button>
                 </div>
             `;
@@ -3678,9 +3678,9 @@ export const PlannerRenderer = {
                         <p class="text-sm font-bold text-gray-900 dark:text-white mt-0.5 whitespace-nowrap">${duration}</p>
                      </div>
                 </div>
-                ${canShowTripPrice(step) ? `<button type="button" data-nt-trip-fare="1" class="planner-trip-fare mt-3 pt-3 w-full flex items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
-                        <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 dark:text-gray-300">${plannerMoneySvg('w-4 h-4 text-gray-500 dark:text-gray-400')}Trip fare</span>
-                        <span class="inline-flex items-center gap-1 text-base font-black text-gray-900 dark:text-white tabular-nums leading-none"><span data-nt-trip-fare-price>R-</span></span>
+                ${canShowTripPrice(step) ? `<button type="button" data-nt-trip-fare="1" class="planner-trip-fare focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
+                        <span class="inline-flex items-center gap-1.5 text-sm font-semibold">${plannerMoneySvg('w-4 h-4')}Trip fare</span>
+                        <span class="inline-flex items-center gap-1 text-base font-black tabular-nums leading-none"><span data-nt-trip-fare-price>R-</span></span>
                      </button>` : ''}
             </div>
         `;
@@ -6172,8 +6172,9 @@ export function renderAllDepartedResult(container, trips, selectedIndex = 0) {
     `;
 
     container.innerHTML = `
+        ${stackPlannerNotices(festiveNotice, buildHolidayNoticeHtml(selectedTrip), departedNotice)}
         ${nextDayCta}
-        ${PlannerRenderer.buildCard(selectedTrip, false, trips, selectedIndex, [festiveNotice, buildHolidayNoticeHtml(selectedTrip), departedNotice])}
+        ${PlannerRenderer.buildCard(selectedTrip, false, trips, selectedIndex)}
         <div id="planner-crowd-delay-slot"></div>
     `;
     injectPlannerCrowdDelay(selectedTrip);

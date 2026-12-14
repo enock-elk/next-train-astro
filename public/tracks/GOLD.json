@@ -21,8 +21,8 @@
       "sha256": "4baba3b7d507f1c3069f26126ddcd931fd94a5425edfb84ce42985a78741ba99"
     },
     "public/js/map-app.js": {
-      "md5": "41285f43d7956a84bce0d047bd67fcef",
-      "sha256": "573af0590cc9f5e6b6207d88fd0336b00af13e73bb918087f7474ab6ff0dd066"
+      "md5": "69c99eddee8bf9e62eb067f36ddb9935",
+      "sha256": "aa722962d201234aec91a0fb2f5ce2efad0b8aad27675c4a5d5011dfdcb368be"
     },
     "src/pages/map.astro": {
       "md5": "97fc25e4b1d8bf7aa32e8a2234113ce5",

@@ -10,7 +10,7 @@ import {
   WC_PUBLIC_HOLIDAYS_PATH,
 } from '../../lib/seo-routes.js';
 import SeoCrossLinks from '../../components/SeoCrossLinks.astro';
-import SeoNetworkMap from '../../components/SeoNetworkMap.astro';
+import SeoLeafletMap from '../../components/SeoLeafletMap.astro';
 import JhbFit from '../../components/JhbFit.astro';
 import { buildBreadcrumbList, clipMetaDescription } from '../../lib/seo-meta.js';
 
@@ -114,6 +114,14 @@ const jsonLd = {
       <p class="mt-3 text-base text-slate-600 dark:text-slate-300 leading-relaxed">
         {pageCopy?.lead || entry.blurb}
       </p>
+      <SeoLeafletMap
+        title={`GPS Network Map · ${entry.region}`}
+        region={entry.region}
+        regionLabel={entry.regionLabel}
+        linesAll={true}
+        sectionId="region-seo-map"
+        caption={`GPS network map for ${entry.regionLabel}. Tap to open it. Show all lines is at the top of the map.`}
+      />
       {featuredRoutes.length > 0 && (
         <ul class="mt-4 space-y-2">
           {featuredRoutes.map(({ seed, route }) => (
@@ -129,13 +137,6 @@ const jsonLd = {
           ))}
         </ul>
       )}
-
-      <SeoNetworkMap
-        region={entry.region}
-        regionLabel={entry.regionLabel}
-        figureId="region-seo-map"
-        caption={`Static network map for ${entry.regionLabel}. Tap the map to enlarge. GPS Network Map opens live routes, stations, and disruptions.`}
-      />
 
       {entry.corridors.length > 0 && (
         <section class="mt-10">

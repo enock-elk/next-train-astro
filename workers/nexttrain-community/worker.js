@@ -1342,6 +1342,87 @@ async function handleAlertImageUpload(request, env) {
     return json(env, request, 200, { ok: true, url: `${origin}/alerts/${file}` });
 }
 
+const MASS_FILE_MAX = 5 * 1024 * 1024;
+const OFFICE_TYPE = {
+    doc: 'application/msword',
+    xls: 'application/vnd.ms-excel',
+    ppt: 'application/vnd.ms-powerpoint',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+};
+
+function sniffMassDocument(bytes, extHint) {
+    if (!bytes || bytes.length < 4) return null;
+    const hint = String(extHint || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) {
+        if (hint && hint !== 'pdf') return null;
+        return { ext: 'pdf', type: 'application/pdf' };
+    }
+    const ole = bytes.length >= 8
+        && bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0
+        && bytes[4] === 0xA1 && bytes[5] === 0xB1 && bytes[6] === 0x1A && bytes[7] === 0xE1;
+    if (ole) {
+        if (hint !== 'doc' && hint !== 'xls' && hint !== 'ppt') return null;
+        return { ext: hint, type: OFFICE_TYPE[hint] };
+    }
+    const zip = bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 0x03 && bytes[3] === 0x04;
+    if (!zip) return null;
+    const text = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(bytes.length, 8192)));
+    let ext = '';
+    if (text.includes('word/')) ext = 'docx';
+    else if (text.includes('xl/')) ext = 'xlsx';
+    else if (text.includes('ppt/')) ext = 'pptx';
+    if (!ext || (hint && hint !== ext)) return null;
+    return { ext, type: OFFICE_TYPE[ext] };
+}
+
+function safeDownloadName(raw, ext) {
+    let name = String(raw || '').replace(/[\r\n"]/g, ' ').replace(/[^\w.\- ()]/g, '').replace(/\s+/g, ' ').trim();
+    if (!name || name.length > 80) name = `document.${ext}`;
+    if (!name.toLowerCase().endsWith(`.${ext}`)) name = `${name}.${ext}`;
+    return name;
+}
+
+function applyStoredFileHeaders(headers, obj) {
+    headers.set('X-Content-Type-Options', 'nosniff');
+    const value = String(obj?.httpMetadata?.contentDisposition || '');
+    if (/^inline; filename="[A-Za-z0-9._ ()-]{1,90}"$/.test(value)) {
+        headers.set('Content-Disposition', value);
+    }
+}
+
+async function handlePublicDocumentUpload(request, env, spec) {
+    const bucket = env[spec.binding];
+    if (!bucket) {
+        return json(env, request, 503, { ok: false, error: 'File storage is not ready yet.' });
+    }
+    const gate = await requireOperator(request, env);
+    if (gate.response) return gate.response;
+    const declared = Number(request.headers.get('Content-Length') || 0);
+    if (declared > MASS_FILE_MAX) {
+        return json(env, request, 413, { ok: false, error: 'File is too large. Max 5MB.' });
+    }
+    const buf = new Uint8Array(await request.arrayBuffer());
+    if (!buf.length || buf.length > MASS_FILE_MAX) {
+        return json(env, request, 413, { ok: false, error: 'File is too large. Max 5MB.' });
+    }
+    const sniff = sniffMassDocument(buf, request.headers.get('X-Document-Ext'));
+    if (!sniff) {
+        return json(env, request, 400, { ok: false, error: 'Use a PDF, Word, Excel, or PowerPoint file.' });
+    }
+    const file = `doc_${crypto.randomUUID().replace(/-/g, '')}.${sniff.ext}`;
+    const downloadName = safeDownloadName(request.headers.get('X-File-Name'), sniff.ext);
+    await bucket.put(spec.key(file), buf, {
+        httpMetadata: {
+            contentType: sniff.type,
+            contentDisposition: `inline; filename="${downloadName}"`,
+        },
+    });
+    const origin = new URL(request.url).origin;
+    return json(env, request, 200, { ok: true, url: spec.url(origin, file) });
+}
+
 async function requireOperator(request, env) {
     const authHeader = request.headers.get('Authorization') || '';
     if (!authHeader.startsWith('Bearer ')) {
@@ -1669,6 +1750,7 @@ async function handleAlertImageGet(request, env, file) {
     const headers = new Headers(corsHeaders(env, request));
     headers.set('Content-Type', obj.httpMetadata?.contentType || 'image/jpeg');
     headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    applyStoredFileHeaders(headers, obj);
     return new Response(obj.body, { status: 200, headers });
 }
 
@@ -1681,6 +1763,7 @@ async function handleCommunityImageGet(request, env, file) {
     const headers = new Headers(corsHeaders(env, request));
     headers.set('Content-Type', obj.httpMetadata?.contentType || 'image/jpeg');
     headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    applyStoredFileHeaders(headers, obj);
     return new Response(obj.body, { status: 200, headers });
 }
 
@@ -2846,8 +2929,22 @@ export default {
         if (request.method === 'POST' && url.pathname === '/alerts/image') {
             return handleAlertImageUpload(request, env);
         }
+        if (request.method === 'POST' && url.pathname === '/alerts/file') {
+            return handlePublicDocumentUpload(request, env, {
+                binding: 'ALERT_IMAGES',
+                key: (file) => `alerts/${file}`,
+                url: (origin, file) => `${origin}/alerts/${file}`,
+            });
+        }
         if (request.method === 'POST' && url.pathname === '/community/image') {
             return handleCommunityImageUpload(request, env);
+        }
+        if (request.method === 'POST' && url.pathname === '/community/file') {
+            return handlePublicDocumentUpload(request, env, {
+                binding: 'COMMUNITY_IMAGES',
+                key: (file) => file,
+                url: (origin, file) => `${origin}/community-images/${file}`,
+            });
         }
         if (request.method === 'POST' && url.pathname === '/community/image-from-url') {
             return handleCommunityImageImport(request, env);

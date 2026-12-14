@@ -20,7 +20,7 @@ import { highestCommunityPhotoUrl, sanitizeCommunityPhotoUrl } from './community
 import { profilePhotosOn, settleDeferredPictures } from './data-saver.js';
 import { renderTextWithShareChips } from './share-chips.js';
 import { hydrateAlertPosterImages, renderSharedMediaHtml } from './alerts-channel.js';
-import { randomAttachmentStem, sanitizeDocumentLabel, sniffAttachmentFile } from './attachments.js';
+import { sanitizeDocumentLabel, sniffAttachmentFile, uploadPublicDocument } from './attachments.js';
 import { fetchLinkPreview, hydrateLinkPreviews, isOwnSiteUrl, storedLinkPreviewMarkup } from './link-preview.js';
 import { $currentRouteId, $schedules, $userRegion, $deviceId } from '../store.js';
 import { captureSenderStation } from './auto-locate.js';
@@ -5569,21 +5569,20 @@ function communityImageAlreadyStored(url) {
     }
 }
 
-async function attachCommunityDocument(file, kind) {
+async function attachCommunityDocument(file) {
     const label = sanitizeDocumentLabel(file?.name) || 'Document';
-    if (!window.firebaseStorage || !window.firebaseStorageRef || !window.firebaseUploadBytesResumable || !window.firebaseGetDownloadURL) {
-        showToast('Could not attach that file. Check your connection and try again.', 'error');
+    const token = await ensureAuthToken();
+    if (!token) {
+        showToast('Sign in again to attach that file.', 'error');
         return;
     }
-    const stem = randomAttachmentStem('community');
-    const storageReference = window.firebaseStorageRef(window.firebaseStorage, `admin_attachments/${stem}.${kind.ext}`);
-    const task = window.firebaseUploadBytesResumable(storageReference, file, { contentType: kind.mime });
     try {
-        await new Promise((resolve, reject) => {
-            task.on('state_changed', null, reject, resolve);
+        const named = await uploadPublicDocument(file, {
+            token,
+            workerBase: communityWorkerBase(),
+            target: 'community',
+            label,
         });
-        const stored = await window.firebaseGetDownloadURL(task.snapshot.ref);
-        const named = `${stored}#name=${encodeURIComponent(label)}`;
         const composer = document.getElementById('community-composer');
         if (composer) {
             const next = composer.value ? `${composer.value.replace(/\s+$/, '')}\n${named}` : named;
@@ -5591,8 +5590,8 @@ async function attachCommunityDocument(file, kind) {
             composer.dispatchEvent(new Event('input', { bubbles: true }));
         }
         showToast(`${label} attached.`, 'success');
-    } catch {
-        showToast('Could not attach that file.', 'error');
+    } catch (err) {
+        showToast(err?.message || 'Could not attach that file.', 'error');
     }
 }
 
@@ -6598,7 +6597,7 @@ export function bindCommunityUi() {
         if (!file || !isAdminAuthed()) return;
         const sniffed = await sniffAttachmentFile(file);
         if (sniffed?.kind === 'pdf' || sniffed?.kind === 'word' || sniffed?.kind === 'excel' || sniffed?.kind === 'powerpoint') {
-            await attachCommunityDocument(file, sniffed);
+            await attachCommunityDocument(file);
             closeCommunityAttach();
             return;
         }

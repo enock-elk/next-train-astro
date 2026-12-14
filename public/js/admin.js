@@ -2593,6 +2593,20 @@ const Admin = {
         return data.url;
     },
 
+    uploadPublicDocument: async (file, prepared) => {
+        if (typeof window.uploadPublicDocument !== 'function') throw new Error('Upload is not ready yet.');
+        const token = await Admin.getAuthKey();
+        if (!token) throw new Error('Sign in again to post.');
+        const base = (typeof window.COMMUNITY_WORKER_URL === 'string' && window.COMMUNITY_WORKER_URL)
+            || 'https://nexttrain-community.enock.workers.dev';
+        return window.uploadPublicDocument(file, {
+            token,
+            workerBase: base,
+            target: 'alerts',
+            label: prepared?.displayName || '',
+        });
+    },
+
     /** Media and Upload a photo. Newer phones show ten. Installed phones still keep four. */
     composerImageMax: 10,
 
@@ -24369,7 +24383,9 @@ const Admin = {
                     const picked = [...this.files];
                     const file = picked[0];
                     this.value = '';
-                    if (picked.length > 1 || !(await Admin.prepareSafeUpload(file).catch(() => null))?.isPdf) {
+                    const probe = await Admin.prepareSafeUpload(file).catch(() => null);
+                    const isDocument = !!(probe?.isPdf || probe?.sniff?.kind);
+                    if (picked.length > 1 || !isDocument) {
                         await Admin.addAlertPhotosFromFiles(picked, editor);
                         Admin._savedRange = null;
                         return;
@@ -24382,60 +24398,24 @@ const Admin = {
                         return;
                     }
 
-                    if (!prepared.isPdf) {
+                    if (!(prepared.isPdf || prepared.sniff?.kind)) {
                         await Admin.addAlertPhotosFromFiles([file], editor);
                         Admin._savedRange = null;
                         return;
                     }
 
-                    if (!window.firebaseStorage || !window.firebaseStorageRef || !window.firebaseUploadBytesResumable || !window.firebaseGetDownloadURL) {
-                        if (typeof showToast === 'function') showToast("Storage SDK not ready. Check connection.", "error");
-                        this.value = '';
-                        return;
-                    }
-
-                    if (typeof showToast === 'function') showToast("Uploading Attachment...", "info", 30000);
-
+                    if (typeof showToast === 'function') showToast('Uploading attachment...', 'info', 30000);
                     try {
-                        const isPdf = prepared.isPdf;
-                        const fileName = prepared.fileName;
-                        const storageReference = window.firebaseStorageRef(window.firebaseStorage, `admin_attachments/${fileName}`);
-                        
-                        const uploadTask = window.firebaseUploadBytesResumable(storageReference, file, prepared.metadata);
-                        const labelEl = document.getElementById('alert-upload-label');
-                        const originalLabel = labelEl ? labelEl.innerHTML : `${Admin.icon('paperclip', 'w-3.5 h-3.5')} Insert Media`;
-                        
-                        uploadTask.on('state_changed', 
-                            (snapshot) => {
-                                const progress = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-                                if (labelEl) labelEl.innerHTML = `${progress}%`;
-                            }, 
-                            (error) => {
-                                if (typeof showToast === 'function') showToast("Upload failed", "error");
-                                console.error("Inline Upload error:", error);
-                                if (labelEl) labelEl.innerHTML = originalLabel;
-                                this.value = '';
-                            }, 
-                            async () => {
-                                if (labelEl) labelEl.innerHTML = originalLabel;
-                                try {
-                                    const url = await window.firebaseGetDownloadURL(uploadTask.snapshot.ref);
-                                    if (!editor || !Admin.placeComposerAttachment(editor, url, prepared.sniff?.kind || isPdf, savedRange, prepared.displayName)) {
-                                        if (typeof showToast === 'function') showToast("Failed to insert attachment link", "error");
-                                        this.value = '';
-                                        return;
-                                    }
-                                    Admin._savedRange = null;
-                                    if (typeof showToast === 'function') showToast("Attachment inserted!", "success");
-                                } catch(e) {
-                                    if (typeof showToast === 'function') showToast("Failed to insert attachment link", "error");
-                                }
-                                this.value = '';
-                            }
-                        );
-                    } catch(e) {
-                        if (typeof showToast === 'function') showToast("Upload system error.", "error");
-                        this.value = '';
+                        const url = await Admin.uploadPublicDocument(file, prepared);
+                        const placed = editor && Admin.placeComposerAttachment(editor, url, prepared.sniff?.kind || prepared.isPdf, savedRange, prepared.displayName);
+                        Admin._savedRange = null;
+                        if (!placed) {
+                            if (typeof showToast === 'function') showToast('Failed to insert attachment link', 'error');
+                            return;
+                        }
+                        if (typeof showToast === 'function') showToast('Attachment inserted!', 'success');
+                    } catch (err) {
+                        if (typeof showToast === 'function') showToast(err.message || 'Upload failed', 'error');
                     }
                 }
             });
@@ -25714,52 +25694,28 @@ const Admin = {
                         return;
                     }
 
-                    if (!window.firebaseStorage || !window.firebaseStorageRef || !window.firebaseUploadBytesResumable || !window.firebaseGetDownloadURL) {
-                        if (typeof showToast === 'function') showToast("Storage SDK not ready. Check connection.", "error");
-                        this.value = '';
-                        return;
-                    }
-
-                    if (typeof showToast === 'function') showToast("Uploading Attachment...", "info", 30000);
-
+                    if (typeof showToast === 'function') showToast('Uploading attachment...', 'info', 30000);
                     try {
-                        const isPdf = prepared.isPdf;
-                        const fileName = prepared.fileName;
-                        const storageReference = window.firebaseStorageRef(window.firebaseStorage, `admin_attachments/${fileName}`);
-                        const uploadTask = window.firebaseUploadBytesResumable(storageReference, file, prepared.metadata);
-                        const labelEl = document.getElementById('disr-upload-label');
-                        const originalLabel = labelEl ? labelEl.innerHTML : `${Admin.icon('paperclip', 'w-3.5 h-3.5')} Media`;
-
-                        uploadTask.on('state_changed',
-                            (snapshot) => {
-                                const progress = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-                                if (labelEl) labelEl.innerHTML = `${progress}%`;
-                            },
-                            (error) => {
-                                if (typeof showToast === 'function') showToast("Upload failed", "error");
-                                console.error("Incident upload error:", error);
-                                if (labelEl) labelEl.innerHTML = originalLabel;
-                                this.value = '';
-                            },
-                            async () => {
-                                if (labelEl) labelEl.innerHTML = originalLabel;
-                                try {
-                                    const url = await window.firebaseGetDownloadURL(uploadTask.snapshot.ref);
-                                    if (!editor || !Admin.placeComposerAttachment(editor, url, prepared.sniff?.kind || isPdf, savedRange, prepared.displayName)) {
-                                        if (typeof showToast === 'function') showToast("Failed to insert attachment link", "error");
-                                        this.value = '';
-                                        return;
-                                    }
-                                    Admin._savedRange = null;
-                                    if (typeof showToast === 'function') showToast("Attachment inserted!", "success");
-                                } catch (e) {
-                                    if (typeof showToast === 'function') showToast("Failed to insert attachment link", "error");
-                                }
-                                this.value = '';
-                            }
+                        const isDocument = prepared.isPdf || prepared.sniff?.kind;
+                        const url = isDocument
+                            ? await Admin.uploadPublicDocument(file, prepared)
+                            : await Admin.uploadAlertImage(file);
+                        const placed = editor && Admin.placeComposerAttachment(
+                            editor,
+                            url,
+                            isDocument ? (prepared.sniff?.kind || prepared.isPdf) : false,
+                            savedRange,
+                            prepared.displayName,
                         );
-                    } catch (e) {
-                        if (typeof showToast === 'function') showToast("Upload system error.", "error");
+                        Admin._savedRange = null;
+                        this.value = '';
+                        if (!placed) {
+                            if (typeof showToast === 'function') showToast('Failed to insert attachment link', 'error');
+                            return;
+                        }
+                        if (typeof showToast === 'function') showToast('Attachment inserted!', 'success');
+                    } catch (err) {
+                        if (typeof showToast === 'function') showToast(err.message || 'Upload failed', 'error');
                         this.value = '';
                     }
                 }

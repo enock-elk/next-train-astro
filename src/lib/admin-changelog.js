@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V10_12.14.4': [
+        'A PDF or Office file on an alert, a line notice, or a community message is stored in Cloudflare R2. The notice and the message keep the address only. Realtime Database still holds the live notice, bans, exclusions, and the other small records. Feedback files and fare-ticket photos stay in Firebase Storage. A file already posted stays where it was until it is attached again. Deploy the community worker so /alerts/file and /community/file are live. No new database read. A phone downloads the file from R2 only when someone opens it. No commuter What\'s New. forceShow stays false.',
+    ],
     'V10_12.14.3': [
         'The homepage description keeps the timetable sentence and ends with 2026 FNB App of the Year winner. Search also knows Next Train, NextTrain, and Metrorail Next Train. The Western Cape festive sheet for 14 December 2026 to 10 January 2027 is on the festive page. Gauteng, Durban, and East London stay unconfirmed. A PDF or Office file shows the original file name, and an operator can edit that name in the message. Word, Excel, PowerPoint, and Google or Microsoft links open as a document card. Editing a message keeps its blank lines. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

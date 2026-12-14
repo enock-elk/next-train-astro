@@ -6052,9 +6052,12 @@ export function updatePlannerHeader(dayLabel, showShare = true) {
     }
 }
 
-/** Scaled-down festive sheet PRASA has not released. Inclusive. */
+/** Other regions: the festive sheet is still unconfirmed. Inclusive. */
 const FESTIVE_SCHEDULE_START = '2026-12-21';
 const FESTIVE_SCHEDULE_END = '2027-01-01';
+/** Western Cape sheet attached for this window. Inclusive. */
+const WC_FESTIVE_START = '2026-12-14';
+const WC_FESTIVE_END = '2027-01-10';
 
 function isoFromDate(date) {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -6070,6 +6073,14 @@ function shiftIsoDate(iso, days) {
 
 function isoInFestiveWindow(iso) {
     return !!iso && iso >= FESTIVE_SCHEDULE_START && iso <= FESTIVE_SCHEDULE_END;
+}
+
+function isoInWcFestiveWindow(iso) {
+    return !!iso && iso >= WC_FESTIVE_START && iso <= WC_FESTIVE_END;
+}
+
+function tripIsWesternCape(trip) {
+    return collectTripRoutes(trip).some((route) => route?.region === 'WC');
 }
 
 /** Calendar day the commuter asked for. A bare Weekday/Saturday pick is not a date. */
@@ -6091,12 +6102,25 @@ function plannerQueryIsoDate() {
 function buildFestiveScheduleNotice(trip) {
     const query = plannerQueryIsoDate();
     const presented = query ? shiftIsoDate(query, Number(trip?.dayOffset) || 0) : '';
-    if (!isoInFestiveWindow(query) && !isoInFestiveWindow(presented)) return '';
+    const westernCape = tripIsWesternCape(trip);
+    const inWc = westernCape && (isoInWcFestiveWindow(query) || isoInWcFestiveWindow(presented));
+    const inOther = !westernCape && (isoInFestiveWindow(query) || isoInFestiveWindow(presented));
+    if (!inWc && !inOther) return '';
+    if (inWc) {
+        const page = withBase('festive-season.html');
+        return buildPlannerNotice({
+            tone: 'schedule',
+            title: 'Cape Town festive sheet',
+            bodyHtml: `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Western Cape has a scaled-down sheet from 14 December 2026 to 10 January 2027.</p>
+            <p>The trip below still uses the schedule on file. Open the <a href="${page}" class="font-semibold underline">festive season timetable</a> for the Cape Town sheet.</p>`,
+            icon: 'calendar',
+        });
+    }
     return buildPlannerNotice({
         tone: 'schedule',
         title: 'Festive schedule not confirmed',
         bodyHtml: `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">This is not the confirmed festive timetable.</p>
-            <p>A scaled-down schedule usually runs from 21 December 2026 to 1 January 2027. Next Train will update these times when that sheet is released. The trip below still uses the schedule on file.</p>`,
+            <p>Gauteng, Durban, and East London do not have a festive sheet yet. The trip below still uses the schedule on file.</p>`,
         icon: 'calendar',
     });
 }

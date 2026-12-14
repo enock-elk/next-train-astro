@@ -631,6 +631,9 @@ if (!gridJs.includes("e.target?.closest?.('[data-expr-skip=\"1\"]')")) {
 if (!ui.includes('Festive schedule not confirmed')) fail('planner must banner an unconfirmed festive timetable');
 if (!ui.includes("FESTIVE_SCHEDULE_START = '2026-12-21'")) fail('festive window starts 21 Dec 2026');
 if (!ui.includes("FESTIVE_SCHEDULE_END = '2027-01-01'")) fail('festive window ends 1 Jan 2027');
+if (!ui.includes("WC_FESTIVE_START = '2026-12-14'")) fail('Cape Town festive window starts 14 Dec 2026');
+if (!ui.includes("WC_FESTIVE_END = '2027-01-10'")) fail('Cape Town festive window ends 10 Jan 2027');
+if (!ui.includes('Cape Town festive sheet')) fail('a Western Cape trip points at the festive sheet');
 if (!ui.includes('paintFareChoice(\'no\')')) fail('trip fare No must take the highlighted choice');
 for (const fn of ['renderTripResult', 'renderAllDepartedResult', 'renderNextDayResult', 'renderSundayRolloverResult', 'renderImpossibleTodayResult']) {
     const start = ui.indexOf(`function ${fn}`);

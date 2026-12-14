@@ -20,6 +20,7 @@ import { highestCommunityPhotoUrl, sanitizeCommunityPhotoUrl } from './community
 import { profilePhotosOn, settleDeferredPictures } from './data-saver.js';
 import { renderTextWithShareChips } from './share-chips.js';
 import { hydrateAlertPosterImages, renderSharedMediaHtml } from './alerts-channel.js';
+import { randomAttachmentStem, sanitizeDocumentLabel, sniffAttachmentFile } from './attachments.js';
 import { fetchLinkPreview, hydrateLinkPreviews, isOwnSiteUrl, storedLinkPreviewMarkup } from './link-preview.js';
 import { $currentRouteId, $schedules, $userRegion, $deviceId } from '../store.js';
 import { captureSenderStation } from './auto-locate.js';
@@ -2429,6 +2430,23 @@ async function showDeletedCommunityMessage(post, routeId) {
     } catch {
         bodyEl.textContent = 'Could not load that message.';
     }
+}
+
+function communityEditText(post) {
+    return String(post?.body || '')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/(?:p|div|li|h[1-6])>/gi, '\n')
+        .replace(/<img\b[^>]*>/gi, ' ')
+        .replace(/\bdata:[^,\s]{0,80},[a-z0-9+/=\s]{40,}/gi, ' ')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&amp;/gi, '&')
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n[ \t]+/g, '\n')
+        .replace(/\n{4,}/g, '\n\n\n')
+        .trim();
 }
 
 function communityCaptionText(post) {
@@ -5551,6 +5569,33 @@ function communityImageAlreadyStored(url) {
     }
 }
 
+async function attachCommunityDocument(file, kind) {
+    const label = sanitizeDocumentLabel(file?.name) || 'Document';
+    if (!window.firebaseStorage || !window.firebaseStorageRef || !window.firebaseUploadBytesResumable || !window.firebaseGetDownloadURL) {
+        showToast('Could not attach that file. Check your connection and try again.', 'error');
+        return;
+    }
+    const stem = randomAttachmentStem('community');
+    const storageReference = window.firebaseStorageRef(window.firebaseStorage, `admin_attachments/${stem}.${kind.ext}`);
+    const task = window.firebaseUploadBytesResumable(storageReference, file, { contentType: kind.mime });
+    try {
+        await new Promise((resolve, reject) => {
+            task.on('state_changed', null, reject, resolve);
+        });
+        const stored = await window.firebaseGetDownloadURL(task.snapshot.ref);
+        const named = `${stored}#name=${encodeURIComponent(label)}`;
+        const composer = document.getElementById('community-composer');
+        if (composer) {
+            const next = composer.value ? `${composer.value.replace(/\s+$/, '')}\n${named}` : named;
+            composer.value = next;
+            composer.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        showToast(`${label} attached.`, 'success');
+    } catch {
+        showToast('Could not attach that file.', 'error');
+    }
+}
+
 async function uploadCommunityPhoto(file) {
     if (!file) return '';
     if (file.size > 4 * 1024 * 1024) {
@@ -6120,7 +6165,7 @@ function armCommunityEdit(post) {
     const acct = $account.get();
     if (acct?.uid !== post.uid) return;
     communityEditTarget = { routeId: post.routeId || document.getElementById('community-route-select')?.value || $currentRouteId.get(), postId: post.postId };
-    composer.value = communityCaptionText(post);
+    composer.value = communityEditText(post);
     fitCommunityComposer(composer);
     rememberComposerDraft(composer.value);
     setCommunitySendMode('save');
@@ -6551,6 +6596,12 @@ export function bindCommunityUi() {
         const file = input.files?.[0];
         input.value = '';
         if (!file || !isAdminAuthed()) return;
+        const sniffed = await sniffAttachmentFile(file);
+        if (sniffed?.kind === 'pdf' || sniffed?.kind === 'word' || sniffed?.kind === 'excel' || sniffed?.kind === 'powerpoint') {
+            await attachCommunityDocument(file, sniffed);
+            closeCommunityAttach();
+            return;
+        }
         const url = await uploadCommunityPhoto(file);
         if (url && addAdminImage(url)) closeCommunityAttach();
     });

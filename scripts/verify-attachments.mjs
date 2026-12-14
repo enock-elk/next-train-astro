@@ -38,6 +38,13 @@ function bytes(...vals) {
     webp.set(new TextEncoder().encode('WEBP'), 8);
     assert(sniffAttachmentBytes(webp)?.ext === 'webp', 'webp magic');
     assert(sniffAttachmentBytes(new TextEncoder().encode('%PDF-1.4'))?.ext === 'pdf', 'pdf magic');
+    const ole = bytes(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, 0, 0);
+    assert(sniffAttachmentBytes(ole, 'minutes.doc')?.kind === 'word', 'old Word bytes with a doc name');
+    assert(sniffAttachmentBytes(ole, 'photo.jpg') === null, 'old Office bytes with a photo name are refused');
+    const zip = new Uint8Array(64);
+    zip.set(bytes(0x50, 0x4B, 0x03, 0x04), 0);
+    zip.set(new TextEncoder().encode('word/document.xml'), 8);
+    assert(sniffAttachmentBytes(zip)?.kind === 'word', 'docx zip is Word');
 }
 
 {

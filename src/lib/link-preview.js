@@ -6,6 +6,7 @@
 
 import { linkCardsOn, pictureMarkup, rememberPicture, settleDeferredPictures, shouldHoldPicture } from './data-saver.js';
 import { communityShareCardHtml } from './share-chips.js';
+import { sanitizeDocumentLabel } from './attachments.js';
 
 const memory = new Map();
 const failedUrls = new Set();
@@ -312,8 +313,7 @@ function pdfFileLabel(href) {
         try { path = decodeURIComponent(path); } catch { /* keep the raw path */ }
         const name = path.split('/').filter(Boolean).pop() || '';
         const file = name.replace(/\.pdf$/i, '').replace(/[_+]+/g, ' ').replace(/\s+/g, ' ').trim();
-        if (!file || file.length < 2) return '';
-        return file.slice(0, 48);
+        return sanitizeDocumentLabel(file);
     } catch {
         return '';
     }
@@ -321,10 +321,48 @@ function pdfFileLabel(href) {
 
 const PDF_TILE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M14 3v6h6"></path><path stroke-linecap="round" stroke-linejoin="round" d="M8 13h8M8 17h5"></path></svg>`;
 
-function pdfTileMarkup(url) {
+export function officeCloudKind(value) {
+    const href = cleanHttpUrl(value);
+    if (!href) return null;
+    let url;
+    try { url = new URL(href); } catch { return null; }
+    const host = url.hostname.toLowerCase().replace(/\.$/, '').replace(/^www\./, '');
+    const path = url.pathname || '';
+    if (host === 'docs.google.com') {
+        if (path.includes('/document')) return { label: 'Google Doc', site: 'Google Docs' };
+        if (path.includes('/spreadsheets')) return { label: 'Google Sheet', site: 'Google Sheets' };
+        if (path.includes('/presentation')) return { label: 'Google Slides', site: 'Google Slides' };
+        if (path.includes('/forms')) return { label: 'Google Form', site: 'Google Forms' };
+        return { label: 'Google file', site: 'Google' };
+    }
+    if (host === 'drive.google.com') return { label: 'Google Drive file', site: 'Google Drive' };
+    if (host === 'sheets.google.com') return { label: 'Google Sheet', site: 'Google Sheets' };
+    if (host === 'slides.google.com') return { label: 'Google Slides', site: 'Google Slides' };
+    if (host.endsWith('.sharepoint.com') || host === 'sharepoint.com') return { label: 'Microsoft file', site: 'SharePoint' };
+    if (host.endsWith('.office.com') || host === 'office.com' || host === 'officeapps.live.com') return { label: 'Microsoft file', site: 'Microsoft 365' };
+    if (host === 'onedrive.live.com' || host === '1drv.ms' || host.endsWith('.onedrive.com')) return { label: 'Microsoft file', site: 'OneDrive' };
+    return null;
+}
+
+function officeCloudMarkup(url, preview) {
+    const href = cleanHttpUrl(url);
+    const kind = officeCloudKind(href);
+    if (!href || !kind) return '';
+    const title = sanitizeDocumentLabel(preview?.title) || preview?.title || kind.label;
+    const site = preview?.site || kind.site;
+    return `<a class="nt-doc-tile nt-pdf-tile" data-link-preview-state="ready" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">
+        <span class="nt-pdf-badge"><span>${escapeText(kind.site.split(' ')[0])}</span></span>
+        <span class="nt-pdf-copy">
+            <span class="nt-pdf-title">${escapeText(String(title).slice(0, 80))}</span>
+            <span class="nt-pdf-kind">${escapeText(site)}</span>
+        </span>
+    </a>`;
+}
+
+function pdfTileMarkup(url, preferred) {
     const href = cleanHttpUrl(url);
     if (!href) return '';
-    const name = pdfFileLabel(href);
+    const name = sanitizeDocumentLabel(preferred) || pdfFileLabel(href);
     const title = name && !/^doc(?:ument)?$/i.test(name) ? name : 'PDF document';
     return `<a class="nt-pdf-tile" data-link-preview-state="ready" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">
         <span class="nt-pdf-badge">${PDF_TILE_ICON}<span>PDF</span></span>
@@ -338,7 +376,7 @@ function pdfTileMarkup(url) {
 function readyMarkup(preview) {
     const card = normalizeLinkPreview(preview);
     if (!card) return '';
-    if (isPdfPreviewUrl(card.url)) return pdfTileMarkup(card.url);
+    if (isPdfPreviewUrl(card.url)) return pdfTileMarkup(card.url, card.title);
     const holdImage = !!(card.image && shouldHoldPicture(card.image));
     if (card.image && !holdImage) rememberPicture(card.image);
     const media = !card.image
@@ -411,7 +449,13 @@ export function linkPreviewMarkup(notice) {
     return urls.map((url) => {
         const communityCard = communityShareCardHtml(url);
         if (communityCard) return communityCard;
-        if (isPdfPreviewUrl(url)) return pdfTileMarkup(url);
+        if (isPdfPreviewUrl(url)) return pdfTileMarkup(url, stored && samePreviewUrl(stored.url, url) ? stored.title : '');
+        if (officeCloudKind(url)) {
+            if (stored && samePreviewUrl(stored.url, url)) return officeCloudMarkup(url, stored);
+            const peeked = peekLinkPreview(url);
+            if (peeked) return officeCloudMarkup(url, peeked);
+            return officeCloudMarkup(url, null);
+        }
         if (stored && samePreviewUrl(stored.url, url)) return readyMarkup({ ...stored, url });
         const peeked = peekLinkPreview(url);
         if (peeked) return readyMarkup(peeked);
@@ -489,6 +533,10 @@ export function hydrateLinkPreviews(root, workerBase) {
             }
             if (!el.isConnected) return;
             if (!preview) {
+                if (officeCloudKind(url) && el.isConnected) {
+                    el.outerHTML = officeCloudMarkup(url, null);
+                    return;
+                }
                 el.remove();
                 return;
             }

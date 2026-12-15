@@ -5244,6 +5244,15 @@ html.dark:not([data-colour-pack]) #bottom-nav .bottom-nav-item.is-active {
   -webkit-user-select: none;
   user-select: none;
 }
+#about-story-mark {
+  touch-action: manipulation;
+  transition: transform 90ms ease, background-color 90ms ease, box-shadow 90ms ease;
+}
+#about-story-mark.is-pressed {
+  transform: scale(0.88);
+  background: color-mix(in srgb, var(--nt-text) 18%, var(--nt-surface, #f3f4f6));
+  box-shadow: inset 0 2px 5px color-mix(in srgb, var(--nt-text) 28%, transparent);
+}
 #about-story-mark[data-taps-left] {
   position: relative;
 }

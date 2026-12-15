@@ -67,6 +67,7 @@ ok(bridge.includes('async function unlockDevHubFromFiveTap'), 'five taps can reu
 ok(bridge.includes('Five taps on the About page, and nothing else'), 'Dev Hub does not open without the five taps');
 ok(bridge.includes("getElementById('about-story-mark')") && !bridge.includes("getElementById('app-title')"), 'the five taps sit on the About portrait');
 ok(bridge.includes('left >= 4'), 'the tap count stays hidden until 3 taps are left');
+ok(bridge.includes('pressUnlockMark') && bridge.includes("classList.add('is-pressed')") && bridge.includes('navigator.vibrate?.(12)'), 'every portrait tap presses in and vibrates');
 ok(adminJs.includes("getElementById('about-story-mark')") && !/setupLoginAccess[\s\S]{0,500}getElementById\('app-title'\)/.test(adminJs), 'admin.js listens on the About portrait');
 {
     const unlock = bridge.slice(bridge.indexOf('async function unlockDevHubFromFiveTap'), bridge.indexOf('function openLoginModal'));

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.11': [
+        'Each tap on the About portrait presses the circle in and vibrates the phone. The count still appears only from 3 taps left. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.10': [
         'A planner notice keeps the size it was given. Leaving Trip Planner and coming back does not enlarge it. The About portrait stays quiet after one tap. The remaining-tap count appears only from 3 taps left. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

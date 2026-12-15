@@ -12,7 +12,7 @@
  * provider, so this client gate is a courtesy, not the lock.
  */
 import { isAdminEmail } from './config.js';
-import { showToast, openSmoothModal, closeSmoothModal, triggerHaptic } from './ui.js';
+import { showToast, openSmoothModal, closeSmoothModal } from './ui.js';
 import { bootFirebase } from './firebase-boot.js';
 import { applyAdminAuthedChrome } from './admin-chrome.js';
 import { noteGoogleAccountChooserNeeded, preloadGoogleIdentity, startGoogleSignIn } from './google-sign-in.js';
@@ -199,6 +199,23 @@ async function unlockDevHubFromFiveTap() {
     }
 }
 
+function pressUnlockMark(mark) {
+    if (!mark) return;
+    mark.classList.add('is-pressed');
+    try { navigator.vibrate?.(12); } catch { /* ignore */ }
+    let done = false;
+    const release = () => {
+        if (done) return;
+        done = true;
+        mark.classList.remove('is-pressed');
+        window.removeEventListener('pointerup', release);
+        window.removeEventListener('pointercancel', release);
+    };
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    setTimeout(release, 160);
+}
+
 function paintUnlockLeft(count) {
     const mark = document.getElementById('about-story-mark');
     if (!mark) return;
@@ -339,10 +356,13 @@ function armAdminUnlock() {
         clickCount = 0;
         paintUnlockLeft(0);
 
-        triggerHaptic?.();
         await unlockDevHubFromFiveTap();
     };
 
+    appTitle.addEventListener('pointerdown', (e) => {
+        if (e.button != null && e.button !== 0) return;
+        pressUnlockMark(appTitle);
+    });
     appTitle.addEventListener('mousedown', (e) => {
         if (e.button !== 0) return;
         e.preventDefault();

@@ -30,6 +30,7 @@
  */
 
 :root {
+  color-scheme: light;
   /* Classic light. Canvas-first: the header sits on the page grey with a dark
      title, the nav is a white bar with a hairline. Blue is for actions. */
   --nt-primary: #2563eb;
@@ -82,6 +83,7 @@
 }
 
 html.dark {
+  color-scheme: dark;
   --nt-danger: #f87171;
   --nt-warn: #fbbf24;
   --nt-ok: #4ade80;

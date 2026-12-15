@@ -564,13 +564,19 @@ function paintReplyBar() {
     const shell = document.getElementById('community-composer-shell');
     if (!replyDraft) {
         bar?.classList.add('hidden');
+        if (bar) bar.style.borderLeftColor = '';
         shell?.classList.remove('is-quoting');
         return;
     }
     const nameEl = document.getElementById('community-reply-bar-name');
     const snipEl = document.getElementById('community-reply-bar-snippet');
-    if (nameEl) nameEl.textContent = replyDraft.displayName;
+    const color = nameColorFor(authorColorKey(replyDraft.uid, replyDraft.displayName, replyDraft.postId));
+    if (nameEl) {
+        nameEl.textContent = replyDraft.displayName;
+        nameEl.style.color = color;
+    }
     if (snipEl) snipEl.textContent = replyDraft.body;
+    if (bar) bar.style.borderLeftColor = color;
     bar?.classList.remove('hidden');
     shell?.classList.add('is-quoting');
 }

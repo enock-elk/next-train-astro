@@ -249,7 +249,11 @@ export default defineConfig({
         name: 'Metrorail Next Train',
         short_name: 'Next Train',
         description: 'Live Metrorail schedules, trip planning and route maps for South Africa.',
-        theme_color: '#1d4ed8',
+        // No theme_color. Installed Chrome paints the Android system
+        // navigation bar from this one manifest colour and does not follow
+        // later page updates, so #1d4ed8 left that bar blue under every pack.
+        // Layout sets <meta name="theme-color"> to the current bottom bar on
+        // an installed Android app, and to the header colour in a browser tab.
         // Splash-screen colour. Must stay '#1d4ed8' to match the live SPA —
         // a white splash is the most visible sign of the rewrite on cold launch.
         background_color: '#1d4ed8',

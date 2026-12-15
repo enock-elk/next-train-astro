@@ -125,11 +125,23 @@ export function getColourPack() {
 
 function syncThemeColorMeta() {
     if (typeof document === 'undefined') return;
+    const root = document.documentElement;
     const meta = document.querySelector('meta[name="theme-color"]');
-    const color = getComputedStyle(document.documentElement)
-        .getPropertyValue('--nt-theme-meta')
-        .trim() || '#1d4ed8';
-    if (meta) meta.setAttribute('content', color);
+    if (meta) {
+        let installed = false;
+        try {
+            installed = window.matchMedia('(display-mode: standalone)').matches
+                || window.navigator.standalone === true;
+        } catch { /* browser tab */ }
+        const android = /Android/i.test(window.navigator.userAgent || '');
+        // The phone's own bottom bar sits under the app nav. A browser tab
+        // and iOS use the header colour, which is the status band.
+        const token = (android && installed) ? '--nt-chrome-nav' : '--nt-theme-meta';
+        const color = getComputedStyle(root).getPropertyValue(token).trim();
+        if (color) meta.setAttribute('content', color);
+    }
+    const scheme = document.querySelector('meta[name="color-scheme"]');
+    if (scheme) scheme.setAttribute('content', root.classList.contains('dark') ? 'dark' : 'light');
 }
 
 export function syncColourPackUi(pack = getColourPack()) {
@@ -259,6 +271,7 @@ export function paintThemeMode(mode = getThemeMode()) {
     const isDark = resolveThemeDark(stored);
     if (typeof document !== 'undefined') {
         document.documentElement.classList.toggle('dark', isDark);
+        syncThemeColorMeta();
         document.querySelectorAll('[data-account-theme]').forEach((btn) => {
             const on = btn.getAttribute('data-account-theme') === stored;
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');

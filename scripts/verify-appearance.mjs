@@ -242,6 +242,15 @@ assert(prefs.includes('restoreLookPrefs'), 'look prefs restore from IndexedDB af
 assert(prefs.includes('resetLookToClassicLight'), 'Check for Updates can force Classic light');
 assert(prefs.includes('setResilientItem'), 'colour pack writes mirror to IndexedDB');
 assert(prefs.includes('restoreHolidaySeenPrefs'), 'holiday dismiss map restores after a purge');
+assert(prefs.includes("'--nt-chrome-nav'"), 'installed Android theme colour follows the bottom bar');
+assert(prefs.includes('(display-mode: standalone)'), 'a browser tab keeps the header theme colour');
+assert(!prefs.includes("|| '#1d4ed8'"), 'theme colour does not fall back to the fixed blue bar');
+assert(prefs.includes("meta[name=\"color-scheme\"]"), 'light and dark tell the phone which scheme the app is');
+assert(layout.includes("name', 'theme-color'"), 'theme colour is set before the first paint');
+assert(!layout.includes('name="theme-color" content="#1d4ed8"'), 'the page does not ship the fixed blue theme colour');
+assert(layout.includes('#11141a'), 'installed dark Classic system bar matches the nav');
+assert(css.includes('color-scheme: light'), 'light packs opt the page into a light scheme');
+assert(/html\.dark \{\s*color-scheme: dark;/.test(css), 'dark packs opt the page into a dark scheme');
 assert(layout.includes('ntProdClassicPackV1'), 'Layout boot still stamps the production pack FLAG');
 assert(!layout.includes("if (storedPack && storedPack !== 'classic')"), 'Layout boot does not remap a saved colour pack');
 assert(!layout.includes("localStorage.setItem('theme', 'light')"), 'Layout boot does not persist a missing theme before IndexedDB restore');

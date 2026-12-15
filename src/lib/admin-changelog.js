@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.9': [
+        'Departing now is the words only. The board heading reads Next Train to the terminus. Five taps on the About portrait no longer select the story underneath. While Cape Town times are being updated for the Summer Service, 14 December 2026 to 10 January 2027, the Western Cape board, the trip planner, the festive page, and the guide say so. On a desktop, the picture viewer puts zoom above the reactions and uses the side edges to move between pictures. A route page shows the map and the community preview at the same size. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.3': [
         'A provisional train notice still says the train is listed and not guaranteed to run, and now says it runs only when PRASA is not testing new trains on the line. When those tests are on, that train is not in service. The home route name keeps the line colour. A light card gives the letters a slight edge. A dark card mixes that same colour toward white, so it does not sit on the card colour. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

@@ -3700,7 +3700,7 @@ export function setDirectionHeaderLabel(headerEl, destUpper) {
     if (!span) {
         const existing = headerEl.querySelector('.text-blue-500, .text-blue-400');
         const label = destUpper || existing?.textContent || '…';
-        headerEl.innerHTML = `Next train to <span data-header-dest class="text-blue-500 dark:text-blue-400">${escapeHTML(label)}</span>`;
+        headerEl.innerHTML = `Next Train to <span data-header-dest class="text-blue-500 dark:text-blue-400">${escapeHTML(label)}</span>`;
         span = headerEl.querySelector('[data-header-dest]');
     } else if (destUpper) {
         span.textContent = destUpper;

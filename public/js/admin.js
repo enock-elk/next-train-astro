@@ -7443,8 +7443,14 @@ const Admin = {
         let clickCount = 0;
         let clickTimer = null;
 
+        appTitle.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            try { window.getSelection()?.removeAllRanges(); } catch { /* ignore */ }
+        });
         appTitle.addEventListener('click', (e) => {
-            e.preventDefault(); 
+            e.preventDefault();
+            try { window.getSelection()?.removeAllRanges(); } catch { /* ignore */ } 
             clickCount++;
             
             if (clickTimer) clearTimeout(clickTimer);

@@ -156,6 +156,14 @@ export function syncColourPackUi(pack = getColourPack()) {
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         btn.classList.toggle('is-selected', active);
     });
+    if (pack === COLOUR_PACKS.MIDNIGHT || pack === COLOUR_PACKS.SIGNAL) {
+        const more = document.getElementById('colour-pack-more');
+        const extra = document.getElementById('colour-pack-extra');
+        if (more && extra) {
+            extra.hidden = false;
+            more.setAttribute('aria-expanded', 'true');
+        }
+    }
     syncPrefsAccordionSummary(pack);
 }
 
@@ -232,6 +240,19 @@ export function bindColourPackControls() {
     window.__ntColourPackBound = true;
 
     const onPick = (e) => {
+        const more = e.target?.closest?.('#colour-pack-more');
+        if (more) {
+            if (!more.closest('#sidenav') && !more.closest('#colour-pack-picker')) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const extra = document.getElementById('colour-pack-extra');
+            if (!extra) return;
+            const open = more.getAttribute('aria-expanded') !== 'true';
+            more.setAttribute('aria-expanded', open ? 'true' : 'false');
+            extra.hidden = !open;
+            if (typeof window.triggerHaptic === 'function') window.triggerHaptic();
+            return;
+        }
         const btn = e.target?.closest?.('[data-colour-pack-option]');
         if (!btn) return;
         // Ignore if control lives outside Settings

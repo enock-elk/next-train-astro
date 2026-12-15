@@ -931,10 +931,11 @@ import { withBase } from '../lib/config.js';
     align-items: stretch;
     justify-content: stretch;
     padding: 0;
-    background: #f2f2f7;
+    background: var(--nt-canvas);
+    color: var(--nt-text);
   }
   html.dark #account-modal {
-    background: #000;
+    background: var(--nt-canvas);
   }
   #account-modal > div {
     width: 100%;
@@ -942,6 +943,46 @@ import { withBase } from '../lib/config.js';
     max-height: 100%;
     max-width: none;
     border-radius: 0;
+    background: var(--nt-canvas);
+  }
+  #account-modal > div > .shrink-0 {
+    background: var(--nt-canvas);
+  }
+  #account-modal .bg-white,
+  #account-modal .dark\:bg-black,
+  #account-modal .dark\:bg-\[\#1c1c1e\] {
+    background-color: var(--nt-surface);
+  }
+  #account-modal .rounded-2xl.border,
+  #account-modal .overflow-hidden.rounded-2xl {
+    border-color: var(--nt-border-subtle);
+    box-shadow: var(--nt-shadow-card);
+  }
+  #account-profile-toggle > span:first-child {
+    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--nt-primary) 24%, transparent), transparent 70%) !important;
+  }
+  #account-profile-toggle > span:nth-child(2) {
+    background: var(--nt-surface) !important;
+    color: var(--nt-primary) !important;
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--nt-primary) 28%, transparent) !important;
+    --tw-ring-color: color-mix(in srgb, var(--nt-primary) 28%, transparent);
+  }
+  #account-modal .bg-\[\#4C8DFF\],
+  #account-modal .bg-\[\#4C8DFF\]\/10 {
+    background-color: var(--nt-primary);
+    color: var(--nt-primary-fg);
+    box-shadow: none;
+  }
+  #account-modal .rounded-xl.bg-\[\#4C8DFF\]\/10,
+  #account-modal .rounded-full.bg-\[\#4C8DFF\]\/15 {
+    background-color: var(--nt-tonal);
+    color: var(--nt-tonal-fg);
+  }
+  #account-modal .text-\[\#4C8DFF\] {
+    color: var(--nt-primary);
+  }
+  #account-modal .focus\:border-\[\#4C8DFF\]:focus {
+    border-color: var(--nt-primary);
   }
   #account-settings-host:empty,
   #account-settings-host.nt-account-split {
@@ -949,7 +990,7 @@ import { withBase } from '../lib/config.js';
   }
   #account-haptics-slot #settings-haptics-toggle svg,
   #account-notifications-slot #settings-notify-toggle svg {
-    color: #4C8DFF;
+    color: var(--nt-primary);
   }
   #account-haptics-slot #settings-haptics-toggle {
     min-height: 60px;
@@ -969,7 +1010,8 @@ import { withBase } from '../lib/config.js';
     padding: 0.4rem;
     box-sizing: border-box;
     border-radius: 0.75rem;
-    background: rgba(76, 141, 255, 0.1);
+    background: var(--nt-tonal);
+    color: var(--nt-tonal-fg);
     flex: 0 0 2.25rem;
   }
   #account-haptics-slot #settings-haptics-toggle p {

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.6': [
+        'Colour pack keeps Classic and Earthy on the first row. A shaded chevron on the right opens Midnight and Signal. A saved Midnight or Signal pack opens that row. The day line uses the Classic capsule on Midnight, Contrast, and Signal. The account page paints from the active pack. A held community message is a review card, and it leaves once an admin approves, rejects, or marks it safe. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.5': [
         'The next-train column in the timetable uses the same wash as the selected station row. The station name column sits a step toward the ink, so it reads apart from the time columns. The downloaded sheet is unchanged. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

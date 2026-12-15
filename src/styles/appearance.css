@@ -1358,7 +1358,49 @@ html[data-colour-pack="earthy"].dark #telemetry-region-modal .dark\:bg-blue-900\
   padding-top: 0;
 }
 
-/* Colour pack picker (Settings) */
+/* Colour pack picker (Settings). Classic and Earthy stay on the first
+   row. The shaded chevron on the right opens Midnight and Signal. */
+.colour-pack-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+.colour-pack-extra {
+  grid-column: 1 / 3;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.colour-pack-extra[hidden] {
+  display: none;
+}
+.colour-pack-more {
+  width: 2.35rem;
+  padding: 0;
+  border-radius: 0.75rem;
+  border: 1.5px solid var(--nt-border);
+  background: color-mix(in srgb, var(--nt-text) 14%, var(--nt-surface-muted));
+  color: var(--nt-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.colour-pack-more svg {
+  width: 1rem;
+  height: 1rem;
+  transition: transform 0.2s ease;
+}
+.colour-pack-more[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--nt-text) 22%, var(--nt-surface-muted));
+}
+.colour-pack-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
 .colour-pack-option {
   display: flex;
   flex-direction: column;
@@ -3439,6 +3481,45 @@ html.dark .cm-quote-bar { background: rgba(255, 255, 255, 0.06); color: #d1d7db;
   color: #92400e;
 }
 html.dark .cm-suggest-note { color: #fbbf24; }
+.nt-hold-card {
+  border-radius: 1.25rem;
+  background: var(--nt-surface, #fff);
+  color: var(--nt-text, #111827);
+  border: 1px solid var(--nt-border-subtle, rgba(0, 0, 0, 0.08));
+  padding: 0.9rem 1rem 0.85rem;
+  text-align: left;
+  box-shadow: var(--nt-shadow-card, 0 8px 24px rgba(15, 23, 42, 0.06));
+}
+.nt-hold-card.is-closed { display: none; }
+.nt-hold-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.nt-hold-card-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.nt-hold-card-head time,
+.nt-hold-card-from {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--nt-text-muted, #6b7280);
+}
+.nt-hold-card-from { margin-top: 0.2rem; }
+.nt-hold-card-quote {
+  margin: 0.65rem 0 0.15rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.9rem;
+  background: var(--nt-surface-muted, #f3f4f6);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
 .mq-report-card {
   border-radius: 1.25rem;
   background: #fff;
@@ -4922,16 +5003,26 @@ html[data-colour-pack="contrast"] :is(#route-selector-pill, #station-search-inpu
 /* Classic: dark title on the canvas (light); light title on graphite (dark).
    The schedule words sit in a soft tonal capsule because the day opens a note. */
 html[data-colour-pack="classic"] #current-day,
+html[data-colour-pack="midnight"] #current-day,
+html[data-colour-pack="contrast"] #current-day,
+html[data-colour-pack="signal"] #current-day,
 html:not([data-colour-pack]) #current-day {
   color: var(--nt-chrome-muted) !important;
 }
 html[data-colour-pack="classic"] #current-day span:not(.text-red-600):not(.dark\:text-red-400),
+html[data-colour-pack="midnight"] #current-day span:not(.text-red-600):not(.dark\:text-red-400),
+html[data-colour-pack="contrast"] #current-day span:not(.text-red-600):not(.dark\:text-red-400),
+html[data-colour-pack="signal"] #current-day span:not(.text-red-600):not(.dark\:text-red-400),
 html:not([data-colour-pack]) #current-day span:not(.text-red-600):not(.dark\:text-red-400) {
   color: var(--nt-chrome-muted) !important;
 }
 /* Weekday and Saturday sit in a quiet capsule inside the day control.
+   Same gap and pill as Classic. The wash follows the pack.
    Sunday / closed Saturday use .nt-day-quiet: an amber capsule, not a red pill. */
 html[data-colour-pack="classic"] button#current-day:not(.nt-day-quiet) span:not(.text-red-600):not(.dark\:text-red-400),
+html[data-colour-pack="midnight"] button#current-day:not(.nt-day-quiet) span:not(.text-red-600):not(.dark\:text-red-400),
+html[data-colour-pack="contrast"] button#current-day:not(.nt-day-quiet) span:not(.text-red-600):not(.dark\:text-red-400),
+html[data-colour-pack="signal"] button#current-day:not(.nt-day-quiet) span:not(.text-red-600):not(.dark\:text-red-400),
 html:not([data-colour-pack]) button#current-day:not(.nt-day-quiet) span:not(.text-red-600):not(.dark\:text-red-400) {
   color: var(--nt-tonal-fg) !important;
   margin-left: 0.3rem;
@@ -4960,6 +5051,12 @@ html[data-colour-pack="earthy"].dark button#current-day:not(.nt-day-quiet) span:
    Same margin, padding, radius, and wash strength. No border, no extra weight. */
 html[data-colour-pack="classic"] button#current-day.nt-day-quiet span.text-red-600,
 html[data-colour-pack="classic"] button#current-day.nt-day-quiet span.dark\:text-red-400,
+html[data-colour-pack="midnight"] button#current-day.nt-day-quiet span.text-red-600,
+html[data-colour-pack="midnight"] button#current-day.nt-day-quiet span.dark\:text-red-400,
+html[data-colour-pack="contrast"] button#current-day.nt-day-quiet span.text-red-600,
+html[data-colour-pack="contrast"] button#current-day.nt-day-quiet span.dark\:text-red-400,
+html[data-colour-pack="signal"] button#current-day.nt-day-quiet span.text-red-600,
+html[data-colour-pack="signal"] button#current-day.nt-day-quiet span.dark\:text-red-400,
 html:not([data-colour-pack]) button#current-day.nt-day-quiet span.text-red-600,
 html:not([data-colour-pack]) button#current-day.nt-day-quiet span.dark\:text-red-400 {
   color: #92400e !important;
@@ -4970,6 +5067,12 @@ html:not([data-colour-pack]) button#current-day.nt-day-quiet span.dark\:text-red
 }
 html.dark[data-colour-pack="classic"] button#current-day.nt-day-quiet span.text-red-600,
 html.dark[data-colour-pack="classic"] button#current-day.nt-day-quiet span.dark\:text-red-400,
+html.dark[data-colour-pack="midnight"] button#current-day.nt-day-quiet span.text-red-600,
+html.dark[data-colour-pack="midnight"] button#current-day.nt-day-quiet span.dark\:text-red-400,
+html.dark[data-colour-pack="contrast"] button#current-day.nt-day-quiet span.text-red-600,
+html.dark[data-colour-pack="contrast"] button#current-day.nt-day-quiet span.dark\:text-red-400,
+html.dark[data-colour-pack="signal"] button#current-day.nt-day-quiet span.text-red-600,
+html.dark[data-colour-pack="signal"] button#current-day.nt-day-quiet span.dark\:text-red-400,
 html.dark:not([data-colour-pack]) button#current-day.nt-day-quiet span.text-red-600,
 html.dark:not([data-colour-pack]) button#current-day.nt-day-quiet span.dark\:text-red-400 {
   color: #fcd34d !important;

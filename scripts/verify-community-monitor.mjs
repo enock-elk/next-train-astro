@@ -312,6 +312,9 @@ assert.match(community, /\.\.\.replyToPayload/, 'quote-reply top-level posts kee
 assert.match(worker, /rtdbUpdate\(env, \{/);
 assert.match(worker, /community_activity\/\$\{routeId\}\/\$\{postId\}/);
 assert.match(worker, /handleAlertImageUpload/, 'operators can upload an alert photo');
+assert.match(worker, /\/alerts\/file/, 'alert documents upload to R2');
+assert.match(worker, /\/community\/file/, 'community documents upload to R2');
+assert.match(worker, /sniffMassDocument/, 'document uploads are checked by file bytes');
 assert.match(worker, /ADMIN_EMAILS\.has/, 'alert photo upload stays on the operator allowlist');
 assert.match(worker, /env\.ALERT_IMAGES/, 'alert photos use the R2 binding');
 const wrangler = await readFile(new URL('../workers/nexttrain-community/wrangler.jsonc', import.meta.url), 'utf8');

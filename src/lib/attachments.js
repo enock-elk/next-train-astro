@@ -112,6 +112,33 @@ export async function sniffAttachmentFile(file) {
     return sniffAttachmentBytes(new Uint8Array(buf), file.name || '');
 }
 
+/**
+ * A PDF or Office file every phone may open. Bytes go to R2.
+ * The caller keeps only the returned address.
+ */
+export async function uploadPublicDocument(file, { token, workerBase, target, label } = {}) {
+    const kind = await sniffAttachmentFile(file);
+    if (!kind?.kind) throw new Error(REJECTED_TYPE_MSG);
+    if (!token) throw new Error('Sign in again to post.');
+    const base = String(workerBase || '').replace(/\/$/, '');
+    if (!base) throw new Error('Upload is not ready yet.');
+    const path = target === 'community' ? '/community/file' : '/alerts/file';
+    const shown = sanitizeDocumentLabel(label || file?.name) || '';
+    const res = await fetch(`${base}${path}`, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': kind.mime,
+            'X-Document-Ext': kind.ext,
+            ...(shown ? { 'X-File-Name': shown } : {}),
+        },
+        body: file,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.url) throw new Error(data.error || 'Could not store that file.');
+    return shown ? `${data.url}#name=${encodeURIComponent(shown)}` : data.url;
+}
+
 export function randomAttachmentStem(prefix) {
     const p = String(prefix || 'file').replace(/[^a-z0-9_-]/gi, '').slice(0, 24) || 'file';
     return `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -219,6 +246,7 @@ if (typeof window !== 'undefined') {
     window.isSafeLightboxOnclick = isSafeLightboxOnclick;
     window.lightboxOnclickJs = lightboxOnclickJs;
     window.attachmentPreviewHtml = attachmentPreviewHtml;
+    window.uploadPublicDocument = uploadPublicDocument;
     window.randomAttachmentStem = randomAttachmentStem;
     window.attachmentRejectMessage = attachmentRejectMessage;
     window.sanitizeDocumentLabel = sanitizeDocumentLabel;

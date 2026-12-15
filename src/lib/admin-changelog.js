@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.8': [
+        'On iPhone, Google sign-in stays in this window. When it finishes, the operator sheet or the account page opens again. The home board does not replace that sheet. A failed sign-in does not reload the home board. Returning from Google reads the sign-in result once. A normal open does not. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.3': [
         'A provisional train notice still says the train is listed and not guaranteed to run, and now says it runs only when PRASA is not testing new trains on the line. When those tests are on, that train is not in service. The home route name keeps the line colour. A light card gives the letters a slight edge. A dark card mixes that same colour toward white, so it does not sit on the card colour. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

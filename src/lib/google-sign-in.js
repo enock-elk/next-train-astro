@@ -14,6 +14,8 @@
  * The web client id is the public Firebase Google client. It is not a secret.
  */
 
+import { beginProviderSignIn, iosUsesRedirectSignIn } from './auth-return.js';
+
 const IN_APP_GOOGLE_ORIGINS = new Set([
     'http://localhost',
     'http://localhost:5000',
@@ -127,6 +129,12 @@ export function startGoogleSignIn(auth, options = {}) {
         const err = new Error('Sign-in is still loading. Try again.');
         err.code = 'nt/google-not-ready';
         return Promise.reject(err);
+    }
+    // iPhone drops the popup and returns to the site root, which paints the home board.
+    if (iosUsesRedirectSignIn()) {
+        const provider = new window.firebaseGoogleProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        return beginProviderSignIn(auth, provider, options.surface === 'operator' ? 'operator' : 'account');
     }
     if (forceAccountChooser || !canUseInAppGoogleChooser() || !window.google?.accounts?.id) {
         forceAccountChooser = false;

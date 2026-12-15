@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN_EMAILS, isAdminEmail, ROUTES } from '../src/lib/config.js';
+import { authReturnUrl, clearAuthReturn, iosUsesRedirectSignIn, peekAuthReturn, rememberAuthReturn } from '../src/lib/auth-return.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const failures = [];
@@ -73,10 +74,48 @@ ok(adminJs.includes("getElementById('about-story-mark')") && !/setupLoginAccess[
 ok(!bridge.includes('firebaseOnAuthStateChanged') || !/firebaseOnAuthStateChanged[\s\S]{0,400}openDevHubUi/.test(bridge), 'an auth change does not open Dev Hub');
 const googleSignIn = readFileSync(join(ROOT, 'src/lib/google-sign-in.js'), 'utf8');
 ok(googleSignIn.includes("'https://nexttrain.co.za'") && googleSignIn.includes('use_fedcm_for_prompt: true') && googleSignIn.includes('firebaseSignInWithPopup'), 'Chrome on nexttrain.co.za uses the in-app list and other hosts keep the popup');
+ok(googleSignIn.includes('iosUsesRedirectSignIn') && googleSignIn.includes('beginProviderSignIn'), 'iPhone Google sign-in stays in this window');
+ok(bridge.includes("surface: 'operator'") && bridge.includes('settleOperatorRedirect') && bridge.includes('takeAuthRedirect'), 'a finished operator sign-in reopens the operator sheet');
+ok(bridge.includes('Sign-in did not finish. Check the connection and tap again.'), 'a dropped operator sign-in stays on the sheet');
+ok(!/firebaseOnAuthStateChanged[\s\S]{0,400}openDevHubUi/.test(bridge), 'an auth change does not open Dev Hub');
 ok(!googleSignIn.includes('navigator.credentials') && !googleSignIn.includes('gsi/fedcm.json'), 'sign-in does not open the broken Google page');
 ok(googleSignIn.includes("reason === 'credential_returned'") && !googleSignIn.includes('isNotDisplayed'), 'a finished Google choice is not read as a cancel');
 ok(readFileSync(join(ROOT, 'src/lib/account.js'), 'utf8').includes('const attempt = startGoogleSignIn(window.firebaseAuth,'), 'account Google sign-in starts before any wait');
 ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page still lets the operator pick an account');
+{
+    const account = readFileSync(join(ROOT, 'src/lib/account.js'), 'utf8');
+    const facebook = account.slice(account.indexOf('export async function signInWithFacebook'), account.indexOf('function deletionRequestDraft'));
+    ok(facebook.indexOf('beginProviderSignIn') !== -1 && facebook.indexOf('beginProviderSignIn') < facebook.indexOf('await waitForFirebase'), 'Facebook sign-in starts before any wait');
+    ok(account.includes("surface: 'account'") && account.includes('settleAccountRedirect'), 'a finished account sign-in reopens Account');
+    const boot = readFileSync(join(ROOT, 'src/lib/firebase-boot.js'), 'utf8');
+    ok(boot.includes('signInWithRedirect') && boot.includes('getRedirectResult') && boot.includes('window.firebaseGetRedirectResult'), 'Firebase can finish a same-window sign-in');
+    const shield = readFileSync(join(ROOT, 'src/lib/ui.js'), 'utf8');
+    ok(shield.includes('"auth/network-request-failed"'), 'a failed sign-in does not reload the home board');
+    ok(authReturnUrl('https://nexttrain.co.za/#login', 'operator') === '/?ntAuth=operator', 'operator return drops the hash and names the sheet');
+    ok(authReturnUrl('https://nexttrain.co.za/?pack=midnight#account', 'account') === '/?pack=midnight&ntAuth=account', 'account return keeps the other query');
+    const store = new Map();
+    globalThis.sessionStorage = {
+        getItem: (key) => (store.has(key) ? store.get(key) : null),
+        setItem: (key, value) => store.set(key, String(value)),
+        removeItem: (key) => store.delete(key),
+    };
+    globalThis.location = new URL('https://nexttrain.co.za/#login');
+    globalThis.history = {
+        state: null,
+        replaceState(_state, _title, next) {
+            globalThis.location = new URL(next, 'https://nexttrain.co.za');
+        },
+    };
+    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15';
+    const android = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile';
+    ok(iosUsesRedirectSignIn(iphone), 'an iPhone uses the same-window sign-in');
+    rememberAuthReturn('operator');
+    ok(peekAuthReturn() === 'operator', 'the operator return is remembered');
+    ok(String(globalThis.location.search).includes('ntAuth=operator') && globalThis.location.hash === '', 'the live address drops the hash');
+    clearAuthReturn();
+    ok(peekAuthReturn() === '' && !String(globalThis.location.search).includes('ntAuth='), 'the return flag is cleared after it is used');
+    ok(!iosUsesRedirectSignIn(android), 'Android keeps the popup');
+}
 {
     const { readdirSync } = await import('node:fs');
     const srcFiles = [];

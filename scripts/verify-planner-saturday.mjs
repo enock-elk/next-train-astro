@@ -619,11 +619,22 @@ if (provHtml.includes('data-kemp-train="0626"')) fail('Prov must take the status
 if (!provExport.includes('>Prov<') || provExport.includes('data-prov-open') || !provExport.includes('color:#1e40af') || !provExport.includes('export-note-col')) {
     fail('export Prov must use the light KEMP tag and must not be a click target');
 }
-if (!gridJs.includes('data-prov-open') || !gridJs.includes('it is not guaranteed to run')) {
+if (!gridJs.includes('data-prov-open') || !gridJs.includes('openProvisionalTrainSheet')) {
     fail('Prov tap must open the same advisory as KEMP');
 }
-if (!gridJs.includes('testing new trains on the line') || !gridJs.includes('this train is not in service')) {
+const boardJs = readFileSync(join(ROOT, 'src/lib/live-board.js'), 'utf8');
+const boardUi = readFileSync(join(ROOT, 'src/lib/live-board-ui.js'), 'utf8');
+if (!boardJs.includes('it is not guaranteed to run') || !boardJs.includes('testing new trains on the line') || !boardJs.includes('this train is not in service')) {
     fail('Prov tap must say the train is off when PRASA is testing new trains');
+}
+if (!boardJs.includes('function provisionalMarkHtml') || !boardJs.includes('function provisionalMentionHtml') || !boardJs.includes('window.openProvisionalTrainSheet')) {
+    fail('Prov mark must open the shared note');
+}
+if (!boardUi.includes('provisionalMentionHtml') || !readFileSync(join(ROOT, 'src/lib/renderer.js'), 'utf8').includes('trainMentionHtml')) {
+    fail('home board and upcoming list must mark a provisional train');
+}
+if (!ui.includes('routeTrainIsProvisional') || !ui.includes('planner-train-sheet-prov') || !ui.includes('provisionalMarkHtml')) {
+    fail('planner train names and the train sheet must mark a provisional train');
 }
 if (!gridJs.includes('goes via the ${route} route')) fail('via tap must explain the route');
 if (!gridJs.includes('fitGridStatusTags')) fail('in-app grid must fit long status tags after paint');

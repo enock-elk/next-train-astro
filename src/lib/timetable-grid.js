@@ -6,7 +6,7 @@ import { safeStorage, escapeHTML, displayStationName, routeArrowSvg, routePrimar
 import { $currentRouteId, $userRegion, $schedules, $fullDatabase, $globalExclusions, $globalDisruptions, $opsOverlaysReady } from '../store.js';
 import { loadAllSchedules, ensureRoutePinnedForRegion, processRouteDataFromDBAsync } from './logic.js';
 import { showToast, triggerHaptic, openSmoothModal, closeSmoothModal, switchTab, toggleDropdownScrim, yieldToPaint } from './ui.js';
-import { simulateNextActiveService, routeHasSaturdayService, scheduleHasService, openTrainMarkSheet } from './live-board.js';
+import { simulateNextActiveService, routeHasSaturdayService, scheduleHasService, openTrainMarkSheet, openProvisionalTrainSheet } from './live-board.js';
 import { effectiveRouteSheetMode } from './route-sheets.js';
 import {
     buildRouteShareUrl,
@@ -288,11 +288,7 @@ function bindGridProvNotes() {
     grid.dataset.provBound = '1';
     const open = (el) => {
         const train = el?.getAttribute?.('data-prov-train') || 'This train';
-        openTrainMarkSheet({
-            train,
-            body: `Train ${train} is provisional. It is listed, but it is not guaranteed to run. A train marked this way runs only when PRASA is not testing new trains on the line. When those tests are on, this train is not in service.`,
-            badge: 'Prov',
-        });
+        openProvisionalTrainSheet(train);
     };
     grid.addEventListener('click', (e) => {
         const hit = e.target?.closest?.('[data-prov-open="1"]');

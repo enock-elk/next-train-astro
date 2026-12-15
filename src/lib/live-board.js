@@ -730,6 +730,73 @@ export function openTrainExclusionSheet(routeId, trainNumber, dayIdx) {
     if (typeof openSmoothModal === 'function') openSmoothModal('disruption-modal');
 }
 
+/** One sentence for every Prov tap: listed, not guaranteed, and why. */
+export function provisionalTrainNote(train) {
+    const id = String(train || '').trim() || 'This train';
+    return `Train ${id} is provisional. It is listed, but it is not guaranteed to run. A train marked this way runs only when PRASA is not testing new trains on the line. When those tests are on, this train is not in service.`;
+}
+
+function provisionalTrainJs(train) {
+    return String(train || '').trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+/** Quiet Prov control. Same word as the timetable. Tap opens the note. */
+export function provisionalMarkHtml(train) {
+    const id = String(train || '').trim();
+    if (!id) return '';
+    const safe = escapeHTML(id);
+    return `<button type="button" class="nt-prov-mark" data-prov-open="1" data-prov-train="${safe}" aria-label="Train ${safe} is provisional" onclick="event.preventDefault(); event.stopPropagation(); if (typeof window.openProvisionalTrainSheet === 'function') window.openProvisionalTrainSheet('${provisionalTrainJs(id)}')">Prov</button>`;
+}
+
+/** The train mention itself opens the note, with Prov beside the name. */
+export function provisionalMentionHtml(train, label, className = '') {
+    const id = String(train || '').trim() || 'This train';
+    const safe = escapeHTML(id);
+    const text = escapeHTML(String(label || `Train ${id}`));
+    return `<button type="button" class="nt-prov-mention ${className}" data-prov-open="1" data-prov-train="${safe}" aria-label="Train ${safe} is provisional" onclick="event.preventDefault(); event.stopPropagation(); if (typeof window.openProvisionalTrainSheet === 'function') window.openProvisionalTrainSheet('${provisionalTrainJs(id)}')"><span class="min-w-0 break-words">${text}</span><span class="nt-prov-mark" aria-hidden="true">Prov</span></button>`;
+}
+
+export function openProvisionalTrainSheet(train) {
+    const id = String(train || '').trim() || 'This train';
+    openTrainMarkSheet({
+        train: id,
+        body: provisionalTrainNote(id),
+        badge: 'Prov',
+    });
+}
+
+/**
+ * Admin provisional exclusion, or a 50% / PROVISIONAL cell on either direction
+ * of this route for the day. Reads sheets already in memory.
+ */
+export function routeTrainIsProvisional(routeId, trainId, dayType) {
+    const id = String(trainId || '').trim();
+    const route = routeId ? ROUTES[routeId] : null;
+    if (!id || !route) return false;
+    const today = currentDayType;
+    const idx = (!dayType || dayType === today)
+        ? getCurrentDayIndex()
+        : (dayType === 'sunday' ? 0 : (dayType === 'saturday' || dayType === 'public_holiday' ? 6 : 1));
+    const region = route.region || getCurrentRegion();
+    const db = getFullDatabase();
+    const cached = getSchedules();
+    const day = dayType || today || 'weekday';
+    let sawSheet = false;
+    for (const ab of ['a', 'b']) {
+        const slot = scheduleCacheSlot(day, region, ab, route);
+        let schedule = cached?.[slot] || null;
+        if (!schedule?.rows) {
+            const key = routeSheetKeyForDay(route, day, ab);
+            if (key && db?.[key]) schedule = parseJSONSchedule(db[key], db[`${key}_meta`]);
+        }
+        if (!schedule?.rows && !schedule?.provisional) continue;
+        sawSheet = true;
+        if (isTrainProvisional(id, route.id, idx, schedule)) return true;
+    }
+    if (!sawSheet) return isTrainProvisional(id, route.id, idx, null);
+    return false;
+}
+
 /** Timetable note. Same advisory sheet as no service, without the critical treatment. */
 export function openTrainMarkSheet({ train, body, badge } = {}) {
     if (typeof triggerHaptic === 'function') triggerHaptic();
@@ -2188,6 +2255,7 @@ export function attachLiveBoardGlobals() {
     window.getTrainExclusionRule = getTrainExclusionRule;
     window.openTrainExclusionSheet = openTrainExclusionSheet;
     window.openTrainMarkSheet = openTrainMarkSheet;
+    window.openProvisionalTrainSheet = openProvisionalTrainSheet;
     if (!window.__ntExclGridBound) {
         window.__ntExclGridBound = true;
         const openFromGrid = (el) => {

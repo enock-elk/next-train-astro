@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.4': [
+        'A provisional train shows Prov beside its name on the home board, in See upcoming trains, on each trip planner train, and on the full train sheet. Tap Prov, or the train name on the board and in the upcoming list, and the same note opens: listed, not guaranteed, and off when PRASA is testing new trains. The planner train name still opens the stop list. The mark reads sheets already in memory. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.3': [
         'A provisional train notice still says the train is listed and not guaranteed to run, and now says it runs only when PRASA is not testing new trains on the line. When those tests are on, that train is not in service. The home route name keeps the line colour. A light card gives the letters a slight edge. A dark card mixes that same colour toward white, so it does not sit on the card colour. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

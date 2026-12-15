@@ -27,7 +27,7 @@ import {
 import { 
     currentTime, currentDayType, currentDayIndex, getScheduleFromDb
 } from './logic.js';
-import { extraKempTrainIds, kempTrainIds, siblingSheetKey, withExtraTrainColumns } from './live-board.js';
+import { extraKempTrainIds, kempTrainIds, siblingSheetKey, withExtraTrainColumns, provisionalMarkHtml, provisionalMentionHtml } from './live-board.js';
 import { downloadImageFile } from './save-image.js';
 import { effectiveRouteSheetMode } from './route-sheets.js';
 
@@ -187,6 +187,13 @@ export function sanitizeWhatsNewText(html) {
     return String(html || '')
         .replace(/\u2014/g, ' - ')
         .replace(/\u2013/g, '-');
+}
+
+/** Keep an operator report tap on the title. Everyone else taps the name to read Prov. */
+function trainMentionHtml(titleBtn, label, trainId, provisional, className) {
+    if (!provisional) return titleBtn;
+    if (String(titleBtn || '').includes('data-open-train-report')) return `${titleBtn}${provisionalMarkHtml(trainId)}`;
+    return provisionalMentionHtml(trainId, label, className);
 }
 
 export const Renderer = {
@@ -903,11 +910,13 @@ export const Renderer = {
                 detailColor = isForceTerminated ? "text-red-600 dark:text-red-400 font-black" : "text-orange-700 dark:text-orange-400 font-bold";
             }
 
+            const titleClass = `inline-flex items-center justify-center max-w-full text-[11px] font-bold ${titleColor} leading-tight mb-1 focus:outline-none hover:opacity-80 active:scale-[0.98] transition`;
             const titleBtn = buildTrainTitleReportButton({
                 label: trainTitle,
                 ...reportCtx,
-                className: `inline-flex items-center justify-center max-w-full text-[11px] font-bold ${titleColor} leading-tight mb-1 focus:outline-none hover:opacity-80 active:scale-[0.98] transition`,
+                className: titleClass,
             });
+            const titleShown = trainMentionHtml(titleBtn, trainTitle, reportTrainId, journey.provisional, titleClass);
 
             element.innerHTML = `
                 <div class="flex flex-row items-stretch w-full gap-2.5 sm:gap-3">
@@ -924,7 +933,7 @@ export const Renderer = {
                     
                     <!-- DESCRIPTION BOX -->
                     <div class="flex-1 min-w-0 h-auto min-h-[96px] flex flex-col justify-center items-center text-center p-1.5 bg-gray-50 dark:bg-gray-800/50 rounded-xl self-stretch">
-                        <div class="flex items-center justify-center gap-1 max-w-full">${titleBtn}</div>
+                        <div class="flex items-center justify-center gap-1 max-w-full flex-wrap">${titleShown}</div>
                         <div class="text-[10px] ${detailColor} leading-tight break-words w-full px-1 min-w-0" title="${detailLine}">
                             ${detailLine}
                         </div>
@@ -944,16 +953,19 @@ export const Renderer = {
             if (journey.isLastTrain) titleColor = "text-red-600 dark:text-red-400";
 
             let train1Label = `Train ${safeTrainName}`;
+            const shuttleClass = `inline-flex items-center justify-center max-w-full text-[11px] font-black ${titleColor} mb-0.5 focus:outline-none hover:opacity-80`;
             const shuttleBtn = buildTrainTitleReportButton({
                 label: `Shuttle ${train1Label}`,
                 ...reportCtx,
-                className: `inline-flex items-center justify-center max-w-full text-[11px] font-black ${titleColor} mb-0.5 focus:outline-none hover:opacity-80`,
+                className: shuttleClass,
             });
+            const shuttleShown = trainMentionHtml(shuttleBtn, `Shuttle ${train1Label}`, reportTrainId, journey.train1?.provisional, shuttleClass);
 
             const onwardRows = onwardOptions.map((opt) => {
                 const destLabel = Renderer._applyUIIntercepts(opt.actualDestination || '');
                 const destSafe = escapeHTML(destLabel);
                 const depLabel = escapeHTML(formatTimeDisplay(opt.departureTime));
+                const onwardClass = 'shrink-0 inline-flex items-baseline text-[9px] font-bold tracking-wide whitespace-nowrap focus:outline-none hover:opacity-80 [&_span]:whitespace-nowrap [&_span]:break-keep';
                 const trainBtn = buildTrainTitleReportButton({
                     label: `Train ${opt.train}`,
                     routeId: reportRouteId,
@@ -962,13 +974,14 @@ export const Renderer = {
                     arrivalTime: opt.arrivalTime || '',
                     station: reportStation,
                     destination: opt.actualDestination || destination || '',
-                    className: 'shrink-0 inline-flex items-baseline text-[9px] font-bold tracking-wide whitespace-nowrap focus:outline-none hover:opacity-80 [&_span]:whitespace-nowrap [&_span]:break-keep',
+                    className: onwardClass,
                 });
+                const trainShown = trainMentionHtml(trainBtn, `Train ${opt.train}`, opt.train, opt.provisional, onwardClass);
                 return `
                     <div data-nt-onward-row class="flex items-baseline justify-center w-full min-w-0 whitespace-nowrap text-center text-[9px] text-gray-600 dark:text-gray-400 leading-none" data-route="${escapeHTML(reportRouteId)}" data-train="${escapeHTML(String(opt.train || ''))}" data-dep="${escapeHTML(String(opt.departureTime || ''))}" data-station="${escapeHTML(hubRaw || '')}">
                         <span data-nt-onward-dest data-full-name="${destSafe}" class="font-bold min-w-0" title="${destSafe}">${destSafe}</span>
                         <span class="font-normal opacity-70 shrink-0">&nbsp;·&nbsp;</span>
-                        ${trainBtn}
+                        ${trainShown}
                         <span class="font-normal opacity-80 shrink-0">&nbsp;·&nbsp;${depLabel}</span>
                     </div>
                 `;
@@ -997,7 +1010,7 @@ export const Renderer = {
                     <!-- DESCRIPTION BOX -->
                     <div class="flex-1 min-w-0 flex flex-col justify-center items-center text-center px-1 py-1.5 bg-gray-50 dark:bg-gray-800/50 rounded-xl h-full min-h-[110px] self-stretch">
                         <div class="border-b border-gray-200 dark:border-gray-700 pb-1.5 mb-1.5 w-full min-w-0">
-                            <div class="flex items-center justify-center gap-1 max-w-full">${shuttleBtn}</div>
+                            <div class="flex items-center justify-center gap-1 max-w-full flex-wrap">${shuttleShown}</div>
                             <div class="text-[9px] text-gray-600 dark:text-gray-400 font-bold break-words w-full" title="To ${hubLabel} · Arr ${arrivalAtTransfer}">To ${hubLabel} <span class="font-normal opacity-80">· Arr ${arrivalAtTransfer}</span></div>
                         </div>
                         ${bottomBlock}

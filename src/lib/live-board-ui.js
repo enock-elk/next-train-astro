@@ -31,7 +31,8 @@ import {
     buildMergedJourneysForDay,
     commuterEndKey,
     currentScheduleData,
-    routeHasSaturdayService
+    routeHasSaturdayService,
+    provisionalMentionHtml
 } from './live-board.js';
 import { isQuietBoardPaint, liveBoardStaticKey, stampLiveBoardCard } from './live-board-paint.js';
 import {
@@ -908,6 +909,7 @@ export function openScheduleModal(destination, dayOverride = null) {
         let metaNote = '';
         if (exclusionType === 'special') metaNote = ' \u00b7 Special';
         if (!exclusionType && j.isLastTrain) metaNote = ' \u00b7 Last train';
+        const showProv = !!(j.provisional || j.train1?.provisional) && !(exclusionType && exclusionType !== 'special');
 
         const trainLabelClass = exclusionType && exclusionType !== 'special'
             ? 'text-xs text-red-600 dark:text-red-400'
@@ -922,7 +924,9 @@ export function openScheduleModal(destination, dayOverride = null) {
             </div>
             <div class="flex flex-col items-end gap-0.5 text-right min-w-0">
                 ${rightPillHTML}
-                <div class="${trainLabelClass}">Train ${escapeHTML(String(trainName || ''))}${metaNote}</div>
+                ${showProv
+                    ? provisionalMentionHtml(trainName, `Train ${trainName || ''}${metaNote}`, trainLabelClass)
+                    : `<div class="${trainLabelClass}">Train ${escapeHTML(String(trainName || ''))}${metaNote}</div>`}
             </div>
         `;
         if (exclusionType && exclusionType !== 'special') {

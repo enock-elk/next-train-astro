@@ -2250,6 +2250,45 @@ html.dark .nt-confirm-icon.is-danger {
   border-radius: 999px;
 }
 
+/* Same Prov word as the timetable. A dotted primary underline, not a second badge. */
+.nt-prov-mention {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: inherit;
+}
+.nt-prov-mark,
+button.nt-prov-mark {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nt-primary);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: underline dotted color-mix(in srgb, var(--nt-primary) 55%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+  vertical-align: baseline;
+}
+#planner-train-sheet-modal .nt-train-sheet-head button.nt-prov-mark {
+  color: #fff;
+  text-decoration-color: rgba(255, 255, 255, 0.75);
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .nt-chip {
   display: inline-flex;
   align-items: center;

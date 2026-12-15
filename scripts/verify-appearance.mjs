@@ -90,6 +90,7 @@ assert(!css.includes('#bottom-nav .bottom-nav-item.is-active::before'), 'active 
 assert(/#route-subtitle-text\[data-nt-line\] \{[\s\S]*?color: var\(--nt-line\)/.test(css), 'route name uses the line colour');
 assert(css.includes('#route-subtitle-text {\n  text-shadow: 0 1px 0 rgba(15, 23, 42, 0.32);'), 'route name keeps a light-card edge');
 assert(css.includes('html.dark #route-subtitle-text {\n  color: color-mix(in srgb, var(--nt-line, currentColor) 46%, #f8fafc);'), 'dark route name mixes the line colour toward white');
+assert(css.includes('.nt-prov-mark') && css.includes('text-decoration: underline dotted'), 'provisional mark is a dotted line-colour word');
 assert(!css.includes('#route-subtitle-text[data-nt-line]::before'), 'route name has no colour dot');
 assert(css.includes('html.dark [id$="-modal"].fixed > div[class*="rounded-xl"]'), 'dark floating modals keep a visible edge');
 assert(css.includes('color-mix(in srgb, var(--nt-text) 22%, transparent)'), 'dark modal edge is a quiet line');

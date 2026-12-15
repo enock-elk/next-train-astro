@@ -24,7 +24,7 @@ import {
 } from './utils.js';
 import { planUnifiedTrip, extractTrainSheetStops } from './planner-core.js';
 import { noticeQuotePlain } from './feedback-quote.js';
-import { describeTrainSheetDayNote, paintAdvisoryFrame, trainSheetOperatingLabel } from './live-board.js';
+import { describeTrainSheetDayNote, paintAdvisoryFrame, trainSheetOperatingLabel, routeTrainIsProvisional, provisionalMarkHtml, openProvisionalTrainSheet } from './live-board.js';
 import { saturdayNoServiceCopy, buildSaturdayAdvisoryCopy, stationDisplayName } from './saturday-service.js';
 import { buildPlannerShareUrl, buildRouteShareUrl, parsePlannerDeepLink, stripShareParamsFromUrl, compactTime, isSeoAppHandoff } from './share-links.js';
 import { consumeShareDeeplinkSnapshot, peekShareDeeplinkSnapshot, armSlowDeeplinkToast, lockShareBoot } from './deeplink.js';
@@ -3073,7 +3073,12 @@ function plannerTrainNameButton(routeId, dest, trainId, extraClass = '') {
     const stack = via ? 'flex-col items-start text-left' : 'items-center';
     const nameLine = via ? 'break-words underline decoration-dotted underline-offset-2 decoration-1 decoration-blue-400/60' : 'break-words';
     const btnLine = via ? '' : 'underline decoration-dotted underline-offset-2 decoration-1 decoration-blue-400/60';
-    return `<button type="button" class="planner-train-name-btn inline-flex ${stack} gap-0.5 max-w-full min-w-0 ${btnLine} font-medium hover:decoration-blue-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded-sm ${extraClass}" data-route-id="${routeSafe}" data-train-id="${trainSafe}" onclick="event.stopPropagation(); if(typeof window.openPlannerTrainSheet==='function') window.openPlannerTrainSheet('${routeJs}','${trainJs}')"><span class="${nameLine}">${label}</span>${viaHtml}</button>`;
+    const nameBtn = `<button type="button" class="planner-train-name-btn inline-flex ${stack} gap-0.5 max-w-full min-w-0 ${btnLine} font-medium hover:decoration-blue-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded-sm ${extraClass}" data-route-id="${routeSafe}" data-train-id="${trainSafe}" onclick="event.stopPropagation(); if(typeof window.openPlannerTrainSheet==='function') window.openPlannerTrainSheet('${routeJs}','${trainJs}')"><span class="${nameLine}">${label}</span>${viaHtml}</button>`;
+    const prov = routeTrainIsProvisional(routeId, trainId, selectedPlannerDay || getCurrentDayType())
+        ? provisionalMarkHtml(trainId)
+        : '';
+    if (!prov) return nameBtn;
+    return `<span class="inline-flex items-baseline gap-1 max-w-full min-w-0 flex-wrap">${nameBtn}${prov}</span>`;
 }
 
 export function openPlannerTrainSheet(routeId, trainId) {
@@ -3093,6 +3098,19 @@ export function openPlannerTrainSheet(routeId, trainId) {
     const fareEl = document.getElementById('planner-train-sheet-fare');
     const listEl = document.getElementById('planner-train-sheet-stops');
     if (titleEl) titleEl.textContent = `${terminus} Train ${sheet.trainId}`;
+    const provEl = document.getElementById('planner-train-sheet-prov');
+    if (provEl) {
+        const on = routeTrainIsProvisional(sheet.route.id, sheet.trainId, sheet.dayType);
+        provEl.hidden = !on;
+        provEl.classList.toggle('hidden', !on);
+        provEl.onclick = on
+            ? (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                openProvisionalTrainSheet(sheet.trainId);
+            }
+            : null;
+    }
     if (dirEl) {
         dirEl.style.whiteSpace = 'pre-line';
         dirEl.textContent = via ? `${origin} → ${terminus}\nVia ${via}` : `${origin} → ${terminus}`;

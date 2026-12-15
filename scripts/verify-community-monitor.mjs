@@ -125,7 +125,9 @@ assert.doesNotMatch(admin, /id="ls-log-list" class="[^"]*max-h-/, 'live share se
 
 assert.match(admin, />Community Monitor</);
 assert.match(admin, /data-community-held=/, 'held cards have a distinct marker');
-assert.match(admin, /border-2 border-dashed border-amber-400/, 'held cards are visually distinct');
+assert.match(admin, /class="nt-hold-card/, 'held cards use the review card');
+assert.match(admin, /dismissHeldCard\(id\)/, 'a processed hold leaves the thread');
+assert.doesNotMatch(admin, /border-2 border-dashed border-amber-400/, 'held cards no longer use the dashed box');
 assert.match(admin, /mq-approve-community/);
 assert.match(admin, /mq-reject-community/);
 assert.match(admin, /mq-hide-post/);

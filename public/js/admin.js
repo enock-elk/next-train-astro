@@ -15047,12 +15047,15 @@ const Admin = {
                     if (body) {
                         body.innerHTML = holds.map((item) => {
                             const snippet = esc(item.snippet || item.body || item.publish?.payload?.body || '');
-                            const reason = esc(item.reason || 'review');
                             const id = esc(item.reportId || item._key);
                             const uid = item.targetUid || item.publish?.payload?.uid || '';
-                            return `<article class="rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/30 p-3" data-mq-id="${id}">
-                                <p class="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">${reason}</p>
-                                ${snippet ? `<p class="mt-1 text-[15px] leading-snug text-gray-900 dark:text-white break-words">"${snippet}"</p>` : ''}
+                            const from = esc(Admin.commuterLabel(uid) || 'Passenger');
+                            return `<article class="nt-hold-card" data-mq-id="${id}" data-community-held="true">
+                                <div class="nt-hold-card-head">
+                                    <p class="nt-hold-card-title">Held for review</p>
+                                </div>
+                                <p class="nt-hold-card-from">${from}</p>
+                                ${snippet ? `<p class="nt-hold-card-quote">${snippet}</p>` : ''}
                                 <div class="mq-report-actions">
                                     <button type="button" class="mq-approve-community" data-id="${id}">Approve</button>
                                     <button type="button" class="mq-reject-community" data-id="${id}">Reject</button>
@@ -15137,7 +15140,7 @@ const Admin = {
                         ? `source: ${String(sourceLabel).replace(/</g, '')} · device: ${Admin.commuterLabel(deviceId) || '-'} · contact: ${(contact || '-').toString().slice(0, 24)}`
                         : `target uid: ${Admin.commuterLabel(r.targetUid) || '-'} - post: ${(r.targetPostId || '-').toString().slice(0, 18)}`;
                     const lookupBtn = lookupUid
-                        ? `<button type="button" class="mq-lookup-uid text-[10px] font-bold text-blue-600 dark:text-blue-400 underline" data-uid="${esc(lookupUid)}">Look up</button>`
+                        ? `<button type="button" class="mq-lookup-uid" data-uid="${esc(lookupUid)}">Look up</button>`
                         : '';
                     const statusLabel = status === 'approved'
                         ? (isFeedbackHold ? 'Approved to Feedback Hub' : 'Approved')
@@ -15153,9 +15156,21 @@ const Admin = {
                                 <button type="button" class="mq-safe" data-id="${esc(r.reportId || r._key)}">Safe</button>
                                 ${lookupBtn}
                             </div>`);
-                    return `<div class="${isCommunityHold ? 'border-2 border-dashed border-amber-400 bg-amber-50/80 dark:bg-amber-950/20' : 'border border-rose-300 bg-rose-50/70 dark:bg-rose-950/20'} rounded-xl p-3 text-left ${closed ? 'opacity-50' : ''}" data-mq-id="${esc(r.reportId || r._key)}" data-community-held="${isCommunityHold ? 'true' : 'false'}">
+                    if (isCommunityHold) {
+                        const from = esc(Admin.commuterLabel(lookupUid) || 'Passenger');
+                        return `<article class="nt-hold-card ${closed ? 'is-closed' : ''}" data-mq-id="${esc(r.reportId || r._key)}" data-community-held="true">
+                            <div class="nt-hold-card-head">
+                                <p class="nt-hold-card-title">Held for review</p>
+                                <time>${esc(when)}</time>
+                            </div>
+                            <p class="nt-hold-card-from">${from}</p>
+                            ${snippet ? `<p class="nt-hold-card-quote">${snippet}</p>` : ''}
+                            ${actions}
+                        </article>`;
+                    }
+                    return `<div class="border border-rose-300 bg-rose-50/70 dark:bg-rose-950/20 rounded-xl p-3 text-left ${closed ? 'opacity-50' : ''}" data-mq-id="${esc(r.reportId || r._key)}" data-community-held="false">
                             <div class="flex justify-between gap-2 mb-1">
-                                <p class="text-xs font-black text-gray-900 dark:text-white">${isCommunityHold ? 'HELD - ' : ''}${esc(type)}</p>
+                                <p class="text-xs font-black text-gray-900 dark:text-white">${esc(type)}</p>
                                 <span class="text-[9px] font-mono text-gray-400 shrink-0">${esc(when)}</span>
                             </div>
                             <p class="text-[10px] text-gray-500 font-mono mb-1 break-all">${esc(metaLine)}</p>
@@ -15850,6 +15865,21 @@ const Admin = {
                     Admin._mqClearSelection?.();
                 });
 
+                const dismissHeldCard = (id) => {
+                    const key = String(id || '');
+                    if (!key) return;
+                    document.querySelectorAll('[data-mq-id]').forEach((el) => {
+                        if (el.getAttribute('data-mq-id') === key) el.remove();
+                    });
+                    (Admin._communityMonitorRows || []).forEach((row) => {
+                        if (!Array.isArray(row.held)) return;
+                        row.held = row.held.filter((item) => String(item?.reportId || item?._key || '') !== key);
+                    });
+                    if (Admin._mqCache && Admin._mqCache[key]) {
+                        Admin._mqCache[key] = { ...Admin._mqCache[key], status: 'closed' };
+                    }
+                    try { Admin.syncHoldModal?.(); } catch { /* the sheet follows the row */ }
+                };
                 Admin.bindHeldActions = (root) => {
                 if (!root) return;
                 root.querySelectorAll('.mq-safe').forEach((btn) => {
@@ -15869,6 +15899,7 @@ const Admin = {
                                 }),
                             });
                             if (!put.ok) throw new Error('fail');
+                            dismissHeldCard(id);
                             if (typeof showToast === 'function') showToast('Marked safe. The message stays up.', 'success');
                             Admin.fetchModerationQueue();
                         } catch (e) {
@@ -15927,10 +15958,12 @@ const Admin = {
                         btn.disabled = true;
                         try {
                             await Admin.approveHeldCommunity(report);
+                            dismissHeldCard(id);
                             if (typeof showToast === 'function') showToast('Community message approved', 'success');
                             Admin.fetchModerationQueue();
                         } catch (e) {
                             if (e?.alreadyDeleted) {
+                                dismissHeldCard(id);
                                 if (typeof showToast === 'function') showToast('This message is already deleted.', 'warning');
                                 Admin.fetchModerationQueue();
                                 return;
@@ -15949,6 +15982,7 @@ const Admin = {
                         btn.disabled = true;
                         try {
                             await Admin.rejectHeldCommunity(report);
+                            dismissHeldCard(id);
                             if (typeof showToast === 'function') showToast('Community message rejected', 'success');
                             const banUid = report.targetUid || report.publish?.payload?.uid || '';
                             if (banUid && typeof Admin.applyShadowBan === 'function') {

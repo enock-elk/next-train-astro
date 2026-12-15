@@ -6,7 +6,7 @@ import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
     'V11_12.15.6': [
-        'Colour pack keeps Classic and Earthy on the first row. A shaded chevron on the right opens Midnight and Signal. A saved Midnight or Signal pack opens that row. No new database read. No commuter What\'s New. forceShow stays false.',
+        'Colour pack keeps Classic and Earthy on the first row. A shaded chevron on the right opens Midnight and Signal. A saved Midnight or Signal pack opens that row. The day line uses the Classic capsule on Midnight, Contrast, and Signal. The account page paints from the active pack. A held community message is a review card, and it leaves once an admin approves, rejects, or marks it safe. No new database read. No commuter What\'s New. forceShow stays false.',
     ],
     'V11_12.15.3': [
         'A provisional train notice still says the train is listed and not guaranteed to run, and now says it runs only when PRASA is not testing new trains on the line. When those tests are on, that train is not in service. The home route name keeps the line colour. A light card gives the letters a slight edge. A dark card mixes that same colour toward white, so it does not sit on the card colour. No new database read. No commuter What\'s New. forceShow stays false.',

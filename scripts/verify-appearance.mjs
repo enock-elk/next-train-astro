@@ -99,7 +99,10 @@ assert(/#bottom-nav\.bottom-nav-bar \{[\s\S]*?border-radius: 0;/.test(css), 'bot
 assert(css.includes('#current-day'), 'day label letter-spacing rule present');
 assert(/html\[data-colour-pack="earthy"\] button#current-day:not\(\.nt-day-quiet\) span[\s\S]{0,220}margin-left:\s*0\.12rem/.test(css), 'Earthy schedule pill keeps space after the weekday name');
 assert(/html\[data-colour-pack="earthy"\] button#current-day:not\(\.nt-day-quiet\) span[\s\S]{0,280}var\(--nt-accent\)/.test(css), 'Earthy schedule pill uses accent wash, not Classic blue');
-assert(/html\[data-colour-pack="classic"\] button#current-day:not\(\.nt-day-quiet\) span[\s\S]{0,520}background: var\(--nt-tonal\)/.test(css), 'Classic schedule pill is the tonal capsule');
+assert(/html\[data-colour-pack="classic"\] button#current-day:not\(\.nt-day-quiet\) span[\s\S]{0,900}background: var\(--nt-tonal\)/.test(css), 'Classic schedule pill is the tonal capsule');
+assert(css.includes('html[data-colour-pack="midnight"] button#current-day:not(.nt-day-quiet)'), 'Midnight day line uses the Classic capsule');
+assert(css.includes('html[data-colour-pack="signal"] button#current-day:not(.nt-day-quiet)'), 'Signal day line uses the Classic capsule');
+assert(css.includes('html[data-colour-pack="contrast"] button#current-day:not(.nt-day-quiet)'), 'Contrast day line uses the Classic capsule');
 
 ['midnight', 'contrast', 'signal', 'earthy'].forEach((pack) => {
     const block = css.split(`html[data-colour-pack="${pack}"]`)[1] || '';
@@ -201,6 +204,9 @@ assert(sidenav.includes('data-colour-pack-option="signal"'), 'Signal is behind t
 assert(sidenav.includes('id="colour-pack-extra" class="colour-pack-extra" hidden'), 'Midnight and Signal start closed');
 assert(!sidenav.includes('data-colour-pack-option="ember"'), 'Ember pack is not in Options');
 assert(css.includes('.colour-pack-more'), 'the more control is a shaded chip');
+const accountHub = readFileSync(new URL('../src/components/HubModals.astro', import.meta.url), 'utf8');
+assert(accountHub.includes('#account-modal .bg-\\[\\#4C8DFF\\]'), 'Account fills follow the active pack');
+assert(accountHub.includes('background: var(--nt-canvas)'), 'Account page uses the pack canvas');
 
 const chrome = readFileSync(new URL('../src/lib/admin-chrome.js', import.meta.url), 'utf8');
 assert(chrome.includes('applyAdminAuthedChrome'), 'admin-chrome reveal helper exists');

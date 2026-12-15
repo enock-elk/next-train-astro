@@ -203,7 +203,9 @@ function paintUnlockLeft(count) {
     const mark = document.getElementById('about-story-mark');
     if (!mark) return;
     const left = 5 - Number(count || 0);
-    if (left <= 0 || left >= 5) {
+    // One accidental tap would say "4 taps left" and give the gate away.
+    // The count appears only once 3 taps are left.
+    if (left <= 0 || left >= 4) {
         delete mark.dataset.tapsLeft;
         return;
     }

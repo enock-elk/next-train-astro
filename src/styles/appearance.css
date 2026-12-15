@@ -1768,6 +1768,8 @@ html.dark .nt-brief-fact dd {
   border: 0;
   border-radius: var(--nt-radius-card);
   background-color: color-mix(in srgb, var(--nt-notice-tone) 9%, var(--nt-surface));
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 html.dark .planner-notice {
   background-color: color-mix(in srgb, var(--nt-notice-tone) 14%, var(--nt-surface));

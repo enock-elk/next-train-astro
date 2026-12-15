@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.10': [
+        'A planner notice keeps the size it was given. Leaving Trip Planner and coming back does not enlarge it. The About portrait stays quiet after one tap. The remaining-tap count appears only from 3 taps left. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.9': [
         'Departing now is the words only. The board heading reads Next Train to the terminus. Five taps on the About portrait no longer select the story underneath. While Cape Town times are being updated for the Summer Service, 14 December 2026 to 10 January 2027, the Western Cape board, the trip planner, the festive page, and the guide say so. On a desktop, the picture viewer puts zoom above the reactions and uses the side edges to move between pictures. A route page shows the map and the community preview at the same size. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

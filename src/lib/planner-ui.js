@@ -1326,17 +1326,17 @@ function fitPlannerNoticeCopy(root) {
     const nodes = scope.querySelectorAll('.planner-notice-copy p');
     nodes.forEach((el) => {
         const shell = el.closest('.planner-notice');
+        const shellW = shell?.clientWidth || 0;
+        // Community (or any other tab) hides the planner, so a resize then
+        // reports no width. Clearing the fitted size there put the larger
+        // stylesheet size back when the commuter returned.
+        if (shellW < 40) return;
         const aside = shell?.querySelector('.planner-notice-aside');
         const bar = shell?.querySelector('.planner-notice-bar');
-        const shellW = shell?.clientWidth || 0;
         const limit = shellW - (aside?.offsetWidth || 0) - (bar?.offsetWidth || 0) - 28;
+        if (limit < 40) return;
         el.style.fontSize = '';
         el.style.whiteSpace = '';
-        // A zero-width first frame used to lock nowrap and clip the departed banner.
-        if (limit < 40) {
-            el.style.whiteSpace = 'normal';
-            return;
-        }
         const maxPx = 14;
         const minPx = 10;
         el.style.whiteSpace = 'nowrap';

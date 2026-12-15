@@ -11,15 +11,20 @@ const {
   region = '',
   regionLabel = '',
   routeId = '',
+  routeIds = [],
   linesAll = false,
   sectionId = '',
   caption = '',
 } = Astro.props;
 
+const lineIds = (Array.isArray(routeIds) ? routeIds : [])
+  .map((id) => String(id || '').trim())
+  .filter(Boolean);
 const params = new URLSearchParams();
 if (region) params.set('region', region);
 if (routeId) params.set('route', routeId);
-if (linesAll && !routeId) params.set('lines', 'all');
+if (lineIds.length) params.set('lines', lineIds.join(','));
+else if (linesAll && !routeId) params.set('lines', 'all');
 const previewParams = new URLSearchParams(params);
 previewParams.set('embed', '1');
 const previewSrc = withBase(`map.html?${previewParams.toString()}`);

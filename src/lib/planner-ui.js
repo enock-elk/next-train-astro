@@ -2467,7 +2467,9 @@ export async function openTripMapRenderer(routeData) {
             .gps-pulse { width: 16px; height: 16px; background: #3b82f6; border-radius: 50%; box-shadow: 0 0 0 rgba(59, 130, 246, 0.4); animation: ntGpsPulse 2s infinite; border: 3px solid white; }
             @keyframes ntGpsPulse { 0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(59, 130, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); } }
             .custom-div-icon { background: transparent; border: none; }
-            .dark .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
+            .dark .leaflet-tile-pane,
+            #trip-map-modal.nt-map-tiles-dark .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
+            #trip-map-modal.nt-map-tiles-light .leaflet-tile-pane { filter: none; }
             .tooltip-dynamic { transition: opacity 0.3s ease, font-size 0.2s ease; font-family: inherit; opacity: 0; }
             .leaflet-tooltip.tooltip-halo { background: transparent !important; border: none !important; box-shadow: none !important; white-space: nowrap; color: #1f2937; text-shadow: -1.5px -1.5px 0 #ffffff, 1.5px -1.5px 0 #ffffff, -1.5px 1.5px 0 #ffffff, 1.5px 1.5px 0 #ffffff; pointer-events: none !important; }
             .dark .leaflet-tooltip.tooltip-halo { color: #ffffff !important; text-shadow: -1px -1px 0 rgba(0,0,0,0.8), 1px -1px 0 rgba(0,0,0,0.8), -1px 1px 0 rgba(0,0,0,0.8), 1px 1px 0 rgba(0,0,0,0.8), 0 0 8px rgba(0,0,0,0.9) !important; }
@@ -2714,12 +2716,13 @@ export async function openTripMapRenderer(routeData) {
                         if (tIn && tOut && tIn !== tOut) when = `${tIn} → ${tOut}`;
                         else when = tIn || tOut || '';
                     }
-                    const roleHtml = role ? `<div class="text-[10px] text-gray-500">${escapeTripHtml(role)}</div>` : '';
-                    const timeHtml = when ? `<div class="text-[10px] font-normal text-gray-600">${escapeTripHtml(when)}</div>` : '';
-                    return `<div class="text-xs font-bold text-center text-gray-900">${roleHtml}<div>${title}</div>${timeHtml}</div>`;
+                    const pretty = title.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+                    const roleHtml = role ? `<p class="nt-map-card-kicker">${escapeTripHtml(role)}</p>` : '';
+                    const timeHtml = when ? `<p class="nt-map-card-meta">${escapeTripHtml(when)}</p>` : '';
+                    return `<div class="nt-map-card">${roleHtml}<p class="nt-map-card-title">${pretty}</p>${timeHtml}</div>`;
                 };
                 const bindTripStation = (marker, role, name, time, timeOut = null) => marker
-                    .bindPopup(tripStationPopup(role, name, time, timeOut), { maxWidth: 220 })
+                    .bindPopup(tripStationPopup(role, name, time, timeOut), { maxWidth: 240, className: 'nt-map-popup' })
                     .on('click', function () { this.openPopup(); });
 
                 tripMapMarkers = [];
@@ -2884,6 +2887,7 @@ export async function openTripMapRenderer(routeData) {
             }
 
             const themeBtn = document.getElementById('custom-theme-btn');
+            modal.classList.remove('nt-map-tiles-dark', 'nt-map-tiles-light');
             let isDarkNow = document.documentElement.classList.contains('dark');
             const paintThemeBtn = () => {
                 if (!themeBtn) return;
@@ -2892,12 +2896,12 @@ export async function openTripMapRenderer(routeData) {
                 themeBtn.classList.toggle('text-amber-500', !isDarkNow);
             };
             if (themeBtn) {
+                themeBtn.setAttribute('aria-label', 'Map colour');
                 paintThemeBtn();
                 themeBtn.onclick = () => {
                     isDarkNow = !isDarkNow;
-                    document.documentElement.classList.toggle('dark', isDarkNow);
-                    try { localStorage.setItem('theme', isDarkNow ? 'dark' : 'light'); } catch (e) { /* ignore */ }
-                    if (typeof window.ntPersistTheme === 'function') window.ntPersistTheme(isDarkNow ? 'dark' : 'light');
+                    modal.classList.toggle('nt-map-tiles-dark', isDarkNow);
+                    modal.classList.toggle('nt-map-tiles-light', !isDarkNow);
                     paintThemeBtn();
                 };
             }

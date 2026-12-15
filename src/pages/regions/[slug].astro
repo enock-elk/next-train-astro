@@ -11,6 +11,7 @@ import {
 } from '../../lib/seo-routes.js';
 import SeoCrossLinks from '../../components/SeoCrossLinks.astro';
 import SeoLeafletMap from '../../components/SeoLeafletMap.astro';
+import SeoNetworkMap from '../../components/SeoNetworkMap.astro';
 import JhbFit from '../../components/JhbFit.astro';
 import { buildBreadcrumbList, clipMetaDescription } from '../../lib/seo-meta.js';
 
@@ -206,6 +207,7 @@ const jsonLd = {
       <p class="mt-2 text-center text-[11px] text-slate-500">
         First visit suggests {entry.regionLabel}. Returning visitors keep their saved setup.
       </p>
+      <SeoNetworkMap region={entry.region} regionLabel={entry.regionLabel} />
       <SeoCrossLinks region={entry.region} current="region" />
 
       <p class="mt-6 text-sm text-slate-500 text-center">

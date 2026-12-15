@@ -1571,9 +1571,19 @@
                     return false;
                 }
             }
+            function readListedLinesQuery() {
+                try {
+                    const raw = String(new URLSearchParams(location.search).get('lines') || '').trim();
+                    if (!raw || raw === 'all') return [];
+                    return raw.split(',').map((id) => id.trim()).filter(Boolean);
+                } catch (_) {
+                    return [];
+                }
+            }
             const stationFocusQuery = readStationFocusQuery();
             const routeFocusId = readRouteFocusQuery();
             const showAllLines = readLinesAllQuery();
+            const listedLineIds = readListedLinesQuery();
             const stationFocusZoom = 16;
             if (stationFocusQuery.station) {
                 try { document.documentElement.classList.add('nt-map-station-focus'); } catch (_) {}
@@ -1715,7 +1725,8 @@
                     rows.push(`<div class="map-popup-route"><span class="map-popup-swatch" style="background:#64748b"></span>${escapeMapHtml(rid)}</div>`);
                 });
                 const list = rows.length ? `<div class="map-popup-routes">${rows.join('')}</div>` : '';
-                return `<div class="map-popup-station"><b class="map-popup-name">${title}</b>${list}</div>`;
+                const pretty = title.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+                return `<div class="map-popup-station nt-map-card"><p class="nt-map-card-kicker">Stop</p><p class="nt-map-card-title map-popup-name">${pretty}</p>${list}</div>`;
             }
 
             function stopsAreAdjacent(stops, a, b) {
@@ -2061,18 +2072,12 @@
                         lineJoin: 'round',
                         smoothFactor: 1
                     };
-                    const popupHtml = `
-                    <div class="text-center">
-                        <b class="uppercase text-sm">${r.name}</b><br>
-                        ${isLive
-                            ? '<span class="text-green-600 font-bold text-xs">● Active Service</span>'
-                            : '<span class="text-blue-500 font-black text-[10px] uppercase tracking-widest animate-pulse">🚧 Launching Soon</span>'}
-                    </div>
-                `;
+                    const routeTitle = String(r.name || '').replace(/<[^>]+>/g, '');
+                    const popupHtml = `<div class="nt-map-card"><p class="nt-map-card-kicker">Route</p><p class="nt-map-card-title">${routeTitle}</p><p class="nt-map-card-meta">${isLive ? 'Active service' : 'Launching soon'}</p></div>`;
                     if (r._polyline) map.removeLayer(r._polyline);
                     r._polyline = L.polyline(lineCoords, lineStyle);
                     if (!selectedRouteId || r.routeId === selectedRouteId) r._polyline.addTo(map);
-                    r._polyline.bindPopup(popupHtml);
+                    r._polyline.bindPopup(popupHtml, { maxWidth: 260, className: 'nt-map-popup' });
                     if (r._spurPolyline) {
                         map.removeLayer(r._spurPolyline);
                         r._spurPolyline = null;
@@ -2081,7 +2086,7 @@
                     if (spurCoords && spurCoords.length > 1) {
                         r._spurPolyline = L.polyline(spurCoords, lineStyle);
                         if (!selectedRouteId || r.routeId === selectedRouteId) r._spurPolyline.addTo(map);
-                        r._spurPolyline.bindPopup(popupHtml);
+                        r._spurPolyline.bindPopup(popupHtml, { maxWidth: 260, className: 'nt-map-popup' });
                     }
                 });
                 const bounds = L.latLngBounds([]);
@@ -2462,7 +2467,7 @@
                 }).addTo(map)
                   .bindPopup(
                       () => stationPopupHtml(data.origName, data.routes, drawnRoutes),
-                      { maxWidth: 280, className: 'map-station-popup' }
+                      { maxWidth: 280, className: 'map-station-popup nt-map-popup' }
                   )
                   .bindTooltip(commuterMapStationName(data.origName), { 
                       permanent: true, 
@@ -2617,6 +2622,42 @@
                 requestAnimationFrame(() => {
                     try { map.invalidateSize(false); } catch (_) {}
                     focusRouteLine();
+                });
+            } else if (listedLineIds.length && !stationFocusQuery.station) {
+                const allow = new Set(listedLineIds);
+                const focusListed = () => {
+                    const fitBounds = L.latLngBounds([]);
+                    let any = false;
+                    drawnRoutes.forEach((r) => {
+                        const show = allow.has(r.routeId);
+                        [r._polyline, r._spurPolyline].forEach((layer) => {
+                            if (!layer) return;
+                            if (show) {
+                                if (!map.hasLayer(layer)) layer.addTo(map);
+                                try { fitBounds.extend(layer.getBounds()); any = true; } catch (_) {}
+                            } else if (map.hasLayer(layer)) {
+                                map.removeLayer(layer);
+                            }
+                        });
+                    });
+                    stationLayerItems.forEach((s) => {
+                        const show = s.routes && [...s.routes].some((id) => allow.has(id));
+                        if (!s.marker) return;
+                        if (show) {
+                            if (!map.hasLayer(s.marker)) s.marker.addTo(map);
+                        } else if (map.hasLayer(s.marker)) {
+                            map.removeLayer(s.marker);
+                        }
+                    });
+                    raiseStationMarkers();
+                    if (any) {
+                        try { map.fitBounds(fitBounds, { padding: [48, 48], maxZoom: 13 }); } catch (_) {}
+                    }
+                };
+                focusListed();
+                requestAnimationFrame(() => {
+                    try { map.invalidateSize(false); } catch (_) {}
+                    focusListed();
                 });
             }
 

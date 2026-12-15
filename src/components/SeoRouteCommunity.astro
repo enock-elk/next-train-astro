@@ -11,9 +11,18 @@ const { routeId = '', routeName = 'this route', communityHref = '/' } = Astro.pr
 ---
 
 <section class="seo-room" aria-labelledby="seo-route-community-title">
-  <h2 id="seo-route-community-title" class="seo-room-title">Commuters on this route</h2>
+  <div class="seo-room-heading">
+    <h2 id="seo-route-community-title" class="seo-room-title">Commuters on this route</h2>
+    <button
+      type="button"
+      class="seo-room-info"
+      aria-expanded="false"
+      aria-controls="seo-room-about"
+      data-seo-room-info
+    >i</button>
+  </div>
   <div class="seo-room-layout">
-    <p class="seo-room-lead">
+    <p id="seo-room-about" class="seo-room-lead" data-seo-room-about hidden>
       People on {routeName} use the Community tab in Next Train to ask a question, answer one, and see what other commuters are reporting.
       <a href={communityHref} class="seo-room-lead-link">Open Next Train for this route</a>.
     </p>
@@ -99,22 +108,60 @@ const { routeId = '', routeName = 'this route', communityHref = '/' } = Astro.pr
 
 <style is:global>
   .seo-room { margin-top: 1.25rem; }
-  .seo-room-title {
+  .seo-room-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
     margin: 0 0 0.65rem;
+  }
+  .seo-room-title {
+    margin: 0;
     font-size: 1.125rem;
     font-weight: 800;
     color: #0f172a;
   }
-  .seo-room-layout { display: grid; gap: 0.85rem; align-items: start; }
+  .seo-room-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: 0 0 auto;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 800;
+    font-style: italic;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .seo-room-info[aria-expanded="true"] {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #fff;
+  }
+  .seo-room-layout { display: grid; gap: 0; align-items: start; }
   .seo-room-lead {
-    margin: 0;
+    margin: 0 0 0.75rem;
     font-size: 0.875rem;
     line-height: 1.55;
     color: #475569;
   }
+  .seo-room-lead[hidden] { display: none; }
   .seo-room-lead-link { color: #1d4ed8; font-weight: 700; }
   .seo-room-lead-link:hover { text-decoration: underline; }
-  .seo-room-frame { margin: 0; min-width: 0; }
+  .seo-room-frame {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 1rem;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  }
   .seo-room-open {
     display: block;
     width: 100%;
@@ -133,8 +180,8 @@ const { routeId = '', routeName = 'this route', communityHref = '/' } = Astro.pr
     flex-direction: column;
     height: 22.5rem;
     overflow: hidden;
-    border-radius: 1rem;
-    border: 1px solid #cbd5e1;
+    border-radius: 0;
+    border: 0;
     background: #d5dee8;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
   }
@@ -311,10 +358,11 @@ const { routeId = '', routeName = 'this route', communityHref = '/' } = Astro.pr
   }
   .seo-room-tap svg { width: 1rem; height: 1rem; }
   .seo-room-caption {
-    padding: 0.7rem 0.15rem 0;
-    font-size: 0.82rem;
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
     line-height: 1.45;
     color: #475569;
+    background: #fff;
   }
   .seo-room-lightbox {
     position: fixed;
@@ -410,6 +458,16 @@ const { routeId = '', routeName = 'this route', communityHref = '/' } = Astro.pr
   import { renderTextWithShareChips } from '../lib/share-chips.js';
 
   function bindSeoCommunity() {
+    document.querySelectorAll('[data-seo-room-info]').forEach((btn) => {
+      if (!(btn instanceof HTMLButtonElement) || btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+      const panel = document.getElementById(btn.getAttribute('aria-controls') || '');
+      btn.addEventListener('click', () => {
+        const open = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+        if (panel) panel.hidden = open;
+      });
+    });
     const root = document.querySelector('[data-seo-community]');
     const overlay = document.getElementById('seo-community-lightbox');
     if (!root || !overlay || root.getAttribute('data-seo-community-bound') === '1') return;

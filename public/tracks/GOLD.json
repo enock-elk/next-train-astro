@@ -2,7 +2,7 @@
   "branch": "map-gold",
   "frozenAt": "f67a17597e0c4079853af8287cfd1d42cd08bfb2",
   "version": "V9_09.20.11",
-  "note": "Gold snapshot: the live train card and the join-train checks rise from the bottom. Rail geometry, station pins, and advert handling are unchanged. Fast-forward map-gold to the commit that records this lockfile. Never force-push map-gold.",
+  "note": "Gold snapshot: corridor pages can open on their own lines, and stop and route popups use the card. Rail geometry, station pins, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
   "files": {
     "public/tracks/rail-tracks-EC.geojson": {
       "md5": "43409bfd05405205e596f0d03345ab18",
@@ -21,12 +21,12 @@
       "sha256": "4baba3b7d507f1c3069f26126ddcd931fd94a5425edfb84ce42985a78741ba99"
     },
     "public/js/map-app.js": {
-      "md5": "69c99eddee8bf9e62eb067f36ddb9935",
-      "sha256": "aa722962d201234aec91a0fb2f5ce2efad0b8aad27675c4a5d5011dfdcb368be"
+      "md5": "5f06b3a1b3c0c6cb717656d72264d1e3",
+      "sha256": "f34f831b9a1b6e45d8bf7380cfe7dcdac4957707f4394ec34f4a581e5867338a"
     },
     "src/pages/map.astro": {
-      "md5": "97fc25e4b1d8bf7aa32e8a2234113ce5",
-      "sha256": "9ce2f354e7fac025ce111898ef55e9a0af8b0e0ef8e3e7a927c11a345606e54e"
+      "md5": "9b49fa529644335cbe34d0054ab9783a",
+      "sha256": "00640aa9cbcd461beb5f9d6b8b2c201e4ef76c1928552fc7f7a592738f372c17"
     },
     "src/components/MapView.astro": {
       "md5": "bff57f1357f3de3171db2805a8937de1",

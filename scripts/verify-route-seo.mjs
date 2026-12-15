@@ -545,8 +545,15 @@ if (!gridPathSa.includes('d=sa') || gridPathSa.includes('dir=')) {
   if (!corridorPage.includes('isPtaJhb ? ptaJhbPlannerHref')) {
     fail('Pretoria-JHB corridor Open CTA must go to the planner, not ?region=');
   }
-  if (!corridorPage.includes('<SeoLeafletMap') || !corridorPage.includes('linesAll={true}')) {
-    fail('corridor landings must preview the GPS network map');
+  if (!corridorPage.includes('<SeoLeafletMap') || !corridorPage.includes('routeIds={entry.routes.map')) {
+    fail('corridor landings must preview that corridor on the GPS map');
+  }
+  if (corridorPage.includes('linesAll={true}')) {
+    fail('corridor landings must not open on the whole regional map');
+  }
+  const regionPage = readFileSync(new URL('../src/pages/regions/[slug].astro', import.meta.url), 'utf8');
+  if (!regionPage.includes('<SeoNetworkMap') || !regionPage.includes('linesAll={true}')) {
+    fail('region landings keep the GPS network map and the static network image');
   }
   const mapPreview = readFileSync(new URL('../src/components/SeoNetworkMap.astro', import.meta.url), 'utf8');
   if (!mapPreview.includes('loading="lazy"') || mapPreview.includes('fetchpriority')) {
@@ -716,11 +723,11 @@ if (!gridPathSa.includes('d=sa') || gridPathSa.includes('dir=')) {
     if (!towardB?.stations?.includes('Durban')) fail('kzn-umlazi weekday-B missing Durban');
     if (durbanCount !== 1) fail(`kzn-umlazi weekday-B should have one Durban row, got ${durbanCount}`);
     if (towardB.last === '11:22') fail('kzn-umlazi first/last still uses Durban Yard origin last 11:22');
-    if (towardB.first !== '5:37' || towardB.last !== '19:40') {
-      fail(`kzn-umlazi origin first/last should be 5:37/19:40 at Durban, got ${towardB.first}/${towardB.last}`);
+    if (towardB.first !== '05:37' || towardB.last !== '19:40') {
+      fail(`kzn-umlazi origin first/last should be 05:37/19:40 at Durban, got ${towardB.first}/${towardB.last}`);
     }
-    if (towardA?.first !== '3:31' || towardA?.last !== '19:51') {
-      fail(`kzn-umlazi weekday-A origin first/last should be 3:31/19:51 at Umlazi, got ${towardA?.first}/${towardA?.last}`);
+    if (towardA?.first !== '03:31' || towardA?.last !== '19:51') {
+      fail(`kzn-umlazi weekday-A origin first/last should be 03:31/19:51 at Umlazi, got ${towardA?.first}/${towardA?.last}`);
     }
   }
 }

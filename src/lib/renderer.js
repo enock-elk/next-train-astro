@@ -266,7 +266,7 @@ export const Renderer = {
                 
                 groups[cat].forEach(r => {
                     const isActive = r.id === activeRouteId;
-                    const activeBg = isActive ? 'bg-blue-50 dark:bg-blue-900/20 font-black text-blue-700 dark:text-blue-300' : 'hover:bg-gray-50 dark:hover:bg-gray-700/50 text-gray-700 dark:text-gray-200 font-medium';
+                    const activeBg = isActive ? 'nt-selected-wash font-black' : 'hover:bg-gray-50 dark:hover:bg-gray-700/50 text-gray-700 dark:text-gray-200 font-medium';
                     const displayName = formatRouteLabelHtml(r.name);
                     
                     if (!r.isActive) {
@@ -1198,7 +1198,7 @@ export const Renderer = {
                                 : 'font-size:8px;color:#1d4ed8;font-weight:900;letter-spacing:0.02em;text-decoration:underline dotted #93c5fd;text-underline-offset:2px;';
                             const noteHeadClass = isExport
                                 ? 'export-note-col'
-                                : 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300';
+                                : 'nt-selected-wash';
                             
                             if (paintExclusion && exclusionType === 'special') {
                                 const splIcon = `<svg class="inline-block w-2 h-2 mr-0.5 mb-[1px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
@@ -1231,7 +1231,7 @@ export const Renderer = {
                                 bgClass = noteHeadClass;
                                 if (!isExport && isHighlight) bgClass += ' font-bold';
                             } else if (!isExport && isHighlight) {
-                                bgClass = 'bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 font-bold';
+                                bgClass = 'nt-selected-wash nt-selected-wash-strong font-bold';
                             }
 
                             const exclHeadAttrs = (!isExport && paintExclusion && exclusionType !== 'special')
@@ -1287,7 +1287,7 @@ export const Renderer = {
             if (isDisruptedRow && !isExport) {
                 currentStickyCellClass = 'nt-station-col bg-gray-100 dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400';
             } else if (isSelectedRow) {
-                currentStickyCellClass = isExport ? 'nt-station-col' : 'nt-station-col bg-blue-100 dark:bg-blue-800 border-gray-300 dark:border-gray-700 text-blue-900 dark:text-blue-100';
+                currentStickyCellClass = isExport ? 'nt-station-col' : 'nt-station-col nt-selected-wash border-gray-300 dark:border-gray-700';
             } else if (isZebra && !isExport) {
                 currentStickyCellClass = 'nt-station-col bg-gray-200 dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white';
             }
@@ -1295,7 +1295,7 @@ export const Renderer = {
             let rowClass = '';
             if (!isExport) {
                 if (shadeWholeRow) rowClass = 'bg-gray-100 dark:bg-gray-800';
-                else if (isSelectedRow) rowClass = 'bg-blue-100 dark:bg-blue-800';
+                else if (isSelectedRow) rowClass = 'nt-selected-wash';
                 else if (isZebra) rowClass = 'bg-gray-200 dark:bg-gray-700';
                 else rowClass = 'bg-gray-100 dark:bg-gray-800';
             }
@@ -1344,7 +1344,7 @@ export const Renderer = {
                             } else {
                                 if (!isExport) {
                                     cellClass += " text-gray-900 dark:text-gray-200";
-                                    if (isHighlight) cellClass += " bg-blue-50 dark:bg-blue-900/20 font-bold text-blue-800 dark:text-blue-300";
+                                    if (isHighlight) cellClass += " nt-selected-wash nt-selected-wash-strong font-bold";
                                 }
                             }
                         } else { 
@@ -1359,7 +1359,7 @@ export const Renderer = {
                                 else cellClass += " text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 opacity-50";
                             } else if (!isExport) {
                                 cellClass += " text-gray-300 dark:text-gray-700";
-                                if (isHighlight) cellClass += " bg-blue-50 dark:bg-blue-900/20";
+                                if (isHighlight) cellClass += " nt-selected-wash nt-selected-wash-strong";
                             }
                         }
                         

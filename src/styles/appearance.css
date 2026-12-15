@@ -1161,6 +1161,79 @@ html.nt-keyboard #alert-image-lightbox-dock {
   display: none !important;
 }
 
+.nt-selected-wash {
+  background-color: color-mix(in srgb, var(--nt-accent, var(--nt-primary)) 16%, var(--nt-surface)) !important;
+  color: var(--nt-text) !important;
+}
+.nt-selected-wash.nt-selected-wash-strong {
+  background-color: color-mix(in srgb, var(--nt-accent, var(--nt-primary)) 28%, var(--nt-surface)) !important;
+}
+.nt-version-chip {
+  background: color-mix(in srgb, var(--nt-text) 12%, var(--nt-surface));
+  color: var(--nt-text);
+}
+.nt-install-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--nt-primary);
+  color: var(--nt-primary-fg);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.nt-install-btn.hidden { display: none !important; }
+.nt-install-btn svg { width: 1rem; height: 1rem; }
+.nt-install-size {
+  font-weight: 650;
+  opacity: 0.8;
+}
+html[data-colour-pack="earthy"] .nt-install-btn {
+  background: #2c2822;
+  color: #faf9f6;
+}
+html[data-colour-pack="earthy"].dark .nt-install-btn,
+html.dark[data-colour-pack="earthy"] .nt-install-btn {
+  background: #f5f1e9;
+  color: #1c1b18;
+}
+.leaflet-popup.nt-map-popup .leaflet-popup-content-wrapper,
+.leaflet-popup.nt-map-popup .leaflet-popup-tip {
+  border-radius: 16px !important;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18) !important;
+}
+.nt-map-card { text-align: left; min-width: 9rem; }
+.nt-map-card-kicker {
+  margin: 0 0 0.15rem;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b !important;
+}
+.nt-map-card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #0f172a !important;
+}
+.nt-map-card-meta {
+  margin: 0.28rem 0 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: #334155 !important;
+}
 html[data-colour-pack="earthy"]:not(.dark) #grid-container .nt-station-col.bg-blue-100 {
   background-color: #e7e1d4 !important;
   color: #2a261f !important;

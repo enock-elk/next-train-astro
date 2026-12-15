@@ -108,11 +108,11 @@ const jsonLd = {
         ))}
       </div>
       <SeoLeafletMap
-        title={`${province} network map`}
+        title={`${entry.label} on the map`}
         region={entry.region}
         regionLabel={province}
-        linesAll={true}
-        caption={`GPS network map for ${province}. Tap to open it. Show all lines is at the top of the map.`}
+        routeIds={entry.routes.map(({ route }) => route.id)}
+        caption={`${entry.label} on the GPS map. Tap to open it. Show all lines brings back the rest of ${province}.`}
       />
       {corridorInsight && (
         <>

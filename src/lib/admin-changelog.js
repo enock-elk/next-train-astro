@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.14.8': [
+        'Route pages put the community sentence behind an i next to Commuters on this route, and the community caption sits on the card the way the map caption does. A corridor map opens on that corridor. Region pages keep the full GPS map and the static network image at the bottom. Install Next Train is a pack pill in the footer. Timetable highlights and the What\'s New version use ink on a tint that stays readable in dark and Earthy. The community room control is one chip, and Send uses a solid fill. Map stop and route cards share one popup. The trip map colour button changes only the map. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.14.7': [
         'Clock times show a leading zero, so 6:43 reads 06:43 on the board, the upcoming list, the planner, share chips, and station departure lists. The timetable grid and its download keep the times as stored. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

@@ -195,7 +195,12 @@ assert(sidenav.includes('id="sidenav-legacy-settings"'), 'Passenger Type can sta
 assert(sidenav.includes('id="sidenav-prefs-block"'), 'Theme block can move into Account');
 assert(sidenav.includes('data-colour-pack-option="classic"'), 'Classic pack is in Options');
 assert(sidenav.includes('data-colour-pack-option="earthy"'), 'Earthy pack is in Options');
+assert(sidenav.includes('id="colour-pack-more"'), 'More colour packs sits on the right of Classic and Earthy');
+assert(sidenav.includes('data-colour-pack-option="midnight"'), 'Midnight is behind the more control');
+assert(sidenav.includes('data-colour-pack-option="signal"'), 'Signal is behind the more control');
+assert(sidenav.includes('id="colour-pack-extra" class="colour-pack-extra" hidden'), 'Midnight and Signal start closed');
 assert(!sidenav.includes('data-colour-pack-option="ember"'), 'Ember pack is not in Options');
+assert(css.includes('.colour-pack-more'), 'the more control is a shaded chip');
 
 const chrome = readFileSync(new URL('../src/lib/admin-chrome.js', import.meta.url), 'utf8');
 assert(chrome.includes('applyAdminAuthedChrome'), 'admin-chrome reveal helper exists');

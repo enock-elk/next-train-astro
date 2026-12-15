@@ -106,7 +106,7 @@ const versionBadge = String(APP_VERSION);
 
           <div id="settings-colour-pack-block" class="py-3 px-4">
             <p class="nt-eyebrow mb-2">Colour pack · <span id="settings-colour-pack-display">Classic</span></p>
-            <div id="colour-pack-picker" class="grid grid-cols-2 gap-2 relative z-10" role="group" aria-label="Colour pack">
+            <div id="colour-pack-picker" class="colour-pack-picker relative z-10" role="group" aria-label="Colour pack">
               <button type="button" data-colour-pack-option="classic" class="colour-pack-option cursor-pointer" aria-pressed="true" style="--pack-accent:#2563eb">
                 <span class="colour-pack-swatch" style="--swatch-a:#eff6ff;--swatch-b:#2563eb;--swatch-c:#1e40af"></span>
                 <span class="pack-label">Classic</span>
@@ -115,6 +115,19 @@ const versionBadge = String(APP_VERSION);
                 <span class="colour-pack-swatch" style="--swatch-a:#FAF8F3;--swatch-b:#6B705C;--swatch-c:#A58E74"></span>
                 <span class="pack-label">Earthy</span>
               </button>
+              <button type="button" id="colour-pack-more" class="colour-pack-more" aria-expanded="false" aria-controls="colour-pack-extra" aria-label="More colour packs">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              </button>
+              <div id="colour-pack-extra" class="colour-pack-extra" hidden>
+                <button type="button" data-colour-pack-option="midnight" class="colour-pack-option cursor-pointer" aria-pressed="false" style="--pack-accent:#0e7490">
+                  <span class="colour-pack-swatch" style="--swatch-a:#e4ebf2;--swatch-b:#0e7490;--swatch-c:#0c4a6e"></span>
+                  <span class="pack-label">Midnight</span>
+                </button>
+                <button type="button" data-colour-pack-option="signal" class="colour-pack-option cursor-pointer" aria-pressed="false" style="--pack-accent:#2f7d5b">
+                  <span class="colour-pack-swatch" style="--swatch-a:#e4eee8;--swatch-b:#2f7d5b;--swatch-c:#123024"></span>
+                  <span class="pack-label">Signal</span>
+                </button>
+              </div>
             </div>
           </div>
 

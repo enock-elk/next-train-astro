@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.13': [
+        'Phone Back closes Dev Hub. A drilled panel still steps back inside it. Dev Hub panels share one pack ink in light and in dark, so Live Telemetry matches Commuter Feedback. The built manifest omits theme_color, so the Android system bar is not locked to one colour. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.12': [
         'Opening Community uses the same short tab tick as Home, Trip Planner, Map, and Options. It no longer adds a second, longer buzz. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

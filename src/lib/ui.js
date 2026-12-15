@@ -545,6 +545,26 @@ export function bindHistoryBackNavigation() {
 
         if (window._isSidenavClosing) return;
 
+        // Phone Back must leave Dev Hub. A drilled panel steps back inside the
+        // hub. The grid, or a back that has already left the #dev hash, closes it.
+        // Options staying open underneath must not swallow that press.
+        const devEl = document.getElementById('dev-modal');
+        const devOpen = !!(devEl && !devEl.classList.contains('hidden'));
+        if (devOpen) {
+            const devHash = hashNow === '#dev' || hashNow.startsWith('#dev-');
+            const drilledId = window.Admin?.panelIdFromDevHash?.(hashNow) || '';
+            if (drilledId && typeof window.Admin?.syncDrillFromHash === 'function') {
+                window.Admin.syncDrillFromHash({ fromPopState: true });
+                return;
+            }
+            if (devHash && window.Admin && window.Admin.isGridMode === false) {
+                window.Admin.exitDrillToGrid?.({ fromPopState: true });
+                return;
+            }
+            closeSmoothModal('dev-modal', true);
+            return;
+        }
+
         // Points / name / badge / trip sheets are not *-modal. Close only the top
         // sheet so Back lands on the account screen that opened it.
         if (typeof window.__ntAccountSheetOnPop === 'function' && window.__ntAccountSheetOnPop(hashNow)) {

@@ -2866,6 +2866,18 @@ const Admin = {
             return true;
         }
         if (Admin.isGridMode) return false;
+        if (fromPopState) {
+            const hashLeft = location.hash || '';
+            const leftHub = hashLeft !== '#dev' && !hashLeft.startsWith('#dev-');
+            if (leftHub) {
+                Admin.isGridMode = true;
+                Admin._drillStack = [];
+                window._adminDrillBackLock = false;
+                if (typeof closeSmoothModal === 'function') closeSmoothModal('dev-modal', true);
+                else document.getElementById('dev-modal')?.classList.add('hidden');
+                return true;
+            }
+        }
         if (typeof window.ntStopOperatorSpeech === 'function') window.ntStopOperatorSpeech();
         Admin._drillStack = [];
 
@@ -9067,7 +9079,7 @@ const Admin = {
                     <button id="drill-back-btn" class="mr-3 p-1.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-500 hover:text-gray-900 dark:hover:text-white transition-colors focus:outline-none shadow-sm shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
                     </button>
-                    <span class="truncate flex-grow text-lg min-w-0" style="font-family: 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif"></span>
+                    <span class="truncate flex-grow text-lg min-w-0"></span>
                 `;
                 const titleSpan = titleH3.querySelector('span.truncate');
                 if (titleSpan) titleSpan.textContent = cardTitle;

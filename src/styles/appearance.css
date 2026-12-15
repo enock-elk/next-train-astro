@@ -1903,6 +1903,22 @@ html.dark #admin-write-text {
 #dev-modal h3 {
   color: var(--nt-text);
   letter-spacing: -0.01em;
+  font-family: inherit;
+}
+/* Live Telemetry used grey utility classes. Feedback used near-black.
+   Every Dev Hub panel uses the pack ink, in light and in dark. */
+#dev-modal :is(
+  .text-gray-400,
+  .text-gray-500,
+  .text-gray-600,
+  .text-gray-700,
+  .text-gray-800,
+  .text-gray-900
+) {
+  color: var(--nt-text) !important;
+}
+#dev-modal h3 span.truncate {
+  font-family: inherit;
 }
 #dev-modal .uppercase.tracking-wider,
 #dev-modal .uppercase.tracking-widest {

@@ -121,8 +121,20 @@ export function applyLabSeo(dist) {
   return htmlCount;
 }
 
+/** vite-plugin-pwa fills a missing theme_color with #42b883. That locks the Android system bar. */
+function omitManifestThemeColor(dist) {
+  const manifestPath = join(dist, 'manifest.json');
+  if (!existsSync(manifestPath)) return;
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  if (!Object.prototype.hasOwnProperty.call(manifest, 'theme_color')) return;
+  delete manifest.theme_color;
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  console.log('apply-lab-seo: omitted manifest theme_color');
+}
+
 const invokedDirectly = process.argv[1] && process.argv[1].endsWith('apply-lab-seo.mjs');
 if (invokedDirectly) {
+  if (existsSync(DIST)) omitManifestThemeColor(DIST);
   if (!isLabSeoBuild()) process.exit(0);
   if (!existsSync(DIST)) {
     console.warn('apply-lab-seo: dist/ missing — skip');

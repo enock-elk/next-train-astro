@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.12': [
+        'Opening Community uses the same short tab tick as Home, Trip Planner, Map, and Options. It no longer adds a second, longer buzz. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.11': [
         'Each tap on the About portrait presses the circle in and vibrates the phone. The count still appears only from 3 taps left. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

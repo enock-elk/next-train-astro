@@ -5986,7 +5986,7 @@ async function openRouteCommunityNow(opts = {}) {
 
     publishOwnCommunityName();
 
-    triggerHaptic();
+    // The bottom bar already ticked. A second, longer buzz here made Community feel stronger than the other tabs.
     renderCommunityFeed(activeRoute);
     joinCommunityPresence(activeRoute);
     refreshCommunitySendMax().finally(() => paintCommunityQuotaHint());

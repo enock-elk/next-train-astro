@@ -358,6 +358,11 @@ assert.match(community, /community-avatar-spacer/, 'grouped messages keep the av
 assert.match(community, /community-avatar-letter/, 'a community avatar uses the first letter');
 assert.match(community, /syncedDisplayName/, 'older messages use the current display name');
 assert.match(community, /publishOwnCommunityName/, 'opening Community writes the current display name');
+{
+    const openAt = community.indexOf('async function openRouteCommunityNow');
+    const openFn = openAt >= 0 ? community.slice(openAt, openAt + 2800) : '';
+    assert.doesNotMatch(openFn, /triggerHaptic\(\)/, 'opening Community does not add a longer vibration on top of the tab tick');
+}
 assert.match(communityView, /community-avatar-spacer/, 'Community CSS keeps WhatsApp-style grouped rows');
 assert.match(community, /\$\{left\} left/, 'quota hint is a remaining-messages countdown');
 assert.match(community, /left > 3/, 'quota hint stays hidden until 3 messages remain');

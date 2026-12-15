@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.8': [
+        'On iPhone, Google sign-in stays in this window. When it finishes, the operator sheet or the account page opens again. The home board does not replace that sheet. A failed sign-in does not reload the home board. Returning from Google reads the sign-in result once. A normal open does not. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.7': [
         'A reply about a failed trip opens a trip card rebuilt from that quote. Run this trip closes the card and searches those stations on that day. Other rebuilt notices drop the empty posted line and the amber label. Feedback bubbles put the route name beside the version and shrink the route so the version stays whole. A station, when there is one, stays on the next line. Opening a quoted trip does not read notices. No commuter What\'s New. forceShow stays false.',
     ],

@@ -19,6 +19,7 @@
 import { atom } from 'nanostores';
 import { bootFirebase } from './firebase-boot.js';
 import { preloadGoogleIdentity, startGoogleSignIn } from './google-sign-in.js';
+import { beginProviderSignIn, peekAuthReturn, takeAuthRedirect } from './auth-return.js';
 import { rtdbWriteGuard } from './rtdb-rate.js';
 import { isAdminEmail, SUPPORT_EMAIL, APP_VERSION, COMMUNITY_WORKER_URL, COMMUNITY_WORKER_FALLBACK_URL } from './config.js';
 import { trackAnalyticsEvent } from './analytics.js';
@@ -820,6 +821,21 @@ export async function initAccount() {
         window.dispatchEvent(new CustomEvent('accountchange', { detail: $account.get() }));
     });
     watchEmailVerifyOnFocus();
+    if (peekAuthReturn() === 'account') await settleAccountRedirect();
+}
+
+/** Google sent the phone back from Account. Open Account again, not the home board. */
+async function settleAccountRedirect() {
+    const result = await takeAuthRedirect();
+    if (!result || result.surface !== 'account') return;
+    if (result.user && !result.user.isAnonymous) {
+        openAccountModal();
+        toastWelcomeBack(result.user);
+        return;
+    }
+    showAccountGuestScreen('signin');
+    openAccountModal();
+    if (typeof window.showToast === 'function') window.showToast('Sign-in did not finish. Tap again.', 'error');
 }
 
 const AUTH_WAIT_MESSAGE = 'Too many attempts. Wait a moment and try again.';
@@ -875,6 +891,7 @@ export async function signInWithGoogle(options = {}) {
     // is dropped, and the phone reports that as a cancelled sign-in.
     const attempt = startGoogleSignIn(window.firebaseAuth, {
         context: options.context === 'signup' ? 'signup' : 'signin',
+        surface: 'account',
     });
     const ok = await waitForFirebase();
     if (!ok) throw new Error('Cloud sign-in unavailable offline.');
@@ -898,7 +915,7 @@ export async function signInWithApple() {
     const provider = new window.firebaseOAuthProvider('apple.com');
     provider.addScope('email');
     provider.addScope('name');
-    const attempt = window.firebaseSignInWithPopup(window.firebaseAuth, provider);
+    const attempt = beginProviderSignIn(window.firebaseAuth, provider, 'account');
     const ok = await waitForFirebase();
     if (!ok) throw new Error('Cloud sign-in unavailable offline.');
     const cred = await attempt;
@@ -907,14 +924,20 @@ export async function signInWithApple() {
 }
 
 export async function signInWithFacebook() {
-    const ok = await waitForFirebase();
-    if (!ok) throw new Error('Cloud sign-in unavailable offline.');
-    if (typeof window.firebaseFacebookProvider !== 'function') {
+    if (!window.firebaseAuth || typeof window.firebaseSignInWithPopup !== 'function' || typeof window.firebaseFacebookProvider !== 'function') {
         throw new Error('Facebook sign-in is not available yet.');
     }
-    await guardAuthAttempt('signIn');
+    const limited = rtdbWriteGuard('signIn');
+    if (limited) {
+        const err = new Error(AUTH_WAIT_MESSAGE);
+        err.code = 'auth/too-many-requests';
+        throw err;
+    }
     const provider = new window.firebaseFacebookProvider();
-    const cred = await window.firebaseSignInWithPopup(window.firebaseAuth, provider);
+    const attempt = beginProviderSignIn(window.firebaseAuth, provider, 'account');
+    const ok = await waitForFirebase();
+    if (!ok) throw new Error('Cloud sign-in unavailable offline.');
+    const cred = await attempt;
     await ensureUserProfile(cred.user);
     return cred.user;
 }
@@ -2795,7 +2818,7 @@ function friendlyAuthError(e) {
     if (code === 'auth/too-many-requests' || /too many/i.test(String(e?.message || ''))) {
         return AUTH_WAIT_MESSAGE;
     }
-    if (code === 'auth/network-request-failed') return 'Network error - try again.';
+    if (code === 'auth/network-request-failed' || code === 'nt/redirect-stayed') return 'Sign-in did not finish. Tap again.';
     if (code === 'auth/unauthorized-domain') return 'This site cannot sign in. Open nexttrain.co.za.';
     if (code === 'auth/popup-blocked') return 'Popup blocked. Allow popups and try again.';
     if (code === 'auth/operation-not-allowed') return 'That sign-in is not enabled yet. Try Google or email.';

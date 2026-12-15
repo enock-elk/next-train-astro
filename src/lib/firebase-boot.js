@@ -18,6 +18,8 @@ import {
     FacebookAuthProvider,
     OAuthProvider,
     signInWithPopup,
+    signInWithRedirect,
+    getRedirectResult,
     signInWithCredential,
     updateProfile,
     sendEmailVerification,
@@ -91,6 +93,8 @@ export async function bootFirebase() {
         window.firebaseGetIdToken = getIdToken;
         window.firebaseSignInAnonymously = signInAnonymously;
         window.firebaseSignInWithPopup = signInWithPopup;
+        window.firebaseSignInWithRedirect = signInWithRedirect;
+        window.firebaseGetRedirectResult = getRedirectResult;
         window.firebaseSignInWithCredential = signInWithCredential;
         window.firebaseGoogleProvider = GoogleAuthProvider;
         // Facebook stays wired here; the Account button stays off until

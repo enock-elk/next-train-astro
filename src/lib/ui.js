@@ -2194,7 +2194,10 @@ export function initGlobalErrorHandler() {
             "className of #<SVGElement>",
             ".at is not a function",
             "reading 'getItem'",
-            "setting 'innerHTML'"
+            "setting 'innerHTML'",
+            "auth/network-request-failed",
+            "auth/popup-closed-by-user",
+            "auth/cancelled-popup-request"
         ];
         if (IGNORED_ERRORS.some(err => text.indexOf(err) > -1)) return true;
         const src = String(url || '') + ' ' + (error && error.stack ? String(error.stack) : '');

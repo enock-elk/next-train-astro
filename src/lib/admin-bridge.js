@@ -16,6 +16,7 @@ import { showToast, openSmoothModal, closeSmoothModal, triggerHaptic } from './u
 import { bootFirebase } from './firebase-boot.js';
 import { applyAdminAuthedChrome } from './admin-chrome.js';
 import { noteGoogleAccountChooserNeeded, preloadGoogleIdentity, startGoogleSignIn } from './google-sign-in.js';
+import { peekAuthReturn, takeAuthRedirect } from './auth-return.js';
 
 export const OPERATOR_SIGN_IN_PROVIDER = 'google.com';
 
@@ -261,7 +262,7 @@ function bindBridgeLoginControls() {
             return;
         }
 
-        const attempt = startGoogleSignIn(window.firebaseAuth);
+        const attempt = startGoogleSignIn(window.firebaseAuth, { surface: 'operator' });
 
         spinner?.classList.remove('hidden');
         loginBtn.disabled = true;
@@ -288,8 +289,12 @@ function bindBridgeLoginControls() {
                 if (signedIn && await dismissOperatorSheetAndOpenHub(signedIn)) return;
                 return;
             }
-            if (code === 'nt/google-chooser-next' || code === 'nt/google-not-ready') {
+            if (code === 'nt/google-chooser-next' || code === 'nt/google-not-ready' || code === 'nt/redirect-stayed') {
                 showToast(error.message, 'error');
+                return;
+            }
+            if (code === 'auth/network-request-failed') {
+                showToast('Sign-in did not finish. Check the connection and tap again.', 'error');
                 return;
             }
             showToast(`Authentication Failed (${code})`, 'error');
@@ -342,6 +347,33 @@ function armAdminUnlock() {
 /**
  * Boot hook for the commuter app: arm unlock only — zero admin payload.
  */
+/**
+ * Google sent the phone back from the operator sheet. Open that sheet at once,
+ * then finish the session. An auth change on its own does not open Dev Hub.
+ */
+function settleOperatorRedirect() {
+    if (peekAuthReturn() !== 'operator') return;
+    stampAdminChrome();
+    bindBridgeLoginControls();
+    openLoginModal();
+    bootFirebase().then(async () => {
+        const result = await takeAuthRedirect();
+        if (!result || result.surface !== 'operator') return;
+        if (result.error || !result.user) {
+            showToast('Sign-in did not finish. Tap again.', 'error');
+            return;
+        }
+        const opened = await dismissOperatorSheetAndOpenHub(result.user);
+        if (opened) return;
+        try { await window.firebaseSignOut?.(window.firebaseAuth); } catch { /* ignore */ }
+        applyAdminAuthedChrome(false);
+        noteGoogleAccountChooserNeeded();
+        showToast('That Google account is not an operator. Tap again and choose the operator account.', 'error');
+    }).catch(() => {
+        showToast('Sign-in did not finish. Tap again.', 'error');
+    });
+}
+
 export function initAdminBridge() {
     if (typeof window === 'undefined') return;
     window.ensureAdminLoaded = ensureAdminLoaded;
@@ -350,4 +382,5 @@ export function initAdminBridge() {
     };
     window.__ntPaintUnlockLeft = paintUnlockLeft;
     armAdminUnlock();
+    settleOperatorRedirect();
 }

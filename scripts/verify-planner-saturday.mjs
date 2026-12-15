@@ -622,6 +622,9 @@ if (!provExport.includes('>Prov<') || provExport.includes('data-prov-open') || !
 if (!gridJs.includes('data-prov-open') || !gridJs.includes('it is not guaranteed to run')) {
     fail('Prov tap must open the same advisory as KEMP');
 }
+if (!gridJs.includes('testing new trains on the line') || !gridJs.includes('this train is not in service')) {
+    fail('Prov tap must say the train is off when PRASA is testing new trains');
+}
 if (!gridJs.includes('goes via the ${route} route')) fail('via tap must explain the route');
 if (!gridJs.includes('fitGridStatusTags')) fail('in-app grid must fit long status tags after paint');
 if (!gridJs.includes("e.target?.closest?.('[data-expr-skip=\"1\"]')")) {

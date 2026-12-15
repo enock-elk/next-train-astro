@@ -686,10 +686,18 @@ button#current-day:focus-visible {
   outline-offset: 2px;
 }
 
-/* Route name takes the line colour. JS darkens or lightens it when the
-   raw hue would fail on the card. No dot. */
+/* Route name keeps the line colour. A slight dark edge gives the letters a
+   boundary on a light card. On a dark card the same hue is mixed toward
+   white, so it does not sit on the same colour as the card. No dot. */
+#route-subtitle-text {
+  text-shadow: 0 1px 0 rgba(15, 23, 42, 0.32);
+}
 #route-subtitle-text[data-nt-line] {
   color: var(--nt-line);
+}
+html.dark #route-subtitle-text {
+  color: color-mix(in srgb, var(--nt-line, currentColor) 46%, #f8fafc);
+  text-shadow: 0 1px 0 rgba(15, 23, 42, 0.55);
 }
 .nt-card.cursor-pointer:hover {
   background-color: color-mix(in srgb, var(--nt-text) 3%, var(--nt-surface));

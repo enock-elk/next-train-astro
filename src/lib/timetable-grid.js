@@ -290,7 +290,7 @@ function bindGridProvNotes() {
         const train = el?.getAttribute?.('data-prov-train') || 'This train';
         openTrainMarkSheet({
             train,
-            body: `Train ${train} is provisional. It is listed, but it is not guaranteed to run.`,
+            body: `Train ${train} is provisional. It is listed, but it is not guaranteed to run. A train marked this way runs only when PRASA is not testing new trains on the line. When those tests are on, this train is not in service.`,
             badge: 'Prov',
         });
     };

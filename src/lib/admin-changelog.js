@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.5': [
+        'The next-train column in the timetable uses the same wash as the selected station row. The station name column sits a step toward the ink, so it reads apart from the time columns. The downloaded sheet is unchanged. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.4': [
         'A provisional train shows Prov beside its name on the home board, in See upcoming trains, on each trip planner train, and on the full train sheet. Tap Prov, or the train name on the board and in the upcoming list, and the same note opens: listed, not guaranteed, and off when PRASA is testing new trains. The planner train name still opens the stop list. The mark reads sheets already in memory. No new database read. No commuter What\'s New. forceShow stays false.',
         'Installed Chrome painted the phone\'s system buttons from one manifest colour, so that bar stayed blue. That colour is gone. On an installed Android app the page theme colour is the current bottom bar, and it updates with light, dark, and the colour pack. A browser tab keeps the header colour. An icon installed before this build can keep the blue bar until Chrome refreshes it, with the app closed. A quoting box in Community uses the same curved left edge as a sent quote, in that person\'s colour. No new database read. No commuter What\'s New. forceShow stays false.',

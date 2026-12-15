@@ -768,6 +768,10 @@ assert(rendererGrid.includes('isExport ? " font-mono font-bold" : " font-mono fo
 assert(rendererGrid.includes("isExport ? '21px' : '14px'") && rendererGrid.includes('headerContent = stack(`${banIcon} NO SVC`'), 'in-app NO SVC occupies the status row above the train number');
 assert(rendererGrid.includes('font-size:18px') && rendererGrid.includes('font-weight:400') && rendererGrid.includes('line-height:14px;'), 'export train IDs are larger and regular weight; in-app IDs stay 14px');
 assert(!rendererGrid.includes('nt-station-col, th:first-child'), 'export snapshot does not restyle the station column beyond the old renderer');
+assert(!rendererGrid.includes('nt-selected-wash-strong'), 'the next-train column uses the station-row wash');
+assert(rendererGrid.includes("currentStickyCellClass = isExport ? 'nt-station-col' : 'nt-station-col nt-selected-wash"), 'the selected station row keeps the quiet wash');
+assert(css.includes('#grid-container :is(td, th).nt-station-col'), 'the in-app station column sits a step off the time columns');
+assert(!css.includes('nt-selected-wash-strong'), 'the strong train-column wash is gone');
 assert(css.includes('data-pilot-map'), 'bottom nav grows when Map is pin-gated on');
 assert(css.includes('#bottom-nav-map:not(.hidden)'), 'a cached Map pilot flag cannot force the tab visible');
 assert(css.includes('--nt-nav-h: 4.15rem'), 'five open tabs use a taller bar');

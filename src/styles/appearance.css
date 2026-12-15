@@ -1175,8 +1175,14 @@ html.nt-keyboard #alert-image-lightbox-dock {
   background-color: color-mix(in srgb, var(--nt-accent, var(--nt-primary)) 16%, var(--nt-surface)) !important;
   color: var(--nt-text) !important;
 }
-.nt-selected-wash.nt-selected-wash-strong {
-  background-color: color-mix(in srgb, var(--nt-accent, var(--nt-primary)) 28%, var(--nt-surface)) !important;
+/* In-app grid only. The name column sits a step toward the ink so it
+   reads apart from the time columns on the same row. The downloaded
+   sheet is not inside #grid-container. */
+#grid-container :is(td, th).nt-station-col {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--nt-text) 8%, transparent),
+    color-mix(in srgb, var(--nt-text) 8%, transparent)
+  );
 }
 .nt-version-chip {
   background: color-mix(in srgb, var(--nt-text) 12%, var(--nt-surface));

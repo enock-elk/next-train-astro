@@ -1231,7 +1231,7 @@ export const Renderer = {
                                 bgClass = noteHeadClass;
                                 if (!isExport && isHighlight) bgClass += ' font-bold';
                             } else if (!isExport && isHighlight) {
-                                bgClass = 'nt-selected-wash nt-selected-wash-strong font-bold';
+                                bgClass = 'nt-selected-wash font-bold';
                             }
 
                             const exclHeadAttrs = (!isExport && paintExclusion && exclusionType !== 'special')
@@ -1344,7 +1344,7 @@ export const Renderer = {
                             } else {
                                 if (!isExport) {
                                     cellClass += " text-gray-900 dark:text-gray-200";
-                                    if (isHighlight) cellClass += " nt-selected-wash nt-selected-wash-strong font-bold";
+                                    if (isHighlight) cellClass += " nt-selected-wash font-bold";
                                 }
                             }
                         } else { 
@@ -1359,7 +1359,7 @@ export const Renderer = {
                                 else cellClass += " text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 opacity-50";
                             } else if (!isExport) {
                                 cellClass += " text-gray-300 dark:text-gray-700";
-                                if (isHighlight) cellClass += " nt-selected-wash nt-selected-wash-strong";
+                                if (isHighlight) cellClass += " nt-selected-wash";
                             }
                         }
                         

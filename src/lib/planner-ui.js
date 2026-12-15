@@ -5588,6 +5588,7 @@ if (typeof window !== 'undefined') {
     window.openFeedbackForMissingRoute = openFeedbackForMissingRoute;
     window.openFeedbackForNoServiceDay = openFeedbackForNoServiceDay;
     window.restorePlannerSearch = restorePlannerSearch;
+    window.runQuotedPlannerTrip = runQuotedPlannerTrip;
     window.openDisruptionModal = openDisruptionModal;
     window.openSaturdayServiceModal = openSaturdayServiceModal;
     window.openPlannerTrainSheet = openPlannerTrainSheet;
@@ -5753,6 +5754,31 @@ export function openFeedbackForMissingRoute(origin, dest) {
             msgBox.focus();
         }
     }, 350); 
+}
+
+/** Open the trip planner on a quoted failed search and run it. */
+export async function runQuotedPlannerTrip(origin, dest, dayType, region) {
+    const day = ['weekday', 'saturday', 'sunday', 'public_holiday'].includes(dayType) ? dayType : '';
+    if (day) {
+        syncPlannerDayControls(day);
+        const headerDayDisplay = document.getElementById('header-day-display');
+        if (headerDayDisplay) {
+            headerDayDisplay.textContent = day === 'weekday'
+                ? 'Weekday'
+                : (day === 'saturday' ? 'Saturday' : (day === 'sunday' ? 'Sunday' : 'Public Holiday'));
+        }
+    }
+    if (typeof closeSmoothModal === 'function') {
+        closeSmoothModal('notice-modal', true);
+        closeSmoothModal('disruption-modal', true);
+        closeSmoothModal('dev-modal', true);
+    }
+    try { history.replaceState({ view: 'home' }, '', '#home'); } catch { /* ignore */ }
+    if (typeof switchTab === 'function') switchTab('trip-planner');
+    const target = ['GP', 'WC', 'KZN', 'EC'].includes(String(region || '').toUpperCase())
+        ? String(region).toUpperCase()
+        : null;
+    await restorePlannerSearch(origin, dest, target, { quiet: true });
 }
 
 export async function restorePlannerSearch(fullFrom, fullTo, region, opts = {}) {

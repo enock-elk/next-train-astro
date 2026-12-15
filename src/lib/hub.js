@@ -585,7 +585,9 @@ export function enterFeedbackReplyMode({ label = 'Replying to Advisory:', snippe
         contextBox.dataset.rawMsg = rawMsg || snippet;
         if (alertId) contextBox.dataset.alertId = alertId;
         else delete contextBox.dataset.alertId;
-        contextBox.dataset.alertKind = alertKind === 'disruption' ? 'disruption' : 'notice';
+        contextBox.dataset.alertKind = alertKind === 'disruption'
+            ? 'disruption'
+            : (alertKind === 'planner' ? 'planner' : 'notice');
         const fullQuote = String(quotedText || '').trim();
         if (fullQuote) contextBox.dataset.quotedText = fullQuote.slice(0, 8000);
         else delete contextBox.dataset.quotedText;

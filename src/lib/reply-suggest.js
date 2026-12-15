@@ -7,7 +7,7 @@
 import { classifyAttachmentUrl, sanitizeAttachmentDisplayUrl, sniffAttachmentBytes } from './attachments.js';
 import { sanitizeAlertImageUrl, sanitizeAlertPdfUrl } from './alerts-feed.js';
 import { describeRoute, replyKnowledgeText } from './reply-knowledge.js';
-import { noticeQuotePlain, parseFeedbackAlertQuote } from './feedback-quote.js';
+import { noticeQuotePlain, parseFeedbackAlertQuote, parseQuotedTrip } from './feedback-quote.js';
 
 export const SUGGEST_SIMILAR_LIMIT = 8;
 export const SUGGEST_NOTE_MAX = 4000;
@@ -176,6 +176,11 @@ function commuterWordsForModel(text) {
     const parsed = parseFeedbackAlertQuote(raw);
     if (!parsed) return raw;
     const reply = String(parsed.body || '').trim();
+    const trip = parsed.kind === 'planner' || parseQuotedTrip(parsed.snippet);
+    if (trip) {
+        const about = parsed.snippet ? ` Trip: "${parsed.snippet}".` : '';
+        return `Reply about a trip that did not run.${about} Their words: ${reply || '(none)'}`;
+    }
     const about = parsed.snippet ? ` Next Train alert: "${parsed.snippet}".` : '';
     return `Reply to a Next Train alert.${about} Their words, not the alert: ${reply || '(none)'}`;
 }
@@ -191,6 +196,7 @@ export function withQuotedNoticeText(items, noticesById = {}) {
         if (!item || item.isFromAdmin) return item;
         const text = String(item.text || item.message || '');
         const parsed = parseFeedbackAlertQuote(text);
+        if (parsed?.kind === 'planner' || parseQuotedTrip(parsed?.snippet || '')) return item;
         const id = String(parsed?.alertId || item.quotedAlertId || '').trim();
         const stored = String(item.quotedText || '').trim();
         const looked = id ? String(map[id] || '').trim() : '';

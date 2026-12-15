@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.7': [
+        'A reply about a failed trip opens a trip card rebuilt from that quote. Run this trip closes the card and searches those stations on that day. Other rebuilt notices drop the empty posted line and the amber label. Feedback bubbles put the route name beside the version and shrink the route so the version stays whole. A station, when there is one, stays on the next line. Opening a quoted trip does not read notices. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.3': [
         'A provisional train notice still says the train is listed and not guaranteed to run, and now says it runs only when PRASA is not testing new trains on the line. When those tests are on, that train is not in service. The home route name keeps the line colour. A light card gives the letters a slight edge. A dark card mixes that same colour toward white, so it does not sit on the card colour. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

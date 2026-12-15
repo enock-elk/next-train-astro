@@ -12,7 +12,7 @@ import {
     isValidRsaPhone,
     FEEDBACK_CONTACT_MAX,
 } from '../src/lib/feedback-contact.js';
-import { commuterFeedbackText, encodeFeedbackAlertQuote } from '../src/lib/feedback-quote.js';
+import { commuterFeedbackText, encodeFeedbackAlertQuote, parseFeedbackAlertQuote, parseQuotedTrip } from '../src/lib/feedback-quote.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const failures = [];
@@ -78,6 +78,16 @@ assert(contactHintMessage('both').includes('one contact'), 'both hint asks for o
     assert(commuterFeedbackText(raw) === 'My name is bad contact', 'Feedback Hub hides the ALERT prefix');
     assert(!commuterFeedbackText(raw).includes('[ALERT:'), 'commuter text has no ALERT token');
     assert(commuterFeedbackText('Just a normal note') === 'Just a normal note', 'plain messages stay intact');
+    const tripHeader = encodeFeedbackAlertQuote({
+        kind: 'planner',
+        snippet: 'EERSTE RIVER to VLOTTENBURG on Public Holiday',
+    });
+    assert(parseFeedbackAlertQuote(tripHeader)?.kind === 'planner', 'a failed trip quote keeps the planner kind');
+    const trip = parseQuotedTrip('EERSTE RIVER to VLOTTENBURG on Public Holiday');
+    assert(trip && trip.origin === 'EERSTE RIVER' && trip.dest === 'VLOTTENBURG' && trip.dayType === 'public_holiday', 'a public-holiday trip quote parses');
+    const failed = parseQuotedTrip('Failed Route Attempt: CAPE TOWN STATION to STRAND STATION');
+    assert(failed && failed.origin === 'CAPE TOWN' && failed.dest === 'STRAND' && !failed.dayType, 'a failed route quote parses without a day');
+    assert(parseQuotedTrip('Please help the 06:18 is late') === null, 'a normal reply is not a trip');
 }
 
 const hub = readFileSync(join(ROOT, 'src/lib/hub.js'), 'utf8');

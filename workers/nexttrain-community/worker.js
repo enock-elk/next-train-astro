@@ -768,7 +768,7 @@ function claimId() {
     return crypto.randomUUID();
 }
 
-async function processScheduledJob(rtdb, scheduleId, now, leaseMs) {
+async function processScheduledJob(env, rtdb, scheduleId, now, leaseMs) {
     const current = await rtdb.get(`notices_scheduled/${scheduleId}`, true);
     const job = current.value;
     if (!job || job.enabled === false || !job.notice) return { state: 'ignored' };
@@ -823,6 +823,7 @@ async function processScheduledJob(rtdb, scheduleId, now, leaseMs) {
     for (const target of targets) {
         try {
             await publishScheduledNotice(rtdb, target, payload, now);
+            try { await storeNoticeCard(env, target, payload, false); } catch { /* the archive can still keep the card */ }
         } catch (error) {
             failures.push({ target, error: error?.message || 'Publish failed' });
         }
@@ -859,7 +860,7 @@ export async function runScheduledAlerts(env, options = {}) {
     const results = [];
     for (const scheduleId of Object.keys(tree || {}).sort()) {
         try {
-            results.push({ scheduleId, ...(await processScheduledJob(rtdb, scheduleId, now, leaseMs)) });
+            results.push({ scheduleId, ...(await processScheduledJob(env, rtdb, scheduleId, now, leaseMs)) });
         } catch (error) {
             results.push({ scheduleId, state: 'failed', error: error?.message || 'Unknown failure' });
         }
@@ -2831,6 +2832,204 @@ async function stripPublicPersonalData(env) {
     return last;
 }
 
+const NOTICE_CARD_MISS_MS = 6 * 60 * 60 * 1000;
+const archiveTargetCache = new Map();
+
+async function readArchiveTarget(env, source) {
+    const hit = archiveTargetCache.get(source);
+    if (hit && Date.now() - hit.at < 60_000) return { ok: true, node: hit.node };
+    if (!checkRate('alert-card-archive', 60_000, 20)) return { ok: false, limited: true };
+    let archive = null;
+    try { archive = await rtdbGet(env, `notices_archive/${source}`); } catch { archive = null; }
+    archiveTargetCache.set(source, { at: Date.now(), node: archive });
+    return { ok: true, node: archive };
+}
+
+function noticeCardKey(source, id) {
+    return `notice-cards/${source}/${id}.json`;
+}
+
+function clipNoticeText(value, max) {
+    const text = typeof value === 'string' ? value.trim() : '';
+    return text ? text.slice(0, max) : '';
+}
+
+function clipNoticeUrl(value) {
+    const text = typeof value === 'string' ? value.trim() : '';
+    if (!text || text.length > 500) return '';
+    if (text.startsWith('/') && !text.startsWith('//')) return text;
+    if (/^https:\/\//i.test(text)) return text;
+    return '';
+}
+
+/** Public fields only. No account, email, phone, or vote list. */
+export function slimPublicNotice(node, id) {
+    if (!node || typeof node !== 'object' || Array.isArray(node)) return null;
+    const imageUrls = [];
+    (Array.isArray(node.imageUrls) ? node.imageUrls : []).forEach((item) => {
+        const url = clipNoticeUrl(item);
+        if (url && !imageUrls.includes(url)) imageUrls.push(url);
+    });
+    const notice = {
+        id: clipNoticeText(node.id, 80) || String(id || ''),
+        title: clipNoticeText(node.title, 200),
+        message: clipNoticeText(node.message, 12000),
+        text: clipNoticeText(node.text, 12000),
+        imageUrls: imageUrls.slice(0, 8),
+        imageUrl: clipNoticeUrl(node.imageUrl) || null,
+        ctaUrl: clipNoticeUrl(node.ctaUrl) || null,
+        ctaText: clipNoticeText(node.ctaText, 80) || null,
+        expiresAt: Number(node.expiresAt) || 0,
+        postedAt: Number(node.postedAt || node.timestamp) || 0,
+        severity: clipNoticeText(node.severity, 20) || null,
+        deleted: !!node.deleted,
+        hidden: !!node.hidden,
+    };
+    if (!notice.id) return null;
+    const hasBody = notice.message || notice.text || notice.title || notice.imageUrls.length || notice.imageUrl || notice.ctaUrl;
+    return hasBody ? notice : null;
+}
+
+export function noticeCardEnded(notice, fromArchive = false) {
+    const expiresAt = Number(notice?.expiresAt || 0);
+    return !!(fromArchive || notice?.deleted || notice?.hidden || (expiresAt && expiresAt <= Date.now()));
+}
+
+function pickArchivedNotice(node, id) {
+    if (!node || typeof node !== 'object') return null;
+    let best = null;
+    let bestAt = -1;
+    const consider = (row, key) => {
+        if (!row || typeof row !== 'object' || Array.isArray(row)) return;
+        const rowId = String(row.id || '');
+        const keyId = String(key || '').replace(/_\d+$/, '');
+        if (rowId !== id && keyId !== id) return;
+        if (!row.message && !row.text && !row.title && !row.imageUrls && !row.imageUrl && !row.ctaUrl) return;
+        const at = Number(row.archivedAt || row.postedAt || row.timestamp || 0);
+        if (!best || at >= bestAt) {
+            best = row;
+            bestAt = at;
+        }
+    };
+    if (node.message || node.text || node.id) consider(node, '');
+    Object.entries(node).forEach(([key, value]) => {
+        if (!value || typeof value !== 'object') return;
+        if (value.message || value.text || value.title || value.imageUrls || value.id || value.ctaUrl) consider(value, key);
+        else Object.entries(value).forEach(([innerKey, inner]) => consider(inner, innerKey));
+    });
+    return best;
+}
+
+async function readNoticeCardObject(env, source, id) {
+    if (!env.ALERT_IMAGES) return null;
+    const obj = await env.ALERT_IMAGES.get(noticeCardKey(source, id));
+    if (!obj) return null;
+    try { return await obj.json(); } catch { return null; }
+}
+
+async function writeNoticeCardObject(env, source, id, payload) {
+    if (!env.ALERT_IMAGES) return false;
+    await env.ALERT_IMAGES.put(noticeCardKey(source, id), JSON.stringify(payload), {
+        httpMetadata: { contentType: 'application/json; charset=utf-8' },
+    });
+    return true;
+}
+
+async function storeNoticeCard(env, source, notice, sealed = false) {
+    const src = String(source || '').trim();
+    const id = String(notice?.id || '').trim();
+    if (!isSafeRtdbKey(src) || !isSafeRtdbKey(id)) return false;
+    const slim = slimPublicNotice(notice, id);
+    if (!slim) return false;
+    const ended = noticeCardEnded(slim, false);
+    return writeNoticeCardObject(env, src, slim.id, {
+        notice: slim,
+        storedAt: Date.now(),
+        sealed: !!(sealed || ended),
+    });
+}
+
+/**
+ * A shared notice stays readable after it leaves the live list.
+ * A sealed card is the archive copy in R2. An open card is refreshed from
+ * the live row. The archive for that one route is read once, then kept.
+ */
+async function loadNoticeCard(env, source, id) {
+    const cached = await readNoticeCardObject(env, source, id);
+    if (cached?.notice && cached.sealed) {
+        return { notice: cached.notice, ended: true, sealed: true };
+    }
+    if (cached?.missing && Date.now() - Number(cached.storedAt || 0) < NOTICE_CARD_MISS_MS) return null;
+
+    let live = null;
+    try { live = await rtdbGet(env, `notices/${source}/${id}`); } catch { live = null; }
+    const liveSlim = slimPublicNotice(live, id);
+    if (liveSlim) {
+        const ended = noticeCardEnded(liveSlim, false);
+        await writeNoticeCardObject(env, source, id, { notice: liveSlim, storedAt: Date.now(), sealed: ended });
+        return { notice: liveSlim, ended, sealed: ended };
+    }
+
+    const archive = await readArchiveTarget(env, source);
+    if (archive.limited) {
+        if (cached?.notice) {
+            return { notice: cached.notice, ended: noticeCardEnded(cached.notice, true), sealed: false };
+        }
+        return { limited: true };
+    }
+    const archived = slimPublicNotice(pickArchivedNotice(archive.node, id), id);
+    if (archived) {
+        await writeNoticeCardObject(env, source, id, { notice: archived, storedAt: Date.now(), sealed: true });
+        return { notice: archived, ended: true, sealed: true };
+    }
+    if (cached?.notice) {
+        await writeNoticeCardObject(env, source, id, { notice: cached.notice, storedAt: Date.now(), sealed: true });
+        return { notice: cached.notice, ended: noticeCardEnded(cached.notice, true), sealed: true };
+    }
+    await writeNoticeCardObject(env, source, id, { missing: true, storedAt: Date.now() });
+    return null;
+}
+
+async function handleNoticeCardPost(request, env) {
+    const gate = await requireOperator(request, env);
+    if (gate.response) return gate.response;
+    if (!env.ALERT_IMAGES) {
+        return json(env, request, 503, { ok: false, error: 'Notice storage is not ready yet.' });
+    }
+    let body;
+    try { body = await request.json(); } catch {
+        return json(env, request, 400, { ok: false, error: 'Invalid JSON' });
+    }
+    const source = String(body?.source || '').trim();
+    const id = String(body?.id || body?.notice?.id || '').trim();
+    const slim = slimPublicNotice({ ...(body?.notice || {}), id }, id);
+    if (!slim || !isSafeRtdbKey(source) || !isSafeRtdbKey(slim.id)) {
+        return json(env, request, 400, { ok: false, error: 'That notice cannot be stored.' });
+    }
+    const ok = await storeNoticeCard(env, source, { ...slim, id: slim.id }, body?.sealed === true);
+    if (!ok) return json(env, request, 503, { ok: false, error: 'Notice storage is not ready yet.' });
+    return json(env, request, 200, { ok: true });
+}
+
+async function handleNoticeCardGet(request, env, source, id) {
+    if (!isSafeRtdbKey(source) || !isSafeRtdbKey(id)) {
+        return json(env, request, 400, { ok: false, error: 'That notice cannot be opened.' });
+    }
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    if (!checkRate(`alert-card:${ip}`, 60_000, 30)) {
+        return json(env, request, 429, { ok: false, error: 'Slow down a moment.' });
+    }
+    if (!env.ALERT_IMAGES) {
+        return json(env, request, 503, { ok: false, error: 'Notice storage is not ready yet.' });
+    }
+    const loaded = await loadNoticeCard(env, source, id);
+    if (loaded?.limited) return json(env, request, 429, { ok: false, error: 'Slow down a moment.' });
+    if (!loaded?.notice) return json(env, request, 404, { ok: false, error: 'Not found' });
+    const res = json(env, request, 200, { ok: true, ended: !!loaded.ended, notice: loaded.notice });
+    res.headers.set('Cache-Control', loaded.sealed ? 'public, max-age=86400' : 'public, max-age=120');
+    return res;
+}
+
 export default {
     async fetch(request, env) {
         if (request.method === 'OPTIONS') {
@@ -2845,6 +3044,13 @@ export default {
         }
         if (request.method === 'POST' && url.pathname === '/alerts/image') {
             return handleAlertImageUpload(request, env);
+        }
+        if (request.method === 'POST' && url.pathname === '/alerts/card') {
+            return handleNoticeCardPost(request, env);
+        }
+        if (request.method === 'GET') {
+            const noticeCard = url.pathname.match(/^\/alerts\/card\/([A-Za-z0-9_-]{1,80})\/([A-Za-z0-9_-]{1,80})$/);
+            if (noticeCard) return handleNoticeCardGet(request, env, noticeCard[1], noticeCard[2]);
         }
         if (request.method === 'POST' && url.pathname === '/community/image') {
             return handleCommunityImageUpload(request, env);

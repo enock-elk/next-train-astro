@@ -4,7 +4,7 @@
  * Grid: the route name. Live: "Train 9115 → Pienaarspoort".
  * The click stays in the app. A live train opens Map even when that tab is off.
  */
-import { DYNAMIC_BASE_URL, ROUTES } from './config.js';
+import { COMMUNITY_WORKER_FALLBACK_URL, COMMUNITY_WORKER_URL, DYNAMIC_BASE_URL, ROUTES } from './config.js';
 import { formatTimeDisplay } from './utils.js';
 import { noticeQuotePlain } from './feedback-quote.js';
 import {
@@ -271,20 +271,72 @@ async function readNoticeJson(path) {
     }
 }
 
-/** Live notice, then the archive. Expired records stay readable. */
+function communityWorkerBase() {
+    return String(COMMUNITY_WORKER_URL || COMMUNITY_WORKER_FALLBACK_URL || '').replace(/\/$/, '');
+}
+
+/** The copy kept in storage after the live row is gone. One read, not a timer. */
+async function readStoredNoticeCard(source, id) {
+    const base = communityWorkerBase();
+    if (!base || !source || !id) return null;
+    try {
+        const res = await fetch(`${base}/alerts/card/${encodeURIComponent(source)}/${encodeURIComponent(id)}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (!data?.notice || typeof data.notice !== 'object' || Array.isArray(data.notice)) return null;
+        return { notice: data.notice, ended: data.ended !== false };
+    } catch {
+        return null;
+    }
+}
+
+function storedNoticeFile(notice) {
+    const candidates = [];
+    const push = (raw) => {
+        const text = String(raw || '').trim().replace(/&amp;/gi, '&');
+        if (text && !candidates.includes(text)) candidates.push(text);
+    };
+    (Array.isArray(notice?.imageUrls) ? notice.imageUrls : []).forEach(push);
+    push(notice?.ctaUrl);
+    const html = `${notice?.message || ''}\n${notice?.text || ''}`;
+    for (const match of html.matchAll(/https?:\/\/[^\s<>"']+/gi)) {
+        push(match[0].replace(/[),.;]+$/, ''));
+    }
+    return candidates.find((url) => {
+        if (!/^https:\/\//i.test(url) || !/\.pdf(?:$|\?)/i.test(url)) return false;
+        try {
+            const host = new URL(url).hostname.toLowerCase();
+            return host === 'nexttrain.co.za'
+                || host.endsWith('.nexttrain.co.za')
+                || host === 'nexttrain-community.enock.workers.dev'
+                || host === 'firebasestorage.googleapis.com'
+                || host === 'storage.googleapis.com'
+                || host.endsWith('.firebasestorage.app')
+                || host.endsWith('.googleusercontent.com');
+        } catch {
+            return false;
+        }
+    }) || '';
+}
+
+/** Live notice, then the stored card. A notice that already has a file stays readable. */
 export async function loadSharedNotice(source, id) {
     const noticeId = String(id || '').trim();
     const noticeSource = String(source || '').trim();
     if (!noticeId) return null;
     let notice = noticeSource ? await readNoticeJson(`notices/${encodeURIComponent(noticeSource)}/${encodeURIComponent(noticeId)}`) : null;
-    let archived = false;
-    if (!notice) {
-        notice = await readNoticeJson(`notices_archive/${encodeURIComponent(noticeId)}`);
-        archived = !!notice;
+    if (!notice && noticeSource) {
+        const stored = await readStoredNoticeCard(noticeSource, noticeId);
+        if (stored?.notice) {
+            return {
+                notice: { ...stored.notice, id: stored.notice.id || noticeId, _sourceKey: noticeSource },
+                ended: !!stored.ended,
+            };
+        }
     }
     if (!notice) return null;
     const expiresAt = Number(notice.expiresAt || 0);
-    const ended = archived || notice.deleted || notice.hidden || (!!expiresAt && expiresAt <= Date.now());
+    const ended = notice.deleted || notice.hidden || (!!expiresAt && expiresAt <= Date.now());
     return {
         notice: { ...notice, id: notice.id || noticeId, _sourceKey: notice._sourceKey || noticeSource },
         ended,
@@ -314,15 +366,20 @@ function paintAlertShareCard(el, loaded) {
     const images = Array.isArray(loaded.notice.imageUrls) && loaded.notice.imageUrls.length
         ? loaded.notice.imageUrls
         : (loaded.notice.imageUrl ? [loaded.notice.imageUrl] : []);
-    const image = alertShareImageUrl(images, el.getAttribute('data-alert-share-photo'));
+    const imageRaw = alertShareImageUrl(images, el.getAttribute('data-alert-share-photo'));
+    const image = /\.pdf(?:$|\?)/i.test(imageRaw) ? '' : imageRaw;
     const ended = !!loaded.ended;
+    const file = image || !ended ? '' : storedNoticeFile(loaded.notice);
     el.classList.toggle('is-ended', ended);
     el.classList.toggle('is-live', !ended);
     el.dataset.alertShareLive = ended ? '0' : '1';
+    if (file) el.setAttribute('data-alert-share-file', file);
+    else el.removeAttribute('data-alert-share-file');
     const picture = image
         ? `<img alt="" src="${escapeAttr(image)}" referrerpolicy="no-referrer">`
         : '';
-    el.innerHTML = `${picture}<span class="nt-alert-share-copy"><span class="nt-alert-share-kicker${ended ? ' is-expired' : ''}">${ended ? 'This alert has expired' : 'Notice'}</span><span class="nt-alert-share-title">${escapeAttr(title)}</span>${body ? `<span class="nt-alert-share-body">${escapeAttr(body)}</span>` : ''}</span>`;
+    const fileLine = file ? `<span class="nt-alert-share-body">Open the attached file</span>` : '';
+    el.innerHTML = `${picture}<span class="nt-alert-share-copy"><span class="nt-alert-share-kicker${ended ? ' is-expired' : ''}">${ended ? 'This alert has expired' : 'Notice'}</span><span class="nt-alert-share-title">${escapeAttr(title)}</span>${body ? `<span class="nt-alert-share-body">${escapeAttr(body)}</span>` : ''}${fileLine}</span>`;
 }
 
 export function hydrateAlertShareCards(root) {
@@ -433,7 +490,15 @@ if (typeof window !== 'undefined' && !window.__ntShareChipBound) {
             if (alertCard.dataset.alertShareLive !== '1' || alertCard.classList.contains('is-ended')) {
                 const img = alertCard.querySelector('img');
                 const src = img?.currentSrc || img?.getAttribute('src') || '';
-                if (src && typeof window.openLightbox === 'function') window.openLightbox(src, img || alertCard);
+                if (src && typeof window.openLightbox === 'function') {
+                    window.openLightbox(src, img || alertCard);
+                    return;
+                }
+                const file = alertCard.getAttribute('data-alert-share-file') || '';
+                if (file) {
+                    const { openAlertPdf } = await import('./alerts-channel.js');
+                    await openAlertPdf?.(file);
+                }
                 return;
             }
             if (alertCard.closest('#messages-thread-modal, #feedback-modal')) {

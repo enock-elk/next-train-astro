@@ -1795,7 +1795,7 @@ function ensurePdfSheet() {
 }
 
 /** Fetch and paint a PDF only after a tap. Scripting stays off. No preview download. */
-async function openAlertPdf(raw) {
+export async function openAlertPdf(raw) {
     const url = sanitizeAlertPdfUrl(raw);
     if (!url) {
         showToast('This PDF cannot be opened', 'error');

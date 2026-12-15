@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.1': [
+        'A community notice card reads the public notice once. When that row is gone, one request reads the stored card from R2. The first time for an older notice, the worker reads that route\'s archive once and keeps the card. Opening the room does not repeat it. No timer. A phone timetable page uses a narrower side margin, and the time columns sit a little tighter so more trains fit. Deploy the community worker so the stored cards can be read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.14.8': [
         'Route pages put the community sentence behind an i next to Commuters on this route, and the community caption sits on the card the way the map caption does. A corridor map opens on that corridor. Region pages keep the full GPS map and the static network image at the bottom. Install Next Train is a pack pill in the footer. Timetable highlights and the What\'s New version use ink on a tint that stays readable in dark and Earthy. The community room control is one chip, and Send uses a solid fill. Map stop and route cards share one popup. The trip map colour button changes only the map. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

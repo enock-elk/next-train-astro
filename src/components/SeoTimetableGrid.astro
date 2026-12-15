@@ -189,6 +189,16 @@ const effectiveFrom = grid?.effectiveFrom || '';
       text-overflow: ellipsis;
     }
   }
+  @media (max-width: 639px) {
+    .seo-tt th,
+    .seo-tt td {
+      padding: 0.4rem 0.3rem;
+    }
+    .seo-tt thead th:not(:first-child),
+    .seo-tt td {
+      min-width: 3.1rem;
+    }
+  }
   .seo-tt tbody tr:nth-child(even) td {
     background: #f9fafb;
   }

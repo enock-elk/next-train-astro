@@ -22349,6 +22349,7 @@ const Admin = {
         const nextList = listed.filter((n) => String(n.id || n._key) !== id).concat([payload]);
         await Admin.writeNoticesMeta(target, secret, nextList);
         await Admin.writePollVoteMeta(id, payload.poll, secret, payload.expiresAt);
+        Admin.rememberNoticeCard(target, payload, false);
         return payload;
     },
 
@@ -22403,7 +22404,27 @@ const Admin = {
         ));
         await Admin.writeNoticesMeta(target, secret, nextList);
         await Admin.writePollVoteMeta(noticeId, next.poll, secret, next.expiresAt);
+        Admin.rememberNoticeCard(target, next, false);
         return next;
+    },
+
+    /** Keep a public copy of the notice in storage so a community card can still open it. */
+    rememberNoticeCard: (target, notice, sealed = false) => {
+        const id = String(notice?.id || notice?._key || '').trim();
+        const source = String(target || notice?._sourceKey || notice?.clearedFrom || '').trim();
+        if (!id || !source) return;
+        const base = String(window.COMMUNITY_WORKER_URL || 'https://nexttrain-community.enock.workers.dev').replace(/\/$/, '');
+        Admin.getAuthKey().then((secret) => {
+            if (!secret) return null;
+            return fetch(`${base}/alerts/card`, {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${secret}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ source, id, sealed: !!sealed, notice }),
+            });
+        }).catch(() => {});
     },
 
     archiveActiveNotice: async (target, secret, noticeData = null, noticeId = null) => {
@@ -22441,6 +22462,7 @@ const Admin = {
         const archiveUrl = `${dynamicEndpoint}notices_archive/${archKey}.json?auth=${secret}`;
         const archRes = await fetch(archiveUrl, { method: 'PUT', body: JSON.stringify(archived) });
         if (!archRes.ok) throw new Error('Failed to write notices_archive');
+        Admin.rememberNoticeCard(target, archived, true);
 
         const isLegacy = node && (node.message || node.text)
             && !Object.entries(node).some(([k, v]) => k !== 'reactions' && v && typeof v === 'object' && (v.message || v.text));

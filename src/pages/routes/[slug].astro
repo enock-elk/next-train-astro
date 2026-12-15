@@ -144,7 +144,7 @@ const related = [
   <SeoPageHeader region={route.region} regionLabel={province} ctaHref={liveBoardHref} />
 
   <main class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100">
-    <div class="max-w-2xl mx-auto px-4 pt-6 sm:pt-8">
+    <div class="max-w-2xl mx-auto px-2 sm:px-4 pt-6 sm:pt-8">
       <nav class="text-xs font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-3" aria-label="Breadcrumb">
         <ol class="flex flex-wrap items-center gap-x-1">
           <li><a href={routesIndexHref} class="hover:underline">Metrorail routes</a></li>
@@ -250,7 +250,7 @@ const related = [
     </div>
 
     {seed.insight && (
-      <div class="max-w-2xl mx-auto px-4 pt-6">
+      <div class="max-w-2xl mx-auto px-2 sm:px-4 pt-6">
         <div class="rounded-2xl border border-blue-100 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/30 px-4 py-3 text-sm text-slate-800 dark:text-slate-100">
           <p class="text-[10px] font-black uppercase tracking-widest text-blue-700 dark:text-blue-300 mb-1">
             About this route
@@ -261,7 +261,7 @@ const related = [
     )}
 
     {stations.length > 0 && (
-      <div class="max-w-2xl mx-auto px-4 pt-6">
+      <div class="max-w-2xl mx-auto px-2 sm:px-4 pt-6">
         <h2 class="text-lg font-bold text-slate-900 dark:text-white">Stations on this corridor</h2>
         <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
           {stations.length} stops from {stations[0]} toward {stations[stations.length - 1]}.
@@ -296,7 +296,7 @@ const related = [
       </div>
     )}
 
-    <div class="max-w-6xl mx-auto px-4 pt-6 pb-2">
+    <div class="max-w-6xl mx-auto px-1 sm:px-4 pt-6 pb-2">
       {timetable.hasWeekday && (
         <section>
           {timetable.weekday.a && (
@@ -334,7 +334,7 @@ const related = [
       )}
     </div>
 
-    <div class="max-w-2xl mx-auto px-4 pt-6">
+    <div class="max-w-2xl mx-auto px-2 sm:px-4 pt-6">
       <SeoFareTable
         zoneCode={fares.zoneCode}
         inferred={fares.inferred}
@@ -344,9 +344,9 @@ const related = [
       />
     </div>
 
-    <div class="max-w-6xl mx-auto px-4 py-8">
+    <div class="max-w-6xl mx-auto px-1 sm:px-4 py-8">
       {timetable.hasSaturday && (
-        <details class="mt-6 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/80 p-4">
+        <details class="mt-6 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/80 px-1 py-3 sm:p-4">
           <summary class="cursor-pointer text-sm font-bold text-slate-900 dark:text-white">
             Saturday timetable
           </summary>
@@ -378,7 +378,7 @@ const related = [
       )}
     </div>
 
-    <div class="max-w-2xl mx-auto px-4 pb-10 sm:pb-14">
+    <div class="max-w-2xl mx-auto px-2 sm:px-4 pb-10 sm:pb-14">
       <div class="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/80 p-5 sm:p-6 shadow-xl">
         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div>

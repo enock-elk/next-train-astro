@@ -1225,6 +1225,107 @@ import { withBase } from '../lib/config.js';
     pointer-events: auto;
     cursor: pointer;
   }
+  #feedback-panel .inbox-bubble-name-row {
+    display: block;
+    overflow: hidden;
+    min-width: 0;
+    max-width: 100%;
+  }
+  #feedback-panel .inbox-bubble-name-row .fb-version-chip,
+  #feedback-panel .inbox-bubble-name-row .font-mono {
+    float: right;
+    margin-left: 0.5rem;
+  }
+  #feedback-panel .inbox-route-fit {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--nt-text, #111827);
+  }
+  html.dark #feedback-panel .inbox-route-fit {
+    color: var(--nt-text, #f3f4f6);
+  }
+  #notice-timestamp:empty {
+    display: none;
+  }
+  .nt-recon-note {
+    margin: 0 0 0.65rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--nt-text-muted, #6b7280);
+  }
+  .nt-quoted-trip-kicker {
+    margin: 0;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--nt-text-muted, #6b7280);
+  }
+  .nt-quoted-trip-ends {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.45rem;
+    margin: 0.45rem 0 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    color: var(--nt-text, #111827);
+  }
+  .nt-quoted-trip-to {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--nt-text-muted, #6b7280);
+  }
+  .nt-quoted-trip-day {
+    display: inline-flex;
+    margin: 0.55rem 0 0;
+    padding: 0.12rem 0.55rem;
+    border-radius: 999px;
+    background: var(--nt-tonal, #dbeafe);
+    color: var(--nt-tonal-fg, #1d4ed8);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  .nt-quoted-trip-note {
+    margin: 0.7rem 0 0;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: var(--nt-text-muted, #6b7280);
+  }
+  .nt-quoted-trip-actions {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--nt-border-subtle, rgba(0, 0, 0, 0.08));
+  }
+  .nt-quoted-trip-close,
+  .nt-quoted-trip-run {
+    flex: 1;
+    border: 0;
+    border-radius: 0.75rem;
+    padding: 0.7rem 0.8rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .nt-quoted-trip-close {
+    background: var(--nt-surface-muted, #f3f4f6);
+    color: var(--nt-text, #111827);
+  }
+  .nt-quoted-trip-run {
+    background: var(--nt-primary, #2563eb);
+    color: var(--nt-primary-fg, #fff);
+  }
   #feedback-panel .inbox-bubble-route-row,
   #messages-thread-modal .inbox-bubble-route-row {
     padding: 0.2rem 0.65rem 0.25rem;

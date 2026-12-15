@@ -23,7 +23,7 @@ import {
     removeTrainFromRows,
     stationRowIndexes,
 } from './grid-column-edit.js';
-import { noticeQuotePlain, parseFeedbackAlertQuote } from './feedback-quote.js';
+import { noticeQuotePlain, parseFeedbackAlertQuote, parseQuotedTrip } from './feedback-quote.js';
 import { speakOperatorCopy, stopOperatorSpeech, pauseOperatorSpeech, resumeOperatorSpeech, restartOperatorSpeech, seekOperatorSpeech, operatorSpeechState, listReadAloudArchive, openReadAloudArchive, deleteReadAloudArchive } from './operator-speech.js';
 import { extraSheetKey, suggestedSheetTab, normalizeRouteSheetDates } from './route-sheets.js';
 import {
@@ -224,6 +224,7 @@ export function exposeAdminGlobals() {
     window.formatAppTime = formatAppTime;
     window.formatThreadDateLabel = formatThreadDateLabel;
     window.parseFeedbackAlertQuote = parseFeedbackAlertQuote;
+    window.parseQuotedTrip = parseQuotedTrip;
     window.ntSpeakOperatorCopy = speakOperatorCopy;
     window.ntStopOperatorSpeech = stopOperatorSpeech;
     window.ntPauseOperatorSpeech = pauseOperatorSpeech;

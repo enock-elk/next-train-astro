@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.7': [
+        'A reply about a failed trip opens a trip card rebuilt from that quote. Run this trip closes the card and searches those stations on that day. Other rebuilt notices drop the empty posted line and the amber label. Feedback bubbles put the route name beside the version and shrink the route so the version stays whole. A station, when there is one, stays on the next line. Opening a quoted trip does not read notices. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.6': [
         'Colour pack keeps Classic and Earthy on the first row. A shaded chevron on the right opens Midnight and Signal. A saved Midnight or Signal pack opens that row. The day line uses the Classic capsule on Midnight, Contrast, and Signal. The account page paints from the active pack. A held community message is a review card, and it leaves once an admin approves, rejects, or marks it safe. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

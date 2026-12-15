@@ -1567,6 +1567,22 @@ function primeLightboxNeighbors() {
         document.getElementById('alert-image-lightbox-next'),
         slideDisplaySrc(lbSlides[lbSlide + 1]),
     );
+    syncLightboxSteps();
+}
+
+function syncLightboxSteps() {
+    const prev = document.getElementById('alert-image-lightbox-step-prev');
+    const next = document.getElementById('alert-image-lightbox-step-next');
+    const open = lbSlides.length > 1 && !lightboxGalleryBlocked();
+    if (prev) prev.hidden = !(open && lbSlide > 0);
+    if (next) next.hidden = !(open && lbSlide < lbSlides.length - 1);
+}
+
+function stepLightbox(dir) {
+    const index = lbSlide + dir;
+    if (index < 0 || index >= lbSlides.length || lightboxGalleryBlocked()) return;
+    const width = lightboxEls().stage?.clientWidth || 320;
+    finishLightboxStep(index, dir > 0 ? -width : width);
 }
 
 function showLightboxSlide(index) {
@@ -1742,6 +1758,16 @@ function bindAlertImageLightbox() {
     document.getElementById('alert-image-lightbox-close')?.addEventListener('click', (e) => {
         e.preventDefault();
         closeLightbox();
+    });
+    document.getElementById('alert-image-lightbox-step-prev')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        stepLightbox(-1);
+    });
+    document.getElementById('alert-image-lightbox-step-next')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        stepLightbox(1);
     });
     document.getElementById('alert-image-lightbox-download')?.addEventListener('click', (e) => {
         e.preventDefault();
@@ -1993,11 +2019,8 @@ function bindAlertImageLightbox() {
         if (tag === 'INPUT' || tag === 'TEXTAREA') return;
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
         const dir = e.key === 'ArrowRight' ? 1 : -1;
-        const index = lbSlide + dir;
-        if (index < 0 || index >= lbSlides.length) return;
         e.preventDefault();
-        const width = lightboxEls().stage?.clientWidth || 320;
-        finishLightboxStep(index, dir > 0 ? -width : width);
+        stepLightbox(dir);
     });
 }
 
@@ -2156,6 +2179,7 @@ export function closeLightbox(fromPopState = false) {
         assignLightboxFrame(document.getElementById('alert-image-lightbox-next'), '');
         lbSlides = [];
         lbSlide = 0;
+        syncLightboxSteps();
         lbAxis = '';
         lbDragX = 0;
         lbStepping = false;

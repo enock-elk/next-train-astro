@@ -6159,7 +6159,7 @@ function buildFestiveScheduleNotice(trip) {
         return buildPlannerNotice({
             tone: 'schedule',
             title: 'Cape Town festive sheet',
-            bodyHtml: `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Western Cape has a scaled-down sheet from 14 December 2026 to 10 January 2027.</p>
+            bodyHtml: `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Cape Town times are being updated for the Summer Service, 14 December 2026 to 10 January 2027.</p>
             <p>The trip below still uses the schedule on file. Open the <a href="${page}" class="font-semibold underline">festive season timetable</a> for the Cape Town sheet.</p>`,
             icon: 'calendar',
         });

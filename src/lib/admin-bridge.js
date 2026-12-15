@@ -341,6 +341,11 @@ function armAdminUnlock() {
         await unlockDevHubFromFiveTap();
     };
 
+    appTitle.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        try { window.getSelection()?.removeAllRanges(); } catch { /* ignore */ }
+    });
     appTitle.addEventListener('click', onUnlockTap);
 }
 

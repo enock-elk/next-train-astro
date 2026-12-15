@@ -5237,6 +5237,11 @@ html.dark:not([data-colour-pack]) #bottom-nav .bottom-nav-item.is-active {
 #login-modal:not(.hidden) > div {
   animation: nt-operator-sheet-rise 0.28s ease-out;
 }
+#about-modal .text-center.space-y-4,
+#about-story-mark {
+  -webkit-user-select: none;
+  user-select: none;
+}
 #about-story-mark[data-taps-left] {
   position: relative;
 }
@@ -5471,16 +5476,6 @@ html.dark .nt-card-meta {
   color: var(--nt-now) !important;
   font-weight: 700;
 }
-.nt-time-now::before {
-  content: "";
-  display: inline-block;
-  width: 0.4rem;
-  height: 0.4rem;
-  margin-right: 0.3rem;
-  border-radius: 999px;
-  background: currentColor;
-  vertical-align: 0.05em;
-}
 [data-nt-time-tile] { container-type: inline-size; }
 .nt-upcoming-link {
   position: absolute;
@@ -5513,7 +5508,7 @@ html.dark .nt-card-meta {
 .nt-upcoming-link:focus-visible {
   background: color-mix(in srgb, var(--nt-text) 12%, transparent);
 }
-/* Direction headers: "Next train to" is the quiet label, the destination is the ink. */
+/* Direction headers: "Next Train to" is the quiet label, the destination is the ink. */
 #pretoria-header,
 #pienaarspoort-header {
   color: var(--nt-text-muted) !important;

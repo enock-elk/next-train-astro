@@ -56,6 +56,8 @@ assert(/--nt-danger:[^;]+;[\s\S]{0,400}--nt-warn:[^;]+;[\s\S]{0,80}--nt-ok:/.tes
 assert(css.includes('--nt-now: #166534') && css.includes('--nt-now: #86efac'), 'departing now is a darker green in light and a light mint in dark');
 assert(/html\.dark \[data-nt-time-tile\]\.dark\\:bg-gray-900[\s\S]{0,200}var\(--nt-surface-raised\)/.test(css), 'every dark pack lifts the time tile off the canvas');
 assert(css.includes('.nt-upcoming-link') && css.includes('.nt-time-now'), 'the time tile has a departing-now state and a tappable upcoming row');
+assert(!css.includes('.nt-time-now::before'), 'departing now has no bullet');
+assert(/#about-modal \.text-center\.space-y-4,\s*#about-story-mark\s*\{[^}]*user-select:\s*none/.test(css), 'About story and portrait do not select while the five taps run');
 assert(/\.nt-upcoming-link\s*\{[^}]*white-space:\s*nowrap/.test(css), 'See upcoming trains stays on one line');
 assert(/\.nt-end-caution[\s\S]{0,120}var\(--nt-danger\)/.test(css), 'only the caution end label paints danger red');
 assert(!/\.nt-end-from\s*\{[^}]*background/.test(css), 'the From chip is an outline with no fill');
@@ -799,6 +801,9 @@ assert(adminChrome.includes("addEventListener('accountchange'"), 'Account row re
 assert(adminChrome.includes('placeAccountSettings'), 'Passenger Type and Theme move into Account when that row is visible');
 
 const liveBoard = readFileSync(new URL('../src/lib/live-board.js', import.meta.url), 'utf8');
+assert(liveBoard.includes('return "Departing now"') && !liveBoard.includes('"(Departing now)"'), 'departing now is the words, without parentheses');
+assert(liveBoard.includes('(in ${minutes} min)'), 'other countdowns keep their parentheses');
+assert(liveBoard.includes('Next Train to'), 'the direction heading uses the Next Train name');
 assert(liveBoard.includes('isAdminAuthed() && rule && rule.expiresAt'), 'exclusion Until line is admin-only');
 assert(liveBoard.includes("timeEl.classList.add('hidden')"), 'commuters do not see exclusion expiry');
 

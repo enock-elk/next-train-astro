@@ -87,7 +87,7 @@ function setHeaderDest(el, destUpper) {
     el.classList.add('flex', 'items-center', 'justify-center', 'gap-1.5', 'flex-wrap');
     let span = el.querySelector('[data-header-dest]');
     if (!span) {
-        el.innerHTML = `Next train to <span data-header-dest class="text-blue-500 dark:text-blue-400">${destUpper}</span>`;
+        el.innerHTML = `Next Train to <span data-header-dest class="text-blue-500 dark:text-blue-400">${destUpper}</span>`;
     } else {
         span.textContent = destUpper;
     }
@@ -1071,7 +1071,7 @@ export function calculateTimeDiffString(departureTimeStr, dayOffset = 0) {
         let depTotalSeconds = (depH * 3600) + (depM * 60) + depS;
         let diffInSeconds = (depTotalSeconds - nowTotalSeconds) + (dayOffset * 86400);
         if (diffInSeconds < -30) return ""; 
-        if (diffInSeconds < 60) return "(Departing now)";
+        if (diffInSeconds < 60) return "Departing now";
         let diffInMinutes = Math.ceil(diffInSeconds / 60);
         const hours = Math.floor(diffInMinutes / 60);
         const minutes = diffInMinutes % 60;

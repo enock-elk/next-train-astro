@@ -701,18 +701,18 @@ export function updateNextTrainView() {
             pretH.classList.add('flex', 'items-center', 'justify-center', 'gap-1.5', 'flex-wrap');
             const span = pretH.querySelector('[data-header-dest]');
             if (span) span.textContent = uiA;
-            else pretH.innerHTML = `Next train to <span data-header-dest class="text-blue-500 dark:text-blue-400">${uiA}</span>`;
+            else pretH.innerHTML = `Next Train to <span data-header-dest class="text-blue-500 dark:text-blue-400">${uiA}</span>`;
         }
         if (pienH) {
             pienH.classList.add('flex', 'items-center', 'justify-center', 'gap-1.5', 'flex-wrap');
             const span = pienH.querySelector('[data-header-dest]');
             if (span) span.textContent = uiB;
-            else pienH.innerHTML = `Next train to <span data-header-dest class="text-blue-500 dark:text-blue-400">${uiB}</span>`;
+            else pienH.innerHTML = `Next Train to <span data-header-dest class="text-blue-500 dark:text-blue-400">${uiB}</span>`;
         }
         import('./ride-pings.js').then((m) => m.paintLiveDirectionHeaders?.()).catch(() => {});
     } else {
-        if (pretH) pretH.innerHTML = 'Next train to <span data-header-dest class="text-blue-500 dark:text-blue-400">…</span>';
-        if (pienH) pienH.innerHTML = 'Next train to <span data-header-dest class="text-blue-500 dark:text-blue-400">…</span>';
+        if (pretH) pretH.innerHTML = 'Next Train to <span data-header-dest class="text-blue-500 dark:text-blue-400">…</span>';
+        if (pienH) pienH.innerHTML = 'Next Train to <span data-header-dest class="text-blue-500 dark:text-blue-400">…</span>';
     }
 
     // SPA: show/hide the timetable CTA with the route, don't leave a disabled ghost button

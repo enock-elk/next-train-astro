@@ -37,6 +37,9 @@ assert(!/html\[data-colour-pack="classic"\][^{]*#planner-swap-btn/.test(css), 'C
 assert(/#view-full-timetable-btn\s*\{[^}]*background-color: var\(--nt-tonal\)/.test(css), 'timetable button is the tonal control in every pack');
 assert(/#view-full-timetable-btn\s*\{[^}]*color: var\(--nt-tonal-fg\)/.test(css), 'timetable button ink is the tonal ink');
 assert(/html\[data-colour-pack="contrast"\] #view-full-timetable-btn/.test(css), 'Contrast timetable button keeps a hard edge');
+assert(css.includes(':not(#login-modal)'), 'operator sheet is not lifted above the bottom nav');
+assert(css.includes('@keyframes nt-operator-sheet-rise'), 'operator sheet rises from the bottom edge');
+assert(css.includes('#about-story-mark[data-taps-left]::after'), 'five-tap count paints on the portrait');
 assert(!css.includes('data-colour-pack="ember"'), 'Ember pack CSS is gone');
 assert(/\.text-gray-400,[\s\S]*?--nt-text-faint/.test(css), 'gray-400 maps to faint, not muted');
 assert(css.includes('--nt-chrome-nav'), 'appearance defines --nt-chrome-nav');
@@ -546,7 +549,7 @@ assert(!board.includes('absolute right-3 top-1/2'), 'timetable chevron is in the
 assert(board.includes('w-8 h-8'), 'timetable calendar spans both CTA lines');
 assert(board.includes('rect x="3" y="4" width="18" height="18"'), 'timetable CTA has calendar SVG');
 assert(board.includes('M8 14h.01M12 14h.01'), 'timetable calendar has day dots');
-assert(board.includes('>View full timetable</span>') && !board.includes('VIEW FULL TIMETABLE'), 'timetable label is sentence case');
+assert(board.includes('>View Full Timetable</span>') && !board.includes('VIEW FULL TIMETABLE'), 'timetable label is View Full Timetable');
 assert(board.includes('id="last-updated-date"'), 'effective date element exists');
 assert(/id="view-full-timetable-btn"[\s\S]{0,1200}id="last-updated-date"/.test(board), 'effective date sits inside the timetable button');
 assert(!board.includes('id="share-app-btn"'), 'board footer no longer has Share App');

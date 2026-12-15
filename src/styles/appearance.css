@@ -5062,14 +5062,42 @@ html.dark:not([data-colour-pack]) #bottom-nav .bottom-nav-item.is-active {
 #profile-modal > div {
   max-height: min(85dvh, calc(var(--nt-app-h, 100dvh) - 1.5rem - var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)))) !important;
 }
-[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#nt-nearby-trains-modal):not(#community-reactions-modal):not(#community-attach-modal):not(#inbox-reactions-modal):not(#nt-share-checks-modal),
+[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#nt-nearby-trains-modal):not(#community-reactions-modal):not(#community-attach-modal):not(#inbox-reactions-modal):not(#nt-share-checks-modal):not(#login-modal),
 #nt-on-train-sheet {
   padding-bottom: calc(4.5rem + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)));
   box-sizing: border-box;
 }
-[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#nt-nearby-trains-modal):not(#community-reactions-modal):not(#community-attach-modal):not(#inbox-reactions-modal):not(#nt-share-checks-modal) > div,
+[id$="-modal"].fixed:not(.full-screen):not(#welcome-modal):not(#blackbox-modal):not(#messages-thread-modal):not(#account-modal):not(#admin-reply-modal):not(#planner-train-sheet-modal):not(#help-modal):not(#schedule-modal):not(#changelog-modal):not(#schedule-day-modal):not(#schedule-override-modal):not(#holiday-notice-modal):not(#community-presence-info-modal):not(#notice-modal):not(#profile-modal):not(#cache-clear-modal):not(#phone-reset-modal):not(#phone-reset-network-modal):not(#exit-modal):not(#redirect-modal):not(#region-confirm-modal):not(#network-struggle-modal):not(#nt-nearby-trains-modal):not(#community-reactions-modal):not(#community-attach-modal):not(#inbox-reactions-modal):not(#nt-share-checks-modal):not(#login-modal) > div,
 #nt-on-train-sheet > div {
   max-height: calc(var(--nt-app-h, 100dvh) - 5.5rem - var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px))) !important;
+}
+/* Operator sign-in is a bottom sheet. It is not lifted for the nav, and it rises from the screen edge. */
+@keyframes nt-operator-sheet-rise {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+#login-modal:not(.hidden) > div {
+  animation: nt-operator-sheet-rise 0.28s ease-out;
+}
+#about-story-mark[data-taps-left] {
+  position: relative;
+}
+#about-story-mark[data-taps-left]::after {
+  content: attr(data-taps-left);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 0.2rem);
+  transform: translateX(-50%);
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--nt-surface, #fff);
+  color: var(--nt-text, #111827);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
 }
 /* Feedback reactions cover the composer. The 4.5rem clearance left that field showing. */
 #inbox-reactions-modal {

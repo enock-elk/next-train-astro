@@ -7448,10 +7448,17 @@ const Admin = {
             clickCount++;
             
             if (clickTimer) clearTimeout(clickTimer);
-            clickTimer = setTimeout(() => { clickCount = 0; }, 2000); 
-            
-            if (clickCount >= 5) {
+            clickTimer = setTimeout(() => {
                 clickCount = 0;
+                window.__ntPaintUnlockLeft?.(0);
+            }, 2000); 
+            
+            if (clickCount < 5) {
+                window.__ntPaintUnlockLeft?.(clickCount);
+                return;
+            }
+            clickCount = 0;
+            window.__ntPaintUnlockLeft?.(0);
 
                 if (Admin.isAllowlistedAdmin(Admin.currentUser) || window.isSimMode) {
                     if (devModal) {
@@ -7469,7 +7476,6 @@ const Admin = {
                     // before it shows the Google sheet.
                     window.ntOpenOperatorSignIn();
                 }
-            }
         });
     },
 

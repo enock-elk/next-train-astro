@@ -3822,6 +3822,9 @@ function bindBlurBackdropDismiss() {
         if (!el.classList.contains('fixed')) return;
         const cls = typeof el.className === 'string' ? el.className : '';
         if (!cls.includes('inset-0') || !cls.includes('backdrop-blur')) return;
+        // The fifth tap opens this sheet under the same finger. The next tap
+        // lands on the dimmed page and must not close it.
+        if (el.id === 'login-modal' && Date.now() < (window.__ntOperatorUnlockUntil || 0)) return;
         if (el.id === 'holiday-notice-modal') {
             const btn = document.getElementById('holiday-notice-close');
             if (btn) {

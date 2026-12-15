@@ -198,9 +198,22 @@ async function unlockDevHubFromFiveTap() {
     }
 }
 
+function paintUnlockLeft(count) {
+    const mark = document.getElementById('about-story-mark');
+    if (!mark) return;
+    const left = 5 - Number(count || 0);
+    if (left <= 0 || left >= 5) {
+        delete mark.dataset.tapsLeft;
+        return;
+    }
+    mark.dataset.tapsLeft = left === 1 ? '1 tap left' : `${left} taps left`;
+}
+
 function openLoginModal() {
     const loginModal = document.getElementById('login-modal');
     if (!loginModal) return;
+    window.__ntOperatorUnlockUntil = Date.now() + 2000;
+    paintUnlockLeft(0);
     try {
         if (location.hash !== '#login') history.pushState({ modal: 'login' }, '', '#login');
     } catch { /* ignore */ }
@@ -307,10 +320,17 @@ function armAdminUnlock() {
         e.preventDefault();
         clickCount++;
         if (clickTimer) clearTimeout(clickTimer);
-        clickTimer = setTimeout(() => { clickCount = 0; }, 2000);
+        clickTimer = setTimeout(() => {
+            clickCount = 0;
+            paintUnlockLeft(0);
+        }, 2000);
 
-        if (clickCount < 5) return;
+        if (clickCount < 5) {
+            paintUnlockLeft(clickCount);
+            return;
+        }
         clickCount = 0;
+        paintUnlockLeft(0);
 
         triggerHaptic?.();
         await unlockDevHubFromFiveTap();
@@ -328,5 +348,6 @@ export function initAdminBridge() {
     window.ntOpenOperatorSignIn = () => {
         unlockDevHubFromFiveTap();
     };
+    window.__ntPaintUnlockLeft = paintUnlockLeft;
     armAdminUnlock();
 }

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.2': [
+        'The home timetable button reads View Full Timetable. Five taps on the About portrait show how many taps are left. The tap after the sheet opens does not close it. The operator sheet sits on the bottom of the screen and rises from that edge. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.1': [
         'A community notice card reads the public notice once. When that row is gone, one request reads the stored card from R2. The first time for an older notice, the worker reads that route\'s archive once and keeps the card. Opening the room does not repeat it. No timer. A PDF or Office file on an alert or a community message is stored in R2. The notice keeps the address only. Realtime Database still holds the live notice, bans, and exclusions. Feedback files and fare-ticket photos stay in Firebase Storage. A phone downloads a file only when someone opens it. A phone timetable page uses a narrower side margin, and the time columns sit a little tighter so more trains fit. Deploy the community worker so /alerts/card, /alerts/file, and /community/file are live. No commuter What\'s New. forceShow stays false.',
     ],

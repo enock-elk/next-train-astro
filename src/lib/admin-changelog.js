@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.4': [
+        'Installed Chrome painted the phone\'s system buttons from one manifest colour, so that bar stayed blue. That colour is gone. On an installed Android app the page theme colour is the current bottom bar, and it updates with light, dark, and the colour pack. A browser tab keeps the header colour. An icon installed before this build can keep the blue bar until Chrome refreshes it, with the app closed. A quoting box in Community uses the same curved left edge as a sent quote, in that person\'s colour. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.3': [
         'A provisional train notice still says the train is listed and not guaranteed to run, and now says it runs only when PRASA is not testing new trains on the line. When those tests are on, that train is not in service. The home route name keeps the line colour. A light card gives the letters a slight edge. A dark card mixes that same colour toward white, so it does not sit on the card colour. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

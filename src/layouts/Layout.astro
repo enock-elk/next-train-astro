@@ -514,7 +514,51 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
     <meta name="application-name" content="Metrorail Next Train" />
     <meta name="apple-mobile-web-app-title" content="Next Train" />
     <link rel="canonical" href={canonical} />
-    <meta name="theme-color" content="#1d4ed8" />
+    <script is:inline>
+      (function () {
+        // First theme-color Chrome can lock the Android system nav to.
+        // Keep these hexes with --nt-chrome-nav and --nt-theme-meta in appearance.css.
+        var nav = {
+          classic: ['#ffffff', '#11141a'],
+          midnight: ['#cfd8e3', '#121c2e'],
+          contrast: ['#d4d4d4', '#1a1a1a'],
+          signal: ['#c9ddd2', '#0d2c22'],
+          earthy: ['#ecebe6', '#0e0d0c']
+        };
+        var head = {
+          classic: ['#f4f6f9', '#0b0d12'],
+          midnight: ['#155e75', '#0c4a6e'],
+          contrast: ['#1e4fc2', '#0a0a0a'],
+          signal: ['#246348', '#064e3b'],
+          earthy: ['#efeee9', '#32302b']
+        };
+        var theme = 'light';
+        var pack = 'classic';
+        try { theme = localStorage.getItem('theme') || 'light'; } catch (e) {}
+        try { pack = localStorage.getItem('colourPack') || 'classic'; } catch (e) {}
+        if (pack === 'paper' || pack === 'ember') pack = 'earthy';
+        if (!nav[pack]) pack = 'classic';
+        var dark = theme === 'dark';
+        if (theme === 'system') {
+          try { dark = matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { dark = false; }
+        }
+        var installed = false;
+        try {
+          installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        } catch (e) {}
+        var android = /Android/i.test(navigator.userAgent || '');
+        var pair = (android && installed) ? nav[pack] : head[pack];
+        var color = pair[dark ? 1 : 0];
+        var meta = document.createElement('meta');
+        meta.setAttribute('name', 'theme-color');
+        meta.setAttribute('content', color);
+        document.head.appendChild(meta);
+        var scheme = document.createElement('meta');
+        scheme.setAttribute('name', 'color-scheme');
+        scheme.setAttribute('content', dark ? 'dark' : 'light');
+        document.head.appendChild(scheme);
+      })();
+    </script>
     <meta name="app-version" content={APP_VERSION} />
     <script is:inline set:html={`
       (function () {

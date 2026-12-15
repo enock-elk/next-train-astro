@@ -433,9 +433,6 @@ if (!gridPathSa.includes('d=sa') || gridPathSa.includes('dir=')) {
   if (!festivePage.includes('Western Cape has a scaled-down timetable from 14 December 2026 to 10 January 2027')) {
     fail('festive page must name the Cape Town sheet dates');
   }
-  if (!festivePage.includes('Cape Town times are being updated for that Summer Service')) {
-    fail('festive page must say Cape Town times are being updated');
-  }
   if (!festivePage.includes('documents/wc-festive-14-dec-2026-10-jan-2027.pdf')) {
     fail('festive page must link the Cape Town sheet');
   }

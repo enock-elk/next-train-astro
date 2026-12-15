@@ -308,17 +308,6 @@ export function paintHeaderDayLabel(opts = {}) {
     });
     fitHeaderDayLabel();
     bindHeaderDayFit();
-    syncCapeTownTimesNote(region, sheetAsOf);
-}
-
-/** Western Cape, 14 Dec 2026 through 10 Jan 2027. The clocks stay the sheet on file. */
-function syncCapeTownTimesNote(region, iso) {
-    const el = document.getElementById('wc-summer-note');
-    if (!el) return;
-    const on = region === 'WC' && !!iso && iso >= '2026-12-14' && iso <= '2027-01-10';
-    el.classList.toggle('hidden', !on);
-    if (!on) return;
-    el.textContent = 'Cape Town times are being updated for the Summer Service, 14 December 2026 to 10 January 2027.';
 }
 
 let headerDayFit = null;

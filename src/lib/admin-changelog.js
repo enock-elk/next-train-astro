@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.15.14': [
+        'The Cape Town Summer Service updating line is gone from the home board, the trip planner, the festive page, the guide, and the route pages. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.13': [
         'Phone Back closes Dev Hub. A drilled panel still steps back inside it. Dev Hub panels share one pack ink in light and in dark, so Live Telemetry matches Commuter Feedback. The built manifest omits theme_color, so the Android system bar is not locked to one colour. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

@@ -616,6 +616,155 @@ import { withBase } from '../lib/config.js';
                 </div>
             </div>
 
+            <div id="account-pref-source" hidden>
+    <!-- Theme and preferences. Options does not show this block. -->
+    <div id="sidenav-prefs-block" class="pt-5">
+      <div class="flex flex-col border-t border-gray-100 dark:border-gray-800">
+        <button
+          type="button"
+          id="prefs-accordion-toggle"
+          class="w-full flex justify-between items-center py-3 px-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors focus:outline-none group"
+          aria-expanded="false"
+          aria-controls="prefs-accordion-panel"
+        >
+          <div class="flex items-center space-x-4">
+            <svg class="w-5 h-5 nt-row-icon group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path></svg>
+            <div class="text-left">
+              <p class="text-sm font-bold text-gray-900 dark:text-white leading-tight">Theme &amp; Preferences</p>
+              <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5" id="prefs-accordion-sub">Classic · Light</p>
+            </div>
+          </div>
+          <svg id="prefs-accordion-chevron" class="w-4 h-4 text-gray-300 dark:text-gray-600 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+        </button>
+
+        <div id="prefs-accordion-panel" class="hidden flex-col border-b border-gray-100 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/30">
+
+          <div id="settings-colour-pack-block" class="py-3 px-4">
+            <p class="nt-eyebrow mb-2">Colour pack · <span id="settings-colour-pack-display">Classic</span></p>
+            <div id="colour-pack-picker" class="colour-pack-picker relative z-10" role="group" aria-label="Colour pack">
+              <button type="button" data-colour-pack-option="classic" class="colour-pack-option cursor-pointer" aria-pressed="true" style="--pack-accent:#2563eb">
+                <span class="colour-pack-swatch" style="--swatch-a:#eff6ff;--swatch-b:#2563eb;--swatch-c:#1e40af"></span>
+                <span class="pack-label">Classic</span>
+              </button>
+              <button type="button" data-colour-pack-option="earthy" class="colour-pack-option cursor-pointer" aria-pressed="false" style="--pack-accent:#6B705C">
+                <span class="colour-pack-swatch" style="--swatch-a:#FAF8F3;--swatch-b:#6B705C;--swatch-c:#A58E74"></span>
+                <span class="pack-label">Earthy</span>
+              </button>
+              <button type="button" id="colour-pack-more" class="colour-pack-more" aria-expanded="false" aria-controls="colour-pack-extra" aria-label="More colour packs">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              </button>
+              <div id="colour-pack-extra" class="colour-pack-extra" hidden>
+                <button type="button" data-colour-pack-option="midnight" class="colour-pack-option cursor-pointer" aria-pressed="false" style="--pack-accent:#0e7490">
+                  <span class="colour-pack-swatch" style="--swatch-a:#e4ebf2;--swatch-b:#0e7490;--swatch-c:#0c4a6e"></span>
+                  <span class="pack-label">Midnight</span>
+                </button>
+                <button type="button" data-colour-pack-option="signal" class="colour-pack-option cursor-pointer" aria-pressed="false" style="--pack-accent:#2f7d5b">
+                  <span class="colour-pack-swatch" style="--swatch-a:#e4eee8;--swatch-b:#2f7d5b;--swatch-c:#123024"></span>
+                  <span class="pack-label">Signal</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="account-theme-choice" class="py-3 px-4">
+            <p class="text-sm font-bold text-gray-900 dark:text-white leading-tight">Appearance</p>
+            <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Light, dark, or this phone</p>
+            <div class="grid grid-cols-3 gap-2 mt-2" role="group" aria-label="Appearance">
+              <button type="button" data-account-theme="light" class="account-theme-option" aria-pressed="false">Light</button>
+              <button type="button" data-account-theme="dark" class="account-theme-option" aria-pressed="false">Dark</button>
+              <button type="button" data-account-theme="system" class="account-theme-option" aria-pressed="false">System</button>
+            </div>
+          </div>
+
+          <button type="button" id="settings-haptics-toggle" class="w-full flex justify-between items-center py-3 px-4 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors focus:outline-none group">
+            <div class="flex items-center space-x-4">
+              <svg class="w-5 h-5 nt-row-icon group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4.5" y="2.5" width="10" height="17" rx="2" stroke-width="1.8"/>
+                <path stroke-width="1.8" d="M8.5 16.5h2"/>
+                <rect x="9.5" y="4.5" width="10" height="17" rx="2" stroke-width="1.8" opacity="0.55"/>
+                <path stroke-width="1.8" d="M13.5 18.5h2" opacity="0.55"/>
+              </svg>
+              <div class="text-left">
+                <p class="text-sm font-bold text-gray-900 dark:text-white leading-tight">Haptic feedback</p>
+              </div>
+            </div>
+            <div class="relative inline-block w-10 align-middle select-none transition duration-200 ease-in">
+              <input type="checkbox" id="settings-haptics-checkbox" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 border-gray-300 appearance-none cursor-pointer outline-none" />
+              <label for="settings-haptics-checkbox" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></label>
+            </div>
+          </button>
+
+          <button type="button" id="settings-notify-toggle" data-admin-authed-only hidden inert aria-hidden="true" class="hidden w-full flex justify-between items-center py-3 px-4 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-colors focus:outline-none group">
+            <div class="flex items-center space-x-4 min-w-0">
+              <svg class="w-5 h-5 nt-row-icon group-hover:scale-110 transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+              <div class="text-left min-w-0">
+                <p class="text-sm font-bold text-gray-900 dark:text-white leading-tight">Notifications</p>
+                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5" id="settings-notify-hint">Official notices and confirmed delays</p>
+              </div>
+            </div>
+            <div class="relative inline-block w-10 align-middle select-none transition duration-200 ease-in shrink-0">
+              <input type="checkbox" id="settings-notify-checkbox" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 border-gray-300 appearance-none cursor-pointer outline-none" />
+              <label for="settings-notify-checkbox" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></label>
+            </div>
+          </button>
+
+          <div id="account-notify-types" class="hidden divide-y divide-black/10 dark:divide-white/10 border-t border-black/10 dark:border-white/10">
+            <p class="nt-eyebrow px-4 py-2">What this phone may receive</p>
+            <label class="flex items-center justify-between gap-3 px-4 py-3">
+              <span class="min-w-0">
+                <span class="block text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">Incidents</span>
+                <span class="mt-0.5 block text-[12px] font-normal text-gray-500 dark:text-gray-400">Safety and service incidents</span>
+              </span>
+              <span class="relative inline-block w-10 shrink-0 align-middle select-none">
+                <input type="checkbox" data-notify-category="incidents" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 border-gray-300 appearance-none cursor-pointer outline-none">
+                <span class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></span>
+              </span>
+            </label>
+            <label class="flex items-center justify-between gap-3 px-4 py-3">
+              <span class="min-w-0">
+                <span class="block text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">Delays</span>
+                <span class="mt-0.5 block text-[12px] font-normal text-gray-500 dark:text-gray-400">Late or cancelled trains</span>
+              </span>
+              <span class="relative inline-block w-10 shrink-0 align-middle select-none">
+                <input type="checkbox" data-notify-category="delays" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 border-gray-300 appearance-none cursor-pointer outline-none">
+                <span class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></span>
+              </span>
+            </label>
+            <label class="flex items-center justify-between gap-3 px-4 py-3">
+              <span class="min-w-0">
+                <span class="block text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">Community chats</span>
+                <span class="mt-0.5 block text-[12px] font-normal text-gray-500 dark:text-gray-400">Replies and new messages</span>
+              </span>
+              <span class="relative inline-block w-10 shrink-0 align-middle select-none">
+                <input type="checkbox" data-notify-category="community" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 border-gray-300 appearance-none cursor-pointer outline-none">
+                <span class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></span>
+              </span>
+            </label>
+            <label class="flex items-center justify-between gap-3 px-4 py-3">
+              <span class="min-w-0">
+                <span class="block text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">Train nearby reminders</span>
+                <span class="mt-0.5 block text-[12px] font-normal text-gray-500 dark:text-gray-400">When your train is close</span>
+              </span>
+              <span class="relative inline-block w-10 shrink-0 align-middle select-none">
+                <input type="checkbox" data-notify-category="nearby" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 border-gray-300 appearance-none cursor-pointer outline-none">
+                <span class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></span>
+              </span>
+            </label>
+            <label class="flex items-center justify-between gap-3 px-4 py-3">
+              <span class="min-w-0">
+                <span class="block text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">Admin feedback</span>
+                <span class="mt-0.5 block text-[12px] font-normal text-gray-500 dark:text-gray-400">Replies from the Next Train team</span>
+              </span>
+              <span class="relative inline-block w-10 shrink-0 align-middle select-none">
+                <input type="checkbox" data-notify-category="feedback" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 border-gray-300 appearance-none cursor-pointer outline-none">
+                <span class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></span>
+              </span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+            </div>
             <p id="account-prefs-label" class="hidden nt-eyebrow px-1">Preferences</p>
             <div id="account-settings-host" class="space-y-3 hidden"></div>
 

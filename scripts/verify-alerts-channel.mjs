@@ -672,6 +672,7 @@ const now = 1_700_000_000_000;
     assert(rules.ride_pings, 'live ride_pings kept');
     const pingWrite = String(rules.ride_pings?.$routeId?.$deviceId?.['.write'] || '');
     assert(pingWrite.includes("data.child('uid').val() === auth.uid"), 'account owner can stop the other device share');
+    assert(pingWrite.includes('!newData.exists()'), 'the phone that shared can delete its ride row');
     const pingValidate = String(rules.ride_pings?.$routeId?.$deviceId?.['.validate'] || '');
     assert(pingValidate.includes('1800000'), 'ride_pings safety TTL is 30 minutes');
     assert(!pingValidate.includes('28800000'), 'ride_pings no longer allows an 8 hour write');

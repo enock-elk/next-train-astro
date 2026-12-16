@@ -7,12 +7,8 @@
 import { safeStorage } from './utils.js';
 import { $currentRouteId, $userRegion } from '../store.js';
 import { $account } from './account.js';
-import { FEATURE_KEYS, fetchFeatures, getGrantedFeatures, isFeatureEnabled, isFeatureGranted, isCommunityOpenInRegion, isListedAccountsRoute, isRideCheckInPinned } from './features.js';
+import { FEATURE_KEYS, fetchFeatures, getGrantedFeatures, isFeatureEnabled, isFeatureGranted, isCommunityOpenInRegion, isRideCheckInPinned } from './features.js';
 import { isLiveTrainFollowActive } from './live-train-follow.js';
-
-function isSignedInAccount() {
-    return $account.get()?.status === 'signed-in';
-}
 
 const PIN_REGIONS = ['GP', 'WC', 'KZN', 'EC'];
 
@@ -56,26 +52,10 @@ export function canAccessPilotSurface(surface, routeId = '') {
     if (isAdminAuthed()) return true;
     if (surface === 'map' && isFeatureGranted(FEATURE_KEYS.MAP_TAB)) return true;
     if (surface === 'community') return isCommunityOpenInRegion($userRegion.get());
-    // Someone who already signed in can still open Account to sign out.
-    if (surface === 'account' && isSignedInAccount()) return true;
-    if (surface === 'account' && isFeatureGranted(FEATURE_KEYS.ACCOUNTS)) return true;
+    if (surface === 'account') return true;
     const hit = (key) => experimentalFeatureMatches(key, routeId);
     if (surface === 'map') return hit(FEATURE_KEYS.MAP_TAB);
-    if (surface === 'account') return accountsOnForVisitor(routeId);
     return false;
-}
-
-/** Accounts follow the listed routes. A region does not open every route when routes are listed. */
-function accountsOnForVisitor(routeId = '') {
-    const ids = new Set();
-    if (routeId) ids.add(String(routeId));
-    else {
-        getPinnedRouteIds().forEach((id) => ids.add(String(id)));
-        const current = String($currentRouteId.get() || '');
-        if (current) ids.add(current);
-    }
-    if (!ids.size) return isListedAccountsRoute('');
-    return [...ids].some((id) => isListedAccountsRoute(id));
 }
 
 /**
@@ -101,27 +81,6 @@ export function canOpenTrackingMap() {
     return canAccessPilotSurface('map') || isLiveTrainFollowActive();
 }
 
-const ACCOUNT_PREF_IDS = [
-    'settings-colour-pack-block',
-    'account-theme-choice',
-    'settings-haptics-toggle',
-    'settings-notify-toggle',
-    'account-notify-types',
-];
-
-function prefsPanel() {
-    return document.getElementById('prefs-accordion-panel');
-}
-
-function restoreAccountPrefOrder() {
-    const panel = prefsPanel();
-    if (!panel) return;
-    ACCOUNT_PREF_IDS.forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) panel.appendChild(el);
-    });
-}
-
 /** Park colour pack, notifications, and haptics on the account hub pages. */
 function splitAccountPrefPages() {
     const appearance = document.getElementById('account-appearance-slot');
@@ -143,58 +102,28 @@ function splitAccountPrefPages() {
     return true;
 }
 
-/** Passenger Type + Theme live in Account when that row is visible. */
-export function placeAccountSettings(accountOn) {
+/** Theme and preferences stay on the Account page. Options does not host them. */
+export function placeAccountSettings() {
     if (typeof document === 'undefined') return;
-    const profile = document.getElementById('settings-profile-btn');
-    const cluster = document.getElementById('settings-profile-cluster') || profile;
     const prefs = document.getElementById('sidenav-prefs-block');
-    const sidenavSlot = document.getElementById('sidenav-legacy-settings');
     const accountSlot = document.getElementById('account-settings-host');
-    const mapsBlock = document.getElementById('sidenav-maps-block');
-    const themeChoice = document.getElementById('account-theme-choice');
     const notifyToggle = document.getElementById('settings-notify-toggle');
-    const paxNote = document.getElementById('settings-profile-community-note');
     const panel = document.getElementById('prefs-accordion-panel');
-    if (accountOn && accountSlot) {
-        if (cluster && themeChoice && panel?.contains(themeChoice)) {
-            panel.insertBefore(cluster, themeChoice);
-        }
-        if (prefs) accountSlot.appendChild(prefs);
-        prefs?.classList.add('nt-prefs-flat');
-        document.getElementById('prefs-accordion-toggle')?.classList.add('hidden');
-        panel?.classList.remove('hidden');
-        panel?.classList.add('flex');
-        document.getElementById('prefs-accordion-toggle')?.setAttribute('aria-expanded', 'true');
-        if (notifyToggle) {
-            notifyToggle.hidden = false;
-            notifyToggle.removeAttribute('hidden');
-            notifyToggle.classList.remove('hidden');
-            notifyToggle.removeAttribute('inert');
-            notifyToggle.setAttribute('aria-hidden', 'false');
-        }
-        paxNote?.classList.remove('hidden');
-        accountSlot.classList.toggle('nt-account-split', splitAccountPrefPages());
-    } else {
-        accountSlot?.classList.remove('nt-account-split');
-        restoreAccountPrefOrder();
-        prefs?.classList.remove('nt-prefs-flat');
-        document.getElementById('prefs-accordion-toggle')?.classList.remove('hidden');
-        document.getElementById('prefs-accordion-toggle')?.setAttribute('aria-expanded', 'false');
-        panel?.classList.add('hidden');
-        panel?.classList.remove('flex');
-        if (cluster && sidenavSlot) sidenavSlot.appendChild(cluster);
-        if (prefs && mapsBlock?.parentElement) mapsBlock.parentElement.insertBefore(prefs, mapsBlock);
-        paxNote?.classList.add('hidden');
-        if (notifyToggle && !isAdminAuthed()) {
-            notifyToggle.hidden = true;
-            notifyToggle.setAttribute('hidden', '');
-            notifyToggle.classList.add('hidden');
-            notifyToggle.setAttribute('inert', '');
-            notifyToggle.setAttribute('aria-hidden', 'true');
-        }
+    if (prefs && accountSlot) accountSlot.appendChild(prefs);
+    prefs?.classList.add('nt-prefs-flat');
+    document.getElementById('prefs-accordion-toggle')?.classList.add('hidden');
+    panel?.classList.remove('hidden');
+    panel?.classList.add('flex');
+    document.getElementById('prefs-accordion-toggle')?.setAttribute('aria-expanded', 'true');
+    if (notifyToggle) {
+        notifyToggle.hidden = false;
+        notifyToggle.removeAttribute('hidden');
+        notifyToggle.classList.remove('hidden');
+        notifyToggle.removeAttribute('inert');
+        notifyToggle.setAttribute('aria-hidden', 'false');
     }
-    document.documentElement.setAttribute('data-account-settings', accountOn ? '1' : '0');
+    if (accountSlot) accountSlot.classList.toggle('nt-account-split', splitAccountPrefPages());
+    document.documentElement.setAttribute('data-account-settings', '1');
     if (typeof window.syncNotifyUi === 'function') {
         try { window.syncNotifyUi(); } catch { /* ignore */ }
     }
@@ -204,10 +133,8 @@ export function applyPilotChrome() {
     if (typeof document === 'undefined') return;
     const mapOn = canAccessPilotSurface('map');
     const communityOn = canAccessPilotSurface('community');
-    const accountOn = isAdminAuthed() || canAccessPilotSurface('account');
-
-    setReveal(document.getElementById('settings-account-btn'), accountOn);
-    placeAccountSettings(accountOn);
+    setReveal(document.getElementById('settings-account-btn'), true);
+    placeAccountSettings();
     if (!isAdminAuthed()) {
         setReveal(document.getElementById('bottom-nav-map'), mapOn);
         setReveal(document.getElementById('bottom-nav-community'), communityOn);

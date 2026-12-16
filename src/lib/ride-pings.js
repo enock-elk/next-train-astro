@@ -14,9 +14,10 @@
  *
  * No GPS trails — optional coarse coords only to snap station / show on Leaflet.
  * Safety TTL is 10 minutes of no session activity. Rules still allow a write
- * up to 30 minutes (`expiresAt <= at + 1800000`). Foreground GPS pings slide
- * the client window; backgrounded sessions die when `expiresAt` elapses even
- * if JS timers were killed. One active ride per account.
+ * up to 30 minutes (`expiresAt <= at + 1800000`). Uploads pause while the app
+ * is in the background, so a forgotten phone does not keep sliding that window.
+ * Stop deletes this phone's one row. Viewers hide a row once `expiresAt` passes.
+ * The corridor listener attaches only while the map is open.
  */
 import { APP_VERSION, DYNAMIC_BASE_URL, ROUTES } from './config.js';
 import { isAdminAuthed, getPinnedRouteIds } from './admin-chrome.js';
@@ -1770,6 +1771,7 @@ export async function startRidePingsListener(routeId, { force = false } = {}) {
         const ref = window.firebaseDbRef(window.firebaseDb, `ride_pings/${routeId}`);
         const unsub = window.firebaseDbOnValue(ref, (snap) => {
             const data = snap?.val?.() || null;
+            maybeDeleteStaleOwnPing(routeId, data);
             routeCache[routeId] = data ? activePings(Object.values(data)) : [];
             if ($currentRouteId.get() === routeId) {
                 notifyPingsUpdated(routeId);
@@ -1837,6 +1839,46 @@ async function findConflictingShare({ deviceId, uid, email, routeId = '' }) {
     return null;
 }
 
+const staleOwnDeletes = new Set();
+
+/** Remove this phone's row. No read. A refused delete is not retried in a loop. */
+async function deleteOwnRidePing(routeId, deviceId, { keepalive = false, token = '' } = {}) {
+    const authToken = token || await ensureAuthToken();
+    if (!authToken || !routeId || !deviceId) return false;
+    try {
+        const res = await fetch(
+            `${DYNAMIC_BASE_URL}ride_pings/${encodeURIComponent(routeId)}/${encodeURIComponent(deviceId)}.json?auth=${encodeURIComponent(authToken)}`,
+            {
+                method: 'DELETE',
+                keepalive: !!keepalive,
+                signal: keepalive ? undefined : AbortSignal.timeout(SHARE_UPLOAD_TIMEOUT_MS),
+            }
+        );
+        return res.ok;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * The map snapshot already includes this phone's old row. Delete it once so
+ * the next map open does not download it again. Another person's row stays.
+ */
+function maybeDeleteStaleOwnPing(routeId, data) {
+    if (!routeId || !data || typeof data !== 'object' || getActiveShare()) return;
+    const id = getDeviceId();
+    const row = data[id];
+    if (!row || typeof row !== 'object') return;
+    const now = Date.now();
+    const dead = String(row.trackingState || '') === TRACKING_STATE.STOPPED
+        || (Number(row.expiresAt) || 0) <= now;
+    if (!dead) return;
+    const key = `${routeId}/${id}`;
+    if (staleOwnDeletes.has(key)) return;
+    staleOwnDeletes.add(key);
+    deleteOwnRidePing(routeId, id).catch(() => {});
+}
+
 async function expireRemoteShare(ping) {
     if (!ping?.routeId || !ping?.deviceId) return { ok: false, message: 'Couldn’t find the other share.' };
     const now = Date.now();
@@ -1860,6 +1902,20 @@ async function expireRemoteShare(ping) {
     try {
         const token = await ensureAuthToken();
         if (!token) throw new Error('Sign-in required to stop the other share.');
+        const removed = await deleteOwnRidePing(ping.routeId, ping.deviceId, { token });
+        if (removed) {
+            appendRideShareLog({
+                action: 'stop',
+                routeId: ping.routeId,
+                trainId: ping.trainId || null,
+                deviceId: ping.deviceId,
+                uid: ping.uid,
+                email: ping.email,
+                source: 'stop_remote',
+                at: now,
+            });
+            return { ok: true };
+        }
         const res = await fetch(
             `${DYNAMIC_BASE_URL}ride_pings/${encodeURIComponent(ping.routeId)}/${encodeURIComponent(ping.deviceId)}.json?auth=${encodeURIComponent(token)}`,
             {
@@ -2505,17 +2561,20 @@ export async function stopRideShare({ quiet = false, reason = '', waitForOnboard
     try {
         const token = await ensureAuthToken();
         if (!token) throw new Error('Couldn’t stop sharing');
-        const res = await fetch(
-            `${DYNAMIC_BASE_URL}ride_pings/${encodeURIComponent(routeId)}/${encodeURIComponent(deviceId)}.json?auth=${encodeURIComponent(token)}`,
-            {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
-                keepalive: !!keepalive,
-                signal: keepalive ? undefined : AbortSignal.timeout(SHARE_UPLOAD_TIMEOUT_MS),
-            }
-        );
-        if (!res.ok) throw new Error(permissionMessage(res.status));
+        const removed = await deleteOwnRidePing(routeId, deviceId, { keepalive, token });
+        if (!removed) {
+            const res = await fetch(
+                `${DYNAMIC_BASE_URL}ride_pings/${encodeURIComponent(routeId)}/${encodeURIComponent(deviceId)}.json?auth=${encodeURIComponent(token)}`,
+                {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    keepalive: !!keepalive,
+                    signal: keepalive ? undefined : AbortSignal.timeout(SHARE_UPLOAD_TIMEOUT_MS),
+                }
+            );
+            if (!res.ok) throw new Error(permissionMessage(res.status));
+        }
         const sessionPoints = readSessionPoints();
         safeStorage.removeItem(ACTIVE_KEY);
         clearSessionPoints();
@@ -3444,10 +3503,9 @@ async function tickOnboardImu() {
 }
 
 /**
- * Every accepted fix moves the local pill; Firebase receives a ping every 3s.
- * The loop itself ticks from a Web Worker so Chrome's background timer
- * throttling (1 tick/min after 5 min hidden) cannot starve the heartbeat
- * while the sharer's screen is off or another app is in front.
+ * Every accepted fix moves the local pill. Firebase receives a ping on the
+ * publish cadence while this app is visible. A hidden app does not upload,
+ * so leaving the phone in another app does not keep the share alive.
  */
 export function startOnboardPingLoop() {
     stopOnboardPingLoop();
@@ -3523,6 +3581,7 @@ function kickEagerShareGps() {
 }
 
 async function onboardLoopTick() {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     const current = getActiveShare();
     if (!current?.trainId) {
         if (peekStoredShare()) void stopShareIfIdle({ waitForOnboard: false });
@@ -3682,29 +3741,15 @@ export function renderRideSeenChip(routeId = $currentRouteId.get()) {
 
 export async function refreshRideSeenSurface(routeId = $currentRouteId.get()) {
     await fetchFeatures();
+    renderRideSeenChip(routeId);
     const mapOpen = typeof document !== 'undefined'
         && document.getElementById('view-map')?.classList.contains('active');
-    if (!isRideCheckInEnabled(routeId) && !isAdminAuthed() && !mapOpen) {
-        renderRideSeenChip(routeId);
+    // The corridor listener stays off the home board. Opening the map attaches it.
+    if (!mapOpen) {
         stopRidePingsListener(routeId);
         return;
     }
-    if (!isRideCheckInEnabled(routeId)) {
-        renderRideSeenChip(routeId);
-        if (!routeListeners[routeId]) startRidePingsListener(routeId, { force: true });
-        const fetched = await fetchRouteRidePings(routeId);
-        if (fetched.length || !routeCache[routeId]?.length) {
-            routeCache[routeId] = fetched;
-        }
-        notifyPingsUpdated(routeId);
-        return;
-    }
-    if (!routeListeners[routeId]) startRidePingsListener(routeId);
-    const fetched = await fetchRouteRidePings(routeId);
-    if (fetched.length || !routeCache[routeId]?.length) {
-        routeCache[routeId] = fetched;
-    }
-    notifyPingsUpdated(routeId);
+    if (!routeListeners[routeId]) startRidePingsListener(routeId, { force: true });
 }
 
 export function setDirectionHeaderLabel(headerEl, destUpper) {

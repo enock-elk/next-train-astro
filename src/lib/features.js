@@ -50,7 +50,6 @@ export const GRANTABLE_FEATURES = [
     { key: FEATURE_KEYS.DELAY_REPORTS_UI, label: 'Delay reports' },
     { key: FEATURE_KEYS.COMMUNITY_REALTIME, label: 'Community realtime' },
     { key: FEATURE_KEYS.PUSH_NOTIFY, label: 'Push notifications' },
-    { key: FEATURE_KEYS.ACCOUNTS, label: 'Accounts' },
 ];
 
 const CACHE_TTL_MS = 60 * 1000;
@@ -280,6 +279,8 @@ export async function fetchFeatures(force = false) {
 export function isFeatureEnabled(name, routeId = '', region = '') {
     // Planner trip fare is public. Ignore leftover RTDB tripPrice flags and grants.
     if (name === FEATURE_KEYS.TRIP_PRICE) return true;
+    // Account is permanent. Leftover config/features and device grants cannot hide it.
+    if (name === FEATURE_KEYS.ACCOUNTS) return true;
     if (grantedFeatures[name] === true) return true;
     const bag = cachedFeatures || defaultsForEnv();
     const entry = normalizeEntry(name, bag?.[name]);
@@ -319,13 +320,9 @@ export function communityRouteOnEntry(entry, routeId) {
     return !!(regionCode && regions.includes(regionCode));
 }
 
-/** Account sheet from the loaded config. Same route rule as a community room. */
-export function isListedAccountsRoute(routeId) {
-    if (isFeatureGranted(FEATURE_KEYS.ACCOUNTS)) return true;
-    const bag = cachedFeatures || defaultsForEnv();
-    const entry = normalizeEntry(FEATURE_KEYS.ACCOUNTS, bag?.[FEATURE_KEYS.ACCOUNTS]);
-    if (entry.signedInOnly && !viewerMayUseSignedInFeature()) return false;
-    return communityRouteOnEntry(entry, routeId);
+/** Account is on for every route. The old allow-list cannot hide it. */
+export function isListedAccountsRoute(_routeId = '') {
+    return true;
 }
 
 function communityIdList(raw) {

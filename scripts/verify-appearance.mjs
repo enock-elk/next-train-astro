@@ -205,17 +205,19 @@ assert(!indexPage.includes('nt-boot-browser'), '14.1 boot does not classify TWA 
 const sidenav = readFileSync(new URL('../src/components/Sidenav.astro', import.meta.url), 'utf8');
 assert(sidenav.includes('id="settings-account-btn"'), 'Account row exists in Options');
 assert(!/id="settings-account-btn"[^>]*data-admin-authed-only/.test(sidenav), 'Account row is not admin-only; signed-in commuters keep it');
-assert(sidenav.includes('id="sidenav-legacy-settings"'), 'Passenger Type can stay in Options for guests');
-assert(sidenav.includes('id="sidenav-prefs-block"'), 'Theme block can move into Account');
-assert(sidenav.includes('data-colour-pack-option="classic"'), 'Classic pack is in Options');
-assert(sidenav.includes('data-colour-pack-option="earthy"'), 'Earthy pack is in Options');
-assert(sidenav.includes('id="colour-pack-more"'), 'More colour packs sits on the right of Classic and Earthy');
-assert(sidenav.includes('data-colour-pack-option="midnight"'), 'Midnight is behind the more control');
-assert(sidenav.includes('data-colour-pack-option="signal"'), 'Signal is behind the more control');
-assert(sidenav.includes('id="colour-pack-extra" class="colour-pack-extra" hidden'), 'Midnight and Signal start closed');
-assert(!sidenav.includes('data-colour-pack-option="ember"'), 'Ember pack is not in Options');
+assert(!sidenav.includes('id="sidenav-legacy-settings"'), 'Passenger Type is not in Options');
+assert(!sidenav.includes('id="sidenav-prefs-block"'), 'Theme and preferences are not in Options');
+assert(!sidenav.includes('Theme &amp; Preferences'), 'Options has no theme accordion');
 assert(css.includes('.colour-pack-more'), 'the more control is a shaded chip');
 const accountHub = readFileSync(new URL('../src/components/HubModals.astro', import.meta.url), 'utf8');
+assert(accountHub.includes('id="sidenav-prefs-block"'), 'Theme block lives on the Account page');
+assert(accountHub.includes('data-colour-pack-option="classic"'), 'Classic pack is on Account');
+assert(accountHub.includes('data-colour-pack-option="earthy"'), 'Earthy pack is on Account');
+assert(accountHub.includes('id="colour-pack-more"'), 'More colour packs sits on the right of Classic and Earthy');
+assert(accountHub.includes('data-colour-pack-option="midnight"'), 'Midnight is behind the more control');
+assert(accountHub.includes('data-colour-pack-option="signal"'), 'Signal is behind the more control');
+assert(accountHub.includes('id="colour-pack-extra" class="colour-pack-extra" hidden'), 'Midnight and Signal start closed');
+assert(!accountHub.includes('data-colour-pack-option="ember"'), 'Ember pack is not on Account');
 assert(accountHub.includes('#account-modal .bg-\\[\\#4C8DFF\\]'), 'Account fills follow the active pack');
 assert(accountHub.includes('background: var(--nt-canvas)'), 'Account page uses the pack canvas');
 
@@ -804,9 +806,9 @@ assert(adminChrome.includes('getPinnedRouteIds'), 'pilot chrome reads pinned rou
 assert(adminChrome.includes("safeStorage.getItem('defaultRoute_' + region)"), 'pilot access uses pin keys, not the viewed corridor');
 assert(adminChrome.includes('FEATURE_KEYS.MAP_TAB'), 'Map tab is a pin-gated feature');
 assert(adminChrome.includes('isCommunityOpenInRegion'), 'Community stays on unless this region is blocked or the tab is killed');
-assert(adminChrome.includes('isSignedInAccount()'), 'signed-in commuters keep Account when extra features are off');
+assert(adminChrome.includes("if (surface === 'account') return true"), 'Account is on for every commuter');
 assert(adminChrome.includes("addEventListener('accountchange'"), 'Account row reappears when someone signs in');
-assert(adminChrome.includes('placeAccountSettings'), 'Passenger Type and Theme move into Account when that row is visible');
+assert(adminChrome.includes('placeAccountSettings'), 'Theme stays on the Account page');
 
 const liveBoard = readFileSync(new URL('../src/lib/live-board.js', import.meta.url), 'utf8');
 assert(liveBoard.includes('return "Departing now"') && !liveBoard.includes('"(Departing now)"'), 'departing now is the words, without parentheses');
@@ -820,6 +822,7 @@ assert(adminJs.includes('id="exp-features-header"'), 'System Controls has Experi
 assert(adminJs.includes("'exp-map-enabled'") && adminJs.includes('id="community-tab-switch"') && adminJs.includes('blockedRegionIds') && adminJs.includes('blockedRouteIds'), 'Map stays experimental and Community can be blocked by region or route');
 assert(adminJs.includes("I'm on it / live share") && adminJs.includes('Delay reports') && adminJs.includes('Community realtime') && adminJs.includes('Push notifications'), 'experimental accordion lists remaining grantable features');
 assert(!adminJs.includes("{ key: 'tripPrice', label: 'Trip price' }"), 'Trip price is not a grantable experimental feature');
+assert(!adminJs.includes("{ key: 'accounts', label: 'Accounts' }"), 'Accounts is not a grantable experimental feature');
 assert(adminJs.includes('exp-feat-header') && adminJs.includes('exp-feat-body'), 'feature types are nested accordions');
 assert(adminJs.includes('config/features.json'), 'experimental save writes config/features');
 assert(adminJs.includes('signedInOnly: !!state.signedInOnly'), 'experimental save can limit a feature to signed-in accounts');

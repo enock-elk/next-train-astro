@@ -26,6 +26,8 @@ const assert = (cond, msg) => { if (!cond) failures.push(msg); };
 
 assert(FEATURE_KEYS.TRIP_PRICE === 'tripPrice', 'FEATURE_KEYS.TRIP_PRICE is tripPrice');
 assert(!GRANTABLE_FEATURES.some((row) => row.key === 'tripPrice'), 'Trip price is not an experimental grant');
+assert(!GRANTABLE_FEATURES.some((row) => row.key === 'accounts'), 'Accounts is not an experimental grant');
+assert(isFeatureEnabled(FEATURE_KEYS.ACCOUNTS, 'not-a-route') === true, 'Account stays on when the route is not listed');
 assert(isFeatureEnabled(FEATURE_KEYS.TRIP_PRICE) === true, 'trip fare is always on');
 assert(isFeatureEnabled(FEATURE_KEYS.TRIP_PRICE, 'pta-pien') === true, 'trip fare is on for every corridor');
 

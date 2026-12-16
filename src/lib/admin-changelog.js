@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.8': [
+        'Account stays on. Theme, colour pack, appearance, and haptic feedback stay on the Account page. Options no longer keeps that block. A live share does not upload while the app is hidden, so a phone left in another app stops extending the share. Stop removes that phone\'s one ride row. Until firebase-database.rules.json is deployed, stop still expires the row in place. The home board does not subscribe to the corridor. Opening the map does. No new read. No timer. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.7': [
         'A phone that is not signed in overwrites one last-open row on its own device: the time, the app version, the region, and the route. It does not read that row back. It does not keep a history. Coming back waits a minute before another write. A signed-in phone still uses the account stamp and does not write this row as well. Deploy firebase-database.rules.json or the guest stamp is refused. No commuter What\'s New. forceShow stays false.',
     ],

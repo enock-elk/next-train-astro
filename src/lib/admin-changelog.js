@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.5': [
+        'Account search puts a phone mark under Feedback when a number is on file. Tap it to call or open WhatsApp. The short user sheet and the full lookup use one layout: name, contacts, route, phone id, account id, joined, last activity, and version. Each stays on one line. The lookup shows the saved route. No new commuter read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.4': [
         'The Next Train name takes each colour pack, in light and in dark. Classic is blue, Midnight is teal, Contrast is blue, Signal is green. Dark uses the lighter version of that colour. Earthy uses the sage in light and the terracotta in dark, because the Earthy button colour is too close to the paper. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

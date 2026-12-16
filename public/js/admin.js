@@ -4103,18 +4103,14 @@ const Admin = {
             if (!body.isConnected) return;
             const esc = Admin.commuterEsc;
             const heading = peek.alias || peek.displayName || did;
-            const joinedLabel = peek.joinedMs ? Admin.formatDate(peek.joinedMs) : 'unknown';
             const contacts = Admin.mergeReviewContacts(peek.contacts, peek.linkedIds || [did], peek.email);
-            const sideContacts = Admin.profileContactsHtml(
-                [peek.email, ...(contacts.emails || [])],
-                contacts.phones || [],
-            );
             const titleEl = document.getElementById('commuter-peek-title');
             if (titleEl) {
                 titleEl.textContent = peek.alias || peek.displayName || 'User';
                 titleEl.classList.add('sr-only');
             }
-            const routeLabel = Admin.inboxRouteLabel(peek.defaultRoute) || peek.defaultRoute;
+            const listedRoute = (Admin._accountRows || []).find((row) => row.uid === did || row.chatDeviceId === did || Object.keys(row.deviceIds || {}).includes(did))?.lastRouteId || '';
+            const routeLabel = Admin.inboxRouteLabel(peek.defaultRoute || listedRoute) || peek.defaultRoute || listedRoute;
             const peekTile = (id, value, label, tone) => {
                 const nClass = tone === 'quiet' ? 'is-quiet' : '';
                 const inner = `<span class="ut-tile-n ${nClass}">${value}</span><span class="ut-k">${esc(label)}</span>`;
@@ -4127,26 +4123,22 @@ const Admin = {
             body.innerHTML = `
                 <div class="ut-lookup">
                     <div class="ut-card ut-profile">
-                        <div class="ut-profile-head">
-                            ${Admin.adminAvatarHtml(peek.photoURL, initial)}
-                            <div class="min-w-0 flex-1">
-                                <p class="ut-profile-name">${esc(heading)}</p>
-                                ${peek.alias ? `<p class="ut-k">Alias ${esc(peek.alias)}</p>` : '<p class="ut-k">No feedback alias</p>'}
-                                ${(peek.earlierNames || []).length ? `<p class="ut-k">Earlier names ${peek.earlierNames.map((name) => esc(name)).join(', ')}</p>` : ''}
-                            </div>
-                            ${sideContacts}
-                        </div>
-                        <div class="ut-id-row">
-                            <span class="ut-mono">${esc(did)}</span>
-                            <button type="button" id="commuter-peek-copy" class="ut-chip">Copy</button>
-                        </div>
-                        ${(peek.linkedIds || []).filter((item) => item && item !== did).length ? `<p class="ut-k">Same person ${(peek.linkedIds || []).filter((item) => item && item !== did).slice(0, 4).map((item) => esc(item)).join(', ')}</p>` : ''}
-                        <div class="ut-stats">
-                            <div><div class="ut-k">Last activity</div><div class="ut-v">${peek.lastActivity ? `${esc(Admin.formatDate(peek.lastActivity.ms))}<span class="ut-k block">${esc(peek.lastActivity.label)}${peek.lastActivity.appVersion ? ` · ${esc(peek.lastActivity.appVersion)}` : ''}</span>` : '<span class="ut-k">None</span>'}</div></div>
-                            <div><div class="ut-k">App version</div><div class="ut-v">${esc(peek.appVersion || 'Not recorded')}</div></div>
-                            <div><div class="ut-k">Joined</div><div class="ut-v">${esc(joinedLabel)}</div></div>
-                            <div><div class="ut-k">Route</div><div class="ut-v">${routeLabel ? esc(routeLabel) : '<span class="ut-k">None</span>'}</div></div>
-                        </div>
+                        ${Admin.identityBlockHtml({
+                            name: heading,
+                            alias: peek.alias,
+                            earlierNames: peek.earlierNames,
+                            photoURL: peek.photoURL,
+                            initial,
+                            emails: [peek.email, ...(contacts.emails || [])],
+                            phones: contacts.phones || [],
+                            deviceId: did,
+                            accountId: (peek.linkedIds || []).find((item) => item && item !== did && !/^usr_/i.test(item)) || '',
+                            routeLabel,
+                            version: peek.appVersion,
+                            joinedMs: peek.joinedMs,
+                            lastMs: peek.lastActivity?.ms,
+                            lastLabel: peek.lastActivity?.label || '',
+                        })}
                     </div>
                     <div>
                         <p class="ut-lbl">Activity</p>
@@ -4161,14 +4153,7 @@ const Admin = {
                     </div>
                 </div>
             `;
-            document.getElementById('commuter-peek-copy')?.addEventListener('click', async () => {
-                try {
-                    await navigator.clipboard.writeText(did);
-                    if (typeof showToast === 'function') showToast('Copied', 'success');
-                } catch {
-                    if (typeof showToast === 'function') showToast('Could not copy that', 'error');
-                }
-            });
+            Admin.bindCopyRows(body);
             document.getElementById('commuter-peek-feedback')?.addEventListener('click', () => {
                 close();
                 const chatId = peek.chatDevice || did;
@@ -17264,9 +17249,10 @@ const Admin = {
             ignoreTarget: (target) => !!target?.closest?.('input, textarea, select'),
         });
         Admin.setUtTab = setUtTab;
-        Admin.openUserTrustLookup = ({ uid, email, deviceId } = {}) => {
+        Admin.openUserTrustLookup = ({ uid, email, deviceId, routeId } = {}) => {
             const needle = String(uid || deviceId || email || '').trim();
             Admin._lookupEmailHint = String(email || '').trim();
+            Admin._lookupRouteHint = String(routeId || '').trim();
             Admin._lookupDeviceHint = /^usr_/i.test(String(deviceId || '')) ? String(deviceId).trim() : '';
             if (!needle) {
                 if (typeof showToast === 'function') showToast('No rider id on that post', 'warning');
@@ -17492,10 +17478,12 @@ const Admin = {
             rows.forEach((row) => {
                 const ids = new Set([row.uid, row.chatDeviceId, ...Object.keys(row.deviceIds || {})].filter(Boolean));
                 const phones = new Set();
+                let feedbackDeviceId = row.chatDeviceId || '';
                 (Admin.cachedFeedbackData || []).forEach((msg) => {
-                    const did = msg?.deviceId || msg?.device_id || '';
+                    const did = String(msg?.deviceId || msg?.device_id || '').trim();
                     const sameEmail = row.email && String(msg?.email || '').trim().toLowerCase() === row.email.toLowerCase();
                     if (!ids.has(did) && !sameEmail) return;
+                    if (!feedbackDeviceId && did) feedbackDeviceId = did;
                     const em = String(msg?.email || '').trim();
                     if (em && !em.includes('@')) {
                         const phone = phoneOf(em);
@@ -17504,6 +17492,8 @@ const Admin = {
                     textPhones(`${msg?.text || ''} ${msg?.message || ''}`).forEach((phone) => phones.add(phone));
                 });
                 row.phones = [...phones];
+                row.feedbackDeviceId = feedbackDeviceId;
+                row.hasFeedback = !!feedbackDeviceId;
                 row.hasTrips = [...ids].some((id) => Admin.feedbackDeviceHasTripPlans(id));
             });
             Admin.paintAccountDirectory();
@@ -17718,27 +17708,51 @@ const Admin = {
             const regionLabel = (code) => ({ GP: 'Gauteng', WC: 'Western Cape', KZN: 'KwaZulu-Natal', EC: 'Eastern Cape' }[code] || '');
             list.innerHTML = '';
             filtered.forEach((row) => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
+                const btn = document.createElement('div');
+                btn.setAttribute('role', 'button');
+                btn.tabIndex = 0;
                 btn.className = 'admin-sheet-card ut-account-card';
-                const when = Number(row.joinedAt) > 0 && typeof Admin.formatDate === 'function' ? Admin.formatDate(Number(row.joinedAt)) : '';
+                const joinedParts = Number(row.joinedAt) > 0 ? Admin.sheetWhen(Number(row.joinedAt)) : { date: '', time: '' };
+                const when = joinedParts.date ? `${joinedParts.date}, ${joinedParts.time}` : '';
                 const known = (typeof ROUTES !== 'undefined' && row.lastRouteId && ROUTES[row.lastRouteId]) ? ROUTES[row.lastRouteId] : null;
-                const routeHtml = known ? Admin.formatRouteLabelHtml(known.name) : (row.lastRouteId ? esc(routeName(row.lastRouteId)) : '');
                 const region = regionLabel(row.region);
-                const routeRow = routeHtml ? `<span class="admin-sheet-card-meta ut-account-route">${routeHtml}</span>` : '';
                 const points = Number.isFinite(Number(row.points)) ? Number(row.points) : 0;
-                const created = Number(row.accountCreatedAt) > 0 && typeof Admin.formatDate === 'function' ? Admin.formatDate(Number(row.accountCreatedAt)) : '';
+                const createdParts = Number(row.accountCreatedAt) > 0 ? Admin.sheetWhen(Number(row.accountCreatedAt)) : { date: '', time: '' };
+                const created = createdParts.date ? `${createdParts.date}, ${createdParts.time}` : '';
                 const phone = (row.phones || [])[0] || '';
-                const wa = phone
-                    ? `<a class="ut-mark text-emerald-600 dark:text-emerald-400" href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener noreferrer" title="WhatsApp" aria-label="WhatsApp" onclick="event.stopPropagation()">${Admin.icon('message', 'w-4 h-4')}</a>`
+                const feedbackDid = row.feedbackDeviceId || row.chatDeviceId || '';
+                const feedbackMark = row.hasFeedback
+                    ? `<button type="button" class="ut-mark text-emerald-600 dark:text-emerald-400" title="Feedback" aria-label="Feedback" data-account-feedback="${esc(feedbackDid)}">${Admin.icon('message', 'w-4 h-4')}</button>`
+                    : '';
+                const phoneMark = phone
+                    ? `<button type="button" class="ut-mark text-blue-600 dark:text-blue-300" title="Phone" aria-label="Phone" data-account-phone="${esc(phone)}">${Admin.icon('phone', 'w-4 h-4')}</button>`
                     : '';
                 const trips = row.hasTrips
                     ? `<span class="ut-mark text-sky-600 dark:text-sky-400" title="Has trip plans" aria-label="Has trip plans">${Admin.icon('map', 'w-4 h-4')}</span>`
                     : '';
                 const whenBits = [`${points} points`, when ? `Joined ${esc(when)}` : '', created && created !== when ? `Created ${esc(created)}` : '', region, esc(row.appVersion || 'Not recorded')].filter(Boolean).join(' · ');
                 const whenRow = whenBits ? `<span class="admin-sheet-card-meta">${whenBits}</span>` : '';
-                btn.innerHTML = `<span class="ut-mark-stack">${providerMark(row.provider)}${wa}${trips}</span><span class="admin-sheet-card-title">${esc(row.displayName || 'Passenger')}</span><span class="admin-sheet-card-body break-words">${esc(row.email || 'No email')}</span>${routeRow}${whenRow}`;
-                btn.addEventListener('click', () => Admin.openUserTrustLookup?.({ uid: row.uid, email: row.email || '' }));
+                const routeText = known ? Admin.formatRouteLabelPlain(known.name) : (row.lastRouteId ? routeName(row.lastRouteId) : '');
+                const routeLine = routeText ? `<span class="admin-sheet-card-meta ut-ellipsis" title="${esc(routeText)}">${esc(routeText)}</span>` : '';
+                btn.innerHTML = `<span class="ut-mark-stack">${providerMark(row.provider)}${feedbackMark}${phoneMark}${trips}</span><span class="admin-sheet-card-title ut-ellipsis">${esc(row.displayName || 'Passenger')}</span><span class="admin-sheet-card-body ut-ellipsis" title="${esc(row.email || '')}">${esc(row.email || 'No email')}</span>${routeLine}${whenRow}`;
+                btn.addEventListener('click', (event) => {
+                    const phoneBtn = event.target?.closest?.('[data-account-phone]');
+                    if (phoneBtn) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        Admin.openPhoneActions(phoneBtn.getAttribute('data-account-phone'));
+                        return;
+                    }
+                    const feedbackBtn = event.target?.closest?.('[data-account-feedback]');
+                    if (feedbackBtn) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        const did = feedbackBtn.getAttribute('data-account-feedback');
+                        if (did) Admin.openFeedbackForDevice(did);
+                        return;
+                    }
+                    Admin.openUserTrustLookup?.({ uid: row.uid, email: row.email || '', routeId: row.lastRouteId || '' });
+                });
                 list.appendChild(btn);
             });
             if (Admin._accountHasMore) {
@@ -18125,7 +18139,9 @@ const Admin = {
                 const knownAge = Number(user.age);
                 const knownBirthYear = Number(user.birthYear);
                 const chatDid = profile.chatDevice || hintedDevice || deviceId || (/^usr_/i.test(uid) ? uid : '');
-                const defaultRouteLabel = Admin.inboxRouteLabel(profile.defaultRoute) || profile.defaultRoute;
+                const listedRoute = (Admin._accountRows || []).find((row) => row.uid === uid)?.lastRouteId || '';
+                const routeId = profile.defaultRoute || user.lastRouteId || listedRoute || Admin._lookupRouteHint || '';
+                const defaultRouteLabel = Admin.inboxRouteLabel(routeId) || routeId;
                 const accountEmailHtml = accountEmailRaw.includes('@')
                     ? `<a href="mailto:${Admin.commuterEsc(accountEmailRaw)}" class="font-bold text-blue-600 dark:text-blue-400 underline break-all">${Admin.commuterEsc(accountEmailRaw)}</a>`
                     : `<b>${email}</b>`;
@@ -18197,23 +18213,22 @@ const Admin = {
                 out.innerHTML = `
                     <div class="ut-lookup">
                         <div class="ut-card ut-profile">
-                            <div class="ut-profile-head">
-                                ${Admin.adminAvatarHtml(user.photoURL, initial)}
-                                <div class="min-w-0 flex-1">
-                                    <p class="ut-profile-name">${heading}</p>
-                                    ${profile.alias && heading !== Admin.commuterEsc(profile.alias) ? `<p class="ut-k">Alias ${Admin.commuterEsc(profile.alias)}</p>` : ''}
-                                    ${earlierNamesHtml ? `<p class="ut-k">Earlier names ${earlierNamesHtml}</p>` : ''}
-                                </div>
-                                ${Admin.profileContactsHtml(
-                                    [accountEmailRaw, ...(profile.contacts?.emails || [])],
-                                    profile.contacts?.phones || [],
-                                )}
-                            </div>
-                            <div class="ut-id-row">
-                                <span class="ut-mono">${Admin.commuterEsc(uid)}</span>
-                                <button type="button" id="ut-copy-uid" class="ut-chip">Copy</button>
-                                <span class="ut-k" style="margin-left:auto">${Admin.commuterEsc(viaLabel)}</span>
-                            </div>
+                            ${Admin.identityBlockHtml({
+                                name: plainName,
+                                alias: profile.alias,
+                                earlierNames: keptNames,
+                                photoURL: user.photoURL,
+                                initial,
+                                emails: [accountEmailRaw, ...(profile.contacts?.emails || [])],
+                                phones: profile.contacts?.phones || [],
+                                deviceId: hintedDevice || deviceId || chatDid,
+                                accountId: user._isDeviceStub ? '' : uid,
+                                routeLabel: defaultRouteLabel,
+                                version: recordedVersion,
+                                joinedMs,
+                                lastMs: lastActivity?.ms,
+                                lastLabel: lastActivity?.label || '',
+                            })}
                             <div class="ut-chip-row">
                                 ${user._deletedAccount ? '<span class="ut-chip">Deleted account</span>' : `<span class="ut-chip ${banned && !expired ? 'ut-chip-hot' : 'ut-chip-ok'}">${banned ? (expired ? 'Ban expired' : 'Banned') : 'No ban'}</span>`}
                                 ${appOpen ? '<span class="ut-chip">App open now</span>' : ''}
@@ -18221,13 +18236,9 @@ const Admin = {
                             </div>
                             ${banned ? `<p class="ut-k">${Admin.commuterEsc(modeStr)}${untilStr && untilStr !== '-' ? ` · ${Admin.commuterEsc(untilStr)}` : ''}${bannedAtMs ? ` · since ${Admin.formatDate(bannedAtMs)}` : ''}${bannedBy ? ` · ${bannedBy}` : ''}</p>` : ''}
                             <div class="ut-stats">
-                                ${stat('Last activity', lastActivity ? `<b>${Admin.formatDate(lastActivity.ms)}</b><span class="ut-k block">${Admin.commuterEsc(lastActivity.label)}</span>` : '<span class="ut-k">None</span>')}
-                                ${stat('App version', Admin.commuterEsc(recordedVersion))}
                                 ${user._isDeviceStub ? '' : stat('Profile photo', Admin.commuterEsc(photoSettingLabel))}
-                                ${stat('Joined', Admin.commuterEsc(joinedLabel))}
-                                ${accountCreatedMs && joinedMs && Math.abs(accountCreatedMs - joinedMs) > 60000 ? stat('Account created', Admin.formatDate(accountCreatedMs)) : ''}
-                                ${(hintedDevice || deviceId) && (hintedDevice || deviceId) !== uid ? stat('Device', `<span class="ut-mono">${Admin.commuterEsc(hintedDevice || deviceId)}</span>`) : ''}
-                                ${legalValue ? stat(Admin.commuterEsc(legalLabel), Admin.commuterEsc(legalValue)) : ''}
+                                ${accountCreatedMs && joinedMs && Math.abs(accountCreatedMs - joinedMs) > 60000 ? stat('Account created', Admin.commuterEsc(Admin.sheetWhen(accountCreatedMs).date)) : ''}
+                                ${legalValue ? stat(Admin.commuterEsc(legalLabel), `<span class="ut-ellipsis" title="${Admin.commuterEsc(legalValue)}">${Admin.commuterEsc(legalValue)}</span>`) : ''}
                                 ${knownGender ? stat('Gender', Admin.commuterEsc(knownGender)) : ''}
                                 ${Number.isFinite(knownAge) && knownAge > 0 ? stat('Age', String(Math.floor(knownAge))) : ''}
                                 ${!(Number.isFinite(knownAge) && knownAge > 0) && Number.isFinite(knownBirthYear) && knownBirthYear > 1900 ? stat('Birth year', String(Math.floor(knownBirthYear))) : ''}
@@ -18249,7 +18260,6 @@ const Admin = {
                             <p class="ut-lbl">Community</p>
                             <div class="ut-card ut-pad">
                                 ${communityHtml}
-                                ${defaultRouteLabel ? `<p class="ut-k">Usual line ${Admin.commuterEsc(defaultRouteLabel)}</p>` : ''}
                                 ${ticketCount ? `<p class="ut-k">${ticketCount} ticket photo${ticketCount === 1 ? '' : 's'}</p>` : ''}
                                 <div class="ut-stepper">
                                     <span class="flex-1 font-semibold text-[15px]">Messages per 30 min</span>
@@ -18306,14 +18316,7 @@ const Admin = {
                     await Admin.setCommuterAlias(chatDid, profile.alias || '');
                     Admin.lookupUserTrust();
                 });
-                document.getElementById('ut-copy-uid')?.addEventListener('click', async () => {
-                    try {
-                        await navigator.clipboard.writeText(uid);
-                        if (typeof showToast === 'function') showToast('Copied', 'success');
-                    } catch {
-                        if (typeof showToast === 'function') showToast('Could not copy that', 'error');
-                    }
-                });
+                Admin.bindCopyRows(out);
                 const bumpAllowance = (delta) => {
                     const input = document.getElementById('ut-community-max');
                     if (!input) return;
@@ -18438,6 +18441,112 @@ const Admin = {
         return /admin_attachments|View Attached PDF|<img[\s>/]|openLightbox/i.test(html);
     },
 
+    sheetWhen: (ts) => {
+        const full = Admin.formatDate(ts);
+        if (!full || full === 'Unknown') return { date: '', time: '' };
+        const match = String(full).match(/^(.*?),\s*(\d{1,2}:\d{2}\s*[AP]M)$/i);
+        if (!match) return { date: full, time: '' };
+        return { date: match[1], time: match[2].replace(/\s+/g, '\u00a0') };
+    },
+
+    copyIdText: async (value) => {
+        const text = String(value || '').trim();
+        if (!text) return;
+        try {
+            await navigator.clipboard.writeText(text);
+            if (typeof showToast === 'function') showToast('Copied', 'success');
+        } catch {
+            if (typeof showToast === 'function') showToast('Could not copy that', 'error');
+        }
+    },
+
+    openPhoneActions: (phone) => {
+        const digits = String(phone || '').replace(/\D/g, '');
+        if (digits.length < 9) return;
+        let modal = document.getElementById('ut-phone-choice');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'ut-phone-choice';
+            modal.className = 'fixed inset-0 z-[160] hidden flex items-end justify-center bg-gray-900/60';
+            modal.innerHTML = `
+                <div class="w-full max-w-md rounded-t-2xl bg-white dark:bg-gray-900 border border-b-0 border-gray-200 dark:border-gray-700 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="ut-phone-choice-title">
+                    <div class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
+                    <p id="ut-phone-choice-title" class="px-4 pb-2 text-[17px] font-semibold text-gray-900 dark:text-white"></p>
+                    <div class="border-t border-gray-100 dark:border-gray-800">
+                        <button type="button" data-phone-call class="ut-row">Call</button>
+                        <button type="button" data-phone-wa class="ut-row">WhatsApp</button>
+                        <button type="button" data-phone-cancel class="ut-row">Cancel</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+            modal.addEventListener('click', (event) => {
+                if (event.target === modal) modal.classList.add('hidden');
+            });
+            modal.querySelector('[data-phone-cancel]')?.addEventListener('click', () => modal.classList.add('hidden'));
+        }
+        const title = modal.querySelector('#ut-phone-choice-title');
+        if (title) title.textContent = `+${digits}`;
+        const call = modal.querySelector('[data-phone-call]');
+        const wa = modal.querySelector('[data-phone-wa]');
+        if (call) call.onclick = () => { modal.classList.add('hidden'); window.location.href = `tel:+${digits}`; };
+        if (wa) wa.onclick = () => { modal.classList.add('hidden'); window.open(`https://wa.me/${digits}`, '_blank', 'noopener'); };
+        modal.classList.remove('hidden');
+    },
+
+    bindCopyRows: (root) => {
+        root?.querySelectorAll('[data-ut-copy]')?.forEach((button) => {
+            button.addEventListener('click', () => Admin.copyIdText(button.getAttribute('data-ut-copy')));
+        });
+        root?.querySelectorAll('[data-ut-phone]')?.forEach((button) => {
+            button.addEventListener('click', () => Admin.openPhoneActions(button.getAttribute('data-ut-phone')));
+        });
+    },
+
+    identityBlockHtml: ({
+        name, alias, earlierNames, photoURL, initial, emails, phones,
+        deviceId, accountId, routeLabel, version, joinedMs, lastMs, lastLabel,
+    } = {}) => {
+        const esc = Admin.commuterEsc;
+        const heading = String(name || 'User').trim() || 'User';
+        const aliasText = String(alias || '').trim();
+        const showAlias = aliasText && aliasText.toLowerCase() !== heading.toLowerCase();
+        const earlier = (earlierNames || []).map((item) => String(item || '').trim()).filter((item) => {
+            const key = item.toLowerCase();
+            return key && key !== heading.toLowerCase() && key !== aliasText.toLowerCase();
+        });
+        const when = (ms) => Admin.sheetWhen(ms);
+        const joined = when(joinedMs);
+        const last = when(lastMs);
+        const idRow = (label, value) => {
+            const text = String(value || '').trim();
+            if (!text) return '';
+            return `<button type="button" class="ut-idline" data-ut-copy="${esc(text)}" title="${esc(text)}"><span class="ut-k">${esc(label)}</span><span class="ut-ellipsis ut-mono">${esc(text)}</span><span class="ut-chip">Copy</span></button>`;
+        };
+        const device = String(deviceId || '').trim();
+        const account = String(accountId || '').trim();
+        const route = String(routeLabel || '').trim();
+        return `
+            <div class="ut-profile-head">
+                ${Admin.adminAvatarHtml(photoURL, initial || Array.from(heading)[0]?.toLocaleUpperCase() || 'U')}
+                <div class="min-w-0 flex-1">
+                    <p class="ut-profile-name ut-ellipsis" title="${esc(heading)}">${esc(heading)}</p>
+                    ${showAlias ? `<p class="ut-k ut-ellipsis" title="${esc(aliasText)}">Alias ${esc(aliasText)}</p>` : ''}
+                    ${earlier.length ? `<p class="ut-k ut-ellipsis" title="${esc(earlier.join(', '))}">Earlier ${esc(earlier.join(', '))}</p>` : ''}
+                </div>
+                ${Admin.profileContactsHtml(emails, phones)}
+            </div>
+            ${route ? `<p class="ut-route ut-ellipsis" title="${esc(route)}">${esc(route)}</p>` : '<p class="ut-k">No saved route</p>'}
+            <div class="ut-ids">
+                ${idRow('Phone id', device)}
+                ${account && account !== device ? idRow('Account', account) : ''}
+            </div>
+            <div class="ut-stats">
+                <div><span class="ut-k">Joined</span><span class="ut-v ut-ellipsis">${esc(joined.date || 'Unknown')}</span>${joined.time ? `<span class="ut-k ut-ellipsis">${esc(joined.time)}</span>` : ''}</div>
+                <div><span class="ut-k">Last activity</span><span class="ut-v ut-ellipsis">${esc(last.date || 'None')}</span>${last.time ? `<span class="ut-k ut-ellipsis">${esc(last.time)}</span>` : ''}${lastLabel ? `<span class="ut-k ut-ellipsis">${esc(lastLabel)}</span>` : ''}</div>
+                <div><span class="ut-k">Version</span><span class="ut-v ut-ellipsis">${esc(version || 'Not recorded')}</span></div>
+            </div>`;
+    },
+
     profileContactsHtml: (emails, phones) => {
         const esc = Admin.commuterEsc;
         const mail = [];
@@ -18447,7 +18556,7 @@ const Admin = {
             const key = value.toLowerCase();
             if (!value.includes('@') || seenMail.has(key)) return;
             seenMail.add(key);
-            mail.push(`<a class="ut-contact" href="mailto:${esc(value)}">${esc(value)}</a>`);
+            mail.push(`<a class="ut-contact" href="mailto:${esc(value)}" title="${esc(value)}">${esc(value)}</a>`);
         });
         const phone = [];
         const seenPhone = new Set();
@@ -18455,7 +18564,7 @@ const Admin = {
             const digits = String(raw || '').replace(/\D/g, '');
             if (digits.length < 9 || seenPhone.has(digits)) return;
             seenPhone.add(digits);
-            phone.push(`<a class="ut-contact" href="tel:+${esc(digits)}">${esc(digits)}</a>`);
+            phone.push(`<button type="button" class="ut-contact" data-ut-phone="${esc(digits)}" title="Call or WhatsApp">${esc(digits)}</button>`);
         });
         const lines = [...mail, ...phone];
         if (!lines.length) return '';

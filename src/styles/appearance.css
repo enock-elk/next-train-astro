@@ -3850,7 +3850,8 @@ html.dark .admin-sheet-tabs { background: #111827; }
   font-size: 0.7rem;
   font-weight: 700;
 }
-.ut-account-card { padding-right: 2.8rem; }
+.ut-account-card { padding-right: 2.8rem; cursor: pointer; }
+.ut-contact { background: transparent; border: 0; padding: 0; text-align: right; }
 .admin-sheet-card-meta.ut-account-route {
   display: flex;
   align-items: center;
@@ -4013,7 +4014,8 @@ html.dark .ut-avatar { background: #1e2a4a; color: #c7d2fe; }
   height: 100%;
   object-fit: cover;
 }
-.ut-profile-name { font-size: 17px; font-weight: 600; line-height: 1.25; color: #0f172a; word-break: break-word; }
+.ut-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 100%; }
+.ut-profile-name { font-size: 17px; font-weight: 600; line-height: 1.25; color: #0f172a; }
 html.dark .ut-profile-name { color: #f8fafc; }
 .ut-profile-email { font-size: 15px; font-weight: 400; color: #566074; overflow-wrap: break-word; word-break: normal; }
 html.dark .ut-profile-email { color: #cbd5e1; }
@@ -4022,7 +4024,7 @@ html.dark .ut-profile-email { color: #cbd5e1; }
 #shadow-ban-default-body > summary::-webkit-details-marker { display: none; }
 .ut-profile-side {
   margin-left: auto;
-  max-width: 46%;
+  max-width: 48%;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -4031,16 +4033,35 @@ html.dark .ut-profile-email { color: #cbd5e1; }
   min-width: 0;
 }
 .ut-contact {
+  display: block;
+  max-width: 100%;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.35;
   color: #2b4fd8;
-  overflow-wrap: break-word;
-  word-break: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 html.dark .ut-contact { color: #93c5fd; }
 .ut-id-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
-.ut-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: #475569; word-break: break-all; min-width: 0; }
+.ut-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #475569; min-width: 0; }
+.ut-route { margin: 0; font-size: 15px; font-weight: 600; color: #111827; }
+html.dark .ut-route { color: #f8fafc; }
+.ut-ids { display: flex; flex-direction: column; gap: 0.35rem; }
+.ut-idline {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.ut-stats > div { min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.ut-v { white-space: nowrap; }
 html.dark .ut-mono { color: #cbd5e1; }
 .ut-chip {
   display: inline-flex;

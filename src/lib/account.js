@@ -21,7 +21,7 @@ import { bootFirebase } from './firebase-boot.js';
 import { preloadGoogleIdentity, startGoogleSignIn } from './google-sign-in.js';
 import { beginProviderSignIn, peekAuthReturn, takeAuthRedirect } from './auth-return.js';
 import { rtdbWriteGuard } from './rtdb-rate.js';
-import { isAdminEmail, SUPPORT_EMAIL, APP_VERSION, COMMUNITY_WORKER_URL, COMMUNITY_WORKER_FALLBACK_URL } from './config.js';
+import { isAdminEmail, SUPPORT_EMAIL, APP_VERSION, DYNAMIC_BASE_URL, COMMUNITY_WORKER_URL, COMMUNITY_WORKER_FALLBACK_URL } from './config.js';
 import { trackAnalyticsEvent } from './analytics.js';
 import { safeStorage, applyCanonicalDeviceId } from './utils.js';
 import {
@@ -196,6 +196,60 @@ export async function pushSignedInOps({ force = false, now = Date.now() } = {}) 
     } catch {
         return false;
     }
+}
+
+const PHONE_OPEN_MS = 60_000;
+let lastPhoneOpenAt = 0;
+let phoneOpenBound = false;
+
+/**
+ * One overwrite of last-open on this phone. Signed-in accounts already stamp
+ * users/{uid}. Guests stamp devices/{id}/presence only. No read. No timer.
+ */
+export async function stampPhoneOpen() {
+    const now = Date.now();
+    if (now - lastPhoneOpenAt < PHONE_OPEN_MS) return;
+    const id = String(getDeviceId() || '').trim();
+    if (!/^usr_[A-Za-z0-9_-]{6,120}$/.test(id)) return;
+    lastPhoneOpenAt = now;
+    try {
+        if (!window.firebaseAuth) await bootFirebase();
+        if (window.firebaseAuth && window.firebaseOnAuthStateChanged) {
+            await new Promise((resolve) => {
+                const unsub = window.firebaseOnAuthStateChanged(window.firebaseAuth, () => {
+                    try { unsub(); } catch { /* ignore */ }
+                    resolve();
+                });
+            });
+        }
+        const signedIn = window.firebaseAuth?.currentUser;
+        if (signedIn && !signedIn.isAnonymous) return;
+        const { rtdbAuthQuery } = await import('./rtdb-auth.js');
+        const query = await rtdbAuthQuery();
+        if (!query) return;
+        const body = {
+            lastSeenAt: now,
+            appVersion: String(APP_VERSION || '').slice(0, 24),
+            region: String($userRegion.get() || '').slice(0, 8) || null,
+            lastRouteId: String($currentRouteId.get() || '').slice(0, 40) || null,
+        };
+        await fetch(`${DYNAMIC_BASE_URL}devices/${encodeURIComponent(id)}/presence.json${query}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+    } catch {
+        /* the next open can try again */
+    }
+}
+
+export function bindPhoneOpenStamp() {
+    if (phoneOpenBound || typeof document === 'undefined') return;
+    phoneOpenBound = true;
+    stampPhoneOpen().catch(() => {});
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') stampPhoneOpen().catch(() => {});
+    });
 }
 
 function bindSignedInOpsListeners() {

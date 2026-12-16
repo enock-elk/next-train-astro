@@ -604,6 +604,7 @@ const faqLd = {
         // 14.1: two-frame / 700ms drop already ran. Later reveals are no-ops.
         try {
             bindKillswitchWatch();
+            import('../lib/account.js').then((m) => m.bindPhoneOpenStamp?.()).catch(() => {});
             if (await applyAlertDeepLink()) {
                 await flushPendingDeeplinkIntents();
                 return;

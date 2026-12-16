@@ -47,6 +47,10 @@ assert.deepEqual(rules.moderation_queue['.indexOn'], ['timestamp'], 'community q
 assert.deepEqual(rules.account_deletions['.indexOn'], ['status'], 'deletion badge can orderBy status');
 assert.deepEqual(rules.account_directory['.indexOn'], ['createdAt'], 'account directory can orderBy createdAt');
 assert.match(rules.account_directory.$uid['.write'], /sign_in_provider != 'anonymous'/, 'guests cannot write the account directory');
+assert.match(rules.devices.$deviceId.presence['.write'], /auth != null && newData\.exists\(\)/, 'a phone can overwrite its last open');
+assert.match(rules.devices.$deviceId.presence['.validate'], /!newData\.hasChild\('email'\)/, 'a last open cannot store an email');
+assert.match(rules.devices.$deviceId.presence['.validate'], /appVersion/, 'a last open can store the app version');
+assert.doesNotMatch(rules.devices.$deviceId['.write'], /presence/, 'the device link itself stays closed to guests');
 assert.equal(rules.inbox.$deviceId['.read'], true, 'inbox stays readable without a new auth gate so Messages on older shells still load');
 assert.match(rules.inbox.$deviceId.$messageId['.write'], /newData\.child\('from'\)\.val\(\) === data\.child\('from'\)\.val\(\)/, 'a feedback edit cannot change who sent it');
 assert.match(rules.reply_inbox.$authorUid['.read'], /auth\.uid === \$authorUid/, 'a reply notice is readable only by the post author');

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.7': [
+        'A phone that is not signed in overwrites one last-open row on its own device: the time, the app version, the region, and the route. It does not read that row back. It does not keep a history. Coming back waits a minute before another write. A signed-in phone still uses the account stamp and does not write this row as well. Deploy firebase-database.rules.json or the guest stamp is refused. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.6': [
         'A signed-in open writes last seen on the account row the profile save already updates, and on the directory row that save already updates. A failed save is no longer treated as done, so the next return to the app can write it. Coming back still waits a minute before another write. No timer. No new read. A signed-out visit does not write. No commuter What\'s New. forceShow stays false.',
     ],

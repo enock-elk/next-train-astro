@@ -3990,6 +3990,13 @@ const Admin = {
             if (t > 0) activity.push({ ms: t, label, appVersion: String(version || '').trim() });
         };
         if (accountNode) pushActivity(accountNode.lastSeenAt, 'App open', versionOf(accountNode));
+        const pushPresence = (node) => {
+            const presence = node?.presence;
+            if (!presence) return;
+            pushActivity(presence.lastSeenAt, 'App open', presence.appVersion);
+        };
+        pushPresence(deviceNode);
+        (identity.devices || []).forEach(pushPresence);
         pushActivity(tripLast, 'Trip plan', '');
         if (latestFeedback) pushActivity(latestFeedback.timestamp, 'Feedback', versionOf(latestFeedback));
         const latestFare = fareVotes.reduce((best, row) => (timeOf(row) > timeOf(best) ? row : best), null);
@@ -18046,6 +18053,7 @@ const Admin = {
                 if (hintedMail && !String(user.email || '').trim()) user.email = hintedMail;
                 if (hintedDevice && !linkedIds.includes(hintedDevice)) linkedIds.unshift(hintedDevice);
                 let keptNames = [];
+                let identityDevices = [];
                 try {
                     const secret = await Admin.getAuthKey();
                     const endpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
@@ -18059,6 +18067,7 @@ const Admin = {
                         if (item && !linkedIds.includes(item)) linkedIds.push(item);
                     });
                     keptNames = (identity.names || []).map((row) => row.name).filter(Boolean);
+                    identityDevices = identity.devices || [];
                 } catch { keptNames = []; }
                 const profile = await Admin.collectCommuterProfile({
                     uid,
@@ -18069,7 +18078,12 @@ const Admin = {
                 const fareAt = Math.max(0, ...(profile.fareVotes || []).map((v) => Number(v.at) || 0));
                 const crashAt = Math.max(0, ...(profile.crashes || []).map((c) => Number(c.timestamp || c.at || c.time) || 0));
                 const activityCandidates = [
-                    { ms: Number(user.lastSeenAt) || 0, label: 'App open' },
+                    { ms: Number(user.lastSeenAt) || 0, label: 'App open', appVersion: user.appVersion || '' },
+                    ...(identityDevices.concat(device ? [device] : [])).map((node) => ({
+                        ms: Number(node?.presence?.lastSeenAt) || 0,
+                        label: 'App open',
+                        appVersion: node?.presence?.appVersion || '',
+                    })),
                     { ms: Number(profile.tripLast) || 0, label: 'Trip plan' },
                     { ms: Number(profile.latestFeedbackAt) || 0, label: 'Feedback' },
                     { ms: Number(profile.liveShares[0]?.at) || 0, label: 'Live share' },
@@ -18080,8 +18094,9 @@ const Admin = {
                 ].filter((row) => row.ms > 0).sort((a, b) => b.ms - a.ms);
                 const lastActivity = activityCandidates[0] || null;
                 const joinedLabel = joinedMs ? Admin.formatDate(joinedMs) : 'unknown';
+                const openVersion = (activityCandidates.find((row) => row.label === 'App open' && row.appVersion) || {}).appVersion || '';
                 let directoryVersion = '';
-                if (!String(user.appVersion || '').trim() && uid && !user._isDeviceStub) {
+                if (!openVersion && !String(user.appVersion || '').trim() && uid && !user._isDeviceStub) {
                     try {
                         const secret = await Admin.getAuthKey();
                         const endpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
@@ -18091,7 +18106,7 @@ const Admin = {
                         }
                     } catch { directoryVersion = ''; }
                 }
-                const recordedVersion = Admin.pickRecordedAppVersion(user.appVersion, directoryVersion, [
+                const recordedVersion = Admin.pickRecordedAppVersion(openVersion || user.appVersion, directoryVersion, [
                     ...(profile.community || []),
                     ...(profile.fareVotes || []),
                     ...(profile.fails || []),

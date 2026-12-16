@@ -6,6 +6,7 @@
  *   Body: { routeId, body, displayName?, photoURL?, deviceId?, category?, replyTo?, postId? }
  *
  * Cron (every 5 minutes): publish due scheduled alerts.
+ * Cron (hourly): delete ride rows receivers have already dropped. A live share is not read.
  * The phone opens the newest 20 messages. Community Monitor pages the full log. The badge reads community_index timestamps.
  * POST /community/message  { op:'delete', routeId, postId, replyId?, mode:'tombstone'|'purge', as?:'author'|'admin' }
  *
@@ -33,6 +34,7 @@ import {
     sanitizeCommunityLinkUrl,
 } from '../../src/lib/community-policy.js';
 import { jpegThumbnail } from './jpeg-thumb.js';
+import { planAbandonedRideDeletes } from '../../src/lib/ride-sweep.js';
 
 const BODY_MAX = COMMUNITY_BODY_MAX;
 const ADMIN_EMAILS = new Set(['enockelk@gmail.com', 'thandeka05nxumalo@gmail.com']);
@@ -2882,6 +2884,38 @@ async function collectPublicPersonalUpdates(env) {
     };
 }
 
+/**
+ * Hourly. One shallow key list, then only rows whose expiresAt is already past
+ * the receiver window plus grace. A live share is not in that query.
+ */
+export async function sweepAbandonedRidePings(env, now = Date.now()) {
+    const plan = await planAbandonedRideDeletes({
+        now,
+        listRoutes: async () => {
+            const shallow = await rtdbQuery(env, 'ride_pings', { shallow: 'true' });
+            if (!shallow || typeof shallow !== 'object') return [];
+            return Object.keys(shallow);
+        },
+        listExpired: async (routeId, endAtMs) => rtdbQuery(env, `ride_pings/${routeId}`, {
+            orderBy: '"expiresAt"',
+            endAt: String(endAtMs),
+        }),
+    });
+    const paths = plan.paths || [];
+    for (let i = 0; i < paths.length; i += 80) {
+        const slice = {};
+        for (const path of paths.slice(i, i + 80)) slice[path] = null;
+        await rtdbUpdate(env, slice);
+    }
+    return {
+        ok: true,
+        routes: plan.routes,
+        scanned: plan.scanned,
+        kept: plan.kept,
+        deleted: paths.length,
+    };
+}
+
 async function stripPublicPersonalData(env) {
     const marker = await rtdbGet(env, 'config/public_identity_stripped_v2').catch(() => null);
     if (Number(marker) > 0) return { skipped: true };
@@ -3252,6 +3286,11 @@ export default {
             return;
         }
         await stripPublicPersonalData(env).catch((e) => console.error('Public identity strip failed', String(e?.message || e).slice(0, 180)));
+        if (String(event?.cron || '') === '0 * * * *') {
+            await sweepAbandonedRidePings(env).then((result) => {
+                console.log(JSON.stringify({ event: 'abandoned_ride_sweep', ...result }));
+            }).catch((e) => console.error('Abandoned ride sweep failed', String(e?.message || e).slice(0, 180)));
+        }
         await runScheduledAlerts(env).catch((e) => console.error('Scheduled alert run failed', e));
         await seedCommunityIndex(env).catch((e) => console.error('Community index seed failed', e));
     },

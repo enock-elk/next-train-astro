@@ -2373,6 +2373,7 @@ export async function submitRideCheckIn({
         waitingFor: waitingFor || null,
         destination: destination || null,
         at: now,
+        startedAt: Number(previous?.startedAt) || now,
         expiresAt: now + RIDE_SHARE_IDLE_MS,
         uid,
         coarseLat: typeof coarseLat === 'number' ? Math.round(coarseLat * 1000) / 1000 : null,

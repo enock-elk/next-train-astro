@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.4': [
+        'The Next Train name takes each colour pack, in light and in dark. Classic is blue, Midnight is teal, Contrast is blue, Signal is green. Dark uses the lighter version of that colour. Earthy uses the sage in light and the terracotta in dark, because the Earthy button colour is too close to the paper. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.3': [
         'The Next Train name in the header uses the pack primary, the same colour as the buttons. Classic is blue. Midnight, Contrast, Signal, and Earthy use their own primary, in light and in dark. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

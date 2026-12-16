@@ -13,7 +13,8 @@
  *   --nt-chrome-header-border
  *   --nt-chrome-nav       Bottom nav (must differ from header and CTA)
  *   --nt-chrome-nav-border
- *   --nt-nav-fg           Active tab ink. Header title stays --nt-chrome-fg.
+ *   --nt-nav-fg           Active tab ink.
+ *   --nt-wordmark         The Next Train name. Pack primary, except Earthy.
  *   --nt-nav-fg-idle      Inactive tab ink.
  *   --nt-text             Primary copy
  *   --nt-text-muted       Secondary copy (gray-500 / gray-600)
@@ -31,9 +32,10 @@
 
 :root {
   color-scheme: light;
-  /* Classic light. Canvas-first: the header sits on the page grey with a dark
-     title, the nav is a white bar with a hairline. Blue is for actions. */
+  /* Classic light. Canvas-first: the header sits on the page grey, the name
+     is the action blue, the nav is a white bar with a hairline. */
   --nt-primary: #2563eb;
+  --nt-wordmark: #2563eb;
   --nt-primary-hover: #1d4ed8;
   --nt-primary-fg: #ffffff;
   --nt-primary-soft: #e8f0fe;
@@ -100,6 +102,7 @@ html[data-colour-pack="classic"].dark {
   /* Neutral graphite, not navy. The header sits on the canvas with a light
      title; cards are one step up with a quiet hairline. Blue stays the accent. */
   --nt-primary: #3b82f6;
+  --nt-wordmark: #60a5fa;
   --nt-primary-hover: #60a5fa;
   --nt-primary-fg: #ffffff;
   --nt-primary-soft: rgba(59, 130, 246, 0.16);
@@ -126,6 +129,7 @@ html[data-colour-pack="classic"].dark {
 /* Explicit classic light (optional clarity) */
 html[data-colour-pack="classic"]:not(.dark) {
   --nt-primary: #2563eb;
+  --nt-wordmark: #2563eb;
   --nt-primary-hover: #1d4ed8;
   --nt-primary-fg: #ffffff;
   --nt-primary-soft: #e8f0fe;
@@ -161,6 +165,7 @@ html[data-colour-pack="classic"]:not(.dark) {
 /* Midnight — slate surfaces + sky accent (professional, transit-like) */
 html[data-colour-pack="midnight"] {
   --nt-primary: #0e7490;
+  --nt-wordmark: #0e7490;
   --nt-primary-hover: #155e75;
   --nt-primary-fg: #ffffff;
   --nt-primary-soft: #e8f4f8;
@@ -197,6 +202,7 @@ html[data-colour-pack="midnight"] {
 html.dark[data-colour-pack="midnight"],
 html[data-colour-pack="midnight"].dark {
   --nt-primary: #7dd3fc;
+  --nt-wordmark: #7dd3fc;
   --nt-primary-hover: #bae6fd;
   --nt-primary-fg: #0c4a6e;
   --nt-primary-soft: rgba(12, 74, 110, 0.4);
@@ -222,6 +228,7 @@ html[data-colour-pack="midnight"].dark {
 /* High contrast — crisp neutrals + strong brand blue (WCAG-friendly, not cartoon) */
 html[data-colour-pack="contrast"] {
   --nt-primary: #1e4fc2;
+  --nt-wordmark: #1e4fc2;
   --nt-primary-hover: #163d96;
   --nt-primary-fg: #ffffff;
   --nt-primary-soft: #eef2fb;
@@ -258,6 +265,7 @@ html[data-colour-pack="contrast"] {
 html.dark[data-colour-pack="contrast"],
 html[data-colour-pack="contrast"].dark {
   --nt-primary: #93c5fd;
+  --nt-wordmark: #93c5fd;
   --nt-primary-hover: #bfdbfe;
   --nt-primary-fg: #0a0a0a;
   --nt-primary-soft: rgba(147, 197, 253, 0.16);
@@ -294,6 +302,7 @@ html[data-colour-pack="contrast"].dark {
 /* Signal — emerald transit green */
 html[data-colour-pack="signal"] {
   --nt-primary: #2f7d5b;
+  --nt-wordmark: #2f7d5b;
   --nt-primary-hover: #246348;
   --nt-primary-fg: #ffffff;
   --nt-primary-soft: #e8f4ee;
@@ -330,6 +339,7 @@ html[data-colour-pack="signal"] {
 html.dark[data-colour-pack="signal"],
 html[data-colour-pack="signal"].dark {
   --nt-primary: #6ee7b7;
+  --nt-wordmark: #6ee7b7;
   --nt-primary-hover: #a7f3d0;
   --nt-primary-fg: #022c22;
   --nt-primary-soft: rgba(6, 78, 59, 0.4);
@@ -379,6 +389,7 @@ html[data-colour-pack="earthy"] {
   --nt-border: #e2e0d8;
   --nt-theme-meta: #efeee9;
   --nt-accent: #6f675c;
+  --nt-wordmark: #6f675c;
   --nt-chrome-nav-active: color-mix(in srgb, var(--nt-chrome-fg) 16%, var(--nt-chrome-nav));
 
   --nt-blue-50: 247 246 242;
@@ -416,6 +427,7 @@ html[data-colour-pack="earthy"].dark {
   --nt-border: #4a4640;
   --nt-theme-meta: #32302b;
   --nt-accent: #C4A990;
+  --nt-wordmark: #C4A990;
   --nt-chrome-nav-active: color-mix(in srgb, #fff 12%, var(--nt-chrome-nav));
 
   --nt-blue-50: 44 42 38;
@@ -714,7 +726,7 @@ html.dark #route-subtitle-text {
   background-image: none !important;
   -webkit-background-clip: border-box !important;
   background-clip: border-box !important;
-  color: var(--nt-primary) !important;
+  color: var(--nt-wordmark, var(--nt-primary)) !important;
 }
 
 #app-header .seo-open-app {

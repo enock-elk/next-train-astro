@@ -69,7 +69,15 @@ assert(!css.includes('--nt-chrome-nav: #163d96'), 'Classic light nav is not the 
 assert(css.includes('--nt-nav-fg: #2563eb'), 'Classic light active tab is the action blue');
 assert(css.includes('--nt-nav-fg-idle: #6b7280'), 'Classic light idle tabs are grey');
 assert(css.includes('--nt-chrome-fg: #0f172a'), 'Classic light header ink stays dark for the day line and bell');
-assert(/#app-title\.header-title \{[^}]*color: var\(--nt-primary\) !important/.test(css), 'the Next Train name uses the pack primary');
+assert(/#app-title\.header-title \{[^}]*color: var\(--nt-wordmark, var\(--nt-primary\)\) !important/.test(css), 'the Next Train name uses the pack wordmark');
+assert(css.includes('html[data-colour-pack="midnight"]') && css.includes('--nt-wordmark: #0e7490'), 'Midnight light name is teal');
+assert(css.includes('--nt-wordmark: #7dd3fc'), 'Midnight dark name is the light sky');
+assert(css.includes('--nt-wordmark: #1e4fc2'), 'Contrast light name is the strong blue');
+assert(css.includes('--nt-wordmark: #93c5fd'), 'Contrast dark name is the light blue');
+assert(css.includes('--nt-wordmark: #2f7d5b'), 'Signal light name is green');
+assert(css.includes('--nt-wordmark: #6ee7b7'), 'Signal dark name is the light green');
+assert(css.includes('--nt-wordmark: #6f675c'), 'Earthy light name is the sage, not the paper button');
+assert(css.includes('--nt-wordmark: #C4A990'), 'Earthy dark name is the terracotta');
 assert(css.includes('html[data-colour-pack="classic"] #bottom-nav'), 'Classic bottom-nav items use chrome tokens');
 assert(css.includes('--nt-chrome-header: #32302b'), 'Earthy dark header stays charcoal');
 assert(css.includes('--nt-chrome-nav: #0e0d0c'), 'Earthy dark nav is the near-black bar');

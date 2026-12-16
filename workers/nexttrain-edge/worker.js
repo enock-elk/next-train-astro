@@ -3,19 +3,59 @@
  * no-store for the update probes.
  *
  * GitHub Pages sends max-age=600 (the PSI "efficient cache lifetimes" hit).
- * Routes are /app-version.json, /sw.js, and /images/schedules/* (printed
- * timetable pictures, counted after the same file is returned).
+ * Routes are /app-version.json, /sw.js, /images/schedules/*, and
+ * /tracks/rail-tracks-*.geojson (the baked rail lines).
  * /_astro/* and /icons/* are not routed here. HTML is not routed here.
+ *
+ * A rail file is served only to a same-origin fetch from the map. Opening
+ * the address, or downloading it with curl, gets nothing. The lines still
+ * have to reach the phone that paints the map.
  */
 import { isSheetImage, recordSheetView } from '../abuse-log.js';
 
+const RAIL_TRACK = /^\/tracks\/rail-tracks-(?:GP|WC|KZN|EC)\.geojson$/;
+
+/** True only for the map's own fetch. A tab open and a bare download are refused. */
+export function railTrackFetchAllowed(request) {
+  const site = String(request.headers.get('sec-fetch-site') || '').toLowerCase();
+  const mode = String(request.headers.get('sec-fetch-mode') || '').toLowerCase();
+  const dest = String(request.headers.get('sec-fetch-dest') || '').toLowerCase();
+  if (mode === 'navigate' || dest === 'document' || dest === 'iframe') return false;
+  return site === 'same-origin';
+}
+
 export default {
   async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (RAIL_TRACK.test(url.pathname)) {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return new Response('', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+      }
+      if (!railTrackFetchAllowed(request)) {
+        return new Response('', {
+          status: 404,
+          headers: {
+            'Cache-Control': 'no-store',
+            'X-Robots-Tag': 'noindex',
+          },
+        });
+      }
+      const res = await fetch(request, {
+        cf: { cacheTtl: 0, cacheEverything: false },
+      });
+      const headers = new Headers(res.headers);
+      headers.set('Cache-Control', 'private, max-age=86400');
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
+      headers.delete('Content-Disposition');
+      return new Response(res.body, {
+        status: res.status,
+        statusText: res.statusText,
+        headers,
+      });
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return fetch(request);
     }
-
-    const url = new URL(request.url);
     if (url.pathname.startsWith('/images/schedules/')) {
       const res = await fetch(request);
       if (request.method === 'GET' && isSheetImage(url.pathname) && ctx?.waitUntil) {

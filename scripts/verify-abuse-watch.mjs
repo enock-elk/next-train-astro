@@ -39,6 +39,8 @@ const edgeCfg = read('workers/nexttrain-edge/wrangler.jsonc');
 ok(edge.includes('recordSheetView') && edge.includes('return res'), 'a printed sheet is counted after the same file is returned');
 ok(edge.includes("url.pathname === '/app-version.json'"), 'update probes stay on the edge worker');
 ok(edgeCfg.includes('nexttrain.co.za/images/schedules/*'), 'printed sheets are routed');
+ok(edge.includes('railTrackFetchAllowed') && edge.includes("site === 'same-origin'"), 'a rail file is served only to the map on this site');
+ok(edgeCfg.includes('nexttrain.co.za/tracks/rail-tracks-*'), 'rail files are routed through the edge worker');
 ok(!edgeCfg.includes('nexttrain.co.za/_astro/'), 'hashed assets stay off the worker');
 
 const cache = read('workers/nexttrain-cache/worker.js');

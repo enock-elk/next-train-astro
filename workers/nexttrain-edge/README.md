@@ -2,6 +2,8 @@
 
 `/sw.js` and `/app-version.json` are on this Worker with **no-store**. HTML is **not** on these routes.
 
+`/tracks/rail-tracks-*.geojson` is on this Worker too. The file is returned only for a same-origin map fetch. Opening the address, or downloading it with curl, gets a 404. Deploy this Worker for that rule to apply on nexttrain.co.za.
+
 Hashed `/_astro/*` and `/icons/*` are **not** Worker routes. Each of those files was one Workers request, and that route was most of the account's 100,000 request day. Long `Cache-Control` for them lives in `zone-rules.json` (Cache Rules + header transforms). Until those rules are applied, GitHub Pages sends `max-age=600`. Observability is off on this Worker. Admin NUKE still:
 
 1. Writes `config/killswitch.json` (online clients wipe SW + Cache Storage)

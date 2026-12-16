@@ -302,6 +302,26 @@ ok(adminJs.indexOf('id="ut-accounts-banner"') < adminJs.indexOf('id="ut-accounts
 ok(adminJs.includes('id="ut-accounts-email"') && adminJs.includes('id="ut-accounts-whatsapp"') && adminJs.includes('id="ut-accounts-trips"'), 'accounts filter email, WhatsApp, and trip plans');
 ok(adminJs.includes('insightRows.forEach') && adminJs.includes('filtering ? filtered.length : directoryTotal'), 'account count and region bars follow the filter');
 ok(adminJs.includes('points-desc') && adminJs.includes("sortKey === 'points-desc'"), 'accounts can sort by points');
+ok(adminJs.includes('placeholder="Name, email, UID, or device ID"'), 'lookup accepts a name or an email');
+{
+    const lookupStart = adminJs.indexOf('Admin.resolveTrustTarget = async');
+    const lookupEnd = adminJs.indexOf('Admin.lookupUserTrust = async', lookupStart);
+    const lookupBody = adminJs.slice(lookupStart, lookupEnd);
+    ok(!lookupBody.includes("fetchJson('users.json')") && !lookupBody.includes('account_deletions.json'), 'name lookup does not download every user or every deletion');
+    ok(lookupBody.includes('account_directory.json'), 'name and email lookup reads the account directory');
+    ok(lookupBody.includes('An email or a name is not a database key'), 'an email is not used as a database key');
+    const keyStart = adminJs.indexOf('Admin.trustQueryKey = ');
+    const matchEnd = adminJs.indexOf('Admin.resolveTrustTarget = async', keyStart);
+    const Admin = {};
+    new Function('Admin', `${adminJs.slice(keyStart, matchEnd)};`)(Admin);
+    ok(Admin.trustQueryKey('enock@gmail.com') === '', 'an email is not a database key');
+    ok(Admin.trustQueryKey('Enock') === 'Enock', 'a name stays a search string');
+    ok(Admin.trustQueryKey('usr_abc.1') === '', 'a device id with a dot is not a database key');
+    ok(Admin.matchAccountQuery({ displayName: 'Enock Elk', email: 'enockelk@gmail.com' }, 'Enock'), 'Enock matches the account name');
+    ok(Admin.matchAccountQuery({ displayName: 'Enock Elk', email: 'enockelk@gmail.com' }, 'enock@gmail.com') === false, 'a different email does not match');
+    ok(Admin.matchAccountQuery({ displayName: 'Enock Elk', email: 'enockelk@gmail.com' }, 'enockelk@gmail.com'), 'the account email matches');
+    ok(!Admin.matchAccountQuery({ displayName: 'Denver P', email: 'denver@example.com' }, 'Enock'), 'another account stays out of an Enock search');
+}
 ok(adminJs.includes('ut-community-max'), 'lookup can raise a community send limit');
 ok(adminJs.indexOf('id="holiday-approvals-body"') < adminJs.indexOf('id="sched-override-header"') && adminJs.indexOf('id="sched-override-header"') < adminJs.indexOf('id="holiday-approvals-list"') + 2500, 'force schedule type sits in Holiday Notices');
 ok(adminJs.includes("review: 'saved'"), 'saving a fare correction files it as saved');

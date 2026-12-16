@@ -17264,7 +17264,7 @@ const Admin = {
                 <div id="ut-pane-lookup" role="tabpanel" class="ut-pane hidden">
                     <div class="ut-search-row">
                         <label for="ut-uid-input" class="sr-only">User ID or email</label>
-                        <input type="text" id="ut-uid-input" class="ut-search" placeholder="UID, device ID (usr_…), or email" />
+                        <input type="text" id="ut-uid-input" class="ut-search" placeholder="Name, email, UID, or device ID" />
                         <button type="button" id="ut-lookup-btn" class="ut-search-btn">Look up</button>
                     </div>
                     <div id="ut-result" class="text-left text-sm text-gray-500">Enter a UID to inspect.</div>
@@ -17978,21 +17978,36 @@ const Admin = {
             }
         };
 
+        Admin.trustQueryKey = (query) => {
+            const key = String(query || '').trim();
+            if (!key || key.length > 128) return '';
+            if (/[.#$[\]/\s@]/.test(key)) return '';
+            return key;
+        };
+
+        Admin.matchAccountQuery = (row, query) => {
+            const q = String(query || '').trim().toLowerCase();
+            if (!q || !row) return false;
+            const name = String(row.displayName || '').trim().toLowerCase();
+            const email = String(row.email || '').trim().toLowerCase();
+            return (name && name.includes(q)) || (email && email.includes(q));
+        };
+
         Admin.resolveTrustTarget = async (query) => {
             const q = String(query || '').trim();
             if (!q) return null;
             await Admin.ensureAliasesLoaded();
             const secret = await Admin.getAuthKey();
             const dynamicEndpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
-            const auth = secret ? `?auth=${secret}` : '';
+            const auth = secret ? `?auth=${encodeURIComponent(secret)}` : '';
             let viaHint = '';
-            let resolvedQuery = q;
+            let aliasDevice = '';
             const needle = q.toLowerCase();
             const aliases = Admin.cachedAliases && typeof Admin.cachedAliases === 'object' ? Admin.cachedAliases : {};
             if (!q.includes('@')) {
                 for (const [did, alias] of Object.entries(aliases)) {
                     if (String(alias || '').trim().toLowerCase() === needle) {
-                        resolvedQuery = did;
+                        aliasDevice = did;
                         viaHint = 'alias';
                         break;
                     }
@@ -18003,6 +18018,48 @@ const Admin = {
                 const res = await fetch(`${dynamicEndpoint}${path}${auth}`);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 return res.json();
+            };
+
+            const directoryRows = async () => {
+                const loaded = Array.isArray(Admin._accountRows) ? Admin._accountRows : [];
+                const total = Number(Admin._accountTotal);
+                if (loaded.length && Number.isFinite(total) && loaded.length >= total) return loaded;
+                if (Array.isArray(Admin._accountDirectoryIndex)) return Admin._accountDirectoryIndex;
+                const data = await fetchJson('account_directory.json');
+                const rows = Object.entries(data || {})
+                    .filter(([, row]) => row && typeof row === 'object')
+                    .map(([uid, row]) => ({
+                        uid,
+                        displayName: String(row.displayName || '').slice(0, 80),
+                        email: String(row.email || '').slice(0, 160),
+                        region: String(row.region || '').slice(0, 8),
+                        provider: String(row.provider || '').slice(0, 40),
+                        appVersion: String(row.appVersion || '').slice(0, 24),
+                    }));
+                Admin._accountDirectoryIndex = rows;
+                return rows;
+            };
+
+            const accountFromRow = async (row, via) => {
+                const uid = String(row?.uid || '');
+                if (!uid) return null;
+                let user = null;
+                try { user = await fetchJson(`users/${encodeURIComponent(uid)}.json`); } catch { user = null; }
+                if (user && typeof user === 'object') return { uid, user, via, deviceId: null };
+                return {
+                    uid,
+                    user: {
+                        displayName: row.displayName || '',
+                        email: row.email || '',
+                        provider: row.provider || '',
+                        region: row.region || '',
+                        appVersion: row.appVersion || '',
+                        flags: {},
+                        deviceIds: {},
+                    },
+                    via,
+                    deviceId: null,
+                };
             };
 
             const userFromDeletion = (tomb, id) => ({
@@ -18023,75 +18080,89 @@ const Admin = {
                 uid: tomb.uid || id,
             });
 
-            // 1) Direct users/{id}
-            let user = await fetchJson(`users/${encodeURIComponent(resolvedQuery)}.json`);
-            if (user) {
-                return { uid: resolvedQuery, user, via: viaHint || 'uid', deviceId: /^usr_/i.test(resolvedQuery) ? resolvedQuery : null };
+            const queryKey = Admin.trustQueryKey(q);
+            const looksLikeUid = /^[A-Za-z0-9_-]{20,128}$/.test(queryKey);
+            const looksLikeDevice = /^usr_/i.test(q);
+
+            // 1) Direct users/{id}. An email or a name is not a database key.
+            let user = null;
+            if (queryKey && (looksLikeUid || looksLikeDevice)) {
+                user = await fetchJson(`users/${encodeURIComponent(queryKey)}.json`);
             }
-            if (!resolvedQuery.includes('@') && !/^usr_/i.test(resolvedQuery)) {
+            if (user) {
+                return { uid: q, user, via: viaHint || 'uid', deviceId: looksLikeDevice ? q : null };
+            }
+            if (queryKey && looksLikeUid && !looksLikeDevice) {
                 let tomb = null;
-                try { tomb = await fetchJson(`account_deletions/${encodeURIComponent(resolvedQuery)}.json`); } catch { tomb = null; }
+                try { tomb = await fetchJson(`account_deletions/${encodeURIComponent(q)}.json`); } catch { tomb = null; }
                 if (tomb && typeof tomb === 'object' && (tomb.uid || tomb.email || tomb.displayName)) {
-                    return { uid: tomb.uid || resolvedQuery, user: userFromDeletion(tomb, resolvedQuery), via: 'deleted', deviceId: tomb.deviceId || null, deleted: true };
+                    return { uid: tomb.uid || q, user: userFromDeletion(tomb, q), via: 'deleted', deviceId: tomb.deviceId || null, deleted: true };
                 }
             }
 
             // 2) Device ID ? linked Firebase uid (devices/{deviceId}.uid)
-            const looksLikeDevice = /^usr_/i.test(resolvedQuery);
-            if (looksLikeDevice) {
-                const device = await fetchJson(`devices/${encodeURIComponent(resolvedQuery)}.json`);
+            const openDevice = async (deviceId) => {
+                const device = await fetchJson(`devices/${encodeURIComponent(deviceId)}.json`);
                 if (device?.uid) {
                     user = await fetchJson(`users/${encodeURIComponent(device.uid)}.json`);
                     if (user) {
-                        return { uid: device.uid, user, via: viaHint || 'device?uid', deviceId: resolvedQuery, device };
+                        return { uid: device.uid, user, via: viaHint || 'device?uid', deviceId, device };
                     }
                     let tomb = null;
                     try { tomb = await fetchJson(`account_deletions/${encodeURIComponent(device.uid)}.json`); } catch { tomb = null; }
                     if (tomb && typeof tomb === 'object') {
-                        return { uid: device.uid, user: userFromDeletion(tomb, device.uid), via: 'deleted', deviceId: resolvedQuery, device, deleted: true };
+                        return { uid: device.uid, user: userFromDeletion(tomb, device.uid), via: 'deleted', deviceId, device, deleted: true };
                     }
                 }
-                // Guest / pre-account: allow banning the device id itself
                 const deviceFlags = device?.flags || null;
                 return {
-                    uid: resolvedQuery,
+                    uid: deviceId,
                     user: {
                         displayName: device?.uid ? `Device linked to ${device.uid}` : 'Device (no account yet)',
                         email: null,
                         trustScore: 0,
                         flags: deviceFlags || { shadowBanned: false, shadowBannedUntil: 0, role: 'device' },
-                        deviceIds: { [resolvedQuery]: true },
+                        deviceIds: { [deviceId]: true },
                         _isDeviceStub: true,
                     },
                     via: viaHint || 'device',
-                    deviceId: resolvedQuery,
+                    deviceId,
                     device,
                 };
+            };
+            if (looksLikeDevice) return openDevice(q);
+
+            // 3) Name or email on the account directory. One read, then this phone keeps it.
+            if (!looksLikeDevice) {
+                const rows = await directoryRows();
+                const ranked = rows
+                    .filter((row) => Admin.matchAccountQuery(row, q))
+                    .map((row) => {
+                        const name = String(row.displayName || '').trim().toLowerCase();
+                        const email = String(row.email || '').trim().toLowerCase();
+                        const exact = email === needle ? 0 : (name === needle ? 1 : (name.startsWith(needle) ? 2 : 3));
+                        return { row, exact };
+                    })
+                    .sort((a, b) => a.exact - b.exact || String(a.row.displayName || '').localeCompare(String(b.row.displayName || '')));
+                if (ranked.length === 1) {
+                    const via = String(ranked[0].row.email || '').trim().toLowerCase() === needle ? 'email' : 'name';
+                    const opened = await accountFromRow(ranked[0].row, viaHint || via);
+                    if (opened) return opened;
+                }
+                if (ranked.length > 1) {
+                    return {
+                        matches: ranked.slice(0, 40).map(({ row }) => ({
+                            uid: row.uid,
+                            displayName: row.displayName || 'Passenger',
+                            email: row.email || '',
+                            region: row.region || '',
+                        })),
+                        matchCount: ranked.length,
+                    };
+                }
             }
 
-            // 3) Email lookup (for future accounts + any already-linked emails)
-            if (q.includes('@')) {
-                const users = await fetchJson('users.json');
-                if (users && typeof users === 'object') {
-                    const needle = q.toLowerCase();
-                    for (const [uid, u] of Object.entries(users)) {
-                        if (u && String(u.email || '').toLowerCase() === needle) {
-                            return { uid, user: u, via: 'email', deviceId: null };
-                        }
-                    }
-                }
-                let deletions = null;
-                try { deletions = await fetchJson('account_deletions.json'); } catch { deletions = null; }
-                if (deletions && typeof deletions === 'object') {
-                    const needleEmail = q.toLowerCase();
-                    for (const [uid, tomb] of Object.entries(deletions)) {
-                        if (tomb && String(tomb.email || '').toLowerCase() === needleEmail) {
-                            return { uid: tomb.uid || uid, user: userFromDeletion(tomb, uid), via: 'deleted', deviceId: tomb.deviceId || null, deleted: true };
-                        }
-                    }
-                }
-            }
-
+            if (aliasDevice) return openDevice(aliasDevice);
             return null;
         };
 
@@ -18106,8 +18177,29 @@ const Admin = {
             out.innerHTML = '<p class="animate-pulse text-gray-400">Loading...</p>';
             try {
                 const resolved = await Admin.resolveTrustTarget(query);
+                if (resolved?.matches) {
+                    const shown = resolved.matches;
+                    const extra = Number(resolved.matchCount) > shown.length ? ` Showing ${shown.length}.` : '';
+                    out.innerHTML = `<p class="text-xs text-gray-400 text-center py-2">${shown.length} account${shown.length === 1 ? '' : 's'} match.${extra}</p>`;
+                    shown.forEach((row) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'admin-sheet-card ut-account-card w-full text-left';
+                        const name = Admin.commuterEsc(row.displayName || 'Passenger');
+                        const email = Admin.commuterEsc(row.email || 'No email');
+                        const region = Admin.commuterEsc(row.region || '');
+                        btn.innerHTML = `<span class="admin-sheet-card-title">${name}</span><span class="admin-sheet-card-body">${email}</span>${region ? `<span class="admin-sheet-card-meta">${region}</span>` : ''}`;
+                        btn.addEventListener('click', () => {
+                            const input = document.getElementById('ut-uid-input');
+                            if (input) input.value = row.uid;
+                            Admin.lookupUserTrust();
+                        });
+                        out.appendChild(btn);
+                    });
+                    return;
+                }
                 if (!resolved) {
-                    out.innerHTML = '<p class="text-red-500">Not found. Try a Firebase UID, device ID (<code class="font-mono">usr_…</code>), or account email.</p>';
+                    out.innerHTML = '<p class="text-red-500">No account matches that. Try a name, email, Firebase UID, or device ID (<code class="font-mono">usr_…</code>).</p>';
                     return;
                 }
                 const { uid, user, via, deviceId, device } = resolved;

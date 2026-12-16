@@ -1370,59 +1370,21 @@ html[data-colour-pack="earthy"].dark #telemetry-region-modal .dark\:bg-blue-900\
   padding-top: 0;
 }
 
-/* Colour pack picker (Settings). Classic and Earthy stay on the first
-   row. The shaded chevron on the right opens Midnight and Signal. */
+/* Colour pack picker. Four equal samples. The chosen pack is a ring and a check. */
 .colour-pack-picker {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 0.5rem;
-  align-items: stretch;
-}
-.colour-pack-extra {
-  grid-column: 1 / 3;
-  display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-.colour-pack-extra[hidden] {
-  display: none;
-}
-.colour-pack-more {
-  width: 2.35rem;
-  padding: 0;
-  border-radius: 0.75rem;
-  border: 1.5px solid var(--nt-border);
-  background: color-mix(in srgb, var(--nt-text) 14%, var(--nt-surface-muted));
-  color: var(--nt-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  appearance: none;
-  -webkit-appearance: none;
-}
-.colour-pack-more svg {
-  width: 1rem;
-  height: 1rem;
-  transition: transform 0.2s ease;
-}
-.colour-pack-more[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--nt-text) 22%, var(--nt-surface-muted));
-}
-.colour-pack-more[aria-expanded="true"] svg {
-  transform: rotate(180deg);
+  gap: 0.55rem;
 }
 .colour-pack-option {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.35rem;
-  padding: 0.5rem;
-  border-radius: 0.75rem;
-  border: 1.5px solid var(--nt-border);
-  background: var(--nt-surface-muted);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+  gap: 0.4rem;
+  padding: 0.4rem 0.4rem 0.5rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--nt-border);
+  background: var(--nt-surface);
   text-align: left;
   cursor: pointer;
   position: relative;
@@ -1432,43 +1394,50 @@ html[data-colour-pack="earthy"].dark #telemetry-region-modal .dark\:bg-blue-900\
   appearance: none;
   -webkit-appearance: none;
 }
-.colour-pack-option:hover {
-  transform: translateY(-1px);
-}
 .colour-pack-option[aria-pressed="true"] {
   border-color: var(--pack-accent, var(--nt-primary));
-  box-shadow: 0 0 0 2px var(--pack-accent, var(--nt-primary));
-  background: color-mix(in srgb, var(--pack-accent, var(--nt-primary)) 12%, var(--nt-surface));
-}
-.colour-pack-option[aria-pressed="true"]::after {
-  content: "Selected";
-  position: absolute;
-  top: 0.35rem;
-  right: 0.4rem;
-  font-size: 0.55rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--pack-accent, var(--nt-primary));
-  background: color-mix(in srgb, var(--nt-surface) 88%, transparent);
-  padding: 0.1rem 0.35rem;
-  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--pack-accent, var(--nt-primary));
 }
 .colour-pack-option.is-selected {
   border-color: var(--pack-accent, var(--nt-primary));
 }
 .colour-pack-swatch {
-  height: 1.75rem;
-  border-radius: 0.5rem;
-  background: linear-gradient(135deg, var(--swatch-a) 0%, var(--swatch-b) 55%, var(--swatch-c) 100%);
+  height: 3rem;
+  border-radius: 0.65rem;
+  background: linear-gradient(145deg, var(--swatch-a) 0%, var(--swatch-b) 58%, var(--swatch-c) 100%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 10%, transparent);
   pointer-events: none;
 }
 .colour-pack-option .pack-label {
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  padding: 0 0.15rem;
   color: var(--nt-text);
   pointer-events: none;
+}
+.colour-pack-option .pack-check {
+  display: none;
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 999px;
+  background: var(--pack-accent, var(--nt-primary));
+  color: #fff;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--nt-text) 22%, transparent);
+  pointer-events: none;
+}
+.colour-pack-option[aria-pressed="true"] .pack-check {
+  display: flex;
+}
+.colour-pack-option .pack-check svg {
+  width: 0.75rem;
+  height: 0.75rem;
 }
 
 /* Offline status docks at the bottom of the shell (above the nav) so it never

@@ -645,24 +645,23 @@ import { withBase } from '../lib/config.js';
               <button type="button" data-colour-pack-option="classic" class="colour-pack-option cursor-pointer" aria-pressed="true" style="--pack-accent:#2563eb">
                 <span class="colour-pack-swatch" style="--swatch-a:#eff6ff;--swatch-b:#2563eb;--swatch-c:#1e40af"></span>
                 <span class="pack-label">Classic</span>
+                <span class="pack-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg></span>
               </button>
               <button type="button" data-colour-pack-option="earthy" class="colour-pack-option cursor-pointer" aria-pressed="false" style="--pack-accent:#6B705C">
                 <span class="colour-pack-swatch" style="--swatch-a:#FAF8F3;--swatch-b:#6B705C;--swatch-c:#A58E74"></span>
                 <span class="pack-label">Earthy</span>
+                <span class="pack-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg></span>
               </button>
-              <button type="button" id="colour-pack-more" class="colour-pack-more" aria-expanded="false" aria-controls="colour-pack-extra" aria-label="More colour packs">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              <button type="button" data-colour-pack-option="midnight" class="colour-pack-option cursor-pointer" aria-pressed="false" style="--pack-accent:#0e7490">
+                <span class="colour-pack-swatch" style="--swatch-a:#e4ebf2;--swatch-b:#0e7490;--swatch-c:#0c4a6e"></span>
+                <span class="pack-label">Midnight</span>
+                <span class="pack-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg></span>
               </button>
-              <div id="colour-pack-extra" class="colour-pack-extra" hidden>
-                <button type="button" data-colour-pack-option="midnight" class="colour-pack-option cursor-pointer" aria-pressed="false" style="--pack-accent:#0e7490">
-                  <span class="colour-pack-swatch" style="--swatch-a:#e4ebf2;--swatch-b:#0e7490;--swatch-c:#0c4a6e"></span>
-                  <span class="pack-label">Midnight</span>
-                </button>
-                <button type="button" data-colour-pack-option="signal" class="colour-pack-option cursor-pointer" aria-pressed="false" style="--pack-accent:#2f7d5b">
-                  <span class="colour-pack-swatch" style="--swatch-a:#e4eee8;--swatch-b:#2f7d5b;--swatch-c:#123024"></span>
-                  <span class="pack-label">Signal</span>
-                </button>
-              </div>
+              <button type="button" data-colour-pack-option="signal" class="colour-pack-option cursor-pointer" aria-pressed="false" style="--pack-accent:#2f7d5b">
+                <span class="colour-pack-swatch" style="--swatch-a:#e4eee8;--swatch-b:#2f7d5b;--swatch-c:#123024"></span>
+                <span class="pack-label">Signal</span>
+                <span class="pack-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg></span>
+              </button>
             </div>
           </div>
 

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.10': [
+        'Appearance shows Classic, Earthy, Midnight, and Signal together. The chosen pack is a ring and a check. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.9': [
         'Once an hour the community worker lists ride route names, then reads only rows whose expiry is already past the time receivers keep a train, plus two minutes. It deletes those rows. A share that is still arriving is not read and is not removed. A session that only just started stays. The upload now includes when that share started, on the same write. Deploy the community worker and firebase-database.rules.json so the hourly query can run. No new commuter read. No timer on the phone. No commuter What\'s New. forceShow stays false.',
     ],

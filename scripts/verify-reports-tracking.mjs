@@ -8,6 +8,7 @@ import {
     isGhostTrackable,
     progressAlongStopsDetailed,
     journeyPositionLabel,
+    timetableDeviation,
     alignBearingToJourney,
     railPathForTrain,
     listTrainsInWindow,
@@ -423,6 +424,27 @@ assert(
 assert(journeyPositionLabel(stops, 1.2) === 'at MIDDLE', 'before midpoint stays at the last passed station');
 assert(journeyPositionLabel(stops, 2) === 'at TERMINUS', 'last stop is at the terminus');
 
+const pienStops = [
+    { station: 'PRETORIA', seconds: 10 * 3600 + 30 * 60 },
+    { station: 'MEARS STREET', seconds: 10 * 3600 + 33 * 60 },
+    { station: 'KOEDOESPOORT', seconds: 10 * 3600 + 49 * 60 },
+    { station: 'SILVERTON', seconds: 10 * 3600 + 52 * 60 },
+    { station: 'PIENAARSPOORT', seconds: 11 * 3600 + 15 * 60 },
+];
+const pienIndex = {
+    PRETORIA: { lat: -25.75864361043285, lon: 28.189866445989118 },
+    'MEARS STREET': { lat: -25.759836388884576, lon: 28.201559350093763 },
+    KOEDOESPOORT: { lat: -25.72608149772232, lon: 28.27872645216183 },
+    SILVERTON: { lat: -25.727388634278455, lon: 28.29699912151972 },
+    PIENAARSPOORT: { lat: -25.734672061252613, lon: 28.426968817228143 },
+};
+const atKoedoes = progressAlongStopsDetailed(-25.72608, 28.27873, pienStops, pienIndex);
+assert(atKoedoes && atKoedoes.progress > 1.5 && atKoedoes.progress < 2.5, 'Koedoespoort is on its own stop, not the Pretoria to Mears hop');
+const koedoesLate = timetableDeviation(pienStops, atKoedoes.progress, 11 * 3600 + 18 * 60, { stationIndex: pienIndex });
+assert(koedoesLate && koedoesLate.seconds > 20 * 60 && koedoesLate.seconds < 40 * 60, 'lateness at Koedoespoort uses the Koedoespoort clock, not Mears');
+const mearsLate = timetableDeviation(pienStops, 0.4, 11 * 3600 + 18 * 60, { stationIndex: pienIndex });
+assert(mearsLate && mearsLate.seconds > 40 * 60, 'a stop-index of 0.4 is still the Mears hop, which is why a line fraction must not be stored there');
+
 const acceptedAt = Date.now();
 const consensus = consensusProjectedPings([
     { trackingState: TRACKING_STATE.ACTIVE, acceptedAt, projectedProgress: 1.0, projectedLat: -25, projectedLng: 28 },
@@ -739,6 +761,10 @@ const mapPageSource = readFileSync(new URL('../src/pages/map.astro', import.meta
 const mapViewSource = readFileSync(new URL('../src/components/MapView.astro', import.meta.url), 'utf8');
 const mapTabSource = readFileSync(new URL('../src/lib/map-tab.js', import.meta.url), 'utf8');
 const ridePingsSource = readFileSync(new URL('../src/lib/ride-pings.js', import.meta.url), 'utf8');
+assert(!ridePingsSource.includes('overrideProjected.pathFraction'), 'a share does not store the 0-1 line fraction as the stop index');
+assert(ridePingsSource.includes('progressAlongStopsDetailed(snapLat, snapLng, chainStops, stationIndex)'), 'an operator share projects the phone onto this train’s stops');
+assert(!mapTabSource.includes('pathFraction: 0'), 'a manual share does not pin the train at the origin');
+assert(mapTabSource.includes('No GPS fix arrived'), 'a hung GPS check ends instead of staying on Starting checks');
 const geoWatchSource = readFileSync(new URL('../src/lib/geo-watch.js', import.meta.url), 'utf8');
 const boardSource = readFileSync(new URL('../src/lib/renderer.js', import.meta.url), 'utf8');
 const liveBoardSource = readFileSync(new URL('../src/components/LiveBoard.astro', import.meta.url), 'utf8');

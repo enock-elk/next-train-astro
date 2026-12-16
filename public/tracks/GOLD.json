@@ -2,7 +2,7 @@
   "branch": "map-gold",
   "frozenAt": "f67a17597e0c4079853af8287cfd1d42cd08bfb2",
   "version": "V9_09.20.11",
-  "note": "Gold snapshot: corridor pages can open on their own lines, and stop and route popups use the card. Rail geometry, station pins, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
+  "note": "Gold snapshot: a live share places the train on the stop the phone is actually at, and a hung GPS check ends. Rail geometry, station pins, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
   "files": {
     "public/tracks/rail-tracks-EC.geojson": {
       "md5": "43409bfd05405205e596f0d03345ab18",
@@ -37,8 +37,8 @@
       "sha256": "e7385a8e07415f0862e983a5ffca225fc23e68c22f550ee13bc84ffdb52cf3dc"
     },
     "src/lib/map-tab.js": {
-      "md5": "7e40118ce2278868acd28d9bcea89f28",
-      "sha256": "9502725f2413e4d604ef8412a8f3a59aa8f809948cc79e7f315ccd0dbc57d6b2"
+      "md5": "b7fbdd2cc1e784c14c1f386d74ae135d",
+      "sha256": "b8d915073e31ae70c3a8bee7937aac1e2ebdab834e304f57259e87b231ec4e0a"
     },
     "src/lib/clever-ads.js": {
       "md5": "c048ebcc86be6be60709d1a56b899393",

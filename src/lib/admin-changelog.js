@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.1': [
+        'A live share places the train on the stop the phone is actually at. Sharing from Koedoespoort no longer reads as Mears Street, and how late or early the train is uses that place on the timetable. The diagram names that place. If GPS never arrives, the checks sheet says so and offers Try again, instead of staying on Starting checks. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.15.14': [
         'The Cape Town Summer Service updating line is gone from the home board, the trip planner, the festive page, the guide, and the route pages. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

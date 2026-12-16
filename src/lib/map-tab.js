@@ -15,7 +15,7 @@ import {
 } from './utils.js';
 import { currentTime } from './logic.js';
 import { currentScheduleData } from './live-board.js';
-import { trainGoingLabel, trainGoingFullLabel, trainTowardLabel, trainTerminusName, trainHeadboardTitle, journeyHeadingAtProgress, journeyPositionDetail, TRACKING_WINDOW_SEC, compareNearbyTrainLikelihood, isGhostTrackable, trainIdsInSchedule, findStopsForTrain, timetableDeviation, formatDeviationLabel } from './train-ghosts.js';
+import { trainGoingLabel, trainGoingFullLabel, trainTowardLabel, trainTerminusName, trainHeadboardTitle, journeyHeadingAtProgress, journeyPositionDetail, progressAlongStopsDetailed, TRACKING_WINDOW_SEC, compareNearbyTrainLikelihood, isGhostTrackable, trainIdsInSchedule, findStopsForTrain, timetableDeviation, formatDeviationLabel } from './train-ghosts.js';
 import {
     castRideVote,
     getRideVotesForSharer,
@@ -93,6 +93,7 @@ let lastShareRequest = null;
 let shareRestartInFlight = false;
 /** @type {((choice: 'proceed' | 'cancel') => void) | null} */
 let shareConfirmResolve = null;
+let shareChecksToken = 0;
 
 function settleShareConfirm(choice) {
     const resolve = shareConfirmResolve;
@@ -197,6 +198,7 @@ function setShareStatus(text) {
 }
 
 function openShareChecks(trainId) {
+    shareChecksToken += 1;
     const modal = ensureShareChecksModal();
     modal.classList.remove('hidden');
     const title = modal.querySelector('#nt-share-checks-title');
@@ -487,25 +489,38 @@ function paintTrackingRoute(stops, progress) {
     const bounded = Math.max(0, Math.min(count - 1, Number(progress)));
     const pct = Math.max(0, Math.min(100, (bounded / (count - 1)) * 100));
     const hop = Math.min(count - 2, Math.floor(bounded));
+    const nextIdx = Math.min(count - 1, hop + 1);
+    const detail = journeyPositionDetail(stops, bounded);
+    const hereName = stationTitleCase(detail?.station || stops[hop]?.station);
+    const nextName = stationTitleCase(stops[nextIdx]?.station);
     const picked = [];
     const seen = new Set();
-    [0, hop, Math.min(count - 1, hop + 1), count - 1].forEach((idx) => {
+    [0, hop, nextIdx, count - 1].forEach((idx) => {
         if (seen.has(idx)) return;
         seen.add(idx);
         const name = stationTitleCase(stops[idx]?.station);
-        if (name) picked.push(name);
+        if (name) picked.push({ name, next: name === nextName && idx === nextIdx });
     });
-    const labels = picked.map((name, idx) => {
+    const labels = picked.map((item, idx) => {
         const align = idx === 0 ? 'text-left' : (idx === picked.length - 1 ? 'text-right' : 'text-center');
-        return `<span class="min-w-0 flex-1 truncate ${align}">${escapeHTML(name)}</span>`;
+        const tone = item.next
+            ? 'text-blue-700 dark:text-blue-300'
+            : 'text-gray-500 dark:text-gray-400';
+        return `<span class="min-w-0 flex-1 truncate ${align} ${tone}">${escapeHTML(item.name)}</span>`;
     }).join('');
+    let caption = '';
+    if (detail?.kind === 'at') caption = `At ${hereName}`;
+    else if (detail?.kind === 'approaching') caption = `Approaching ${hereName}`;
+    else if (detail?.kind === 'after' && nextName && nextName !== hereName) caption = `After ${hereName}, toward ${nextName}`;
+    else if (hereName) caption = hereName;
     host.classList.remove('hidden');
     host.innerHTML = `
+        <p class="mb-1.5 text-[11px] font-semibold text-gray-700 dark:text-gray-200">${escapeHTML(caption)}</p>
         <div class="relative mx-1.5 h-1.5 rounded-full bg-gray-200 dark:bg-gray-700">
             <div class="absolute inset-y-0 left-0 rounded-full bg-blue-600" style="width:${pct.toFixed(1)}%"></div>
             <span class="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-blue-600 shadow dark:border-gray-900" style="left:${pct.toFixed(1)}%"></span>
         </div>
-        <div class="mt-2 flex items-start justify-between gap-2 text-[10px] font-semibold text-gray-500 dark:text-gray-400">${labels}</div>`;
+        <div class="mt-2 flex items-start justify-between gap-2 text-[10px] font-semibold">${labels}</div>`;
 }
 
 function firstFiniteMetric(...vals) {
@@ -612,15 +627,7 @@ function renderTrackingStatusCard(active, marker = null) {
         at: subjectMarker?.at || subject?.at || active?.at,
     }) || (mine && Number(lastCoords?.t)) || 0;
     const paused = trackingIsPaused(subject, subjectMarker, pingAt);
-    const progress = subjectMarker?.projectedProgress ?? subject.projectedProgress;
-    const journeyH = journeyHeadingAtProgress(subject.trainId, progress);
-    const bearing = firstFiniteMetric(
-        subjectMarker?.bearing,
-        subject.bearing,
-        journeyH,
-        fusedHeadingFromPing(subjectMarker),
-        fusedHeadingFromPing(subject),
-    );
+    let bearing = NaN;
     const liveFix = mine ? (peekLastGeoFix() || lastCoords) : null;
     const liveSpeed = mine ? firstFiniteMetric(liveFix?.speedMps, lastCoords?.speedMps, peekMotionFusion().speedMps) : NaN;
     const pingSpeed = firstFiniteMetric(
@@ -648,7 +655,7 @@ function renderTrackingStatusCard(active, marker = null) {
         mine ? active?.railDistanceM : NaN,
         (subjectMarker?.onRails || subject.onRails) ? 0 : NaN,
     );
-    const place = subjectMarker?.lastSeenLabel || subject.lastSeenLabel || subject.station || 'on the route';
+    let place = subjectMarker?.lastSeenLabel || subject.lastSeenLabel || subject.station || 'on the route';
     const speedKmh = Number.isFinite(speed) ? Math.round(Math.max(0, speed) * 3.6) : null;
     const speedLabel = speedKmh != null ? `${speedKmh} km/h` : 'Unknown';
     const trainId = String(subject.trainId || '').trim();
@@ -673,6 +680,36 @@ function renderTrackingStatusCard(active, marker = null) {
     setTrackingText('map-tracking-dest', trackingRouteLine(trainId, subjectRouteId, subject.destination));
     setTrackingText('map-tracking-toward', '');
     document.getElementById('map-tracking-toward')?.classList.add('hidden');
+    const stops = trainId
+        ? (findStopsForTrain(trainId, subjectRouteId ? { routeId: subjectRouteId } : undefined).stops || [])
+        : [];
+    let progress = subjectMarker?.projectedProgress ?? subject.projectedProgress;
+    if (owner && stops.length >= 2) {
+        const fix = peekLastGeoFix() || lastCoords;
+        const fixLat = Number(fix?.lat);
+        const fixLng = Number(fix?.lng ?? fix?.lon);
+        if (Number.isFinite(fixLat) && Number.isFinite(fixLng)) {
+            const live = progressAlongStopsDetailed(fixLat, fixLng, stops, $globalStationIndex.get() || {});
+            // Only trust a fix that is actually on this train's stops. A phone
+            // in town must not drag the card back to the origin.
+            if (live && Number.isFinite(live.progress) && live.distanceM <= 400) {
+                progress = live.progress;
+                const livePlace = journeyPositionDetail(stops, live.progress, {
+                    stationIndex: $globalStationIndex.get() || {},
+                    stationary: speedKmh != null && speedKmh < 5,
+                });
+                if (livePlace?.label) place = livePlace.label;
+            }
+        }
+    }
+    const journeyH = journeyHeadingAtProgress(subject.trainId, progress);
+    bearing = firstFiniteMetric(
+        subjectMarker?.bearing,
+        subject.bearing,
+        journeyH,
+        fusedHeadingFromPing(subjectMarker),
+        fusedHeadingFromPing(subject),
+    );
     setTrackingText('map-tracking-last-seen', trackingLastSeenLine(place, pingAt));
     const reasonEl = document.getElementById('map-tracking-reason');
     if (reasonEl) {
@@ -682,9 +719,6 @@ function renderTrackingStatusCard(active, marker = null) {
         reasonEl.textContent = reason;
         reasonEl.classList.toggle('hidden', !reason);
     }
-    const stops = trainId
-        ? (findStopsForTrain(trainId, subjectRouteId ? { routeId: subjectRouteId } : undefined).stops || [])
-        : [];
     const standing = speedKmh != null && speedKmh < 5;
     paintTrackingRoute(stops, progress);
     const nextStop = trackingNextStop(stops, progress, standing);
@@ -1126,6 +1160,32 @@ const ONBOARD_SAMPLE_MS = 8000;
  * Does not re-check scheduled time — the board already windows reports.
  */
 export async function runOnboardToastVet(trainId) {
+    openShareChecks(trainId);
+    const token = shareChecksToken;
+    setShareStatus('Reading this train’s line…');
+    const beat = setInterval(() => {
+        if (token !== shareChecksToken) {
+            clearInterval(beat);
+            return;
+        }
+        const status = document.getElementById('nt-share-checks-status');
+        if (status && status.textContent === 'Starting checks…') {
+            setShareStatus('Reading this train’s line…');
+        }
+    }, 800);
+    try {
+    const imported = await Promise.race([
+        import('./train-ghosts.js'),
+        pause(12000).then(() => null),
+    ]);
+    if (!imported || token !== shareChecksToken) {
+        if (token === shareChecksToken) {
+            addShareCheck('Rail geometry', 'The rail line did not finish loading.', 'fail');
+            setShareOutcome('The checks took too long. Try again.', 'fail');
+            setShareChecksMode('fail');
+        }
+        return { ok: false, message: 'The checks took too long. Try again.' };
+    }
     const {
         routeHasStationCoords,
         expectedPosition,
@@ -1136,14 +1196,13 @@ export async function runOnboardToastVet(trainId) {
         scoreFixToRailPath,
         TRAIN_TRACKER_MAX_M,
         NO_COORDS_MESSAGE,
-    } = await import('./train-ghosts.js');
+    } = imported;
     const routeId = $currentRouteId.get();
     const region = $userRegion.get() || 'GP';
-    openShareChecks(trainId);
-    setShareStatus('Reading this train’s line…');
     const motionPromise = requestMotionPermission();
     const pathState = { path: null, done: false };
     let abandonSamples = false;
+    let checksClosed = false;
     const pathPromise = railPathForTrain(trainId, { routeId, region })
         .then((path) => {
             pathState.path = Array.isArray(path) ? path : [];
@@ -1164,12 +1223,13 @@ export async function runOnboardToastVet(trainId) {
         return Number.isFinite(metres) && metres > TRACK_MAX_M && !atPlatform;
     };
     const samplesPromise = sampleGpsFor(ONBOARD_SAMPLE_MS, (list) => {
+        if (checksClosed || token !== shareChecksToken) return;
         const n = list.length;
         const noun = n === 1 ? 'fix' : 'fixes';
         setShareStatus(pathState.done
-            ? `Checking GPS… ${n} ${noun}`
+            ? `Checking your position… ${n} ${noun}`
             : (n ? `Reading this train’s line… ${n} GPS ${noun}` : 'Reading this train’s line…'));
-    }, (list) => abandonSamples || samplesAreFar(list));
+    }, (list) => token !== shareChecksToken || abandonSamples || samplesAreFar(list));
     const fusionWarm = await motionPromise;
     addShareCheck(
         'Motion sensors',
@@ -1191,9 +1251,13 @@ export async function runOnboardToastVet(trainId) {
     }
 
     addShareCheck('Rail geometry', `Stations are mapped for Train ${trainId}.`);
+    setShareStatus('Checking your position…');
     let samples;
     try {
-        samples = await samplesPromise;
+        samples = await Promise.race([
+            samplesPromise,
+            pause(12000).then(() => 'timeout'),
+        ]);
     } catch (e) {
         const msg = e?.code === 1
             ? 'Location permission denied'
@@ -1201,6 +1265,16 @@ export async function runOnboardToastVet(trainId) {
         addShareCheck('GPS samples', msg, 'fail');
         setShareDecision(msg, false);
         return { ok: false, message: msg };
+    }
+    if (samples === 'timeout' || token !== shareChecksToken) {
+        checksClosed = true;
+        abandonSamples = true;
+        if (token === shareChecksToken) {
+            addShareCheck('GPS samples', 'No GPS fix arrived.', 'fail');
+            setShareOutcome('No GPS fix. Try again outdoors.', 'fail');
+            setShareChecksMode('fail');
+        }
+        return { ok: false, message: 'No GPS fix. Try again outdoors.' };
     }
     if (!samples?.length) {
         const msg = 'No GPS fix. Try again outdoors.';
@@ -1360,6 +1434,9 @@ export async function runOnboardToastVet(trainId) {
         actualLat: last.lat,
         actualLng: last.lng,
     };
+    } finally {
+        clearInterval(beat);
+    }
 }
 
 /**
@@ -1590,7 +1667,7 @@ async function shareAdminTrainOnMap(trainId) {
         accuracy,
         source: 'admin_manual_train',
         adminOverrideRole: 'train',
-        overrideProjected: { lat, lon: lng, pathFraction: 0, routeM: 0, distanceM: 0 },
+        overrideProjected: { lat, lon: lng },
     });
     if (shared?.ok) showToast(`Sharing as Train ${id}`, 'success');
     return shared;

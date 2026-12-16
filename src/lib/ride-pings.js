@@ -2262,21 +2262,35 @@ export async function submitRideCheckIn({
         resolvedPauseReason = projection.ok ? '' : projection.reason;
     }
     if (trainId && trustedAdminOverride === 'train' && overrideProjected) {
+        // pathFraction is 0–1 along the painted line. The card reads progress as
+        // a stop index, so 0.4 was "between Pretoria and Mears" even at Koedoespoort.
+        const snapLat = Number(overrideProjected.lat);
+        const snapLng = Number(overrideProjected.lon);
+        const chainStops = findStopsForTrain(trainId, { routeId }).stops || [];
+        const stationIndex = $globalStationIndex.get() || {};
+        const chain = progressAlongStopsDetailed(snapLat, snapLng, chainStops, stationIndex);
+        const along = Number.isFinite(chain?.progress) ? chain.progress : null;
+        const position = along != null
+            ? journeyPositionDetail(chainStops, along, {
+                stationIndex,
+                stationary: Number.isFinite(Number(speedMps)) && Number(speedMps) < 1.5,
+            })
+            : null;
+        const journeyH = along != null ? journeyHeadingAtProgress(trainId, along, { stationIndex }) : null;
         projection = {
             ok: true,
-            projectedLat: roundCoord(overrideProjected.lat),
-            projectedLng: roundCoord(overrideProjected.lon),
-            projectedProgress: Number.isFinite(overrideProjected.pathFraction) ? overrideProjected.pathFraction : 0,
+            projectedLat: roundCoord(snapLat),
+            projectedLng: roundCoord(snapLng),
             routeProgressM: Number.isFinite(overrideProjected.routeM) ? overrideProjected.routeM : 0,
-            distanceM: Number.isFinite(overrideProjected.distanceM) ? overrideProjected.distanceM : 0,
-            lastSeenLabel: st,
-            bearing: (() => {
-                const journeyH = journeyHeadingAtProgress(trainId, overrideProjected.pathFraction);
-                return Number.isFinite(journeyH)
-                    ? journeyH
-                    : alignBearingToJourney(overrideProjected.trackBearing, heading);
-            })(),
+            distanceM: Number.isFinite(overrideProjected.distanceM)
+                ? overrideProjected.distanceM
+                : (Number.isFinite(chain?.distanceM) ? chain.distanceM : 0),
+            lastSeenLabel: position?.label || st,
+            bearing: Number.isFinite(journeyH)
+                ? journeyH
+                : alignBearingToJourney(overrideProjected.trackBearing, heading),
         };
+        if (along != null) projection.projectedProgress = along;
         resolvedState = TRACKING_STATE.ACTIVE;
         resolvedPauseReason = '';
     }

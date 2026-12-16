@@ -770,11 +770,56 @@ function clearAlertTextSelection() {
     } catch { /* ignore */ }
 }
 
+let alertDeleteAsk = null;
+
+function askDeleteAlert() {
+    const modal = document.getElementById('alert-delete-modal');
+    if (!modal) {
+        showToast('Could not open the delete check.', 'error');
+        return Promise.resolve(false);
+    }
+    if (alertDeleteAsk) return alertDeleteAsk;
+    const pending = new Promise((resolve) => {
+        const cancelBtn = document.getElementById('alert-delete-cancel');
+        const okBtn = document.getElementById('alert-delete-confirm');
+        let settled = false;
+        const finish = (choice) => {
+            if (settled) return;
+            settled = true;
+            alertDeleteAsk = null;
+            modal.classList.add('hidden');
+            document.removeEventListener('keydown', onKey);
+            resolve(choice);
+        };
+        const onKey = (ev) => {
+            if (ev.key !== 'Escape') return;
+            ev.preventDefault();
+            finish(false);
+        };
+        modal.onclick = (ev) => {
+            if (ev.target === modal) finish(false);
+        };
+        if (cancelBtn) cancelBtn.onclick = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            finish(false);
+        };
+        if (okBtn) okBtn.onclick = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            finish(true);
+        };
+        document.addEventListener('keydown', onKey);
+        modal.classList.remove('hidden');
+        (cancelBtn || okBtn)?.focus();
+    });
+    alertDeleteAsk = pending;
+    return pending;
+}
+
 async function deleteAlertForEveryone(notice) {
     if (!notice || !isAdminAuthed()) return;
-    const ok = typeof window.confirm === 'function'
-        ? window.confirm('Delete this alert for everyone?')
-        : true;
+    const ok = await askDeleteAlert();
     if (!ok) return;
     try {
         const { ensureAdminLoaded } = await import('./admin-bridge.js');

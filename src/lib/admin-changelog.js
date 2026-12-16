@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.15': [
+        'A search or filter on Accounts updates the count, the region bars, and the sign-in chips to the accounts that match. Email, WhatsApp, and trip plans filter the rows already loaded. The list can sort by points. Refresh sits in the accounts total. Deleting an alert asks on the in-app sheet. No new database read. No timer. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.14': [
         'An operator Community name shows the build stored on that message, including a follow-up message from the same person. When the copy on this phone has no build, it reads that one field on the message, once, and paints the chip. It does not download the message again. A duplicate send keeps the copy that has the build. A commuter does not read it. No timer. No commuter What\'s New. forceShow stays false.',
     ],

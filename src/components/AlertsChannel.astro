@@ -72,3 +72,19 @@
         </div>
     </div>
 </div>
+
+<div id="alert-delete-modal" class="fixed inset-0 bg-black bg-opacity-70 z-[180] hidden flex items-center justify-center p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="alert-delete-title">
+    <div class="nt-confirm-card w-full max-w-sm p-6">
+        <div class="text-center">
+            <div class="nt-confirm-icon is-danger mx-auto mb-4">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </div>
+            <h3 id="alert-delete-title" class="nt-type-title mb-2">Delete this alert?</h3>
+            <p class="text-sm mb-6 leading-snug">Everyone stops seeing it.</p>
+            <div class="flex gap-3">
+                <button type="button" id="alert-delete-cancel" class="flex-1 nt-btn-neutral focus:outline-none">Cancel</button>
+                <button type="button" id="alert-delete-confirm" class="flex-1 nt-btn-danger focus:outline-none">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>

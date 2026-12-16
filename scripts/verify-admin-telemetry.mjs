@@ -298,6 +298,10 @@ ok(adminJs.includes('User Accounts &amp; Bans'), 'the accounts panel is titled U
 ok(adminJs.indexOf('id="ut-tab-accounts"') < adminJs.indexOf('id="ut-tab-lookup"') && adminJs.indexOf('id="ut-tab-lookup"') < adminJs.indexOf('id="ut-tab-bans"') && adminJs.indexOf('id="ut-tab-bans"') < adminJs.indexOf('id="ut-tab-deletions"'), 'account tabs run Account, Lookup, Bans, Deletions');
 ok(adminJs.indexOf('id="ut-pane-bans"') < adminJs.indexOf('id="shadow-ban-default-body"') && adminJs.indexOf('id="shadow-ban-default-body"') < adminJs.indexOf('id="ut-pane-deletions"'), 'default ban mode sits on the Bans tab');
 ok(adminJs.includes('id="ut-accounts-count"'), 'account list shows a total');
+ok(adminJs.indexOf('id="ut-accounts-banner"') < adminJs.indexOf('id="ut-accounts-refresh"') && adminJs.indexOf('id="ut-accounts-refresh"') < adminJs.indexOf('id="ut-accounts-count"'), 'refresh sits at the top of the accounts box');
+ok(adminJs.includes('id="ut-accounts-email"') && adminJs.includes('id="ut-accounts-whatsapp"') && adminJs.includes('id="ut-accounts-trips"'), 'accounts filter email, WhatsApp, and trip plans');
+ok(adminJs.includes('insightRows.forEach') && adminJs.includes('filtering ? filtered.length : directoryTotal'), 'account count and region bars follow the filter');
+ok(adminJs.includes('points-desc') && adminJs.includes("sortKey === 'points-desc'"), 'accounts can sort by points');
 ok(adminJs.includes('ut-community-max'), 'lookup can raise a community send limit');
 ok(adminJs.indexOf('id="holiday-approvals-body"') < adminJs.indexOf('id="sched-override-header"') && adminJs.indexOf('id="sched-override-header"') < adminJs.indexOf('id="holiday-approvals-list"') + 2500, 'force schedule type sits in Holiday Notices');
 ok(adminJs.includes("review: 'saved'"), 'saving a fare correction files it as saved');
@@ -646,6 +650,110 @@ const seen = equivalentViewability(
     { current: { sum: 50 }, previous: { sum: 50 } },
 );
 ok(seen && seen.current === 0.5 && seen.previous === 1 && seen.trend === 'Down', 'viewability compares the two finished periods');
+
+{
+    const ids = {};
+    const make = (id, value = '') => {
+        const el = {
+            id,
+            value,
+            textContent: '',
+            className: '',
+            options: [{ value: '' }],
+            children: [],
+            _html: '',
+            setAttribute() {},
+            addEventListener() {},
+            appendChild(child) { this.children.push(child); return child; },
+        };
+        Object.defineProperty(el, 'innerHTML', {
+            get() { return this._html; },
+            set(html) {
+                this._html = String(html);
+                this.children = [];
+                const opts = [...String(html).matchAll(/<option value="([^"]*)">/g)].map((m) => ({ value: m[1] }));
+                if (opts.length) this.options = opts;
+            },
+        });
+        ids[id] = el;
+        return el;
+    };
+    ['ut-accounts-list', 'ut-accounts-count', 'ut-accounts-count-sub', 'ut-accounts-regions', 'ut-accounts-chips'].forEach((id) => make(id));
+    make('ut-accounts-q', 'Denver');
+    make('ut-accounts-region', '');
+    make('ut-accounts-provider', '');
+    make('ut-accounts-route', '');
+    make('ut-accounts-email', '');
+    make('ut-accounts-whatsapp', '');
+    make('ut-accounts-trips', '');
+    make('ut-accounts-sort', 'joined-desc');
+    const start = adminJs.indexOf('        Admin.paintAccountDirectory = () => {');
+    const next = adminJs.indexOf('        Admin.fetchActiveBans = async () => {', start);
+    const chunk = adminJs.slice(start, next).trim().replace(/;\s*$/, '');
+    const paint = new Function('Admin', 'document', 'escapeHTML', 'ROUTES', `${chunk}; return Admin.paintAccountDirectory;`)(
+        {
+            _accountRows: [
+                { uid: 'a', displayName: 'Denver P', email: 'denver@example.com', region: 'GP', provider: 'google.com', phones: ['27821234567'], hasTrips: true, points: 7, joinedAt: 3, lastRouteId: 'jhb-den' },
+                { uid: 'b', displayName: 'Lira M', email: '', region: 'WC', provider: 'password', phones: [], hasTrips: false, points: 2, joinedAt: 2 },
+                { uid: 'c', displayName: 'Kay G', email: 'kay@example.com', region: 'KZN', provider: 'facebook.com', phones: [], hasTrips: false, points: 40, joinedAt: 1 },
+            ],
+            _accountTotal: 526,
+            _accountHasMore: false,
+            bindPremiumSelect() {},
+            sheetWhen() { return { date: '', time: '' }; },
+            icon() { return ''; },
+            formatRouteLabelPlain(name) { return name; },
+        },
+        {
+            getElementById(id) { return ids[id] || null; },
+            createElement() {
+                return {
+                    className: '',
+                    tabIndex: 0,
+                    innerHTML: '',
+                    setAttribute() {},
+                    addEventListener() {},
+                    appendChild() {},
+                };
+            },
+        },
+        (value) => String(value || ''),
+        {},
+    );
+    paint();
+    ok(ids['ut-accounts-count'].textContent === '1', 'a Denver search sets the account count to the matches');
+    ok(ids['ut-accounts-count-sub'].textContent === '1 match in 526 accounts', 'a search keeps the directory size in the subtitle');
+    ok(ids['ut-accounts-regions'].innerHTML.includes('>1<') && !ids['ut-accounts-regions'].innerHTML.includes('>2<'), 'region bars follow the search');
+    ok(ids['ut-accounts-chips'].innerHTML.includes('Google 1') && ids['ut-accounts-chips'].innerHTML.includes('Email 0'), 'sign-in chips follow the search');
+    ok(ids['ut-accounts-list'].children.length === 1, 'the list shows the matching account');
+    ids['ut-accounts-q'].value = '';
+    ids['ut-accounts-whatsapp'].value = 'yes';
+    ids['ut-accounts-sort'].value = 'points-desc';
+    paint();
+    ok(ids['ut-accounts-count'].textContent === '1', 'WhatsApp filter counts accounts with a number');
+    ok(ids['ut-accounts-list'].children[0].innerHTML.includes('Denver P'), 'WhatsApp filter keeps the account with a number');
+    ids['ut-accounts-whatsapp'].value = '';
+    ids['ut-accounts-email'].value = 'no';
+    paint();
+    ok(ids['ut-accounts-count'].textContent === '1' && ids['ut-accounts-list'].children[0].innerHTML.includes('Lira M'), 'no-email filter keeps accounts without an email');
+    ids['ut-accounts-email'].value = '';
+    ids['ut-accounts-trips'].value = 'yes';
+    paint();
+    ok(ids['ut-accounts-list'].children[0].innerHTML.includes('Denver P'), 'trip-plan filter keeps accounts with plans');
+    ids['ut-accounts-trips'].value = '';
+    ids['ut-accounts-sort'].value = 'points-desc';
+    paint();
+    const order = ids['ut-accounts-list'].children.map((card) => card.innerHTML);
+    ok(order[0].includes('Kay G') && order[1].includes('Denver P') && order[2].includes('Lira M'), 'points sort puts the highest first');
+    ids['ut-accounts-sort'].value = 'points-asc';
+    paint();
+    const low = ids['ut-accounts-list'].children.map((card) => card.innerHTML);
+    ok(low[0].includes('Lira M') && low[2].includes('Kay G'), 'points sort can put the lowest first');
+    ids['ut-accounts-q'].value = '';
+    ids['ut-accounts-sort'].value = 'joined-desc';
+    paint();
+    ok(ids['ut-accounts-count'].textContent === '526', 'an empty search restores the full account count');
+}
 
 if (failures.length) {
     console.error('verify-admin-telemetry FAILED:\n - ' + failures.join('\n - '));

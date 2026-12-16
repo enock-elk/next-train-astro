@@ -17191,11 +17191,11 @@ const Admin = {
                     </div>
                 </div>
                 <div id="ut-pane-accounts" role="tabpanel" class="ut-pane">
-                    <div class="flex justify-end px-1 mb-2">
-                        <button type="button" id="ut-accounts-refresh" class="shrink-0 text-[11px] font-semibold text-blue-600 dark:text-blue-400 px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800">Refresh</button>
-                    </div>
                     <div id="ut-accounts-banner" class="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-3 py-2.5 mb-2">
-                        <p class="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-300">Accounts</p>
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-300 pt-1">Accounts</p>
+                            <button type="button" id="ut-accounts-refresh" class="shrink-0 text-[11px] font-semibold text-blue-700 dark:text-blue-100 px-2.5 py-1 rounded-lg bg-white/80 dark:bg-blue-900/70 border border-blue-200 dark:border-blue-600">Refresh</button>
+                        </div>
                         <p id="ut-accounts-count" class="text-2xl font-black text-blue-800 dark:text-blue-200 leading-none mt-0.5">—</p>
                         <p id="ut-accounts-count-sub" class="text-[10px] text-blue-700/80 dark:text-blue-300/80 mt-1">People who created an account. Guests stay off this list.</p>
                     </div>
@@ -17231,12 +17231,29 @@ const Admin = {
                             <select id="ut-accounts-route" class="col-span-2 h-10 px-2 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white outline-none">
                                 <option value="">All routes</option>
                             </select>
+                            <select id="ut-accounts-email" class="h-10 px-2 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white outline-none">
+                                <option value="">Email: any</option>
+                                <option value="yes">Has an email</option>
+                                <option value="no">No email</option>
+                            </select>
+                            <select id="ut-accounts-whatsapp" class="h-10 px-2 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white outline-none">
+                                <option value="">WhatsApp: any</option>
+                                <option value="yes">Has WhatsApp</option>
+                                <option value="no">No WhatsApp</option>
+                            </select>
+                            <select id="ut-accounts-trips" class="col-span-2 h-10 px-2 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white outline-none">
+                                <option value="">Trip plans: any</option>
+                                <option value="yes">Has trip plans</option>
+                                <option value="no">No trip plans</option>
+                            </select>
                             <select id="ut-accounts-sort" class="col-span-2 h-10 px-2 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white outline-none">
                                 <option value="joined-desc">Sort: Joined, newest</option>
                                 <option value="joined-asc">Sort: Joined, oldest</option>
                                 <option value="created-desc">Sort: Account created, newest</option>
                                 <option value="created-asc">Sort: Account created, oldest</option>
                                 <option value="name">Sort: Name</option>
+                                <option value="points-desc">Sort: Points, highest</option>
+                                <option value="points-asc">Sort: Points, lowest</option>
                             </select>
                         </div>
                     </div>
@@ -17348,11 +17365,11 @@ const Admin = {
             const open = bodyEl.classList.toggle('hidden') === false;
             chev?.classList.toggle('-rotate-90', !open);
         });
-        ['ut-accounts-q', 'ut-accounts-region', 'ut-accounts-provider', 'ut-accounts-route', 'ut-accounts-sort'].forEach((id) => {
+        ['ut-accounts-q', 'ut-accounts-region', 'ut-accounts-provider', 'ut-accounts-route', 'ut-accounts-email', 'ut-accounts-whatsapp', 'ut-accounts-trips', 'ut-accounts-sort'].forEach((id) => {
             document.getElementById(id)?.addEventListener('input', () => Admin.paintAccountDirectory());
             document.getElementById(id)?.addEventListener('change', () => Admin.paintAccountDirectory());
         });
-        ['ut-accounts-region', 'ut-accounts-provider', 'ut-accounts-route', 'ut-accounts-sort', 'shadow-ban-default-mode'].forEach((id) => {
+        ['ut-accounts-region', 'ut-accounts-provider', 'ut-accounts-route', 'ut-accounts-email', 'ut-accounts-whatsapp', 'ut-accounts-trips', 'ut-accounts-sort', 'shadow-ban-default-mode'].forEach((id) => {
             Admin.bindPremiumSelect(document.getElementById(id));
         });
         document.getElementById('ad-refresh-btn')?.addEventListener('click', () => Admin.fetchAccountDeletions());
@@ -17651,6 +17668,9 @@ const Admin = {
             const region = String(document.getElementById('ut-accounts-region')?.value || '');
             const provider = String(document.getElementById('ut-accounts-provider')?.value || '');
             const route = String(document.getElementById('ut-accounts-route')?.value || '');
+            const emailFilter = String(document.getElementById('ut-accounts-email')?.value || '');
+            const whatsappFilter = String(document.getElementById('ut-accounts-whatsapp')?.value || '');
+            const tripsFilter = String(document.getElementById('ut-accounts-trips')?.value || '');
             const routeSelect = document.getElementById('ut-accounts-route');
             const routeName = (id) => {
                 const known = (typeof ROUTES !== 'undefined' && ROUTES[id]) ? ROUTES[id] : null;
@@ -17681,17 +17701,35 @@ const Admin = {
                 if (provider === 'other' && knownProviders.has(String(row.provider || ''))) return false;
                 if (provider && provider !== 'other' && row.provider !== provider) return false;
                 if (route && row.lastRouteId !== route) return false;
+                const hasEmail = !!String(row.email || '').trim();
+                const hasWhatsApp = (row.phones || []).length > 0;
+                if (emailFilter === 'yes' && !hasEmail) return false;
+                if (emailFilter === 'no' && hasEmail) return false;
+                if (whatsappFilter === 'yes' && !hasWhatsApp) return false;
+                if (whatsappFilter === 'no' && hasWhatsApp) return false;
+                if (tripsFilter === 'yes' && !row.hasTrips) return false;
+                if (tripsFilter === 'no' && row.hasTrips) return false;
                 return true;
             });
+            const filtering = !!(q || (region && region !== '') || (provider && provider !== '') || route || emailFilter || whatsappFilter || tripsFilter);
+            const insightRows = filtering ? filtered : rows;
             const byNumber = (key, dir) => (a, b) => ((Number(a[key]) || 0) - (Number(b[key]) || 0)) * dir;
             if (sortKey === 'joined-asc') filtered.sort(byNumber('joinedAt', 1));
             else if (sortKey === 'created-desc') filtered.sort(byNumber('accountCreatedAt', -1));
             else if (sortKey === 'created-asc') filtered.sort(byNumber('accountCreatedAt', 1));
             else if (sortKey === 'name') filtered.sort((a, b) => String(a.displayName || '').localeCompare(String(b.displayName || '')));
+            else if (sortKey === 'points-desc' || sortKey === 'points-asc') {
+                const dir = sortKey === 'points-asc' ? 1 : -1;
+                filtered.sort((a, b) => {
+                    const diff = ((Number(a.points) || 0) - (Number(b.points) || 0)) * dir;
+                    if (diff) return diff;
+                    return String(a.displayName || '').localeCompare(String(b.displayName || ''));
+                });
+            }
             else filtered.sort(byNumber('joinedAt', -1));
             const tally = { GP: 0, WC: 0, KZN: 0, EC: 0, none: 0 };
             const signIn = { google: 0, email: 0, facebook: 0, apple: 0, other: 0 };
-            rows.forEach((row) => {
+            insightRows.forEach((row) => {
                 if (tally[row.region] != null && row.region) tally[row.region] += 1;
                 else tally.none += 1;
                 const key = row.provider === 'google.com' ? 'google'
@@ -17703,17 +17741,17 @@ const Admin = {
             });
             const countEl = document.getElementById('ut-accounts-count');
             const subEl = document.getElementById('ut-accounts-count-sub');
+            const directoryTotal = Number.isFinite(Admin._accountTotal) ? Admin._accountTotal : rows.length;
             if (countEl) {
-                const total = Number.isFinite(Admin._accountTotal) ? Admin._accountTotal : filtered.length;
-                countEl.textContent = rows.length ? String(total) : '0';
+                countEl.textContent = !rows.length ? '0' : String(filtering ? filtered.length : directoryTotal);
             }
             if (subEl) {
-                const total = Number.isFinite(Admin._accountTotal) ? Admin._accountTotal : rows.length;
+                const matches = filtered.length === 1 ? 'match' : 'matches';
                 subEl.textContent = !rows.length
                     ? 'People who created an account. Guests stay off this list.'
-                    : (filtered.length === rows.length
-                        ? `${total} account${total === 1 ? '' : 's'}`
-                        : `${filtered.length} of ${total} shown`);
+                    : (filtering
+                        ? `${filtered.length} ${matches} in ${directoryTotal} account${directoryTotal === 1 ? '' : 's'}`
+                        : `${directoryTotal} account${directoryTotal === 1 ? '' : 's'}`);
             }
             const regionsEl = document.getElementById('ut-accounts-regions');
             if (regionsEl) {

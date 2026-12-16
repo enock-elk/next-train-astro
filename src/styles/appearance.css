@@ -4010,15 +4010,48 @@ html.dark .ut-card { background: #111827; border-color: rgba(255, 255, 255, 0.08
 .ut-fact {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.75rem;
   width: 100%;
-  padding: 0.7rem 0.85rem;
+  min-width: 0;
+  padding: 0.75rem 0.85rem;
   border: 0;
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
   background: transparent;
   text-align: left;
   color: inherit;
   text-decoration: none;
+}
+.ut-fact-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+.ut-fact .ut-k,
+.ut-hero-route .ut-k {
+  display: block;
+}
+.ut-fact .ut-v,
+.ut-fact .ut-mono,
+.ut-hero-route .ut-v {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ut-fact .ut-chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 html.dark .ut-fact { border-bottom-color: rgba(255, 255, 255, 0.08); }
 .ut-card > .ut-fact:last-child { border-bottom: 0; }

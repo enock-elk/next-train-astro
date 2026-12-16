@@ -15809,7 +15809,7 @@ const Admin = {
                     const ban = event.target.closest?.('.cm-shadow-ban');
                     if (ban) {
                         event.preventDefault();
-                        await Admin.applyShadowBan(ban.dataset.uid);
+                        await Admin.applyShadowBan(ban.dataset.uid, { source: 'community' });
                     }
                 };
                 const mqScroll = document.getElementById('mq-thread-scroll');
@@ -16360,10 +16360,27 @@ const Admin = {
                 modal.className = 'fixed inset-0 bg-black/80 z-[210] hidden flex items-center justify-center p-4 backdrop-blur-sm';
                 document.body.appendChild(modal);
             }
+            const banReasons = [
+                { id: 'community', label: 'Community violation' },
+                { id: 'spam', label: 'Spam or advertising' },
+                { id: 'harassment', label: 'Harassment or threats' },
+                { id: 'impersonation', label: 'Impersonating someone' },
+                { id: 'scam', label: 'Scam or a misleading link' },
+                { id: 'false-reports', label: 'Repeated false reports' },
+                { id: 'custom', label: 'Other reason' },
+            ];
+            const reasonDefault = opts.source === 'community' ? 'community' : '';
             modal.innerHTML = `
                 <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-sm p-5 border border-gray-200 dark:border-gray-700">
                     <h3 class="text-base font-black text-gray-900 dark:text-white mb-1">Shadow ban user</h3>
                     <p class="text-[11px] text-gray-500 dark:text-gray-400 mb-3 font-mono break-all">${uid}</p>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1" for="admin-ban-reason">Reason</label>
+                    <select id="admin-ban-reason" class="w-full p-2.5 rounded-xl bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-sm mb-3">
+                        <option value="">Choose a reason</option>
+                        ${banReasons.map((reason) => `<option value="${reason.id}" ${reason.id === reasonDefault ? 'selected' : ''}>${reason.label}</option>`).join('')}
+                    </select>
+                    <label id="admin-ban-custom-label" class="hidden block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1" for="admin-ban-custom">Custom reason</label>
+                    <textarea id="admin-ban-custom" maxlength="160" rows="2" class="hidden w-full p-2.5 rounded-xl bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-sm mb-3" placeholder="What should we remember?"></textarea>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">Duration</label>
                     <select id="admin-ban-duration" class="w-full p-2.5 rounded-xl bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-sm mb-3">
                         ${durations.map((d, i) => `<option value="${i}" ${d.ms === 86400000 ? 'selected' : ''}>${d.label}</option>`).join('')}
@@ -16388,8 +16405,25 @@ const Admin = {
                     : defaultModeEl.value;
                 if ([...banModeEl.options].some((o) => o.value === preferred)) banModeEl.value = preferred;
             }
+            const reasonEl = document.getElementById('admin-ban-reason');
+            const customEl = document.getElementById('admin-ban-custom');
+            const customLabel = document.getElementById('admin-ban-custom-label');
+            const syncCustom = () => {
+                const custom = reasonEl?.value === 'custom';
+                customEl?.classList.toggle('hidden', !custom);
+                customLabel?.classList.toggle('hidden', !custom);
+            };
+            reasonEl?.addEventListener('change', syncCustom);
+            syncCustom();
             document.getElementById('admin-ban-cancel').onclick = () => { modal.classList.add('hidden'); resolve(null); };
             document.getElementById('admin-ban-confirm').onclick = () => {
+                const reasonId = reasonEl?.value || '';
+                const preset = banReasons.find((reason) => reason.id === reasonId);
+                let reason = preset && reasonId !== 'custom' ? preset.label : String(customEl?.value || '').trim().slice(0, 160);
+                if (!reasonId || !reason) {
+                    if (typeof showToast === 'function') showToast(reasonId === 'custom' ? 'Write the reason' : 'Choose a reason', 'error');
+                    return;
+                }
                 const idx = parseInt(document.getElementById('admin-ban-duration').value, 10) || 0;
                 const modeEl = document.getElementById('admin-ban-mode');
                 const mode = (typeof trustNormalizeShadowBanMode === 'function')
@@ -16397,7 +16431,7 @@ const Admin = {
                     : (modeEl?.value || 'offline');
                 modal.classList.add('hidden');
                 const duration = durations[idx] || durations[durations.length - 1];
-                resolve({ ...duration, mode });
+                resolve({ ...duration, mode, reason, reasonId });
             };
         });
         if (!choice) return false;
@@ -16425,6 +16459,7 @@ const Admin = {
                     [`${basePath}/shadowBannedUntil.json`, until],
                     [`${basePath}/shadowBannedAt.json`, now],
                     [`${basePath}/shadowBanMode.json`, banMode],
+                    [`${basePath}/shadowBanReason.json`, String(choice.reason || '').slice(0, 160)],
                 ];
                 if (Admin.currentUser?.uid) {
                     paths.push([`${basePath}/shadowBannedBy.json`, Admin.currentUser.uid]);
@@ -16441,6 +16476,19 @@ const Admin = {
             };
             // Always write users/{uid}/flags (works for Firebase uid OR device-id stub keys)
             await putFlag(`users/${encodeURIComponent(uid)}/flags`);
+            let accountUid = String(opts.accountUid || '').trim();
+            if (!accountUid && deviceId) {
+                try {
+                    const linkedRes = await fetch(`${dynamicEndpoint}devices/${encodeURIComponent(deviceId)}/uid.json?auth=${secret}`);
+                    if (linkedRes.ok) {
+                        const linked = await linkedRes.json();
+                        if (typeof linked === 'string') accountUid = linked.trim();
+                    }
+                } catch { /* the device row still has the reason */ }
+            }
+            if (accountUid && accountUid !== uid) {
+                await putFlag(`users/${encodeURIComponent(accountUid)}/flags`);
+            }
             // Also stamp device path so guest devices are blocked even before account link
             if (deviceId) {
                 await putFlag(`devices/${encodeURIComponent(deviceId)}/flags`);
@@ -16460,6 +16508,7 @@ const Admin = {
                         until,
                         mode: banMode,
                         bannedAt: now,
+                        reason: String(choice.reason || '').slice(0, 160),
                         source,
                         displayName: null,
                     }),
@@ -16507,6 +16556,7 @@ const Admin = {
                     [`${basePath}/shadowBanned.json`, false],
                     [`${basePath}/shadowBannedUntil.json`, 0],
                     [`${basePath}/shadowBanMode.json`, 'offline'],
+                    [`${basePath}/shadowBanReason.json`, null],
                 ]) {
                     const res = await fetch(`${dynamicEndpoint}${path}?auth=${secret}`, {
                         method: 'PUT',
@@ -18250,7 +18300,7 @@ const Admin = {
                                 { text: `Role: ${flags.role || 'user'}` },
                             ],
                         })}
-                        ${banned ? `<p class="ut-k">${Admin.commuterEsc(modeStr)}${untilStr && untilStr !== '-' ? ` · ${Admin.commuterEsc(untilStr)}` : ''}${bannedAtMs ? ` · since ${Admin.formatDate(bannedAtMs)}` : ''}${bannedBy ? ` · ${bannedBy}` : ''}</p>` : ''}
+                        ${banned ? `<p class="ut-k">${Admin.commuterEsc(modeStr)}${untilStr && untilStr !== '-' ? ` · ${Admin.commuterEsc(untilStr)}` : ''}${flags.shadowBanReason ? ` · ${Admin.commuterEsc(String(flags.shadowBanReason))}` : ''}${bannedAtMs ? ` · since ${Admin.formatDate(bannedAtMs)}` : ''}${bannedBy ? ` · ${bannedBy}` : ''}</p>` : ''}
                         ${(accountCreatedMs && joinedMs && Math.abs(accountCreatedMs - joinedMs) > 60000) || knownGender || (Number.isFinite(knownAge) && knownAge > 0) || (Number.isFinite(knownBirthYear) && knownBirthYear > 1900) ? `<div class="ut-card ut-pad ut-stats">${accountCreatedMs && joinedMs && Math.abs(accountCreatedMs - joinedMs) > 60000 ? stat('Account created', Admin.commuterEsc(Admin.sheetWhen(accountCreatedMs).date)) : ''}${knownGender ? stat('Gender', Admin.commuterEsc(knownGender)) : ''}${Number.isFinite(knownAge) && knownAge > 0 ? stat('Age', String(Math.floor(knownAge))) : ''}${!(Number.isFinite(knownAge) && knownAge > 0) && Number.isFinite(knownBirthYear) && knownBirthYear > 1900 ? stat('Birth year', String(Math.floor(knownBirthYear))) : ''}</div>` : ''}
                         ${linkedIds.length ? `<details class="ut-card ut-devices"><summary class="ut-row"><span class="flex-1">Linked devices</span><span class="ut-chip">${linkedIds.length}</span>${chevron}</summary><div class="ut-devices-list">${linkedIds.map((id) => `<p class="ut-mono">${Admin.commuterLabelHtml(id)}</p>`).join('')}</div></details>` : '<p class="ut-k">No linked devices</p>'}
                         <div>
@@ -18503,7 +18553,16 @@ const Admin = {
 
     bindCopyRows: (root) => {
         root?.querySelectorAll('[data-ut-copy]')?.forEach((button) => {
-            button.addEventListener('click', () => Admin.copyIdText(button.getAttribute('data-ut-copy')));
+            button.addEventListener('click', (event) => {
+                event.stopPropagation();
+                Admin.copyIdText(button.getAttribute('data-ut-copy'));
+            });
+        });
+        root?.querySelectorAll('[data-ut-toast]')?.forEach((button) => {
+            button.addEventListener('click', () => {
+                const full = button.getAttribute('data-ut-toast') || '';
+                if (full && typeof showToast === 'function') showToast(full, 'info', 4000);
+            });
         });
         root?.querySelectorAll('[data-ut-phone]')?.forEach((button) => {
             button.addEventListener('click', () => Admin.openPhoneActions(button.getAttribute('data-ut-phone')));
@@ -18552,7 +18611,10 @@ const Admin = {
             return digits.startsWith('27') ? `+${digits}` : digits;
         };
         const icon = (path) => `<span class="ut-hero-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg></span>`;
-        const fact = (glyph, label, value, extra = '') => `<div class="ut-fact">${icon(glyph)}<span class="min-w-0 flex-1"><span class="ut-k">${esc(label)}</span><span class="ut-v ut-ellipsis">${value}</span></span>${extra}</div>`;
+        const fact = (glyph, label, rawValue, extra = '') => {
+            const shown = esc(rawValue);
+            return `<div class="ut-fact">${icon(glyph)}<button type="button" class="ut-fact-main" data-ut-toast="${shown}"><span class="ut-k">${esc(label)}</span><span class="ut-v">${shown}</span>${extra}</button></div>`;
+        };
         const device = String(deviceId || '').trim();
         const account = String(accountId || '').trim();
         const route = String(routeLabel || '').trim();
@@ -18562,7 +18624,7 @@ const Admin = {
         }).join('');
         const subParts = [subtitle, showAlias ? aliasText : ''].filter(Boolean);
         const sub = subParts.join(' · ');
-        const idRow = (label, value) => `<div class="ut-fact"><span class="min-w-0 flex-1"><span class="ut-k">${esc(label)}</span><span class="ut-mono ut-ellipsis" title="${esc(value)}">${esc(value)}</span></span><button type="button" class="ut-chip" data-ut-copy="${esc(value)}">Copy</button></div>`;
+        const idRow = (label, value) => `<div class="ut-fact"><button type="button" class="ut-fact-main" data-ut-toast="${esc(value)}"><span class="ut-k">${esc(label)}</span><span class="ut-mono">${esc(value)}</span></button><button type="button" class="ut-chip" data-ut-copy="${esc(value)}">Copy</button></div>`;
         return `
             <div class="ut-hero">
                 <div class="ut-hero-top">
@@ -18576,17 +18638,17 @@ const Admin = {
                 </div>
                 <div class="ut-hero-route">
                     ${icon('<rect x="5" y="3" width="14" height="14" rx="3"></rect><path d="M5 11h14M8 21l2-4M16 21l-2-4"></path>')}
-                    <span class="min-w-0"><span class="ut-k">Route</span><span class="ut-v ut-ellipsis" title="${esc(route || 'No saved route')}">${esc(route || 'No saved route')}</span></span>
+                    <button type="button" class="ut-fact-main" data-ut-toast="${esc(route || 'No saved route')}"><span class="ut-k">Route</span><span class="ut-v">${esc(route || 'No saved route')}</span></button>
                 </div>
             </div>
-            ${mail.length || phone.length ? `<div class="ut-section"><p class="ut-lbl">Contact</p><div class="ut-card">${mail.map((value) => `<a class="ut-fact" href="mailto:${esc(value)}">${icon('<rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M4 7l8 6 8-6"></path>')}<span class="min-w-0"><span class="ut-k">Email</span><span class="ut-v ut-ellipsis">${esc(value)}</span></span></a>`).join('')}${phone.map((digits) => `<button type="button" class="ut-fact" data-ut-phone="${esc(digits)}">${icon('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A15 15 0 013 6a2 2 0 012-2z"></path>')}<span class="min-w-0"><span class="ut-k">Phone</span><span class="ut-v ut-ellipsis">${esc(phoneLabel(digits))}</span></span></button>`).join('')}</div></div>` : ''}
+            ${mail.length || phone.length ? `<div class="ut-section"><p class="ut-lbl">Contact</p><div class="ut-card">${mail.map((value) => `<a class="ut-fact" href="mailto:${esc(value)}">${icon('<rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M4 7l8 6 8-6"></path>')}<span class="ut-fact-main"><span class="ut-k">Email</span><span class="ut-v">${esc(value)}</span></span></a>`).join('')}${phone.map((digits) => `<button type="button" class="ut-fact" data-ut-phone="${esc(digits)}">${icon('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A15 15 0 013 6a2 2 0 012-2z"></path>')}<span class="ut-fact-main"><span class="ut-k">Phone</span><span class="ut-v">${esc(phoneLabel(digits))}</span></span></button>`).join('')}</div></div>` : ''}
             <div class="ut-section">
                 <p class="ut-lbl">Activity</p>
                 <div class="ut-card">
-                    ${fact('<rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M4 10h16M9 3v4M15 3v4"></path>', 'Joined', esc(joinedLine))}
-                    ${fact('<circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path>', 'Last activity', esc(lastLine), lastLabel ? `<span class="ut-chip">${esc(lastLabel)}</span>` : '')}
-                    ${fact('<rect x="7" y="3" width="10" height="18" rx="2.5"></rect><path d="M11 18h2"></path>', 'App version', esc(version || 'Not recorded'))}
-                    ${photoSetting ? fact('<circle cx="12" cy="9" r="3.5"></circle><path d="M5 20c1-4 4-5 7-5s6 1 7 5"></path>', 'Profile photo', esc(photoSetting)) : ''}
+                    ${fact('<rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M4 10h16M9 3v4M15 3v4"></path>', 'Joined', joinedLine)}
+                    ${fact('<circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path>', 'Last activity', lastLine, lastLabel ? `<span class="ut-chip">${esc(lastLabel)}</span>` : '')}
+                    ${fact('<rect x="7" y="3" width="10" height="18" rx="2.5"></rect><path d="M11 18h2"></path>', 'App version', version || 'Not recorded')}
+                    ${photoSetting ? fact('<circle cx="12" cy="9" r="3.5"></circle><path d="M5 20c1-4 4-5 7-5s6 1 7 5"></path>', 'Profile photo', photoSetting) : ''}
                 </div>
             </div>
             ${device || account ? `<div class="ut-section"><p class="ut-lbl">Identifiers</p><div class="ut-card">${device ? idRow('Phone ID', device) : ''}${account && account !== device ? idRow('Account', account) : ''}</div></div>` : ''}`;

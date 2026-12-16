@@ -3959,6 +3959,69 @@ html.dark .ut-search { background: #111827; border-color: #374151; color: #f8faf
 }
 html.dark .ut-card { background: #111827; border-color: rgba(255, 255, 255, 0.08); }
 .ut-profile { padding: 1rem; display: flex; flex-direction: column; gap: 0.85rem; }
+.ut-hero {
+  background: #101b3c;
+  color: #fff;
+  border-radius: 1.35rem;
+  padding: 1.15rem 1.05rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.ut-hero-top { display: flex; align-items: center; gap: 0.9rem; min-width: 0; }
+.ut-hero .ut-avatar {
+  width: 4.25rem;
+  height: 4.25rem;
+  background: #2646c9;
+  color: #fff;
+  border: 3px solid #3a4a7f;
+  font-size: 1.35rem;
+}
+.ut-hero-name { margin: 0; font-size: 1.45rem; font-weight: 800; line-height: 1.2; color: #fff; }
+.ut-hero-sub { margin: 0.15rem 0 0; font-size: 13px; line-height: 1.35; color: #b9c4e4; }
+.ut-hero .ut-chip-row { margin-top: 0.55rem; }
+.ut-hero .ut-chip { background: #2a3963; color: #d3dbf2; }
+.ut-hero .ut-chip-ok { background: #1c4a3b; color: #8be8bf; }
+.ut-hero .ut-chip-hot { background: #4a1c2a; color: #fda4af; }
+.ut-hero-route {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  background: #1b2a55;
+  border-radius: 1rem;
+  padding: 0.7rem 0.8rem;
+}
+.ut-hero-route .ut-k { color: #b9c4e4; }
+.ut-hero-route .ut-v { color: #fff; }
+.ut-hero-ic {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.7rem;
+  background: #eaf0ff;
+  color: #2646c9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.ut-hero-route .ut-hero-ic { background: transparent; color: #b9c4e4; width: 1.4rem; height: 1.4rem; }
+.ut-hero-ic svg { width: 1.05rem; height: 1.05rem; }
+.ut-section { display: flex; flex-direction: column; gap: 0.4rem; }
+.ut-fact {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+}
+html.dark .ut-fact { border-bottom-color: rgba(255, 255, 255, 0.08); }
+.ut-card > .ut-fact:last-child { border-bottom: 0; }
 .ut-profile-head { display: flex; align-items: center; gap: 0.85rem; }
 .ut-avatar {
   width: 3.5rem;

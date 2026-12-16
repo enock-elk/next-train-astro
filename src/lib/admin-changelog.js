@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.11': [
+        'The short user sheet and the full lookup use the same profile: name, route, contact, activity, and the phone and account ids. Account cards put points on the name and the region beside the route. A quick look from Feedback no longer fails on a missing identity, and that sheet has one pull-down mark. A quoted trip in Feedback uses the same rounded quote as Community. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.10': [
         'Appearance shows Classic, Earthy, Midnight, and Signal together. The chosen pack is a ring and a check. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

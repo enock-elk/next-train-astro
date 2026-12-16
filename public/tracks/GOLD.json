@@ -1,6 +1,6 @@
 {
   "branch": "map-gold",
-  "frozenAt": "2abff351674d10feb3bf8b2cf4836d52389b7078",
+  "frozenAt": "51f04f7cefd639282a673d7a557bf23fb6ee4c32",
   "version": "V9_09.20.11",
   "note": "Gold snapshot: the full map opened from an SEO page starts with the lines list open. The preview stays closed. Rail geometry, station pins, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
   "files": {

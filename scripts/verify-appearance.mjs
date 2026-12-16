@@ -228,6 +228,7 @@ assert(chrome.includes('Never use five-tap unlock'), 'admin chrome is not five-t
 
 const layout = readFileSync(new URL('../src/layouts/Layout.astro', import.meta.url), 'utf8');
 assert(layout.includes('calc(var(--nt-nav-h, 4rem) + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)) + 0.75rem)'), 'board padding clears the nav plus the safe area');
+assert(layout.includes('html.nt-google-translate body.nav-bottom'), 'Google Translate keeps the bottom nav on the visible edge');
 assert(layout.includes('window.ntCartoVoyagerUrl'), 'Layout exposes optional CARTO Voyager URL helper');
 assert(layout.includes('PUBLIC_CARTO_API_KEY'), 'Layout reads PUBLIC_CARTO_API_KEY');
 assert(layout.includes('html.nt-onboarding #bottom-nav'), 'Welcome hides the bottom bar');

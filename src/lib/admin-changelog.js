@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.13': [
+        'Google Translate shifts the page down and the shell clips the bottom bar. On translate.goog, and when the page is marked translated, the bar is fixed to the visible bottom and the board keeps room for it. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.12': [
         'User sheet rows keep a space between the label and the value. A long value ends in an ellipsis, and a tap toasts the full text. A ban needs a reason. Community starts on Community violation. Other opens a short note. The reason is written on that user id, and on the account when this phone is linked to one. One small device read only when the account id is not already known. No commuter What\'s New. forceShow stays false.',
     ],

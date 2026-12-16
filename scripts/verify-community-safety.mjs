@@ -171,6 +171,11 @@ assert.match(community, /openAdminChangelogLookup/, 'the community build opens t
 assert.match(community, /if \(!isAdminAuthed\(\)\) return ''/, 'commuters do not see the community version chip');
 assert.match(community, /users\/\$\{encodeURIComponent\(uid\)\}\/appVersion\.json/, 'a post with no build falls back to the account version');
 assert.match(community, /account_directory\/\$\{encodeURIComponent\(uid\)\}\/appVersion\.json/, 'an empty account build falls back to the directory');
+assert.match(community, /function queueMessageVersions/, 'a missing build is read from the message itself');
+assert.match(community, /posts\/\$\{encodeURIComponent\(postId\)\}\/appVersion\.json/, 'that read is the version field, not the message body');
+assert.match(community, /if \(!isAdminAuthed\(\) \|\| !routeId\) return;/, 'a commuter does not read a missing build');
+assert.match(community, /kept\.appVersion = cleanAppVersion\(other\.appVersion\)/, 'a duplicate send keeps the copy that has the build');
+assert.match(community, /previousById/, 'a live update keeps a build the phone already resolved');
 assert.match(community, /easeCommunityScroll/, 'a quoted message eases into view');
 assert.match(community, /showToast\('Sending', 'info', 1800, '', \{ action: true \}\)/, 'posting shows a Sending toast on every send');
 assert.match(community, /defaultRouteId/, 'a community message stores the default route');

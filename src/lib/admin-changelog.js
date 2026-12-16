@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.14': [
+        'An operator Community name shows the build stored on that message, including a follow-up message from the same person. When the copy on this phone has no build, it reads that one field on the message, once, and paints the chip. It does not download the message again. A duplicate send keeps the copy that has the build. A commuter does not read it. No timer. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.13': [
         'Google Translate shifts the page down and the shell clips the bottom bar. On translate.goog, and when the page is marked translated, the bar is fixed to the visible bottom and the board keeps room for it. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

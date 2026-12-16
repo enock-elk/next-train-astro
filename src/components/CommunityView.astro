@@ -804,7 +804,7 @@
     justify-content: space-between;
     gap: 0.5rem;
     width: max(100%, max-content);
-    min-width: 0;
+    min-width: min(100%, max-content);
     padding: 0.4rem 0.75rem 0;
     font-size: 0.75rem;
     font-weight: 700;
@@ -820,10 +820,12 @@
     white-space: nowrap;
   }
   .community-bubble-name-row .fb-version-chip {
-    flex: 0 0 auto;
+    flex: none;
     margin-left: 0.35rem;
     font-size: 0.65rem;
     line-height: 1.2;
+    color: inherit;
+    white-space: nowrap;
   }
   .community-bubble-name-row .community-bubble-marks {
     margin-left: auto;

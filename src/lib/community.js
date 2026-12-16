@@ -673,7 +673,13 @@ function dedupeFeedPosts(list) {
             return;
         }
         const prev = out[hit];
-        if ((prev.pendingSend && !p.pendingSend) || (!prev.postId && p.postId)) out[hit] = p;
+        const preferNext = (prev.pendingSend && !p.pendingSend) || (!prev.postId && p.postId);
+        const kept = preferNext ? p : prev;
+        const other = preferNext ? prev : p;
+        if (!cleanAppVersion(kept.appVersion) && cleanAppVersion(other.appVersion)) {
+            kept.appVersion = cleanAppVersion(other.appVersion);
+        }
+        out[hit] = kept;
     });
     return out;
 }
@@ -885,6 +891,12 @@ function flushLivePosts(routeId) {
     cachedFeedPosts.forEach((old) => {
         const now = merged.find((row) => String(row?.postId) === String(old?.postId));
         if (old && now && !isCommunityTombstone(old) && isCommunityTombstone(now)) noteDeletedOwnPost(old);
+    });
+    const previousById = new Map(cachedFeedPosts.map((row) => [String(row?.postId || ''), row]));
+    merged.forEach((row) => {
+        if (cleanAppVersion(row?.appVersion)) return;
+        const kept = cleanAppVersion(previousById.get(String(row?.postId || ''))?.appVersion);
+        if (kept) row.appVersion = kept;
     });
     const liveIds = new Set(merged.map((row) => String(row?.postId || '')));
     let oldestLive = Infinity;
@@ -3376,6 +3388,51 @@ function queueAccountVersions(routeId, posts) {
     })();
 }
 
+const messageVersionPending = new Set();
+const messageVersionDone = new Set();
+
+/**
+ * The copy on this phone can lack the build the message stored.
+ * One public read of that field, once per message, operators only.
+ * It does not download the message body.
+ */
+function queueMessageVersions(routeId, posts) {
+    if (!isAdminAuthed() || !routeId) return;
+    const need = [];
+    (posts || []).forEach((post) => {
+        const postId = String(post?.postId || '');
+        if (!postId || cleanAppVersion(post?.appVersion)) return;
+        if (messageVersionPending.has(postId) || messageVersionDone.has(postId)) return;
+        need.push(postId);
+    });
+    if (!need.length) return;
+    need.forEach((postId) => messageVersionPending.add(postId));
+    void (async () => {
+        let found = false;
+        await Promise.all(need.map(async (postId) => {
+            try {
+                const res = await fetch(
+                    `${DYNAMIC_BASE_URL}route_community/${encodeURIComponent(routeId)}/posts/${encodeURIComponent(postId)}/appVersion.json`
+                );
+                const version = res.ok ? versionFromJson(await res.json()) : '';
+                messageVersionDone.add(postId);
+                if (!version) return;
+                cachedFeedPosts.forEach((post) => {
+                    if (String(post?.postId) !== postId || cleanAppVersion(post?.appVersion)) return;
+                    post.appVersion = version;
+                    found = true;
+                });
+            } catch {
+                messageVersionDone.add(postId);
+            } finally {
+                messageVersionPending.delete(postId);
+            }
+        }));
+        const openId = document.getElementById('community-route-select')?.value || '';
+        if (found && openId === routeId) applyFeedFilter(routeId);
+    })();
+}
+
 /** Operators only. Commuters keep the name, with no route, station, or handset. */
 function communityVersionChip(post, routeId) {
     if (!isAdminAuthed()) return '';
@@ -4277,8 +4334,8 @@ function renderPostCard(post, routeId, { grouped = false } = {}) {
     const photoURL = shown.photoURL || '';
     const emoji = shown.emoji || '';
     const displayName = shown.displayName || (isOwn ? 'You' : 'Passenger');
-    const versionChip = grouped ? '' : communityVersionChip(post, routeId);
-    const versionShown = grouped ? '' : versionForPost(post);
+    const versionChip = communityVersionChip(post, routeId);
+    const versionShown = versionForPost(post);
     const nameColor = nameColorFor(authorColorKey(post.uid, displayName));
     const replyTo = !tombstone && post.replyTo && typeof post.replyTo === 'object' ? post.replyTo : null;
     const quoteShown = replyTo
@@ -4308,7 +4365,9 @@ function renderPostCard(post, routeId, { grouped = false } = {}) {
     const marksSnap = shown.marks;
     const marksHtml = !grouped && marksSnap ? renderBubbleMarksHtml(marksSnap) : '';
     const nameHtml = grouped
-        ? ''
+        ? (versionChip
+            ? `<div class="community-bubble-name-row" style="color:${isOwn ? 'var(--nt-name-own)' : nameColor}">${versionChip}</div>`
+            : '')
         : `<div class="community-bubble-name-row" style="color:${isOwn ? 'var(--nt-name-own)' : nameColor}"><span class="community-bubble-name truncate">${escapeHTML(displayName)}</span>${versionChip}${marksHtml}</div>`;
 
     const stamp = escapeHTML([
@@ -4481,6 +4540,7 @@ function applyFeedFilter(routeId) {
 
     rememberRoomVersions(posts);
     queueAccountVersions(routeId, posts);
+    queueMessageVersions(routeId, posts);
     let html = '';
     let lastDate = '';
     let prevUid = '';

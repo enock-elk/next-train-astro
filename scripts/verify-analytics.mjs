@@ -136,6 +136,11 @@ if (!contentLayout.includes('region_id:')) {
     fail('seo_page_view must send region_id');
 }
 const mapPage = src('src/pages/map.astro');
+if (!contentLayout.includes("get('ga') === '0'")) {
+    fail('a ga=0 map must not send the automatic page view');
+}
+const mapTabFrame = src('src/components/MapView.astro');
+if (mapTabFrame.includes('ga=0')) fail('the in-app map tab must still send a page view');
 if (!mapPage.includes('trackSeo={false}')) fail('map.html must skip the SEO page event');
 if (mapPage.includes('seoPageType=')) fail('map.html must not pass seoPageType');
 const guidePage = src('src/pages/guide.astro');

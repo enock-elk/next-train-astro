@@ -289,6 +289,12 @@ if (capeMeta.length > 160) fail(`Cape Town route meta must stay within 160 chars
   if (!leafletMap.includes("previewParams.set('embed', '1')")) {
     fail('the SEO map preview must stay an embed');
   }
+  if (!leafletMap.includes("previewParams.set('ga', '0')")) {
+    fail('the SEO map preview must not send a page view');
+  }
+  if (leafletMap.includes("fullParams.set('ga'")) {
+    fail('the full SEO map must still send a page view');
+  }
   const faqLine = 'You can send a delay note. Sharing a trip location is optional.';
   if (!indexAstro.includes(faqLine)) {
     fail('homepage FAQ JSON-LD must include the delay-note sentence');

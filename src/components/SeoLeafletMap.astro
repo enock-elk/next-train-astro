@@ -27,6 +27,7 @@ if (lineIds.length) params.set('lines', lineIds.join(','));
 else if (linesAll && !routeId) params.set('lines', 'all');
 const previewParams = new URLSearchParams(params);
 previewParams.set('embed', '1');
+previewParams.set('ga', '0');
 const fullParams = new URLSearchParams(params);
 fullParams.set('legend', 'open');
 const previewSrc = withBase(`map.html?${previewParams.toString()}`);

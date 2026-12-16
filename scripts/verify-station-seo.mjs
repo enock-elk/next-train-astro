@@ -193,6 +193,8 @@ ok(buildStationQuickFacts(pretoria, ptaCards).length >= 4, 'Pretoria has several
 ok(buildStationMapPath(pretoria).includes('station=Pretoria'), 'map path focuses station');
 ok(buildStationMapPath(pretoria).includes('legend=open'), 'full station map opens the lines list');
 ok(buildStationMapPath(pretoria, { embed: true }).includes('embed=1'), 'preview map uses embed');
+ok(buildStationMapPath(pretoria, { embed: true }).includes('ga=0'), 'preview station map does not send a page view');
+ok(!buildStationMapPath(pretoria).includes('ga=0'), 'full station map still sends a page view');
 ok(!buildStationMapPath(pretoria, { embed: true }).includes('legend=open'), 'preview station map leaves the lines list closed');
 
 const mapApp = readFileSync(new URL('../public/js/map-app.js', import.meta.url), 'utf8');

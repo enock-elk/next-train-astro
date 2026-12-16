@@ -870,8 +870,10 @@ export function buildStationMapPath(station, { embed = false } = {}) {
     params.set('lat', String(station.coords.lat));
     params.set('lon', String(station.coords.lon));
   }
-  if (embed) params.set('embed', '1');
-  else params.set('legend', 'open');
+  if (embed) {
+    params.set('embed', '1');
+    params.set('ga', '0');
+  } else params.set('legend', 'open');
   return `map.html?${params.toString()}`;
 }
 

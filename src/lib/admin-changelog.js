@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.18': [
+        'The small map on a route, region, corridor, or station page no longer sends a page view. Opening the full map, opening the map page, and the map inside the app still count. No new database read. No timer. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.17': [
         'Public pages speak to you. The festive page no longer describes what commuters look up. The guide, home FAQ, route notes, and privacy text do the same. The status page drops the pitch lines. Opening the full map from an SEO page opens the lines list. The small preview stays closed. No new database read. No timer. No commuter What\'s New. forceShow stays false.',
     ],

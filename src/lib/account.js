@@ -187,6 +187,7 @@ export async function pushSignedInOps({ force = false, now = Date.now() } = {}) 
                     region: patch.region,
                     lastRouteId: patch.lastRouteId,
                     appVersion: patch.appVersion,
+                    lastSeenAt: patch.lastSeenAt,
                     updatedAt: now,
                 }
             );
@@ -532,13 +533,14 @@ function retainedNamesFrom(existing, ...extra) {
  * @param {{ customDisplayName?: string }} [opts]
  */
 export async function ensureUserProfile(user, opts = {}) {
-    if (!user || user.isAnonymous || !window.firebaseDb) return;
+    if (!user || user.isAnonymous || !window.firebaseDb) return false;
     const deviceId = getDeviceId();
     const userPath = `users/${user.uid}`;
     const now = Date.now();
     const refused = opts.customDisplayName ? refuseDisplayName(opts.customDisplayName) : { ok: true, name: '' };
     const customName = refused.ok ? refused.name : '';
 
+    let stamped = false;
     try {
         const deletedRecord = await restoreDeletedAccount(user);
         const snap = await window.firebaseDbGet(window.firebaseDbRef(window.firebaseDb, userPath));
@@ -617,6 +619,7 @@ export async function ensureUserProfile(user, opts = {}) {
                 prefs: localPrefs,
                 ...ops,
             });
+            stamped = true;
         } else {
             const patch = {
                 photoURL,
@@ -645,6 +648,7 @@ export async function ensureUserProfile(user, opts = {}) {
                 patch.trustScore = 0;
             }
             await window.firebaseDbUpdate(window.firebaseDbRef(window.firebaseDb, userPath), patch);
+            stamped = true;
 
             const remotePrefs = existing.prefs && typeof existing.prefs === 'object' ? existing.prefs : {};
             const hasCloudLook = !!(remotePrefs.updatedAt || remotePrefs.theme || remotePrefs.colourPack
@@ -688,6 +692,7 @@ export async function ensureUserProfile(user, opts = {}) {
                     region: ops.region,
                     lastRouteId: ops.lastRouteId,
                     appVersion: ops.appVersion,
+                    lastSeenAt: ops.lastSeenAt,
                     updatedAt: now,
                 }
             );
@@ -717,7 +722,9 @@ export async function ensureUserProfile(user, opts = {}) {
             chatDeviceId: pickCanonicalChatDeviceId({ [deviceId]: now }, deviceId),
             photoURL,
         });
+        return false;
     }
+    return stamped;
 }
 
 export async function updateAccountDisplayName(raw) {
@@ -812,8 +819,9 @@ export async function initAccount() {
                 m.switchMarksAccount(user.uid);
                 return m.hydrateRemoteMarks({ persist: true });
             }).catch(() => {});
-            await ensureUserProfile(user);
-            lastOpsWriteAt = Date.now();
+            const stamped = await ensureUserProfile(user);
+            if (stamped) lastOpsWriteAt = Date.now();
+            else pushSignedInOps({ force: true }).catch(() => {});
             bindSignedInOpsListeners();
         } else {
             import('./rider-marks.js').then((m) => m.switchMarksAccount(null)).catch(() => {});

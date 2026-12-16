@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.6': [
+        'A signed-in open writes last seen on the account row the profile save already updates, and on the directory row that save already updates. A failed save is no longer treated as done, so the next return to the app can write it. Coming back still waits a minute before another write. No timer. No new read. A signed-out visit does not write. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.5': [
         'Account search puts a phone mark under Feedback when a number is on file. Tap it to call or open WhatsApp. The short user sheet and the full lookup use one layout: name, contacts, route, phone id, account id, joined, last activity, and version. Each stays on one line. The lookup shows the saved route. No new commuter read. No commuter What\'s New. forceShow stays false.',
     ],

@@ -1143,6 +1143,8 @@ async function runKillswitchCheck() {
             console.warn('☢️ GUARDIAN NUKE found but performHardCacheClear is not ready. Will retry.');
             return false;
         }
+        showToast('Refreshing Next Train.', 'info', 4000, '', { force: true });
+        window.__ntNukeToldAt = Date.now();
         const cleared = await window.performHardCacheClear('system_killswitch');
         if (cleared !== true) {
             console.warn('☢️ GUARDIAN NUKE: cleanup did not finish. Will retry. Incoming version not applied yet.');

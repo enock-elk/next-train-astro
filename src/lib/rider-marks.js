@@ -1019,6 +1019,18 @@ export function syncRiderMarksUi(state = readMarks()) {
         }
         el.classList.remove('hidden');
     });
+    const nameMarks = document.getElementById('account-name-marks');
+    if (nameMarks) {
+        if (signedIn) {
+            nameMarks.innerHTML = renderBubbleMarksHtml({ points: Number(state.points) || 0, tier: tierForPoints(state.points).id });
+            nameMarks.hidden = false;
+            nameMarks.removeAttribute('hidden');
+        } else {
+            nameMarks.innerHTML = '';
+            nameMarks.hidden = true;
+            nameMarks.setAttribute('hidden', '');
+        }
+    }
     if (typeof window !== 'undefined' && typeof window.paintAccountPoints === 'function') {
         window.paintAccountPoints(state);
     }

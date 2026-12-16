@@ -266,6 +266,12 @@ const amenityQuestions = [
       if (submitBtn) submitBtn.disabled = true;
       if (statusEl) { statusEl.textContent = 'Sending…'; statusEl.classList.remove('hidden'); }
       const id = `rev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      let deviceId = '';
+      let accountUid = '';
+      try {
+        deviceId = String(localStorage.getItem('next_train_device_id') || '').trim();
+        accountUid = String(localStorage.getItem('authUid') || '').trim();
+      } catch { /* a review still sends without an id */ }
       const payload = {
         stationSlug: slug,
         stationName,
@@ -273,6 +279,8 @@ const amenityQuestions = [
         text: text.slice(0, 1200),
         displayName: displayName.slice(0, 80) || null,
         contact: contact.slice(0, 120) || null,
+        deviceId: deviceId.slice(0, 80) || null,
+        accountUid: accountUid.slice(0, 128) || null,
         amenities,
         status: 'pending',
         createdAt: Date.now(),

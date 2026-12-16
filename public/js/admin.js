@@ -4098,20 +4098,17 @@ const Admin = {
         };
         const body = document.getElementById('commuter-peek-body');
         try {
+            await Admin.ensureStationReviews();
             const peek = await Admin.collectCommuterPeek(did, linkedId);
             if (!body.isConnected) return;
             const esc = Admin.commuterEsc;
             const heading = peek.alias || peek.displayName || did;
             const joinedLabel = peek.joinedMs ? Admin.formatDate(peek.joinedMs) : 'unknown';
-            const emails = peek.contacts.emails || [];
-            const phones = peek.contacts.phones || [];
-            const contactParts = [];
-            if (emails.length) {
-                contactParts.push(`<span class="block text-[9px] font-black uppercase tracking-wider text-gray-400">Email</span>${emails.map((em) => esc(em)).join('<br>')}`);
-            }
-            if (phones.length) {
-                contactParts.push(`<span class="block text-[9px] font-black uppercase tracking-wider text-gray-400${emails.length ? ' mt-1' : ''}">Phone</span>${phones.map((ph) => esc(ph)).join('<br>')}`);
-            }
+            const contacts = Admin.mergeReviewContacts(peek.contacts, peek.linkedIds || [did], peek.email);
+            const sideContacts = Admin.profileContactsHtml(
+                [peek.email, ...(contacts.emails || [])],
+                contacts.phones || [],
+            );
             const titleEl = document.getElementById('commuter-peek-title');
             if (titleEl) {
                 titleEl.textContent = peek.alias || peek.displayName || 'User';
@@ -4134,10 +4131,10 @@ const Admin = {
                             ${Admin.adminAvatarHtml(peek.photoURL, initial)}
                             <div class="min-w-0 flex-1">
                                 <p class="ut-profile-name">${esc(heading)}</p>
-                                ${peek.email ? `<p class="ut-profile-email">${esc(peek.email)}</p>` : ''}
                                 ${peek.alias ? `<p class="ut-k">Alias ${esc(peek.alias)}</p>` : '<p class="ut-k">No feedback alias</p>'}
                                 ${(peek.earlierNames || []).length ? `<p class="ut-k">Earlier names ${peek.earlierNames.map((name) => esc(name)).join(', ')}</p>` : ''}
                             </div>
+                            ${sideContacts}
                         </div>
                         <div class="ut-id-row">
                             <span class="ut-mono">${esc(did)}</span>
@@ -4150,7 +4147,6 @@ const Admin = {
                             <div><div class="ut-k">Joined</div><div class="ut-v">${esc(joinedLabel)}</div></div>
                             <div><div class="ut-k">Route</div><div class="ut-v">${routeLabel ? esc(routeLabel) : '<span class="ut-k">None</span>'}</div></div>
                         </div>
-                        ${contactParts.length ? `<div><div class="ut-k">Contacts</div><div class="ut-v">${contactParts.join('')}</div></div>` : ''}
                     </div>
                     <div>
                         <p class="ut-lbl">Activity</p>
@@ -4371,9 +4367,14 @@ const Admin = {
             || deviceLooks[0]
             || '';
         const latestFeedback = feedbackItems.filter((i) => !i.isFromAdmin).sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0))[0] || null;
-        const contacts = chatDevice && typeof Admin.collectFeedbackContacts === 'function'
-            ? Admin.collectFeedbackContacts(chatDevice)
-            : { emails: [], phones: [] };
+        await Admin.ensureStationReviews();
+        const gathered = { emails: [], phones: [] };
+        deviceLooks.forEach((did) => {
+            const found = Admin.collectFeedbackContacts(did);
+            (found.emails || []).forEach((item) => gathered.emails.push(item));
+            (found.phones || []).forEach((item) => gathered.phones.push(item));
+        });
+        const contacts = Admin.mergeReviewContacts(gathered, ids, accountEmail);
 
         let tripLast = 0;
         let tripRegion = '';
@@ -11583,7 +11584,6 @@ const Admin = {
                                     <span class="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 uppercase">${dayLabel}</span>
                                     <span class="text-[9px] text-gray-400 font-mono">${timeLabel}</span>
                                     <span class="text-[9px] text-gray-400 font-mono">Last: ${dateStr}</span>
-                                    ${versionChips}
                                 </div>
                             </div>
                             <div class="flex flex-col items-stretch shrink-0 gap-1.5 ml-2 min-w-[4.5rem]">
@@ -17128,8 +17128,9 @@ const Admin = {
                     <button type="button" id="ut-tab-deletions" role="tab" aria-selected="false" class="ut-tab flex-1 text-[10px] font-black uppercase tracking-wider py-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200">Deletions</button>
                 </div>
                 <div id="ut-pane-bans" role="tabpanel" class="ut-pane hidden">
-                    <div id="shadow-ban-default-body" class="mb-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 p-3 space-y-2">
-                        <p class="text-sm font-semibold text-gray-900 dark:text-white">Default ban mode</p>
+                    <details id="shadow-ban-default-body" class="mb-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40">
+                        <summary class="cursor-pointer list-none px-3 py-3 text-[15px] font-semibold text-gray-900 dark:text-white">Default ban mode</summary>
+                        <div class="px-3 pb-3 space-y-2">
                         <p class="text-[13px] leading-snug text-gray-500 dark:text-gray-400">This fills the ban dialog. Each ban still keeps its own mode.</p>
                         <select id="shadow-ban-default-mode" class="w-full h-11 px-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-sm text-gray-900 dark:text-white outline-none">
                             <option value="offline">Fake offline / lie-fi</option>
@@ -17139,7 +17140,8 @@ const Admin = {
                             <option value="warning">Warning (visible)</option>
                         </select>
                         <button type="button" id="shadow-ban-default-save" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm focus:outline-none">Save default mode</button>
-                    </div>
+                        </div>
+                    </details>
                     <div class="flex items-center justify-between gap-2 mb-2 px-1">
                         <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Active shadow bans</span>
                         <button type="button" id="ut-bans-refresh" class="text-[10px] font-bold text-blue-600 dark:text-blue-400 px-2 py-1 rounded-lg bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800">Refresh</button>
@@ -18199,10 +18201,13 @@ const Admin = {
                                 ${Admin.adminAvatarHtml(user.photoURL, initial)}
                                 <div class="min-w-0 flex-1">
                                     <p class="ut-profile-name">${heading}</p>
-                                    <p class="ut-profile-email">${accountEmailHtml}</p>
                                     ${profile.alias && heading !== Admin.commuterEsc(profile.alias) ? `<p class="ut-k">Alias ${Admin.commuterEsc(profile.alias)}</p>` : ''}
                                     ${earlierNamesHtml ? `<p class="ut-k">Earlier names ${earlierNamesHtml}</p>` : ''}
                                 </div>
+                                ${Admin.profileContactsHtml(
+                                    [accountEmailRaw, ...(profile.contacts?.emails || [])],
+                                    profile.contacts?.phones || [],
+                                )}
                             </div>
                             <div class="ut-id-row">
                                 <span class="ut-mono">${Admin.commuterEsc(uid)}</span>
@@ -18222,7 +18227,6 @@ const Admin = {
                                 ${stat('Joined', Admin.commuterEsc(joinedLabel))}
                                 ${accountCreatedMs && joinedMs && Math.abs(accountCreatedMs - joinedMs) > 60000 ? stat('Account created', Admin.formatDate(accountCreatedMs)) : ''}
                                 ${(hintedDevice || deviceId) && (hintedDevice || deviceId) !== uid ? stat('Device', `<span class="ut-mono">${Admin.commuterEsc(hintedDevice || deviceId)}</span>`) : ''}
-                                ${contactHtml ? stat('Contacts', contactHtml) : ''}
                                 ${legalValue ? stat(Admin.commuterEsc(legalLabel), Admin.commuterEsc(legalValue)) : ''}
                                 ${knownGender ? stat('Gender', Admin.commuterEsc(knownGender)) : ''}
                                 ${Number.isFinite(knownAge) && knownAge > 0 ? stat('Age', String(Math.floor(knownAge))) : ''}
@@ -18266,7 +18270,7 @@ const Admin = {
                             <p class="ut-lbl">Moderation</p>
                             <div class="ut-card">
                                 ${rowBtn('ut-ban-btn', 'Shadow ban', 'ut-row-danger')}
-                                ${banned ? rowBtn('ut-lift-btn', 'Lift ban') : '<button type="button" id="ut-lift-btn" class="ut-row" disabled><span class="flex-1 flex flex-col"><span>Lift ban</span><span class="ut-k">No active ban</span></span></button>'}
+                                ${banned ? rowBtn('ut-lift-btn', 'Lift ban') : '<button type="button" id="ut-lift-btn" class="ut-row" disabled><span class="flex-1">Lift ban</span></button>'}
                                 ${!user._isDeviceStub && !user._deletedAccount ? rowBtn('ut-delete-account', 'Delete account', 'ut-row-danger') : ''}
                             </div>
                         </div>
@@ -18432,6 +18436,88 @@ const Admin = {
         if (Admin.feedbackAttachmentList(item).length) return true;
         const html = String(item.text || item.message || '');
         return /admin_attachments|View Attached PDF|<img[\s>/]|openLightbox/i.test(html);
+    },
+
+    profileContactsHtml: (emails, phones) => {
+        const esc = Admin.commuterEsc;
+        const mail = [];
+        const seenMail = new Set();
+        (emails || []).forEach((raw) => {
+            const value = String(raw || '').trim();
+            const key = value.toLowerCase();
+            if (!value.includes('@') || seenMail.has(key)) return;
+            seenMail.add(key);
+            mail.push(`<a class="ut-contact" href="mailto:${esc(value)}">${esc(value)}</a>`);
+        });
+        const phone = [];
+        const seenPhone = new Set();
+        (phones || []).forEach((raw) => {
+            const digits = String(raw || '').replace(/\D/g, '');
+            if (digits.length < 9 || seenPhone.has(digits)) return;
+            seenPhone.add(digits);
+            phone.push(`<a class="ut-contact" href="tel:+${esc(digits)}">${esc(digits)}</a>`);
+        });
+        const lines = [...mail, ...phone];
+        if (!lines.length) return '';
+        return `<div class="ut-profile-side">${lines.join('')}</div>`;
+    },
+
+    ensureStationReviews: async () => {
+        if (Admin._stationReviewContactLoaded) return;
+        Admin._stationReviewContactLoaded = true;
+        if (Array.isArray(Admin._stationReviewRows) && Admin._stationReviewRows.length) return;
+        try {
+            const secret = await Admin.getAuthKey();
+            if (!secret) return;
+            const endpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+            const res = await fetch(`${endpoint}station_reviews.json?auth=${encodeURIComponent(secret)}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            Admin._stationReviewRows = typeof ntAdminStationReviewRows === 'function'
+                ? ntAdminStationReviewRows(data)
+                : [];
+        } catch {
+            Admin._stationReviewRows = Admin._stationReviewRows || [];
+        }
+    },
+
+    mergeReviewContacts: (contacts, ids, accountEmail = '') => {
+        const out = {
+            emails: [...(contacts?.emails || [])],
+            phones: [...(contacts?.phones || [])],
+        };
+        const idSet = ids instanceof Set ? ids : new Set(ids || []);
+        const knownMail = new Set(out.emails.map((item) => String(item).trim().toLowerCase()));
+        const knownPhone = new Set(out.phones.map((item) => String(item).replace(/\D/g, '')));
+        const account = String(accountEmail || '').trim().toLowerCase();
+        if (account.includes('@') && !knownMail.has(account)) {
+            knownMail.add(account);
+            out.emails.unshift(accountEmail.trim());
+        }
+        const addContact = (raw) => {
+            const value = String(raw || '').trim();
+            if (!value) return;
+            if (value.includes('@')) {
+                const key = value.toLowerCase();
+                if (knownMail.has(key)) return;
+                knownMail.add(key);
+                out.emails.push(value);
+                return;
+            }
+            const digits = value.replace(/\D/g, '');
+            if (digits.length < 9 || knownPhone.has(digits)) return;
+            knownPhone.add(digits);
+            out.phones.push(digits);
+        };
+        (Admin._stationReviewRows || []).forEach((row) => {
+            if (!row) return;
+            const who = String(row.uid || row.accountUid || row.deviceId || '').trim();
+            if (!who || !idSet.has(who)) return;
+            addContact(row.contact);
+            addContact(row.email);
+            addContact(row.phone);
+        });
+        return out;
     },
 
     collectFeedbackContacts: (deviceId) => {

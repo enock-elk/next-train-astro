@@ -314,7 +314,10 @@ import { withBase } from '../lib/config.js';
                             <img id="account-modal-avatar-img" class="hidden h-full w-full object-cover" alt="" referrerpolicy="no-referrer">
                             <span id="account-modal-avatar-letter" class="select-none"></span>
                         </span>
-                        <span id="account-modal-display-name" class="relative mt-3 block truncate text-[26px] font-bold tracking-tight text-gray-900 dark:text-white leading-tight">Passenger</span>
+                        <span class="relative mt-3 flex items-center justify-center gap-1.5 min-w-0 px-6">
+                            <span id="account-modal-display-name" class="truncate text-[26px] font-bold tracking-tight text-gray-900 dark:text-white leading-tight">Passenger</span>
+                            <span id="account-name-marks" class="inline-flex shrink-0 items-center" hidden aria-label="Points"></span>
+                        </span>
                         <span id="account-modal-email" class="relative mt-1 block truncate text-[14px] font-normal text-gray-500 dark:text-gray-400"></span>
                         <span id="account-guest-note" class="relative mt-2 hidden block px-6 text-[13px] font-normal leading-snug text-gray-500 dark:text-gray-400">Sign in to sync and unlock features.</span>
                         <span id="account-edit-profile-pill" class="relative mt-3 inline-flex h-9 items-center rounded-full bg-[#4C8DFF] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(76,141,255,0.28)]">Edit profile</span>
@@ -324,7 +327,7 @@ import { withBase } from '../lib/config.js';
                     <div class="grid grid-cols-2 gap-3">
                         <button type="button" id="account-points-btn" class="rounded-2xl border border-black/[0.04] bg-white px-4 py-4 text-left shadow-[0_8px_24px_rgba(15,23,42,0.06)] focus:outline-none active:bg-[#f4f7ff] dark:border-white/10 dark:bg-[#1c1c1e] dark:active:bg-[#2c2c2e]">
                             <span class="block text-[12px] font-medium text-gray-500 dark:text-gray-400">Points</span>
-                            <span data-rider-marks class="mt-1 block truncate text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">Bronze · 0 points</span>
+                            <span class="mt-1 block truncate text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">See points</span>
                         </button>
                         <button type="button" id="account-passenger-type-btn" class="rounded-2xl border border-black/[0.04] bg-white px-4 py-4 text-left shadow-[0_8px_24px_rgba(15,23,42,0.06)] focus:outline-none active:bg-[#f4f7ff] dark:border-white/10 dark:bg-[#1c1c1e] dark:active:bg-[#2c2c2e]">
                             <span class="block text-[12px] font-medium text-gray-500 dark:text-gray-400">Passenger type</span>

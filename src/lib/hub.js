@@ -753,6 +753,7 @@ export async function performHardCacheClear(source = 'modal_confirm', { latestVe
             console.log(`🛡️ Guardian: Check for Updates — running ${APP_VERSION}, published ${incoming || 'unknown'}. Downloading the worker, then restart.`);
             showUpdateToast('Downloading the update…');
         }
+        if (source === 'check_updates') window.__ntUserUpdateAsked = true;
         const installed = await installIncomingServiceWorker();
         if (!installed.ok) {
             console.warn(`🛡️ Guardian: Incoming version ${incoming || APP_VERSION} NOT downloaded (${installed.reason}). Keeping ${APP_VERSION}.`);
@@ -764,7 +765,8 @@ export async function performHardCacheClear(source = 'modal_confirm', { latestVe
             return true;
         }
         showUpdateToast('Update ready. Opening it now.');
-        console.log(`🛡️ Guardian: Incoming version ${incoming || APP_VERSION} downloaded (${installed.reason}).`);
+        console.log(`🛡️ Guardian: Incoming version ${incoming || APP_VERSION} downloaded (${installed.reason}). Opening it now.`);
+        window.__ntPendingUpdateToken = Date.now();
         if (installed.reason === 'already_current' && incoming && isAppVersionNewer(incoming, APP_VERSION)) {
             console.warn(`🛡️ Guardian: Service worker still ${APP_VERSION} while published ${incoming}. Unsticking so Check for Updates can land one shell.`);
             await unstickStaleServiceWorker();
@@ -848,12 +850,15 @@ export async function performHardCacheClear(source = 'modal_confirm', { latestVe
         if (latestVersion) markLatestVersionToast();
         else markAppUpdatedToast();
     }
+    const nukeWait = policy.systemKillswitch
+        ? Math.min(3000, Math.max(0, 2200 - (Date.now() - (Number(window.__ntNukeToldAt) || Date.now()))))
+        : 500;
     if (policy.systemKillswitch) {
-        console.log('☢️ GUARDIAN NUKE: cleanup finished. Restarting in 500ms to implement the clean shell.');
+        console.log(`☢️ GUARDIAN NUKE: cleanup finished. Restarting in ${nukeWait}ms to implement the clean shell.`);
     }
     setTimeout(() => {
         reloadToApplyUpdate(policy.systemKillswitch ? 'killswitch' : 'cache_sync');
-    }, 500);
+    }, nukeWait);
     return true;
 }
 
@@ -898,6 +903,7 @@ export function showCacheClearWarning() {
             showUpdateToast(`You're on the latest version, ${APP_VERSION}.`);
             return;
         }
+        window.__ntUserUpdateAsked = true;
         await performHardCacheClear('check_updates', { latestVersion: false });
     });
 }

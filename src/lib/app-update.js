@@ -70,6 +70,13 @@ function welcomeScreenOpen() {
 
 export function reloadToApplyUpdate(reason = 'force_update') {
     const userAsked = reason === 'check_updates' || reason === 'cache_sync';
+    // This shell was just downloaded. Restarting after the first route pick
+    // throws the commuter back to the start for nothing.
+    if (!userAsked && typeof window !== 'undefined' && window.__ntFreshProfile) {
+        window.__ntForcedUpdateVersion = null;
+        console.log(`🛡️ Guardian: First visit keeps this shell (${reason}). No restart after the route is chosen.`);
+        return;
+    }
     if (!userAsked && welcomeScreenOpen()) {
         if (window.__ntWelcomeReloadWait) return;
         window.__ntWelcomeReloadWait = true;
@@ -721,6 +728,10 @@ export function bindAppUpdateLifecycle(registerSW) {
             const incomingVersion = report.version;
             const downloaded = true;
             const dumpAhead = isDumpAheadOfOrigin(report, APP_VERSION);
+            if (typeof window !== 'undefined' && window.__ntUserUpdateAsked) {
+                console.log(`🛡️ Guardian: Check for Updates already has ${incomingVersion || APP_VERSION}. Opening it now.`);
+                return;
+            }
             if (incomingVersion && isAppVersionNewer(incomingVersion, APP_VERSION) && FORCE_UPDATE_REQUIRED) {
                 if (dumpAhead) {
                     console.log(`🛡️ Guardian: Dump ${incomingVersion} is ahead of origin ${report.originVersion || 'unknown'} (running ${APP_VERSION}). Waiting SW is not that host shell. No toast.`);

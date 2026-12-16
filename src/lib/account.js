@@ -2684,7 +2684,11 @@ export function bindAccountUi() {
     document.getElementById('account-points-close')?.addEventListener('click', closePointsSheet);
     document.getElementById('account-points-overlay')?.addEventListener('click', closePointsSheet);
 
-    document.getElementById('account-profile-toggle')?.addEventListener('click', () => {
+    document.getElementById('account-profile-toggle')?.addEventListener('click', (event) => {
+        if (event.target?.closest?.('#account-name-marks')) {
+            openPointsSheet();
+            return;
+        }
         if ($account.get()?.status !== 'signed-in') {
             accountAuthFromHub = true;
             showAccountGuestScreen('signin');

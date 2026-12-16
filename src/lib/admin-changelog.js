@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.2': [
+        'Check for Updates opens the new copy as soon as it has downloaded. A service refresh says Refreshing Next Train, then restarts within a few seconds. The first route choice no longer restarts the app. The short user sheet and the full account sheet use one type scale, keep an email on one piece, and put saved emails and phone numbers on the right. Lift ban stays grey when there is no ban. Points sit beside the account name, with the same medal as Community. Default ban mode starts closed. Planner fail cards keep version numbers inside the card. The first time an operator opens a person, one read of station reviews adds a contact that already names that person. Later opens in the same Dev Hub reuse that read. No commuter read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.1': [
         'A live share places the train on the stop the phone is actually at. Sharing from Koedoespoort no longer reads as Mears Street, and how late or early the train is uses that place on the timetable. The diagram names that place. If GPS never arrives, the checks sheet says so and offers Try again, instead of staying on Starting checks. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

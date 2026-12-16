@@ -714,7 +714,7 @@ html.dark #route-subtitle-text {
   background-image: none !important;
   -webkit-background-clip: border-box !important;
   background-clip: border-box !important;
-  color: var(--nt-chrome-fg) !important;
+  color: var(--nt-primary) !important;
 }
 
 #app-header .seo-open-app {

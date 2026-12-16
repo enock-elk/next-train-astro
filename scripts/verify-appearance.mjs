@@ -68,8 +68,8 @@ assert(css.includes('--nt-chrome-nav: #ffffff'), 'Classic light nav is the white
 assert(!css.includes('--nt-chrome-nav: #163d96'), 'Classic light nav is not the old #163d96 bar');
 assert(css.includes('--nt-nav-fg: #2563eb'), 'Classic light active tab is the action blue');
 assert(css.includes('--nt-nav-fg-idle: #6b7280'), 'Classic light idle tabs are grey');
-assert(css.includes('--nt-chrome-fg: #0f172a'), 'Classic light header title is dark ink');
-assert(css.includes('color: var(--nt-chrome-fg) !important'), 'title uses --nt-chrome-fg (white on Classic light)');
+assert(css.includes('--nt-chrome-fg: #0f172a'), 'Classic light header ink stays dark for the day line and bell');
+assert(/#app-title\.header-title \{[^}]*color: var\(--nt-primary\) !important/.test(css), 'the Next Train name uses the pack primary');
 assert(css.includes('html[data-colour-pack="classic"] #bottom-nav'), 'Classic bottom-nav items use chrome tokens');
 assert(css.includes('--nt-chrome-header: #32302b'), 'Earthy dark header stays charcoal');
 assert(css.includes('--nt-chrome-nav: #0e0d0c'), 'Earthy dark nav is the near-black bar');

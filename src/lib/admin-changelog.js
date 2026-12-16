@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.3': [
+        'The Next Train name in the header uses the pack primary, the same colour as the buttons. Classic is blue. Midnight, Contrast, Signal, and Earthy use their own primary, in light and in dark. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.2': [
         'Check for Updates opens the new copy as soon as it has downloaded. A service refresh says Refreshing Next Train, then restarts within a few seconds. The first route choice no longer restarts the app. The short user sheet and the full account sheet use one type scale, keep an email on one piece, and put saved emails and phone numbers on the right. Lift ban stays grey when there is no ban. Points sit beside the account name, with the same medal as Community. Default ban mode starts closed. Planner fail cards keep version numbers inside the card. The first time an operator opens a person, one read of station reviews adds a contact that already names that person. Later opens in the same Dev Hub reuse that read. No commuter read. No commuter What\'s New. forceShow stays false.',
     ],

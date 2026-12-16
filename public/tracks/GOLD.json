@@ -1,6 +1,6 @@
 {
   "branch": "map-gold",
-  "frozenAt": "f67a17597e0c4079853af8287cfd1d42cd08bfb2",
+  "frozenAt": "2abff351674d10feb3bf8b2cf4836d52389b7078",
   "version": "V9_09.20.11",
   "note": "Gold snapshot: a live share places the train on the stop the phone is actually at, and a hung GPS check ends. Rail geometry, station pins, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
   "files": {

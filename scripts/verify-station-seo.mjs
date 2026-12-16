@@ -191,7 +191,9 @@ ok(!buildStationAbout(pretoria, ptaCards).includes('span about'), 'about does no
 }
 ok(buildStationQuickFacts(pretoria, ptaCards).length >= 4, 'Pretoria has several quick facts');
 ok(buildStationMapPath(pretoria).includes('station=Pretoria'), 'map path focuses station');
+ok(buildStationMapPath(pretoria).includes('legend=open'), 'full station map opens the lines list');
 ok(buildStationMapPath(pretoria, { embed: true }).includes('embed=1'), 'preview map uses embed');
+ok(!buildStationMapPath(pretoria, { embed: true }).includes('legend=open'), 'preview station map leaves the lines list closed');
 
 const mapApp = readFileSync(new URL('../public/js/map-app.js', import.meta.url), 'utf8');
 ok(mapApp.includes('focusStationFromQuery'), 'map-app focuses ?station= from the URL');

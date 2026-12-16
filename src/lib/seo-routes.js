@@ -286,7 +286,7 @@ const SEO_SERVES = {
  */
 export const SEO_INSIGHTS = {
     'kzn-bridgecity':
-        "Most commuters on this north corridor ride Berea Road through to kwaMashu, but there is also a train that takes you from Duff's Road straight into Bridge City, so you do not have to stay on the kwaMashu working if Bridge City is your stop. On selected Wednesdays some off-peak trains are held for planned maintenance, so check that day's sheet in Next Train before you travel.",
+        "Most trips on this north corridor run from Berea Road through to kwaMashu, and there is also a train that takes you from Duff's Road straight into Bridge City, so you do not have to stay on the kwaMashu working if Bridge City is your stop. On selected Wednesdays some off-peak trains are held for planned maintenance, so check that day's sheet in Next Train before you travel.",
     'kzn-catoridge':
         'Transnet Freight Rail (TFR) takes the line for essential maintenance on the first Monday of each month. Unless PRASA announces otherwise, no Metrorail services are booked that day.',
     'kzn-umlazi':
@@ -302,9 +302,9 @@ export const SEO_INSIGHTS = {
     'pta-pien':
         'In the morning and afternoon peaks this line is a mix of shuttle workings that turn at Koedoespoort and through trains that still run terminus to terminus. Off-peak is mostly Pretoria to Pienaarspoort the whole way. Some Mamelodi trains stop short at Mamelodi Gardens and never reach Pienaarspoort. Use the trip planner, which is built to follow those shorts and shuttles.',
     'pta-saul':
-        'Saulsville is one of the few Pretoria corridors with a frequent service. Commuters typically wait about 15 minutes for the next train.',
+        'Saulsville is one of the few Pretoria corridors with a frequent service. You typically wait about 15 minutes for the next train.',
     'jhb-soweto':
-        'Naledi is the Soweto working that still runs through to Johannesburg. From Langlaagte, two of the four lines are locked for Naledi and are not flipped for Randfontein or Lenz unless a pointsman is on the ground, the way Kwesine can be turned. That is why Naledi commuters do not change at Roodepoort or Croesus the way the other west-side corridors do.',
+        'Naledi is the Soweto working that still runs through to Johannesburg. From Langlaagte, two of the four lines are locked for Naledi and are not flipped for Randfontein or Lenz unless a pointsman is on the ground, the way Kwesine can be turned. That is why a Naledi trip does not change at Roodepoort or Croesus the way the other west-side corridors do.',
     'jhb-midway':
         'Johannesburg to Midway / Lenz is still in rehabilitation after the destruction and decay of recent years. There is movement: PRASA reopened Lenz station in early 2026, edging the service closer to Vereeniging. Many Lenasia-side trains still turn at Croesus rather than running into Johannesburg. After Croesus the Naledi working takes that lane so the Roodepoort train can pass. Langlaagte only has four lines, and two of them stay locked for Naledi, so this Croesus turnback is likely to stay until the points and signalling are restored.',
     'pta-dewildt':

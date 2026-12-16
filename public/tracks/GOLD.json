@@ -2,7 +2,7 @@
   "branch": "map-gold",
   "frozenAt": "2abff351674d10feb3bf8b2cf4836d52389b7078",
   "version": "V9_09.20.11",
-  "note": "Gold snapshot: a live share places the train on the stop the phone is actually at, and a hung GPS check ends. Rail geometry, station pins, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
+  "note": "Gold snapshot: the full map opened from an SEO page starts with the lines list open. The preview stays closed. Rail geometry, station pins, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
   "files": {
     "public/tracks/rail-tracks-EC.geojson": {
       "md5": "43409bfd05405205e596f0d03345ab18",
@@ -21,8 +21,8 @@
       "sha256": "4baba3b7d507f1c3069f26126ddcd931fd94a5425edfb84ce42985a78741ba99"
     },
     "public/js/map-app.js": {
-      "md5": "5f06b3a1b3c0c6cb717656d72264d1e3",
-      "sha256": "f34f831b9a1b6e45d8bf7380cfe7dcdac4957707f4394ec34f4a581e5867338a"
+      "md5": "f19633efef326b6d8362a00ce9760249",
+      "sha256": "536cb7f4bdd4507caf36a0db5aa0230a2d81a850e8801596e4e62e34adf19b19"
     },
     "src/pages/map.astro": {
       "md5": "9b49fa529644335cbe34d0054ab9783a",

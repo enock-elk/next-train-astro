@@ -871,6 +871,7 @@ export function buildStationMapPath(station, { embed = false } = {}) {
     params.set('lon', String(station.coords.lon));
   }
   if (embed) params.set('embed', '1');
+  else params.set('legend', 'open');
   return `map.html?${params.toString()}`;
 }
 

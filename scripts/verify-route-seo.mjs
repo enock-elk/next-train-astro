@@ -282,7 +282,14 @@ if (capeMeta.length > 160) fail(`Cape Town route meta must stay within 160 chars
   if (!regionAstro.includes('<SeoLeafletMap') || !regionAstro.includes('sectionId="region-seo-map"')) {
     fail('region pages must offer the GPS map high on the page');
   }
-  const faqLine = 'Commuters can send a delay note, and some testers can share a trip location.';
+  const leafletMap = readFileSync(new URL('../src/components/SeoLeafletMap.astro', import.meta.url), 'utf8');
+  if (!leafletMap.includes("fullParams.set('legend', 'open')")) {
+    fail('the full SEO map must open the lines list');
+  }
+  if (!leafletMap.includes("previewParams.set('embed', '1')")) {
+    fail('the SEO map preview must stay an embed');
+  }
+  const faqLine = 'You can send a delay note. Sharing a trip location is optional.';
   if (!indexAstro.includes(faqLine)) {
     fail('homepage FAQ JSON-LD must include the delay-note sentence');
   }
@@ -954,7 +961,7 @@ if (existsSync(DIST)) {
       fail(`homepage description meta must stay within 160 chars (${bit.length}): "${bit}"`);
     }
   }
-  if (!indexHtml.includes('Commuters can send a delay note, and some testers can share a trip location.')) {
+  if (!indexHtml.includes('You can send a delay note. Sharing a trip location is optional.')) {
     fail('homepage FAQ must mention delay notes and optional trip sharing');
   }
   if (!indexHtml.includes('Delay notes') || !indexHtml.includes('Optional trip sharing')) {
@@ -965,7 +972,7 @@ if (existsSync(DIST)) {
   if (!guideHtml.includes('routes.html') || !guideHtml.includes('johannesburg-to-naledi')) {
     fail('guide.html should list featured route timetables');
   }
-  if (!guideHtml.includes('Commuters can send a delay note, and some testers can share a trip location.')) {
+  if (!guideHtml.includes('You can send a delay note. Sharing a trip location is optional.')) {
     fail('guide.html must use the same delay-note FAQ sentence');
   }
 

@@ -27,8 +27,10 @@ if (lineIds.length) params.set('lines', lineIds.join(','));
 else if (linesAll && !routeId) params.set('lines', 'all');
 const previewParams = new URLSearchParams(params);
 previewParams.set('embed', '1');
+const fullParams = new URLSearchParams(params);
+fullParams.set('legend', 'open');
 const previewSrc = withBase(`map.html?${previewParams.toString()}`);
-const fullSrc = withBase(`map.html?${params.toString()}`);
+const fullSrc = withBase(`map.html?${fullParams.toString()}`);
 const label = regionLabel || region;
 const heading = title;
 const figCaption = caption

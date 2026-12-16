@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.16.17': [
+        'Public pages speak to you. The festive page no longer describes what commuters look up. The guide, home FAQ, route notes, and privacy text do the same. The status page drops the pitch lines. Opening the full map from an SEO page opens the lines list. The small preview stays closed. No new database read. No timer. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.16': [
         'Lookup accepts a name or an email as well as a user id or device id. Enock finds accounts whose name or email contains that text. An email is no longer sent as a database key, which was the HTTP 400. One exact match opens the account. Several matches show a list. The search reads account_directory once when the loaded list is not the full directory, then keeps it on this phone. It does not download every user. No timer. No commuter What\'s New. forceShow stays false.',
     ],

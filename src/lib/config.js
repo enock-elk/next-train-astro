@@ -14,7 +14,7 @@
  * Changelog / What’s New is optional: skip both, or write only "no release notes."
  * Always add ADMIN_CHANGELOG[APP_VERSION] (System Health Build notes).
  */
-export const APP_VERSION = "V11_12.16.16";
+export const APP_VERSION = "V11_12.16.17";
 
 /** Public support channels (About modal, lifeboat help.html, Safe Mode). */
 export const SUPPORT_EMAIL = 'admin@nexttrain.co.za';
@@ -254,7 +254,7 @@ export const LEGAL_TEXTS = {
     `,
     privacy: `
         <h4 class="font-bold text-lg mb-2">1. What Information Do We Collect?</h4>
-        <p class="mb-3">We respect your privacy. Next Train is designed to be used without creating an account.</p>
+        <p class="mb-3">We respect your privacy. You can use Next Train without creating an account.</p>
         <p class="mb-3"><strong>Optional sign-in:</strong> If you create an account, Google or Facebook may act as an identity provider. We receive a name, email, and optional photo so we can keep your profile. We do not post on your behalf.</p>
         <p class="mb-3"><strong>Location Data:</strong> If you allow location, Next Train may pick the nearest station on the live board and in Trip Planner From when those fields are still empty. Coordinates stay on your device. We never transmit, track, or store your physical location on our servers.</p>
         <p class="mb-3"><strong>Service diagnostics:</strong> To keep the app fast and crash-free, we collect diagnostic data such as device type, operating system, selected region, crash logs, and a first-party device id.</p>
@@ -262,7 +262,7 @@ export const LEGAL_TEXTS = {
         <p class="mb-3"><strong>Voluntary Information:</strong> If you use the In-App Feedback tool, you may optionally provide your email or WhatsApp number. This is used only to reply to your specific query and is never used for marketing.</p>
 
         <h4 class="font-bold text-lg mb-2 mt-4">2. Third-Party Tracking &amp; Cookies</h4>
-        <p class="mb-3">To understand how commuters use the app and to keep the servers running, we integrate with industry-standard third-party services:</p>
+        <p class="mb-3">To understand how you use the app and to keep the servers running, we use these services:</p>
         <p class="mb-3"><strong>Analytics:</strong> We use Google Analytics 4 and Microsoft Clarity to understand usage patterns (for example which routes are popular) and fix UX issues. These services may set their own cookies.</p>
         <p class="mb-3"><strong>Advertising:</strong> We use third-party ad networks to help cover server costs. These networks may use cookies to serve ads.</p>
         <p class="mb-3"><strong>Infrastructure:</strong> Our schedules and live alerts are distributed via secure, globally recognized cloud infrastructure providers.</p>

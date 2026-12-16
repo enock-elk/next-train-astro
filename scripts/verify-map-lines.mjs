@@ -160,6 +160,8 @@ assert(mapApp.includes('function applySelectedLine'), 'Network Lines rows isolat
 assert(mapApp.includes('function setSelectedLine'), 'line filter can reset without toggling');
 assert(mapApp.includes('function fitNetworkView'), 'Show all lines restores the full network bounds');
 assert(mapApp.includes('legend-show-all'), 'legend has an explicit Show all lines row');
+assert(mapApp.includes("q.get('legend') === 'open'"), 'SEO full map can open the lines list');
+assert(mapApp.includes("if (q.get('embed') === '1') return false;"), 'the preview map leaves the lines list closed');
 assert(mapApp.includes("pane: 'nt-stations'"), 'station markers use a pane above route lines');
 assert(mapApp.includes('function raiseStationMarkers'), 'filtering brings station markers back above lines');
 assert(!mapApp.includes('status-badge'), 'Network Lines list has no LIVE text badges');

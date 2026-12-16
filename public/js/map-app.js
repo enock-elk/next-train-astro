@@ -1571,6 +1571,15 @@
                     return false;
                 }
             }
+            function readLegendOpenQuery() {
+                try {
+                    const q = new URLSearchParams(location.search);
+                    if (q.get('embed') === '1') return false;
+                    return q.get('legend') === 'open';
+                } catch (_) {
+                    return false;
+                }
+            }
             function readListedLinesQuery() {
                 try {
                     const raw = String(new URLSearchParams(location.search).get('lines') || '').trim();
@@ -2605,6 +2614,12 @@
                     });
                     legendContent.appendChild(row);
                 });
+                if (readLegendOpenQuery()) {
+                    const legendWrap = document.getElementById('legend-container');
+                    const legendBtn = document.getElementById('legend-toggle-btn');
+                    if (legendWrap) legendWrap.classList.add('is-open');
+                    if (legendBtn) legendBtn.setAttribute('aria-expanded', 'true');
+                }
             }
 
             if (showAllLines && !stationFocusQuery.station && !routeFocusId) {

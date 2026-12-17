@@ -110,8 +110,8 @@ ok(!workerJs.includes('telemetry-v17/tile/') && !workerJs.includes('telemetry_sn
 ok(workerJs.includes('function keepStoredTile'), 'one failed GA4 report leaves the numbers that arrived');
 ok(adminJs.includes('setInterval(Admin.refreshTelemetry, 10000)'), 'Live Telemetry asks again every 10 seconds');
 ok(adminJs.includes('telemetry-users-refresh') && adminJs.includes("searchParams.set('fresh', '1')"), 'the user-number refresh asks Google again');
-ok(adminJs.includes('Last updated') && readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8').includes('id="telemetry-users-updated"'), 'Live Telemetry shows when the user numbers were fetched');
-ok(readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8').includes('>🔁<'), 'the user-number refresh is the icon without a label');
+ok(adminJs.includes('Last sync') && adminJs.includes('_beginTelemetryRefresh') && readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8').includes('id="telemetry-users-updated"'), 'Live Telemetry shows when the user numbers were fetched');
+ok(readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8').includes('M23 4v6h-6') && !readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8').includes('>🔁<'), 'the user-number refresh is an icon that asks again');
 ok(adminJs.includes('_telemetryInFlight'), 'a GA4 batch already running is not asked again');
 ok(adminJs.includes('}, 28000);'), 'the phone waits for that GA4 batch to finish');
 ok(workerJs.includes('minuteRanges'), '5-minute GA4 tile uses a realtime minute range');

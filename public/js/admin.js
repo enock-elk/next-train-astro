@@ -5957,11 +5957,11 @@ const Admin = {
         const usersRefresh = document.getElementById('telemetry-users-refresh');
         if (usersRefresh && usersRefresh.dataset.bound !== '1') {
             usersRefresh.dataset.bound = '1';
-            usersRefresh.addEventListener('click', (e) => {
+            usersRefresh.onclick = (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                Admin.refreshTelemetry({ fresh: true });
-            });
+                Admin._beginTelemetryRefresh();
+            };
         }
 
         if (telPanel.dataset.adminLoaded === "true") {
@@ -6235,17 +6235,45 @@ const Admin = {
         return svg;
     },
 
+    _telemetrySyncLabel: (when) => `Last sync ${when.toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`,
+
+    _setTelemetryRefreshBusy: (busy) => {
+        const btn = document.getElementById('telemetry-users-refresh');
+        if (!btn) return;
+        btn.setAttribute('aria-busy', busy ? 'true' : 'false');
+        btn.querySelector('svg')?.classList.toggle('animate-spin', !!busy);
+    },
+
+    _beginTelemetryRefresh: () => {
+        Admin._setTelemetryRefreshBusy(true);
+        const el = document.getElementById('telemetry-users-updated');
+        if (el) el.textContent = 'Syncing…';
+        ['stat-5m', 'stat-30m', 'stat-today', 'stat-weekly', 'stat-monthly', 'stat-alltime'].forEach((id) => {
+            document.getElementById(id)?.classList.add('animate-pulse');
+        });
+        Admin.refreshTelemetry({ fresh: true });
+    },
+
     _paintTelemetryUsersUpdated: (data, fresh) => {
         const el = document.getElementById('telemetry-users-updated');
         if (!el) return;
+        if (el.textContent === 'Syncing…' && (!fresh || Admin._telemetryFreshQueued)) return;
         let when = null;
         if (data && data.generatedAt) {
             const parsed = new Date(data.generatedAt);
             if (!Number.isNaN(parsed.getTime())) when = parsed;
         }
-        if (!when && fresh) when = new Date();
-        if (!when) return;
-        el.textContent = `Last updated ${when.toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+        const prev = Admin._telemetryUsersSyncedAt ? new Date(Admin._telemetryUsersSyncedAt).getTime() : 0;
+        if (when && (fresh || !prev || when.getTime() > prev)) {
+            Admin._telemetryUsersSyncedAt = when.toISOString();
+        } else if (!when && fresh) {
+            Admin._telemetryUsersSyncedAt = new Date().toISOString();
+        } else if (!when && !prev && data) {
+            Admin._telemetryUsersSyncedAt = new Date().toISOString();
+        }
+        const shown = Admin._telemetryUsersSyncedAt ? new Date(Admin._telemetryUsersSyncedAt) : null;
+        if (!shown || Number.isNaN(shown.getTime())) return;
+        el.textContent = Admin._telemetrySyncLabel(shown);
     },
 
     refreshTelemetry: async (opts) => {
@@ -6259,6 +6287,19 @@ const Admin = {
         const statErrors = document.getElementById('stat-errors');
         const syncEl = document.getElementById('telemetry-last-sync');
         
+        const restoreSyncLabel = () => {
+            Admin._setTelemetryRefreshBusy(false);
+            const stamp = document.getElementById('telemetry-users-updated');
+            if (stamp && stamp.textContent === 'Syncing…') {
+                if (Admin._telemetryUsersSyncedAt) Admin._paintTelemetryUsersUpdated(null, false);
+                else stamp.textContent = '';
+            }
+        };
+        const abandonFresh = () => {
+            if (!fresh) return;
+            Admin._telemetryFreshQueued = false;
+            restoreSyncLabel();
+        };
         const devModal = document.getElementById('dev-modal');
         if (devModal && devModal.classList.contains('hidden')) {
             if (Admin.telemetryInterval) {
@@ -6267,20 +6308,39 @@ const Admin = {
                 console.log("Guardian: Dev Modal closed. Telemetry polling suspended.");
             }
             if (typeof hideToastIfMessage === 'function') hideToastIfMessage(Admin._telemetryLoadToast);
+            abandonFresh();
             return;
         }
 
         if (!Admin.isAllowlistedAdmin(Admin.currentUser)) {
             Admin.stopTelemetryPolling('no operator session');
+            abandonFresh();
             return;
         }
 
-        const secret = await Admin.getAuthKey();
-        if (!secret) return;
+        if (Admin._telemetryInFlight || Admin._telemetryStarting) {
+            if (fresh) Admin._telemetryFreshQueued = true;
+            return;
+        }
+        Admin._telemetryStarting = true;
+        let secret = '';
+        try {
+            secret = await Admin.getAuthKey();
+        } catch (e) {
+            Admin._telemetryStarting = false;
+            abandonFresh();
+            return;
+        }
+        Admin._telemetryStarting = false;
+        if (!secret) {
+            abandonFresh();
+            return;
+        }
         if (Admin._telemetryInFlight) {
             if (fresh) Admin._telemetryFreshQueued = true;
             return;
         }
+        Admin._telemetryInFlight = true;
 
         const telemetryGen = (Admin._telemetryGen || 0) + 1;
         Admin._telemetryGen = telemetryGen;
@@ -6358,7 +6418,7 @@ const Admin = {
                     runQueuedTelemetryFresh();
                     return;
                 }
-                if (fresh && String(res.headers.get('X-Cache-Status') || '') !== 'HIT' && !data.generatedAt) {
+                if (fresh && !data.generatedAt) {
                     data.generatedAt = new Date().toISOString();
                 }
                 const gaKeys = ['active5m', 'active30m', 'todayUsers', 'wauUsers', 'mauUsers', 'allTimeUsers'];
@@ -6372,6 +6432,7 @@ const Admin = {
                         if (el) el.classList.remove('animate-pulse');
                     });
                     if (typeof hideToastIfMessage === 'function') hideToastIfMessage(Admin._telemetryLoadToast);
+                    if (fresh && !Admin._telemetryFreshQueued) abandonFresh();
                     runQueuedTelemetryFresh();
                     return;
                 }
@@ -6406,7 +6467,8 @@ const Admin = {
                     runQueuedTelemetryFresh();
                     return;
                 }
-                Admin._paintTelemetryUsersUpdated(data, false);
+                Admin._paintTelemetryUsersUpdated(data, fresh);
+                if (fresh && !Admin._telemetryFreshQueued) Admin._setTelemetryRefreshBusy(false);
                 if(stat5m) stat5m.textContent = data.active5m !== undefined ? Admin.formatNumber(data.active5m) : '--';
                 if(stat30m) stat30m.textContent = data.active30m !== undefined ? Admin.formatNumber(data.active30m) : '--';
                 if(statToday) statToday.textContent = data.todayUsers !== undefined ? Admin.formatNumber(data.todayUsers) : '--';
@@ -6783,6 +6845,7 @@ const Admin = {
                 if (res.status === 401 || res.status === 403) {
                     Admin._telemetryFreshQueued = false;
                     Admin.stopTelemetryPolling('Worker returned status: ' + res.status);
+                    restoreSyncLabel();
                     return;
                 }
                 throw new Error("Worker returned status: " + res.status);
@@ -6820,7 +6883,9 @@ const Admin = {
             [stat5m, stat30m, statToday, statWeekly, statMonthly, statAllTime, statErrors].forEach(el => {
                 if(el) el.classList.remove('animate-pulse');
             });
+            if (fresh && !Admin._telemetryFreshQueued) abandonFresh();
         }
+        if (fresh && !Admin._telemetryFreshQueued) Admin._setTelemetryRefreshBusy(false);
         runQueuedTelemetryFresh();
     },
 

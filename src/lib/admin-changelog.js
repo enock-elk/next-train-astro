@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.17.4': [
+        'Live Telemetry shows Last sync for the user numbers, in the same line as ad revenue. The refresh control is an icon. A tap spins it, says Syncing, asks again, and moves Last sync. The 10 second poll does not move that time. One tap is one batch. No new timer. No extra database read. Publish the telemetry worker so a tap skips the 30 second cache. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.17.3': [
         'The maintenance strip stays one line tall when the words scroll. A long line was growing the bar. The scroll keeps one speed and the loop does not jump. The same notice is not rebuilt on the five minute check, so the scroll is not sent back to the start. Link previews use a smaller title, two lines, and the picture stays above the words. No new timer. No extra database read. No commuter What\'s New. forceShow stays false.',
     ],

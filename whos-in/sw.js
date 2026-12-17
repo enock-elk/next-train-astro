@@ -1,10 +1,11 @@
-const CACHE = "ac-festive-leave-3";
+const CACHE = "ac-festive-leave-4";
 const SHELL = [
   "./index.html",
   "./styles.css",
   "./app.js",
   "./roster.mjs",
   "./manifest.webmanifest",
+  "./og.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",

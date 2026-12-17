@@ -297,6 +297,60 @@ input[type="date"]:focus-visible {
   color: var(--muted);
 }
 
+.install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin: 1rem 0 0.2rem;
+  padding: 0.9rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.install[hidden] { display: none !important; }
+
+.install-title {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--capture);
+}
+
+.install-copy {
+  margin-top: 0.2rem;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.install-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+#install-go {
+  height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+
+#install-go[hidden] { display: none !important; }
+
+#install-go:focus-visible,
+#install-later:focus-visible {
+  outline: 2px solid var(--capture);
+  outline-offset: 2px;
+}
+
 .gate {
   max-width: 28rem;
   margin-top: 0.4rem;

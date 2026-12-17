@@ -40,8 +40,78 @@ let railBehavior = "auto";
 
 bind();
 registerWorker();
+offerInstall();
 if (storedId()) load();
 else showGate("");
+
+const INSTALL_KEY = "whos-in-install-dismissed";
+
+function offerInstall() {
+  const card = document.querySelector("#install");
+  const copy = document.querySelector("#install-copy");
+  const go = document.querySelector("#install-go");
+  const later = document.querySelector("#install-later");
+  if (!card || installed() || installDismissed()) return;
+
+  let promptEvent = null;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone;
+
+  function show(kind) {
+    if (installed() || installDismissed()) return;
+    card.hidden = false;
+    if (kind === "ios") {
+      copy.textContent = "Tap Share, then Add to Home Screen.";
+      go.hidden = true;
+      return;
+    }
+    copy.textContent = "Add AC Festive Leave to this device.";
+    go.hidden = false;
+  }
+
+  function hide() {
+    card.hidden = true;
+    promptEvent = null;
+  }
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    promptEvent = event;
+    show("native");
+  });
+  window.addEventListener("appinstalled", hide);
+  go.addEventListener("click", async () => {
+    if (!promptEvent) return;
+    promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
+    if (choice.outcome === "dismissed") rememberInstallDismissed();
+    hide();
+  });
+  later.addEventListener("click", () => {
+    rememberInstallDismissed();
+    hide();
+  });
+  if (ios) show("ios");
+}
+
+function installed() {
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+function installDismissed() {
+  try {
+    return localStorage.getItem(INSTALL_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function rememberInstallDismissed() {
+  try {
+    localStorage.setItem(INSTALL_KEY, "1");
+  } catch {
+    // The prompt stays away for this visit either way.
+  }
+}
 
 function registerWorker() {
   if (!("serviceWorker" in navigator)) return;

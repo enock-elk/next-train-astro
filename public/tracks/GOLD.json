@@ -1,6 +1,6 @@
 {
   "branch": "map-gold",
-  "frozenAt": "51f04f7cefd639282a673d7a557bf23fb6ee4c32",
+  "frozenAt": "54484dcf17b93e994f793fa677d90b48be06e08d",
   "version": "V9_09.20.11",
   "note": "Gold snapshot: the map timetable fallback is https://nexttrain.co.za/data/, not jsDelivr. Rail geometry, station pins, the lines list, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
   "files": {

@@ -1,21 +1,12 @@
 // Who is in, from the December leave workbook.
-// The Data Capture column is the data team. Enock and Siyabonga Nono review.
-// Songeziwe reviews only when both of them are out. Everyone else who is
-// marked Working sits under their department.
+// Teams come from the sheet: a column of names, or a department.
+// The chosen team is featured. Everyone else who is working sits underneath.
 
 const FALLBACK_GIDS = {
   staff: "0",
   department: "776195942",
   team: "918300121",
 };
-
-const FALLBACK_CAPTURE = [
-  "Lianne Kufakunesu",
-  "Bonisa Mqonqo",
-  "Songeziwe Chiya",
-  "Enock Kazembe",
-  "Siyabonga Nono",
-];
 
 const DEPT_LABELS = {
   "Actuarial Associates & Managers": "Associates",
@@ -240,25 +231,59 @@ export function parseAttendanceRows(rows) {
   return { dates: columns.map((column) => column.iso), people, counts };
 }
 
-export function parseCaptureNames(rows) {
-  for (const [r, row] of rows.entries()) {
-    const captureAt = row.findIndex((cell) => cell.trim() === "Data Capture");
-    if (captureAt < 0) continue;
-    const header = row.some((cell) => {
-      const value = cell.trim();
-      return value === "Data Review" || value === "Reviewers";
-    });
-    if (!header) continue;
-    const names = [];
-    for (let i = r + 1; i < rows.length; i++) {
-      const value = (rows[i][captureAt] || "").trim();
-      if (!value || /^(total|average|number of days)/i.test(value)) break;
-      if (/^\d/.test(value)) continue;
-      names.push(value);
-    }
-    if (names.length) return names;
+function isTeamStop(value) {
+  return /^(total|average|number of days|average per day)\b/i.test(value);
+}
+
+function columnNames(rows, startRow, col) {
+  const names = [];
+  for (let i = startRow + 1; i < rows.length; i++) {
+    const value = (rows[i][col] || "").trim();
+    if (!value) continue;
+    if (isTeamStop(value)) break;
+    if (/^\d/.test(value)) continue;
+    names.push(value);
   }
-  return [];
+  return names;
+}
+
+export function parseTeams(rows) {
+  let best = [];
+  for (let r = 0; r < rows.length; r++) {
+    const found = [];
+    rows[r].forEach((cell, col) => {
+      const name = String(cell || "").trim();
+      if (!name || isTeamStop(name) || /^\d/.test(name)) return;
+      const names = columnNames(rows, r, col);
+      if (names.length >= 2) found.push({ name, names });
+    });
+    if (found.length >= 2 && found.length > best.length) best = found;
+  }
+  return best.map((team) => ({
+    id: `team:${normName(team.name)}`,
+    name: team.name,
+    source: "sheet",
+    names: team.names,
+  }));
+}
+
+function departmentTeams(people) {
+  const order = [];
+  const grouped = new Map();
+  for (const person of people) {
+    if (!person.department || person.department === "Other" || person.department === "Everyone") continue;
+    if (!grouped.has(person.department)) {
+      grouped.set(person.department, []);
+      order.push(person.department);
+    }
+    grouped.get(person.department).push(person.name);
+  }
+  return order.map((department) => ({
+    id: `dept:${normName(department)}`,
+    name: deptLabel(department),
+    source: "department",
+    names: grouped.get(department),
+  }));
 }
 
 export function buildModel({ departmentRows, staffRows, teamRows }) {
@@ -282,7 +307,10 @@ export function buildModel({ departmentRows, staffRows, teamRows }) {
   return {
     people,
     dates: [...new Set([...department.dates, ...staff.dates])].sort(),
-    captureNames: teamRows ? parseCaptureNames(teamRows) : [],
+    teams: [
+      ...(teamRows ? parseTeams(teamRows) : []),
+      ...departmentTeams(people),
+    ],
     counts: staff.counts || emptyCounts(),
     leave,
   };
@@ -324,33 +352,37 @@ function mergePeople(departmentPeople, staffPeople) {
   return [...byName.values()];
 }
 
-function matchesShort(full, short) {
-  const words = new Set(normName(full).split(" "));
+export function matchRosterName(people, short, used = new Set()) {
   const tokens = normName(short).split(" ").filter(Boolean);
-  return tokens.length > 0 && tokens.every((token) => words.has(token));
-}
-
-function isReviewer(person) {
-  const name = normName(person.name);
-  if (name.includes("enock")) return true;
-  return name.includes("siyabonga") && name.includes("nono");
-}
-
-function isCover(person) {
-  return normName(person.name).includes("songeziwe");
-}
-
-function resolveTeam(people, captureNames) {
-  const shorts = captureNames.length ? captureNames : FALLBACK_CAPTURE;
-  const team = [];
-  const used = new Set();
-  for (const short of shorts) {
-    const person = people.find((candidate) => !used.has(candidate.name) && matchesShort(candidate.name, short));
-    if (!person) continue;
-    team.push(person);
-    used.add(person.name);
+  if (!tokens.length) return null;
+  const last = tokens[tokens.length - 1];
+  const initial = last.length === 1 ? last : "";
+  const words = initial ? tokens.slice(0, -1) : tokens;
+  if (!words.length) return null;
+  let candidates = people.filter((person) => {
+    if (used.has(person.name)) return false;
+    const nameWords = new Set(normName(person.name).split(" "));
+    return words.every((word) => nameWords.has(word));
+  });
+  if (initial) {
+    const narrowed = candidates.filter((person) => surnameInitial(person.name).toLowerCase() === initial);
+    if (narrowed.length) candidates = narrowed;
   }
-  return team;
+  return candidates.length === 1 ? candidates[0] : null;
+}
+
+export function teamMembers(model, teamId) {
+  const team = (model.teams || []).find((item) => item.id === teamId);
+  if (!team) return [];
+  const used = new Set();
+  const members = [];
+  for (const short of team.names) {
+    const person = matchRosterName(model.people, short, used);
+    if (!person) continue;
+    used.add(person.name);
+    members.push(person);
+  }
+  return members;
 }
 
 function givenName(name) {
@@ -389,22 +421,13 @@ export function deptLabel(name) {
   return DEPT_LABELS[name] || name.replace(/\s*\(.*?\)\s*/g, " ").trim();
 }
 
-export function boardFor(model, iso) {
+export function boardFor(model, iso, teamId) {
   const onSheet = model.dates.includes(iso);
   const statusOf = (person) => (onSheet ? person.byDate[iso] || "blank" : "blank");
-  const team = resolveTeam(model.people, model.captureNames);
-  const reviewersIn = team.filter((person) => isReviewer(person) && statusOf(person) === "in");
-  const cover = team.find((person) => isCover(person)) || null;
-  let review = reviewersIn;
-  let captureSource = team.filter((person) => !isReviewer(person));
-  let covering = false;
-  if (reviewersIn.length === 0 && cover && statusOf(cover) === "in") {
-    review = [cover];
-    captureSource = captureSource.filter((person) => person !== cover);
-    covering = true;
-  }
-  const capture = captureSource.filter((person) => statusOf(person) === "in");
-  const teamNames = new Set(team.map((person) => person.name));
+  const chosen = (model.teams || []).find((item) => item.id === teamId) || null;
+  const members = teamMembers(model, teamId);
+  const featured = members.filter((person) => statusOf(person) === "in");
+  const teamNames = new Set(members.map((person) => person.name));
   const rest = [];
   for (const person of model.people) {
     if (teamNames.has(person.name) || statusOf(person) !== "in") continue;
@@ -426,9 +449,8 @@ export function boardFor(model, iso) {
   return {
     onSheet,
     holiday: onSheet && model.people.some((person) => statusOf(person) === "holiday"),
-    covering,
-    capture: capture.map(present),
-    review: review.map(present),
+    team: chosen ? { id: chosen.id, name: chosen.name } : null,
+    featured: featured.map(present),
     rest: rest.map((group) => ({ label: group.label, people: group.people.map(present) })),
     counts: {
       working: readCount("working"),

@@ -1,4 +1,4 @@
-const CACHE = "ac-festive-leave-2";
+const CACHE = "ac-festive-leave-3";
 const SHELL = [
   "./index.html",
   "./styles.css",

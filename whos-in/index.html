@@ -48,6 +48,7 @@
           </button>
         </div>
         <div class="meta">
+          <button type="button" class="text-btn" id="team-btn">Team</button>
           <button type="button" class="text-btn" id="sheet-btn">Sheet</button>
           <p class="sync" id="sync" role="status"></p>
         </div>
@@ -63,14 +64,15 @@
 
     <div class="rail" id="rail" role="listbox" aria-label="Days on the sheet"></div>
 
-    <section class="board" aria-live="polite">
-      <article class="col capture">
-        <h2>Capture</h2>
-        <div class="names" id="capture"></div>
-      </article>
-      <article class="col review">
-        <h2>Review</h2>
-        <div class="names" id="review"></div>
+    <section class="chooser" id="chooser" hidden>
+      <h2>Which team?</h2>
+      <div id="team-groups"></div>
+    </section>
+
+    <section class="board" id="board" hidden aria-live="polite">
+      <article class="col featured">
+        <h2 id="team-heading">Team</h2>
+        <div class="names" id="featured"></div>
       </article>
     </section>
 

@@ -1,6 +1,7 @@
 import { addDays, boardFor, fetchSheetModel, mastParts, officeToday, parseSheetId } from "./roster.mjs";
 
 const SHEET_KEY = "whos-in-sheet";
+const TEAM_KEY = "whos-in-team";
 
 const weekday = document.querySelector("#weekday");
 const num = document.querySelector("#num");
@@ -12,8 +13,12 @@ const todayBtn = document.querySelector("#today");
 const refreshBtn = document.querySelector("#refresh");
 const sync = document.querySelector("#sync");
 const rail = document.querySelector("#rail");
-const capture = document.querySelector("#capture");
-const review = document.querySelector("#review");
+const chooser = document.querySelector("#chooser");
+const teamGroups = document.querySelector("#team-groups");
+const teamBtn = document.querySelector("#team-btn");
+const boardEl = document.querySelector("#board");
+const teamHeading = document.querySelector("#team-heading");
+const featured = document.querySelector("#featured");
 const also = document.querySelector("#also");
 const rest = document.querySelector("#rest");
 const countWorking = document.querySelector("#count-working");
@@ -28,6 +33,8 @@ const root = document.querySelector("main");
 
 let model = null;
 let selected = readHash() || officeToday();
+let teamId = storedTeam();
+let choosing = !teamId;
 let loading = true;
 let railBehavior = "auto";
 
@@ -54,6 +61,18 @@ function bind() {
   todayBtn.addEventListener("click", () => select(officeToday()));
   refreshBtn.addEventListener("click", () => load());
   document.querySelector("#sheet-btn").addEventListener("click", () => showGate(""));
+  teamBtn.addEventListener("click", () => {
+    choosing = true;
+    paint();
+  });
+  teamGroups.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-team]");
+    if (!button) return;
+    teamId = button.dataset.team;
+    choosing = false;
+    saveTeam(teamId);
+    paint();
+  });
   document.querySelector("#open-sheet").addEventListener("click", saveSheet);
   sheetInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") saveSheet();
@@ -100,6 +119,24 @@ function storedId() {
   }
 }
 
+function storedTeam() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TEAM_KEY) || "null");
+    if (!saved || saved.sheetId !== storedId()) return "";
+    return saved.teamId || "";
+  } catch {
+    return "";
+  }
+}
+
+function saveTeam(id) {
+  try {
+    localStorage.setItem(TEAM_KEY, JSON.stringify({ sheetId: storedId(), teamId: id }));
+  } catch {
+    // The choice still applies for this visit.
+  }
+}
+
 function showGate(message) {
   gate.hidden = false;
   root.classList.toggle("is-gate", !model);
@@ -143,6 +180,10 @@ async function load() {
   paint();
   try {
     model = await fetchSheetModel(id);
+    if (!model.teams.some((team) => team.id === teamId)) {
+      teamId = "";
+      choosing = true;
+    }
     sync.textContent = stamp();
     hideGate();
   } catch {
@@ -176,23 +217,70 @@ function paint() {
   todayBtn.disabled = isToday;
   document.title = `${parts.weekdayShort} ${parts.day} · AC Festive Leave 2026`;
 
-  const board = model ? boardFor(model, selected) : null;
+  const active = model?.teams.find((team) => team.id === teamId) || null;
+  if (model && !active) teamId = "";
+  const board = model && teamId ? boardFor(model, selected, teamId) : null;
   paintFlag(board);
   paintRail();
+  paintTeams();
   if (!model) {
-    fillNames(capture, loading ? null : []);
-    fillNames(review, loading ? null : []);
+    chooser.hidden = true;
+    boardEl.hidden = true;
     also.hidden = true;
     paintCounts(null);
     ledger.hidden = true;
+    teamBtn.textContent = "Team";
     return;
   }
-  fillNames(capture, board.capture);
-  fillNames(review, board.review);
+  teamBtn.textContent = active ? active.name : "Team";
+  const showChooser = choosing || !active;
+  chooser.hidden = !showChooser;
+  boardEl.hidden = !active;
+  if (!active) {
+    also.hidden = true;
+    paintCounts(boardFor(model, selected, "").counts);
+    paintLeave();
+    revealDay();
+    return;
+  }
+  teamHeading.textContent = active.name;
+  fillNames(featured, board.featured);
   paintRest(board.rest);
   paintCounts(board.counts);
   paintLeave();
   revealDay();
+}
+
+function paintTeams() {
+  teamGroups.replaceChildren();
+  if (!model) return;
+  const groups = [
+    ["Teams", model.teams.filter((team) => team.source === "sheet")],
+    ["Departments", model.teams.filter((team) => team.source === "department")],
+  ].filter(([, teams]) => teams.length);
+  const titled = groups.length > 1;
+  for (const [label, teams] of groups) {
+    const block = document.createElement("div");
+    block.className = "team-group";
+    if (titled) {
+      const title = document.createElement("h3");
+      title.textContent = label;
+      block.append(title);
+    }
+    const picks = document.createElement("div");
+    picks.className = "team-picks";
+    for (const team of teams) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "team-pick";
+      button.dataset.team = team.id;
+      button.textContent = team.name;
+      button.setAttribute("aria-pressed", team.id === teamId ? "true" : "false");
+      picks.append(button);
+    }
+    block.append(picks);
+    teamGroups.append(block);
+  }
 }
 
 function paintFlag(board) {
@@ -261,6 +349,7 @@ function revealDay() {
 
 function fillNames(node, people) {
   node.replaceChildren();
+  node.classList.toggle("is-few", !!people && people.length <= 2);
   if (people == null) {
     node.append(skeleton(), skeleton("short"));
     return;

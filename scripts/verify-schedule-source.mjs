@@ -1,12 +1,13 @@
 /**
- * Assert the GitHub schedule fallback is this Astro repo, not the old SPA tree.
+ * Assert the timetable fallback is the live site copy, not jsDelivr and not the old SPA tree.
  * Run: node scripts/verify-schedule-source.mjs
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = process.cwd();
-const ASTRO_DATA_CDN = 'https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/data/';
+const LIVE_DATA_CDN = 'https://nexttrain.co.za/data/';
+const OLD_JSDELIVR_CDN = 'https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/data/';
 const OLD_SPA_DATA_CDN = 'https://cdn.jsdelivr.net/gh/enock-elk/metrorail-app@main/data/';
 const REGION_KEYS = ['gauteng', 'westerncape', 'kzn', 'easterncape'];
 
@@ -22,10 +23,13 @@ for (const rel of [
 ]) {
     const src = read(rel);
     if (src.includes(OLD_SPA_DATA_CDN)) {
-        fail(`${rel} still points the GitHub dump at metrorail-app/data/`);
+        fail(`${rel} still points the timetable fallback at metrorail-app/data/`);
     }
-    if (!src.includes(ASTRO_DATA_CDN)) {
-        fail(`${rel} is missing ${ASTRO_DATA_CDN}`);
+    if (src.includes(OLD_JSDELIVR_CDN)) {
+        fail(`${rel} still reads the timetable from jsDelivr`);
+    }
+    if (!src.includes(LIVE_DATA_CDN)) {
+        fail(`${rel} is missing ${LIVE_DATA_CDN}`);
     }
 }
 
@@ -81,4 +85,4 @@ if (failures.length) {
     process.exit(1);
 }
 
-console.log('verify-schedule-source: GitHub fallback is next-train-astro public/data/');
+console.log('verify-schedule-source: timetable fallback is https://nexttrain.co.za/data/');

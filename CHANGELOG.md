@@ -1,5 +1,7 @@
 # Changelog
 
+## V11_12.17.2 — no release notes
+
 ## V11_12.17.1 — no release notes
 
 ## V11_12.16.18 — no release notes

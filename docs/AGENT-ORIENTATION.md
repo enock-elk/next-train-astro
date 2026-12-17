@@ -79,7 +79,7 @@ Commuter PWA (Astro shell + hashed /_astro/ JS/CSS)
     │
     ├─ Schedules: Firebase RTDB region files
     │       → fallback Cloudflare Worker nexttrain-cache
-    │       → fallback GitHub dump public/data/ (jsDelivr @main)
+    │       → fallback live site copy nexttrain.co.za/data/
     │
     ├─ Dynamic (bans, notices, exclusions, features): always Firebase (DYNAMIC_BASE_URL)
     │

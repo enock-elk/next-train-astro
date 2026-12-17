@@ -348,7 +348,7 @@ assert(ui.includes('OFFLINE_CHROME_MIN_PAINT_GAP_MS = 300_000'), 'offline chrome
 assert(ui.includes('markOfflineChromeEpisodeHandled'), 'offline chrome marks an episode before probes so flaps cannot re-queue');
 assert(ui.includes('confirmBrowserOffline'), 'offline chrome probes before painting');
 assert(ui.includes('probeReachabilityUrl'), 'offline chrome probes more than one public host');
-assert(ui.includes('cdn.jsdelivr.net'), 'offline confirm falls back to the GitHub dump CDN');
+assert(ui.includes('https://nexttrain.co.za/app-version.json'), 'offline confirm falls back to the live site');
 assert(ui.includes('firebaseio.com'), 'offline confirm falls back to Firebase');
 assert(ui.includes('document.visibilityState !== \'visible\''), 'offline chrome requires visible tab');
 assert(ui.includes("offlineDock()"), 'offline chrome toggles #offline-wrapper');

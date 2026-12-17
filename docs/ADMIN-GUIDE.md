@@ -221,11 +221,11 @@ Version bumps must sync `APP_VERSION`, `package.json`, `public/app-version.json`
 
 ## 13. Data pipeline (quick reference)
 
-Live timetable reads go **cache edge (`cache.nexttrain.co.za`) → GitHub dump → Firebase**. Firebase is skipped when a timetable is already painted. Dynamic data still starts at Firebase.
+Live timetable reads go **cache edge (`cache.nexttrain.co.za`) → nexttrain.co.za/data → Firebase**. Firebase is skipped when a timetable is already painted. Dynamic data still starts at Firebase.
 
 - Schedules on RTDB: region files (`schedules/gauteng.json`, …), not `full-database.json`.
 - Dynamic (bans, alerts, maintenance, killswitch): always `DYNAMIC_BASE_URL` (Firebase).
-- GitHub dump: this repo `public/data/full-database.json` via jsDelivr `@main/public/data/`. Do not point `PIPELINE_SOURCES.GITHUB` at `metrorail-app`.
+- Timetable fallback: `https://nexttrain.co.za/data/full-database.json`, copied from this repo's `public/data/` by production deploy and schedule sync. Do not point `PIPELINE_SOURCES.GITHUB` at jsDelivr or at `metrorail-app`.
 - Deploy overlays `public/data/*.json` onto the host; never `--delete` host-only files (e.g. `sanitize.py`).
 - CARTO Voyager tiles need `PUBLIC_CARTO_API_KEY` at **build** time (GitHub Actions secrets + Cloudflare Pages vars for lab previews).
 

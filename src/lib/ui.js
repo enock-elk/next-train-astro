@@ -3125,7 +3125,7 @@ async function confirmBrowserOffline() {
         `https://cache.nexttrain.co.za/schedules/easterncape.json?offlineChrome=${stamp}`,
         `https://nexttrain-cache.enock.workers.dev/schedules/easterncape.json?offlineChrome=${stamp}`,
         `https://metrorail-next-train-default-rtdb.firebaseio.com/.json?shallow=true&offlineChrome=${stamp}`,
-        `https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/app-version.json?offlineChrome=${stamp}`,
+        `https://nexttrain.co.za/app-version.json?offlineChrome=${stamp}`,
     ];
     try { console.log('NT OfflineChrome: confirm start (OS offline, visible tab)'); } catch { /* ignore */ }
     const stopProbes = new AbortController();

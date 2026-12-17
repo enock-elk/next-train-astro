@@ -14,7 +14,7 @@
  * Changelog / What’s New is optional: skip both, or write only "no release notes."
  * Always add ADMIN_CHANGELOG[APP_VERSION] (System Health Build notes).
  */
-export const APP_VERSION = "V11_12.17.1";
+export const APP_VERSION = "V11_12.17.2";
 
 /** Public support channels (About modal, lifeboat help.html, Safe Mode). */
 export const SUPPORT_EMAIL = 'admin@nexttrain.co.za';
@@ -68,12 +68,12 @@ export const FORCE_UPDATE_REQUIRED = true;
 // --- 🛡️ GUARDIAN PHASE 5: WATERFALL DATA PIPELINE. ---
 // The Data Pipeline Router automatically falls back to backups if the primary endpoint fails.
 
-/** GitHub fallback dump — this repo's `public/data/` via jsDelivr (not the old SPA tree). */
-export const GITHUB_SCHEDULE_CDN = "https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/data/";
+/** Timetable fallback on the live site. Deploy and schedule sync copy `public/data/` here. Not jsDelivr, and not the old SPA tree. */
+export const GITHUB_SCHEDULE_CDN = "https://nexttrain.co.za/data/";
 
 /**
  * Cache worker on our own zone. Campus networks often drop *.workers.dev
- * while nexttrain.co.za, Firebase, and jsDelivr still answer. The hostname
+ * while nexttrain.co.za and Firebase still answer. The hostname
  * is a custom domain on the nexttrain-cache worker. workers.dev stays the fallback.
  */
 export const CACHE_EDGE_URL = 'https://cache.nexttrain.co.za/';

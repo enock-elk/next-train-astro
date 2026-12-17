@@ -570,7 +570,13 @@ function waterfallWarn(msg) {
 
 function shortHost(url) {
     if (!url || url === 'skipped') return 'skipped';
-    try { return roleForHost(new URL(url, 'https://nexttrain.local').hostname); } catch { return 'network'; }
+    try {
+        const parsed = new URL(url, 'https://nexttrain.local');
+        if ((parsed.hostname === 'nexttrain.co.za' || parsed.hostname === 'www.nexttrain.co.za') && parsed.pathname.includes('/data/')) {
+            return 'timetable copy';
+        }
+        return roleForHost(parsed.hostname);
+    } catch { return 'network'; }
 }
 
 /** Plain job name. No host, no path, no query, no token. */
@@ -608,7 +614,7 @@ function reachabilityFallbackUrls(stamp = Date.now()) {
         `${CACHE_EDGE_URL}${CACHE_EDGE_PROBE_PATH}?probe=${stamp}`,
         `${CACHE_WORKER_DEV_URL}${CACHE_EDGE_PROBE_PATH}?probe=${stamp}`,
         `${FIREBASE_BASE_URL}.json?shallow=true&probe=${stamp}`,
-        `https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/app-version.json?probe=${stamp}`,
+        `https://nexttrain.co.za/app-version.json?probe=${stamp}`,
     ];
 }
 
@@ -617,7 +623,7 @@ function isCacheProbeUrl(url) {
 }
 
 function isPublicProbeUrl(url) {
-    return url.includes('firebaseio.com') || url.includes('jsdelivr.net');
+    return url.includes('firebaseio.com') || url.includes('jsdelivr.net') || url.includes('://nexttrain.co.za/') || url.includes('://www.nexttrain.co.za/');
 }
 
 async function fetchReachabilityProbe(url, timeoutMs, parentSignal) {
@@ -667,7 +673,7 @@ async function settleReachabilityProbe(url, timeoutMs, parentSignal) {
 }
 
 /**
- * Campus Wi-Fi often blackholes *.workers.dev. Firebase or jsDelivr answering
+ * Campus Wi-Fi often blackholes *.workers.dev. Firebase or the live site answering
  * is enough to continue. cache.nexttrain.co.za wins over workers.dev when both
  * return JSON. A host that never answers is not used for the schedule read.
  */

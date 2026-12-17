@@ -2,7 +2,7 @@
   "branch": "map-gold",
   "frozenAt": "51f04f7cefd639282a673d7a557bf23fb6ee4c32",
   "version": "V9_09.20.11",
-  "note": "Gold snapshot: the full map opened from an SEO page starts with the lines list open. The preview stays closed. Rail geometry, station pins, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
+  "note": "Gold snapshot: the map timetable fallback is https://nexttrain.co.za/data/, not jsDelivr. Rail geometry, station pins, the lines list, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
   "files": {
     "public/tracks/rail-tracks-EC.geojson": {
       "md5": "43409bfd05405205e596f0d03345ab18",
@@ -21,8 +21,8 @@
       "sha256": "4baba3b7d507f1c3069f26126ddcd931fd94a5425edfb84ce42985a78741ba99"
     },
     "public/js/map-app.js": {
-      "md5": "f19633efef326b6d8362a00ce9760249",
-      "sha256": "536cb7f4bdd4507caf36a0db5aa0230a2d81a850e8801596e4e62e34adf19b19"
+      "md5": "def793e049be2c5afa5de9c3ae749b61",
+      "sha256": "5872e40b6268aff2fd2c25838323352cfcde4436cce26a777a3e0dc1382bffdc"
     },
     "src/pages/map.astro": {
       "md5": "9b49fa529644335cbe34d0054ab9783a",

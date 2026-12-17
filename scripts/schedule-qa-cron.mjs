@@ -1,11 +1,11 @@
 /**
- * Hourly Schedule Data QA. Reads the public GitHub dump and prints a small
+ * Hourly Schedule Data QA. Reads the live site timetable copy and prints a small
  * summary. The workflow posts that summary to the community worker.
  * Run: node scripts/schedule-qa-cron.mjs
  */
 import { runScheduleQaReport, summarizeQaFindings } from '../src/lib/schedule-qa.js';
 
-const url = 'https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/data/full-database.json';
+const url = 'https://nexttrain.co.za/data/full-database.json';
 const res = await fetch(url);
 if (!res.ok) {
     console.error(`schedule dump HTTP ${res.status}`);

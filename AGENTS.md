@@ -65,7 +65,7 @@ Before any app update the owner will deploy, run `npm run verify:map-gold` even 
 - **Do not shrink `/_astro/` retention.** Production deploy runs `retain-previous-astro.mjs --keep 8 --keep-css 30`. `rsync --delete` sweeps the host, so anything still holding older HTML (browser cache, Cloudflare edge object, open tab, warm PWA session, Googlebot, Clarity replay) 404s its hashed CSS/JS and renders the unstyled shell. Retention was 1 generation and the owner ships up to 13 times a day, which is how the whole site went serif in Clarity. Stylesheets are kept far longer than modules because **Clarity re-fetches CSS by URL at playback time** — a swept hash breaks every older recording and heatmap.
 - **Do not make the hashed bundle the only thing hiding `#nt-recovery-lifeline`.** The authoritative hide rule is inline in `ShellFallbackStyles.astro`; `StuckUpdateGuard` reveals the lifeline only after a real `/_astro/` 404. The rule in `appearance.css` is a backstop. When the bundle hid it, every CSS hiccup painted “Next Train could not finish updating” above working content.
 - **Do not put an `<h1>` in `RecoveryLifeline`.** It ships on every indexed page and would outrank the real route heading in source order.
-- **Do not point `PIPELINE_SOURCES.GITHUB` back at `metrorail-app`.** The dump is this repo: `public/data/full-database.json` via jsDelivr `@main/public/data/`.
+- **Do not point `PIPELINE_SOURCES.GITHUB` at jsDelivr or at `metrorail-app`.** The timetable fallback is `https://nexttrain.co.za/data/` (the copy production deploy and schedule sync already put on the live host, from this repo's `public/data/`). The source repo can be private after phones are on this build. Do not use the old SPA path.
 - **Do not empty `metrorail-app/data/`.** Deploy overlays `public/data/*.json` only. Never `--delete` host-only files (e.g. `sanitize.py`).
 - **Do not create a new deploy PAT.** Production and schedule-sync both use repo secret `METRORAIL_APP_DEPLOY_TOKEN` (Contents write on `metrorail-app`). Rotate only if a run gets 403 or the token expired.
 - **Do not rewrite gold map tracks.** Baked GeoJSON and map runtime are locked to `map-gold` (`public/tracks/GOLD.json`). Mapping work must improve the maps across the regions, not damage them.
@@ -81,7 +81,7 @@ Any feature that reads or writes a database, worker KV, or R2 must be costed bef
 - Do not poll message text. One index read is a few hundred bytes per room. Message text is fetched when that room is opened.
 - Do not preload every community room from the home board, and do not attach the live listener until Community is open. Opening a room paints the saved messages first. The first fetch is the newest screenful. Older messages load when the reader scrolls up. The live listener still starts only when Community is open.
 - A public route page loads the live room once. It does not refresh on an interval.
-- The timetable is read from the cache edge, then the GitHub dump. A phone that already painted a timetable does not download that region file from Firebase when the edge misses. Firebase stays the home for small dynamic reads: bans, alerts, maintenance, killswitch, exclusions.
+- The timetable is read from the cache edge, then the copy on nexttrain.co.za/data. A phone that already painted a timetable does not download that region file from Firebase when the edge misses. Firebase stays the home for small dynamic reads: bans, alerts, maintenance, killswitch, exclusions.
 - Do not probe the cache edge through an uncached Firebase path such as `config/maintenance.json`. That probe made a slow Firebase read look like a dead edge, and the phone then downloaded the timetable from Firebase.
 - A reachability check stops once the cache edge answers. It does not also download a Firebase root listing. The offline check does the same: the first host that answers cancels the rest.
 - The open community room takes one window, then listens for added, changed, and removed posts. A new message does not download that window again. Leaving the tab drops the listener. Presence writes once a minute, and the listener receives that one session, not the whole room.
@@ -89,7 +89,7 @@ Any feature that reads or writes a database, worker KV, or R2 must be costed bef
 
 ## Data pipeline
 
-Live timetable reads go **cache edge (`cache.nexttrain.co.za`) → GitHub dump → Firebase**. Firebase is skipped when a timetable is already painted. Dynamic data still starts at Firebase.
+Live timetable reads go **cache edge (`cache.nexttrain.co.za`) → nexttrain.co.za/data → Firebase**. Firebase is skipped when a timetable is already painted. Dynamic data still starts at Firebase.
 
 - Schedules on RTDB are region files (`schedules/gauteng.json`, etc.), not `full-database.json`.
 - Dynamic data (bans, alerts, maintenance, killswitch) **always** uses `DYNAMIC_BASE_URL` (Firebase).
@@ -151,7 +151,7 @@ Run `npm run verify:clever-ads` before updating advert hashes. Then follow the s
 
 Printed PRASA / Metrorail timetable JPGs that back the in-app schedule dump live in `public/images/schedules/` (`manifest.json` + region folders `wc/` `gp/` `kzn/` `ec/`). Full naming and intake rules: `public/images/schedules/README.md`. **Grid vs departure notices:** keep both (`part` `grid` / `departures`); never replace one with the other. Run `npm run verify:schedule-images` after any catalogue change.
 
-**These pictures are not the live board.** Live times are read from the cache edge, then the GitHub dump. A painted timetable is not downloaded again from Firebase when the edge misses. Filing a JPG only updates the human-readable archive (and future Alerts picker paths). Updating `public/data/full-database.json` is a separate dump task.
+**These pictures are not the live board.** Live times are read from the cache edge, then the copy on nexttrain.co.za/data. A painted timetable is not downloaded again from Firebase when the edge misses. Filing a JPG only updates the human-readable archive (and future Alerts picker paths). Updating `public/data/full-database.json` is a separate dump task.
 
 Naming: `{region}-{corridor}-{day}-{direction}[-{effective}][-{part}].jpg`.
 

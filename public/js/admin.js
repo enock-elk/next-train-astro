@@ -7684,7 +7684,7 @@ const Admin = {
                     <select id="sim-pipeline-override" class="w-full h-10 px-3 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-blue-500 outline-none">
                         <option value="AUTO">AUTO (Default Waterfall)</option>
                         <option value="CLOUDFLARE">Force Edge Cache (Cloudflare)</option>
-                        <option value="GITHUB">Force CDN (GitHub)</option>
+                        <option value="GITHUB">Force live site</option>
                         <option value="FIREBASE">Force Direct (Firebase)</option>
                     </select>
                 </div>
@@ -30499,7 +30499,7 @@ const Admin = {
                             <select id="deepscan-source-select" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-800 border border-blue-200 dark:border-blue-800/50 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-blue-500 outline-none shadow-sm">
                                 <option value="RAM">RAM (Current Active Cache)</option>
                                 <option value="CLOUDFLARE">Cloudflare Edge Cache</option>
-                                <option value="GITHUB">GitHub CDN</option>
+                                <option value="GITHUB">Live site</option>
                                 <option value="FIREBASE">Firebase Live RTDB</option>
                             </select>
                         </div>
@@ -30538,7 +30538,7 @@ const Admin = {
                                 <option value="RAM">RAM (Current Active Cache)</option>
                                 <option value="FIREBASE" selected>Firebase Live RTDB</option>
                                 <option value="CLOUDFLARE">Cloudflare Edge Cache</option>
-                                <option value="GITHUB">GitHub CDN</option>
+                                <option value="GITHUB">Live site</option>
                             </select>
                         </div>
 
@@ -30596,7 +30596,7 @@ const Admin = {
                             <select id="sched-qa-source" class="w-full h-10 px-2 rounded-lg bg-white dark:bg-gray-800 border border-violet-200 dark:border-violet-800/50 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-violet-500 outline-none">
                                 <option value="FIREBASE" selected>Firebase</option>
                                 <option value="CLOUDFLARE">Cloudflare</option>
-                                <option value="GITHUB">GitHub CDN</option>
+                                <option value="GITHUB">Live site</option>
                                 <option value="RAM">RAM cache</option>
                             </select>
                         </div>
@@ -31032,7 +31032,7 @@ const Admin = {
             const dbPath = paths[targetRegion];
             let fetchUrl = '';
             if (scanSource === 'GITHUB') {
-                fetchUrl = `https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/data/${dbPath}?t=${Date.now()}`;
+                fetchUrl = `https://nexttrain.co.za/data/${dbPath}?t=${Date.now()}`;
             } else if (scanSource === 'FIREBASE') {
                 fetchUrl = `https://metrorail-next-train-default-rtdb.firebaseio.com/${dbPath}?t=${Date.now()}`;
             } else {
@@ -31513,7 +31513,7 @@ const Admin = {
                 };
 
                 // Astro: probe app-version.json (SPA used js/config.js APP_VERSION scrape).
-                // Cloudflare column = production CDN host; GitHub = jsDelivr next-train-astro dump.
+                // Cloudflare column = cache edge. Live site = nexttrain.co.za/data.
                 const pipelines = [
                     {
                         name: 'Cloudflare Edge',
@@ -31522,9 +31522,9 @@ const Admin = {
                         expectApp: true
                     },
                     {
-                        name: 'GitHub CDN',
-                        configUrl: 'https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/app-version.json',
-                        dbUrl: `https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/data/${getRegionDbPath('GITHUB')}`,
+                        name: 'Live site',
+                        configUrl: 'https://nexttrain.co.za/app-version.json',
+                        dbUrl: `https://nexttrain.co.za/data/${getRegionDbPath('GITHUB')}`,
                         expectApp: true
                     },
                     {
@@ -31699,8 +31699,8 @@ const Admin = {
                     const dbPath = getRegionDbPath(scanSource);
 
                     if (scanSource === 'GITHUB') {
-                        fetchUrl = `https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/data/${dbPath}?t=${Date.now()}`;
-                        loadingMsg = 'Downloading GitHub CDN payload...';
+                        fetchUrl = `https://nexttrain.co.za/data/${dbPath}?t=${Date.now()}`;
+                        loadingMsg = 'Downloading the live timetable...';
                     } else if (scanSource === 'FIREBASE') {
                         fetchUrl = `https://metrorail-next-train-default-rtdb.firebaseio.com/${dbPath}?t=${Date.now()}`;
                         loadingMsg = 'Downloading Firebase Live payload...';
@@ -32006,7 +32006,7 @@ const Admin = {
             const dbPath = paths[targetRegion];
             let fetchUrl = '';
             if (scanSource === 'GITHUB') {
-                fetchUrl = `https://cdn.jsdelivr.net/gh/enock-elk/next-train-astro@main/public/data/${dbPath}?t=${Date.now()}`;
+                fetchUrl = `https://nexttrain.co.za/data/${dbPath}?t=${Date.now()}`;
             } else if (scanSource === 'FIREBASE') {
                 fetchUrl = `https://metrorail-next-train-default-rtdb.firebaseio.com/${dbPath}?t=${Date.now()}`;
             } else {

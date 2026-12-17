@@ -6,10 +6,14 @@
   <meta name="theme-color" content="#f4efe7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
   <meta name="robots" content="noindex">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Who's in">
-  <title>Who's in</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23221c17'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Georgia' font-size='16' fill='%23f4efe7'%3EIn%3C/text%3E%3C/svg%3E">
+  <meta name="apple-mobile-web-app-title" content="AC Leave">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>AC Festive Leave 2026</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
@@ -17,7 +21,7 @@
 </head>
 <body>
   <main>
-    <h1 class="sr">Who's in</h1>
+    <h1 class="brand">AC Festive Leave 2026</h1>
     <header>
       <div class="mast">
         <p class="weekday" id="weekday"></p>
@@ -73,6 +77,39 @@
     <section class="also" id="also" hidden>
       <h2>Also in</h2>
       <div class="rest" id="rest"></div>
+    </section>
+
+    <section class="counts" id="counts" aria-label="Staff counts">
+      <article class="count">
+        <p class="count-num" id="count-working"></p>
+        <p class="count-label">Staff working</p>
+      </article>
+      <article class="count">
+        <p class="count-num" id="count-away"></p>
+        <p class="count-label">Staff away from home</p>
+      </article>
+      <article class="count">
+        <p class="count-num" id="count-home"></p>
+        <p class="count-label">Staff at home</p>
+      </article>
+    </section>
+
+    <section class="ledger" id="ledger" hidden>
+      <div class="ledger-head">
+        <h2>Leave balances</h2>
+        <p class="ledger-note">Days requested, then the balance after those days. After Dec does not include days accumulated over December.</p>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Current</th>
+            <th scope="col"><span class="wide-label">Requested</span><span class="narrow-label">Days</span></th>
+            <th scope="col">After Dec</th>
+          </tr>
+        </thead>
+        <tbody id="leave"></tbody>
+      </table>
     </section>
   </main>
   <script type="module" src="./app.js"></script>

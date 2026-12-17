@@ -98,6 +98,29 @@ export function classifyStatus(raw) {
   return "other";
 }
 
+export function tidyNumber(raw) {
+  const value = String(raw ?? "").trim();
+  if (!value) return "";
+  if (/^n\/a$/i.test(value)) return "N/A";
+  const cleaned = value.replace(/,/g, "").replace(/\s/g, "");
+  if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return value;
+  return cleaned.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+}
+
+const COUNT_ROWS = {
+  "staff working": "working",
+  "staff away from home": "away",
+  "staff at home": "home",
+};
+
+function emptyCounts() {
+  return { working: {}, away: {}, home: {} };
+}
+
+function findColumn(header, test) {
+  return header.findIndex((cell) => test(String(cell).trim().toLowerCase()));
+}
+
 export function normName(name) {
   return String(name)
     .normalize("NFD")
@@ -191,16 +214,30 @@ export function parseDepartmentRows(rows) {
 }
 
 export function parseAttendanceRows(rows) {
-  const columns = dateColumns(rows[0] || []);
+  const header = rows[0] || [];
+  const columns = dateColumns(header);
+  const balanceAt = findColumn(header, (cell) => cell === "current leave balance");
+  const requestedAt = findColumn(header, (cell) => cell === "leave days requested");
+  const remainingAt = findColumn(header, (cell) => cell.startsWith("balance (dec less days taken)"));
   const people = [];
+  const counts = emptyCounts();
   for (const row of rows.slice(1)) {
     const name = (row[0] || "").trim();
-    if (!name || isSkippableName(name)) continue;
+    if (!name) continue;
+    const countKey = COUNT_ROWS[name.toLowerCase()];
+    if (countKey) {
+      for (const column of columns) counts[countKey][column.iso] = tidyNumber(row[column.index] || "");
+      continue;
+    }
+    if (isSkippableName(name)) continue;
+    const balance = balanceAt >= 0 ? tidyNumber(row[balanceAt] || "") : "";
+    const requested = requestedAt >= 0 ? tidyNumber(row[requestedAt] || "") : "";
+    const remaining = remainingAt >= 0 ? tidyNumber(row[remainingAt] || "") : "";
     const byDate = readByDate(row, columns);
-    if (!hasAttendance(byDate)) continue;
-    people.push({ name, byDate });
+    if (!hasAttendance(byDate) && !balance && !requested && !remaining) continue;
+    people.push({ name, byDate, balance, requested, remaining });
   }
-  return { dates: columns.map((column) => column.iso), people };
+  return { dates: columns.map((column) => column.iso), people, counts };
 }
 
 export function parseCaptureNames(rows) {
@@ -226,14 +263,28 @@ export function parseCaptureNames(rows) {
 
 export function buildModel({ departmentRows, staffRows, teamRows }) {
   const department = departmentRows ? parseDepartmentRows(departmentRows) : { dates: [], people: [] };
-  const staff = staffRows ? parseAttendanceRows(staffRows) : { dates: [], people: [] };
+  const staff = staffRows ? parseAttendanceRows(staffRows) : { dates: [], people: [], counts: emptyCounts() };
   if (!department.people.length && !staff.people.length) {
     throw new Error("No people on the sheet");
   }
+  const people = mergePeople(department.people, staff.people);
+  const labels = labelPeople(people);
+  const labelByNorm = new Map(people.map((person) => [normName(person.name), labels.get(person.name)]));
+  const leave = (staff.people || [])
+    .filter((person) => person.balance || person.requested || person.remaining)
+    .map((person) => ({
+      name: person.name,
+      label: labelByNorm.get(normName(person.name)) || person.name,
+      balance: person.balance || "",
+      requested: person.requested || "",
+      remaining: person.remaining || "",
+    }));
   return {
-    people: mergePeople(department.people, staff.people),
+    people,
     dates: [...new Set([...department.dates, ...staff.dates])].sort(),
     captureNames: teamRows ? parseCaptureNames(teamRows) : [],
+    counts: staff.counts || emptyCounts(),
+    leave,
   };
 }
 
@@ -244,18 +295,31 @@ function mergePeople(departmentPeople, staffPeople) {
       name: person.name,
       department: person.department,
       byDate: { ...person.byDate },
+      balance: "",
+      requested: "",
+      remaining: "",
     });
   }
   for (const person of staffPeople) {
     const key = normName(person.name);
     const existing = byName.get(key);
     if (!existing) {
-      byName.set(key, { name: person.name, department: "Other", byDate: { ...person.byDate } });
+      byName.set(key, {
+        name: person.name,
+        department: "Other",
+        byDate: { ...person.byDate },
+        balance: person.balance || "",
+        requested: person.requested || "",
+        remaining: person.remaining || "",
+      });
       continue;
     }
     for (const [iso, status] of Object.entries(person.byDate)) {
       if (status && status !== "blank") existing.byDate[iso] = status;
     }
+    if (person.balance) existing.balance = person.balance;
+    if (person.requested) existing.requested = person.requested;
+    if (person.remaining) existing.remaining = person.remaining;
   }
   return [...byName.values()];
 }
@@ -354,6 +418,11 @@ export function boardFor(model, iso) {
   }
   const labels = labelPeople(model.people);
   const present = (person) => ({ name: person.name, label: labels.get(person.name) || person.name });
+  const readCount = (key) => {
+    if (!onSheet) return "";
+    const value = model.counts?.[key]?.[iso];
+    return value == null ? "" : value;
+  };
   return {
     onSheet,
     holiday: onSheet && model.people.some((person) => statusOf(person) === "holiday"),
@@ -361,6 +430,11 @@ export function boardFor(model, iso) {
     capture: capture.map(present),
     review: review.map(present),
     rest: rest.map((group) => ({ label: group.label, people: group.people.map(present) })),
+    counts: {
+      working: readCount("working"),
+      away: readCount("away"),
+      home: readCount("home"),
+    },
   };
 }
 

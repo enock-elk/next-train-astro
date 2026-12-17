@@ -16,6 +16,11 @@ const capture = document.querySelector("#capture");
 const review = document.querySelector("#review");
 const also = document.querySelector("#also");
 const rest = document.querySelector("#rest");
+const countWorking = document.querySelector("#count-working");
+const countAway = document.querySelector("#count-away");
+const countHome = document.querySelector("#count-home");
+const ledger = document.querySelector("#ledger");
+const leaveBody = document.querySelector("#leave");
 const gate = document.querySelector("#gate");
 const sheetInput = document.querySelector("#sheet");
 const gateMsg = document.querySelector("#gate-msg");
@@ -27,8 +32,16 @@ let loading = true;
 let railBehavior = "auto";
 
 bind();
+registerWorker();
 if (storedId()) load();
 else showGate("");
+
+function registerWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
 
 function readHash() {
   const match = location.hash.match(/^#(\d{4}-\d{2}-\d{2})$/);
@@ -161,7 +174,7 @@ function paint() {
   dateInput.value = selected;
   const isToday = selected === officeToday();
   todayBtn.disabled = isToday;
-  document.title = `${parts.weekdayShort} ${parts.day} · Who's in`;
+  document.title = `${parts.weekdayShort} ${parts.day} · AC Festive Leave 2026`;
 
   const board = model ? boardFor(model, selected) : null;
   paintFlag(board);
@@ -170,11 +183,15 @@ function paint() {
     fillNames(capture, loading ? null : []);
     fillNames(review, loading ? null : []);
     also.hidden = true;
+    paintCounts(null);
+    ledger.hidden = true;
     return;
   }
   fillNames(capture, board.capture);
   fillNames(review, board.review);
   paintRest(board.rest);
+  paintCounts(board.counts);
+  paintLeave();
   revealDay();
 }
 
@@ -267,6 +284,48 @@ function skeleton(kind) {
   const span = document.createElement("span");
   span.className = kind ? `skel ${kind}` : "skel";
   return span;
+}
+
+function paintCounts(counts) {
+  const pending = counts == null && loading;
+  paintCount(countWorking, pending ? null : counts?.working || "");
+  paintCount(countAway, pending ? null : counts?.away || "");
+  paintCount(countHome, pending ? null : counts?.home || "");
+}
+
+function paintCount(node, value) {
+  node.replaceChildren();
+  if (value == null) {
+    node.append(skeleton("short"));
+    return;
+  }
+  node.textContent = value || "—";
+}
+
+function paintLeave() {
+  leaveBody.replaceChildren();
+  const rows = model?.leave || [];
+  ledger.hidden = rows.length === 0;
+  for (const person of rows) {
+    const tr = document.createElement("tr");
+    const name = document.createElement("th");
+    name.scope = "row";
+    name.textContent = person.label;
+    tr.append(name, figureCell(person.balance), figureCell(person.requested), figureCell(person.remaining));
+    leaveBody.append(tr);
+  }
+}
+
+function figureCell(value) {
+  const cell = document.createElement("td");
+  if (!value) {
+    cell.className = "blank";
+    cell.textContent = "—";
+    return cell;
+  }
+  cell.textContent = value;
+  if (value.startsWith("-")) cell.className = "neg";
+  return cell;
 }
 
 function paintRest(groups) {

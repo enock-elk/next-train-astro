@@ -486,6 +486,126 @@ export function resolveAuthPhotoURL(user) {
     return '';
 }
 
+const PROVIDER_ACCOUNT_LABEL = {
+    'google.com': 'Google Account',
+    'facebook.com': 'Facebook Account',
+    'apple.com': 'Apple Account',
+};
+const SIGN_IN_PROVIDER_KEY = 'ntSignInProvider';
+let accountSignInProvider = '';
+let accountProviderPhoto = '';
+
+function rememberSignInProvider(id) {
+    const clean = PROVIDER_ACCOUNT_LABEL[id] ? id : '';
+    accountSignInProvider = clean;
+    if (clean) safeStorage.setItem(SIGN_IN_PROVIDER_KEY, clean);
+    else safeStorage.removeItem(SIGN_IN_PROVIDER_KEY);
+    if (!clean) accountProviderPhoto = '';
+}
+
+function photoMatchesProvider(url, providerId) {
+    const clean = cleanPhotoUrl(url);
+    if (!clean || !PROVIDER_ACCOUNT_LABEL[providerId]) return false;
+    let host = '';
+    try { host = new URL(clean).hostname.toLowerCase(); } catch { return false; }
+    if (providerId === 'google.com') return host.endsWith('.googleusercontent.com') || host.endsWith('.ggpht.com');
+    if (providerId === 'facebook.com') {
+        return host === 'graph.facebook.com'
+            || host.endsWith('.facebook.com')
+            || host.endsWith('.fbcdn.net')
+            || host.endsWith('.fbsbx.com');
+    }
+    if (providerId === 'apple.com') return host.endsWith('.apple.com') || host.endsWith('.cdn-apple.com') || host.endsWith('.mzstatic.com');
+    return false;
+}
+
+function pictureFromProfile(providerId, profile) {
+    if (!profile || typeof profile !== 'object') return '';
+    if (providerId === 'facebook.com') {
+        const nested = profile.picture?.data?.url || (typeof profile.picture === 'object' ? profile.picture?.url : '');
+        const url = cleanPhotoUrl(nested);
+        if (url && photoMatchesProvider(url, providerId)) return url;
+    }
+    const direct = cleanPhotoUrl(profile.picture);
+    return direct && photoMatchesProvider(direct, providerId) ? direct : '';
+}
+
+function linkedProviderId(user, id) {
+    if (!PROVIDER_ACCOUNT_LABEL[id]) return '';
+    const rows = Array.isArray(user?.providerData) ? user.providerData : [];
+    if (!rows.length) return id;
+    return rows.some((row) => row?.providerId === id) ? id : '';
+}
+
+function oauthProviderRows(user) {
+    const rows = Array.isArray(user?.providerData) ? user.providerData : [];
+    return rows.filter((row) => PROVIDER_ACCOUNT_LABEL[row?.providerId]);
+}
+
+/** The identity provider for this sign-in. Google is not assumed when another provider was used. */
+export function activeProviderId(user) {
+    const remembered = accountSignInProvider || safeStorage.getItem(SIGN_IN_PROVIDER_KEY) || '';
+    const linked = linkedProviderId(user, remembered);
+    if (linked) return linked;
+    const rows = oauthProviderRows(user);
+    if (rows.length === 1) return rows[0].providerId;
+    const direct = cleanPhotoUrl(user?.photoURL);
+    const byHost = rows.find((row) => photoMatchesProvider(direct, row.providerId));
+    if (byHost) return byHost.providerId;
+    const withPhoto = rows.find((row) => cleanPhotoUrl(row?.photoURL));
+    return withPhoto?.providerId || '';
+}
+
+/** Picture and label for the provider they signed in with. Another provider's photo is not reused. */
+export function providerAccountPicture(user) {
+    const id = activeProviderId(user);
+    if (!id) return { id: '', label: '', photo: '' };
+    const row = (Array.isArray(user?.providerData) ? user.providerData : []).find((item) => item?.providerId === id);
+    const rowPhoto = httpsPhoto(row?.photoURL);
+    const direct = photoMatchesProvider(user?.photoURL, id) ? cleanPhotoUrl(user.photoURL) : '';
+    const fromSignIn = photoMatchesProvider(accountProviderPhoto, id) ? accountProviderPhoto : '';
+    return { id, label: PROVIDER_ACCOUNT_LABEL[id], photo: rowPhoto || direct || fromSignIn };
+}
+
+function httpsPhoto(url) {
+    const clean = cleanPhotoUrl(url);
+    if (!clean) return '';
+    try {
+        const parsed = new URL(clean);
+        if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return '';
+        return parsed.href;
+    } catch {
+        return '';
+    }
+}
+
+function seedProviderFromAccount(user, storedProvider) {
+    if (accountSignInProvider || safeStorage.getItem(SIGN_IN_PROVIDER_KEY)) return;
+    const id = linkedProviderId(user, storedProvider);
+    if (!id) return;
+    const rows = oauthProviderRows(user);
+    if (rows.length <= 1 || photoMatchesProvider(user?.photoURL, id)) rememberSignInProvider(id);
+}
+
+async function noteProviderCredential(cred) {
+    const providerId = String(cred?.providerId || '').trim();
+    if (providerId === 'password') {
+        rememberSignInProvider('');
+        return;
+    }
+    if (PROVIDER_ACCOUNT_LABEL[providerId]) rememberSignInProvider(providerId);
+    let photo = '';
+    try {
+        const { getAdditionalUserInfo } = await import('firebase/auth');
+        const info = getAdditionalUserInfo(cred);
+        const id = PROVIDER_ACCOUNT_LABEL[providerId] ? providerId : String(info?.providerId || '');
+        if (PROVIDER_ACCOUNT_LABEL[id]) rememberSignInProvider(id);
+        photo = pictureFromProfile(id, info?.profile);
+    } catch { /* providerData still carries the picture on the next read */ }
+    if (!photo) photo = providerAccountPicture(cred?.user).photo;
+    if (photo && photoMatchesProvider(photo, activeProviderId(cred?.user) || providerId)) accountProviderPhoto = photo;
+}
+
 function publishUser(user, extras = {}) {
     if (!user || user.isAnonymous) {
         $account.set({
@@ -501,7 +621,8 @@ function publishUser(user, extras = {}) {
         safeStorage.removeItem('authUid');
         return;
     }
-    const photoURL = cleanPhotoUrl(extras.photoURL) || resolveAuthPhotoURL(user) || null;
+    const chosen = providerAccountPicture(user);
+    const photoURL = cleanPhotoUrl(extras.photoURL) || chosen.photo || (chosen.id ? '' : resolveAuthPhotoURL(user)) || null;
     const providerId = Array.isArray(user.providerData)
         ? (user.providerData.find((row) => row?.providerId)?.providerId || null)
         : null;
@@ -523,14 +644,20 @@ function publishUser(user, extras = {}) {
 
 async function adoptProviderPhoto(user) {
     if (!user || user.isAnonymous) return '';
-    let photoURL = resolveAuthPhotoURL(user);
-    const google = (user.providerData || []).some((row) => row?.providerId === 'google.com' || row?.providerId === 'facebook.com');
-    if (!photoURL && google && typeof user.reload === 'function' && !user.__ntPhotoReloaded) {
+    const pick = () => {
+        const chosen = providerAccountPicture(user);
+        if (chosen.photo) return chosen.photo;
+        if (chosen.id) return '';
+        return resolveAuthPhotoURL(user);
+    };
+    let photoURL = pick();
+    const oauth = oauthProviderRows(user).length > 0 || !!activeProviderId(user);
+    if (!photoURL && oauth && typeof user.reload === 'function' && !user.__ntPhotoReloaded) {
         user.__ntPhotoReloaded = true;
         try {
             await user.reload();
-            photoURL = resolveAuthPhotoURL(user);
-        } catch { /* keep the letter if the provider has no picture */ }
+            photoURL = pick();
+        } catch { /* keep the letter if this provider has no picture */ }
     }
     if (photoURL && photoURL !== cleanPhotoUrl(user.photoURL) && window.firebaseUpdateProfile) {
         try { await window.firebaseUpdateProfile(user, { photoURL }); } catch { /* RTDB still stores it */ }
@@ -662,7 +789,8 @@ export async function ensureUserProfile(user, opts = {}) {
         const photoURL = (await adoptProviderPhoto(user)) || cleanPhotoUrl(existing?.photoURL) || null;
 
         const legalName = providerLegalName(user);
-        const provider = providerIdOf(user);
+        seedProviderFromAccount(user, existing?.provider);
+        const provider = activeProviderId(user) || providerIdOf(user);
         const sourceName = legalName || customName || clampDisplayName(existing?.providerName);
         rememberAccountSource(sourceName);
         rememberCloudRoute(existing?.lastRouteId);
@@ -750,7 +878,7 @@ export async function ensureUserProfile(user, opts = {}) {
         if (deviceId && deviceId !== adopted) await linkDevice(deviceId);
 
         try {
-            const provider = user.providerData?.[0]?.providerId || (user.email ? 'password' : '');
+            const provider = activeProviderId(user) || user.providerData?.[0]?.providerId || (user.email ? 'password' : '');
             const ops = accountOpsFields(now);
             await window.firebaseDbUpdate(
                 window.firebaseDbRef(window.firebaseDb, `account_directory/${user.uid}`),
@@ -891,6 +1019,15 @@ export async function initAccount() {
             window.showToast(user?.emailVerified ? 'Email verified' : 'Open the link in your email, then come back.', user?.emailVerified ? 'success' : 'info');
         }
         if (user && !user.isAnonymous) {
+            if (peekAuthReturn()) {
+                const returned = await takeAuthRedirect();
+                if (returned?.user?.uid === user.uid) {
+                    if (returned.providerId) rememberSignInProvider(returned.providerId);
+                    if (returned.photoURL && photoMatchesProvider(returned.photoURL, returned.providerId)) {
+                        accountProviderPhoto = returned.photoURL;
+                    }
+                }
+            }
             import('./rider-marks.js').then((m) => {
                 m.switchMarksAccount(user.uid);
                 return m.hydrateRemoteMarks({ persist: true });
@@ -980,6 +1117,7 @@ export async function signInWithGoogle(options = {}) {
     const ok = await waitForFirebase();
     if (!ok) throw new Error('Cloud sign-in unavailable offline.');
     const cred = await attempt;
+    await noteProviderCredential(cred);
     await ensureUserProfile(cred.user);
     return cred.user;
 }
@@ -1003,6 +1141,7 @@ export async function signInWithApple() {
     const ok = await waitForFirebase();
     if (!ok) throw new Error('Cloud sign-in unavailable offline.');
     const cred = await attempt;
+    await noteProviderCredential(cred);
     await ensureUserProfile(cred.user);
     return cred.user;
 }
@@ -1018,10 +1157,12 @@ export async function signInWithFacebook() {
         throw err;
     }
     const provider = new window.firebaseFacebookProvider();
+    provider.addScope('public_profile');
     const attempt = beginProviderSignIn(window.firebaseAuth, provider, 'account');
     const ok = await waitForFirebase();
     if (!ok) throw new Error('Cloud sign-in unavailable offline.');
     const cred = await attempt;
+    await noteProviderCredential(cred);
     await ensureUserProfile(cred.user);
     return cred.user;
 }
@@ -1176,6 +1317,7 @@ export async function signInWithEmail(email, password) {
     await guardAuthAttempt('signIn');
     const cred = await window.firebaseSignIn(window.firebaseAuth, email.trim(), password);
     if (cred.user?.isAnonymous) throw new Error('Unexpected anonymous session.');
+    rememberSignInProvider('');
     await ensureUserProfile(cred.user);
     return cred.user;
 }
@@ -1195,6 +1337,7 @@ export async function signUpWithEmail(email, password, displayName) {
     try {
         if (cred.user) await sendVerificationEmail(cred.user);
     } catch { /* non-fatal: they can send it again from Account */ }
+    rememberSignInProvider('');
     if (displayName?.trim()) {
         const check = refuseDisplayName(displayName);
         if (!check.ok) throw new Error(check.message);
@@ -1764,14 +1907,6 @@ function accountFullName(state) {
     return { name: String(state?.displayName || '').trim(), locked: false };
 }
 
-function providerPictureLabel(user) {
-    const rows = Array.isArray(user?.providerData) ? user.providerData : [];
-    if (rows.some((row) => row?.providerId === 'google.com')) return 'Google Account';
-    if (rows.some((row) => row?.providerId === 'facebook.com')) return 'Facebook';
-    if (rows.some((row) => row?.providerId === 'apple.com')) return 'Apple';
-    return 'Photo';
-}
-
 function routeTitle(routeId) {
     const raw = String(ROUTES[routeId]?.name || '');
     return raw.replace(/\s*<->\s*/g, ' to ').replace(/\s*↔\s*/g, ' to ').trim();
@@ -1828,7 +1963,9 @@ function paintAccountProfileHero() {
     const picker = document.getElementById('account-emoji-picker');
     const state = $account.get();
     const signed = state?.status === 'signed-in';
-    const choice = ownCommunityPicture(signed ? state : null);
+    const providerPic = signed ? providerAccountPicture(window.firebaseAuth?.currentUser) : { id: '', label: '', photo: '' };
+    const pictureState = signed && providerPic.photo ? { ...state, photoURL: providerPic.photo } : state;
+    const choice = ownCommunityPicture(signed ? pictureState : null);
     const storedEmoji = readAvatarEmoji();
     if (host) {
         host.replaceChildren();
@@ -1882,14 +2019,14 @@ function paintAccountProfileHero() {
     const photoBtn = document.getElementById('account-picture-photo');
     const photoLabel = document.getElementById('account-picture-photo-label');
     const photoImg = document.getElementById('account-picture-photo-img');
-    const providerPhoto = signed ? String(state.photoURL || '').trim() : '';
+    const providerPhoto = providerPic.photo || '';
     if (photoBtn) photoBtn.classList.toggle('hidden', !providerPhoto);
     const modes = document.getElementById('account-picture-modes');
     if (modes) {
         modes.classList.toggle('grid-cols-3', !!providerPhoto);
         modes.classList.toggle('grid-cols-2', !providerPhoto);
     }
-    if (photoLabel) photoLabel.textContent = providerPictureLabel(window.firebaseAuth?.currentUser);
+    if (photoLabel) photoLabel.textContent = providerPic.label || '';
     if (photoImg && providerPhoto) {
         photoImg.referrerPolicy = 'no-referrer';
         if (photoImg.getAttribute('src') !== providerPhoto) photoImg.src = providerPhoto;
@@ -2682,7 +2819,8 @@ export function bindAccountUi() {
             const marks = await import('./rider-marks.js');
             publishPublicProfile = marks.publishPublicProfile;
             const mode = document.querySelector('[data-account-picture][aria-pressed="true"]')?.getAttribute('data-account-picture') || 'letter';
-            showPhoto = mode === 'photo' && !!$account.get()?.photoURL;
+            const providerPhoto = providerAccountPicture(window.firebaseAuth?.currentUser).photo;
+            showPhoto = mode === 'photo' && !!providerPhoto;
             emoji = mode === 'emoji'
                 ? marks.setAvatarEmoji(document.getElementById('account-emoji-value')?.value || readAvatarEmoji() || PROFILE_EMOJI_CHOICES[0])
                 : (mode === 'letter' ? marks.setAvatarEmoji('') : readAvatarEmoji());
@@ -2709,7 +2847,7 @@ export function bindAccountUi() {
             const user = window.firebaseAuth?.currentUser;
             const profileBody = {
                 showPhoto,
-                photoURL: showPhoto ? ($account.get()?.photoURL || user?.photoURL || '') : '',
+                photoURL: showPhoto ? providerAccountPicture(user).photo : '',
                 avatarEmoji: emoji,
                 createdAt: Number.isFinite(createdAt) ? createdAt : 0,
             };
@@ -2895,7 +3033,7 @@ export function bindAccountUi() {
         import('./rider-marks.js').then((m) => {
             const writes = [m.publishPublicProfile({
                 showPhoto: !!showPhoto,
-                photoURL: showPhoto ? ($account.get()?.photoURL || '') : '',
+                photoURL: showPhoto ? providerAccountPicture(window.firebaseAuth?.currentUser).photo : '',
                 avatarEmoji: emoji,
                 createdAt: Number.isFinite(createdAt) ? createdAt : 0,
             })];
@@ -2909,7 +3047,7 @@ export function bindAccountUi() {
         if (!btn || btn.classList.contains('hidden')) return;
         const mode = btn.getAttribute('data-account-picture');
         if (mode === 'photo') {
-            if (!$account.get()?.photoURL) return;
+            if (!providerAccountPicture(window.firebaseAuth?.currentUser).photo) return;
             publishPicture(true, readAvatarEmoji());
             return;
         }

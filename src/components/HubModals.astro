@@ -444,12 +444,12 @@ import { withBase } from '../lib/config.js';
                     <p id="account-name-error" class="text-[13px] font-normal text-red-600 empty:hidden dark:text-red-400" role="alert"></p>
                     <div>
                         <p class="mb-1.5 px-1 text-[12px] font-medium text-gray-500 dark:text-gray-400">Picture</p>
-                        <div id="account-picture-modes" class="grid grid-cols-3 gap-2">
-                            <button type="button" id="account-picture-photo" data-account-picture="photo" class="account-picture-choice border border-black/[0.04] bg-white text-gray-900 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-[#1c1c1e] dark:text-white" aria-pressed="false">
+                        <div id="account-picture-modes" class="grid grid-cols-2 gap-2">
+                            <button type="button" id="account-picture-photo" data-account-picture="photo" class="account-picture-choice hidden border border-black/[0.04] bg-white text-gray-900 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-[#1c1c1e] dark:text-white" aria-pressed="false">
                                 <span class="account-picture-face">
                                     <img id="account-picture-photo-img" class="hidden h-full w-full object-cover" alt="" referrerpolicy="no-referrer">
                                 </span>
-                                <span id="account-picture-photo-label">Google Account</span>
+                                <span id="account-picture-photo-label"></span>
                             </button>
                             <button type="button" data-account-picture="letter" class="account-picture-choice border border-black/[0.04] bg-white text-gray-900 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-[#1c1c1e] dark:text-white" aria-pressed="false">
                                 <span id="account-picture-letter-face" class="account-picture-face text-[15px] font-bold">A</span>

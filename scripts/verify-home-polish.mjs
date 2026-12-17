@@ -581,6 +581,7 @@ assert(hubModals.includes('data-account-picture="photo"') && hubModals.includes(
 assert(hubModals.includes('Show my level on Community'), 'Community level opt-out sits with the points sheet');
 assert(!hubModals.includes('Show my photo next to my name'), 'the photo switch is gone');
 assert(accountJs.includes('ownCommunityPicture'), 'the account picture follows the Community choice');
+assert(accountJs.includes("'Google Account'") && accountJs.includes("'Facebook Account'") && accountJs.includes("'Apple Account'") && accountJs.includes('providerAccountPicture'), 'the picture label follows the sign-in provider');
 assert(hubModals.includes('id="account-marks-community"'), 'Community level checkbox exists');
 assert(hubModals.includes('id="account-profile-toggle"') && hubModals.includes('id="account-profile-panel"'), 'signed-in name, email, and photo open Edit profile');
 assert(hubModals.includes('Messages stay locked until this is done'), 'verify card explains messages stay locked');

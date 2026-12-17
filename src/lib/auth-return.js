@@ -77,14 +77,25 @@ export function takeAuthRedirect() {
     flight = (async () => {
         let user = null;
         let error = null;
+        let providerId = '';
+        let photoURL = '';
         try {
             const cred = await window.firebaseGetRedirectResult(window.firebaseAuth);
             user = cred?.user || null;
+            providerId = String(cred?.providerId || '');
+            try {
+                const { getAdditionalUserInfo } = await import('firebase/auth');
+                const info = getAdditionalUserInfo(cred);
+                providerId = providerId || String(info?.providerId || '');
+                const profile = info?.profile;
+                const nested = profile?.picture?.data?.url || (typeof profile?.picture === 'string' ? profile.picture : '');
+                photoURL = String(nested || '').trim();
+            } catch { /* the provider row still has the picture */ }
         } catch (err) {
             error = err;
         }
         clearAuthReturn();
-        return { surface, user, error };
+        return { surface, user, error, providerId, photoURL };
     })();
     return flight;
 }

@@ -97,7 +97,10 @@
 
     <section class="board" id="board" hidden aria-live="polite">
       <article class="col featured">
-        <h2 id="team-heading">Team</h2>
+        <div class="featured-head">
+          <h2 id="team-heading">Team</h2>
+          <button type="button" class="text-btn" id="change-team">Change team</button>
+        </div>
         <div class="names" id="featured"></div>
       </article>
     </section>
@@ -123,21 +126,26 @@
     </section>
 
     <section class="ledger" id="ledger" hidden>
-      <div class="ledger-head">
-        <h2>Leave balances</h2>
-        <p class="ledger-note">Days requested, then the balance after those days. After Dec does not include days accumulated over December.</p>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Current</th>
-            <th scope="col"><span class="wide-label">Requested</span><span class="narrow-label">Days</span></th>
-            <th scope="col">After Dec</th>
-          </tr>
-        </thead>
-        <tbody id="leave"></tbody>
-      </table>
+      <details class="ledger-fold">
+        <summary>
+          <h2>Leave balances</h2>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5"/></svg>
+        </summary>
+        <div class="ledger-panel">
+          <p class="ledger-note">Days requested, then the balance after those days. After Dec does not include days accumulated over December.</p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Current</th>
+                <th scope="col"><span class="wide-label">Requested</span><span class="narrow-label">Days</span></th>
+                <th scope="col">After Dec</th>
+              </tr>
+            </thead>
+            <tbody id="leave"></tbody>
+          </table>
+        </div>
+      </details>
     </section>
   </main>
   <script type="module" src="./app.js"></script>

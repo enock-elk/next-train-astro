@@ -131,10 +131,8 @@ function bind() {
   todayBtn.addEventListener("click", () => select(officeToday()));
   refreshBtn.addEventListener("click", () => load());
   document.querySelector("#sheet-btn").addEventListener("click", () => showGate(""));
-  teamBtn.addEventListener("click", () => {
-    choosing = true;
-    paint();
-  });
+  teamBtn.addEventListener("click", openChooser);
+  document.querySelector("#change-team").addEventListener("click", openChooser);
   teamGroups.addEventListener("click", (event) => {
     const button = event.target.closest("[data-team]");
     if (!button) return;
@@ -302,7 +300,7 @@ function paint() {
     teamBtn.textContent = "Team";
     return;
   }
-  teamBtn.textContent = active ? active.name : "Team";
+  teamBtn.textContent = "Team";
   const showChooser = choosing || !active;
   chooser.hidden = !showChooser;
   boardEl.hidden = !active;
@@ -319,6 +317,14 @@ function paint() {
   paintCounts(board.counts);
   paintLeave();
   revealDay();
+}
+
+function openChooser() {
+  choosing = true;
+  paint();
+  const current = chooser.querySelector('[aria-pressed="true"]') || chooser;
+  const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  current.scrollIntoView({ block: "center", behavior });
 }
 
 function paintTeams() {

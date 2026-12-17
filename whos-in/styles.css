@@ -550,6 +550,20 @@ main.is-gate .ledger { display: none; }
 
 .featured { box-shadow: var(--shadow), inset 0 3px 0 var(--capture); }
 
+.featured-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.8rem;
+}
+
+#change-team {
+  flex: none;
+  min-height: 44px;
+  color: var(--capture);
+}
+
 .col h2 {
   font-size: 0.7rem;
   font-weight: 600;
@@ -703,7 +717,6 @@ main.is-gate .ledger { display: none; }
 
 .ledger {
   margin-top: 1.8rem;
-  padding: 1.15rem 0.85rem 0.35rem;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 22px;
@@ -712,7 +725,38 @@ main.is-gate .ledger { display: none; }
 
 .ledger[hidden] { display: none !important; }
 
-.ledger-head { margin-bottom: 0.85rem; }
+.ledger-fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+  padding: 0.85rem 0.95rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ledger-fold summary::-webkit-details-marker { display: none; }
+
+.ledger-fold summary svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ledger-fold[open] summary svg { transform: rotate(180deg); }
+
+.ledger-fold summary:focus-visible {
+  outline: 2px solid var(--capture);
+  outline-offset: -2px;
+}
+
+.ledger-panel { padding: 0 0.85rem 0.35rem; }
 
 .ledger h2 {
   font-size: 0.72rem;
@@ -765,7 +809,8 @@ main.is-gate .ledger { display: none; }
 .narrow-label { display: none; }
 
 @media (max-width: 520px) {
-  .ledger { padding-left: 0.7rem; padding-right: 0.7rem; }
+  .ledger-fold summary { padding-left: 0.7rem; padding-right: 0.7rem; }
+  .ledger-panel { padding-left: 0.7rem; padding-right: 0.7rem; }
   .wide-label { display: none; }
   .narrow-label { display: inline; }
   .ledger thead th:first-child { width: 34%; }
@@ -805,7 +850,9 @@ main.is-gate .ledger { display: none; }
   .board { gap: 1rem; }
   .counts { gap: 1rem; margin-top: 2rem; }
   .count { padding: 1.15rem 1rem 1rem; border-radius: 22px; }
-  .ledger { margin-top: 2rem; padding: 1.3rem 1.25rem 0.5rem; border-radius: var(--radius); }
+  .ledger { margin-top: 2rem; border-radius: var(--radius); }
+  .ledger-fold summary { padding: 1rem 1.25rem; }
+  .ledger-panel { padding: 0 1.25rem 0.5rem; }
   .col {
     min-height: 13rem;
     padding: 1.25rem 1.4rem 1.5rem;

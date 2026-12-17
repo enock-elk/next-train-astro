@@ -634,6 +634,16 @@ export function readAvatarEmoji() {
     return sanitizeAvatarEmoji(safeStorage.getItem(AVATAR_EMOJI_KEY) || '');
 }
 
+/** The picture Community shows for this signed-in rider: provider photo, emoji, or a letter. */
+export function ownCommunityPicture(acct) {
+    const name = String(acct?.displayName || acct?.email || '').trim();
+    const letter = Array.from(name || '?')[0]?.toLocaleUpperCase() || '?';
+    const photo = showPhotoInAlerts() ? String(acct?.photoURL || '').trim() : '';
+    const emoji = photo ? '' : readAvatarEmoji();
+    const mode = photo ? 'photo' : (emoji ? 'emoji' : 'letter');
+    return { mode, photo, emoji, letter };
+}
+
 export function setAvatarEmoji(raw) {
     const clean = sanitizeAvatarEmoji(raw);
     if (clean) safeStorage.setItem(AVATAR_EMOJI_KEY, clean);
@@ -1019,16 +1029,12 @@ export function syncRiderMarksUi(state = readMarks()) {
         }
         el.classList.remove('hidden');
     });
-    const nameMarks = document.getElementById('account-name-marks');
-    if (nameMarks) {
+    const pointsValue = document.getElementById('account-points-value');
+    if (pointsValue) {
         if (signedIn) {
-            nameMarks.innerHTML = renderBubbleMarksHtml({ points: Number(state.points) || 0, tier: tierForPoints(state.points).id });
-            nameMarks.hidden = false;
-            nameMarks.removeAttribute('hidden');
+            pointsValue.innerHTML = renderBubbleMarksHtml({ points: Number(state.points) || 0, tier: tierForPoints(state.points).id });
         } else {
-            nameMarks.innerHTML = '';
-            nameMarks.hidden = true;
-            nameMarks.setAttribute('hidden', '');
+            pointsValue.textContent = 'See points';
         }
     }
     if (typeof window !== 'undefined' && typeof window.paintAccountPoints === 'function') {

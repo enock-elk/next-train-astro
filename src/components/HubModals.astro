@@ -314,11 +314,9 @@ import { withBase } from '../lib/config.js';
                             <img id="account-modal-avatar-img" class="hidden h-full w-full object-cover" alt="" referrerpolicy="no-referrer">
                             <span id="account-modal-avatar-letter" class="select-none"></span>
                         </span>
-                        <span class="relative mt-3 flex items-center justify-center gap-1.5 min-w-0 px-6">
-                            <span id="account-modal-display-name" class="truncate text-[26px] font-bold tracking-tight text-gray-900 dark:text-white leading-tight">Passenger</span>
-                            <span id="account-name-marks" class="inline-flex shrink-0 items-center" hidden aria-label="Points"></span>
-                        </span>
+                        <span id="account-modal-display-name" class="relative mt-3 block truncate px-6 text-[26px] font-bold tracking-tight text-gray-900 dark:text-white leading-tight">Passenger</span>
                         <span id="account-modal-email" class="relative mt-1 block truncate text-[14px] font-normal text-gray-500 dark:text-gray-400"></span>
+                        <span id="account-modal-route" class="relative mt-0.5 hidden truncate block px-8 text-[13px] font-medium text-gray-500 dark:text-gray-400"></span>
                         <span id="account-guest-note" class="relative mt-2 hidden block px-6 text-[13px] font-normal leading-snug text-gray-500 dark:text-gray-400">Sign in to sync and unlock features.</span>
                         <span id="account-edit-profile-pill" class="relative mt-3 inline-flex h-9 items-center rounded-full bg-[#4C8DFF] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(76,141,255,0.28)]">Edit profile</span>
                         <span id="account-signin-pill" class="relative mt-3 hidden flex h-9 w-fit mx-auto items-center rounded-full bg-[#4C8DFF] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(76,141,255,0.28)]">Sign in</span>
@@ -327,7 +325,10 @@ import { withBase } from '../lib/config.js';
                     <div class="grid grid-cols-2 gap-3">
                         <button type="button" id="account-points-btn" class="rounded-2xl border border-black/[0.04] bg-white px-4 py-4 text-left shadow-[0_8px_24px_rgba(15,23,42,0.06)] focus:outline-none active:bg-[#f4f7ff] dark:border-white/10 dark:bg-[#1c1c1e] dark:active:bg-[#2c2c2e]">
                             <span class="block text-[12px] font-medium text-gray-500 dark:text-gray-400">Points</span>
-                            <span class="mt-1 block truncate text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">See points</span>
+                            <span class="mt-1 flex items-center gap-1 min-w-0">
+                                <span id="account-points-value" class="truncate text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">See points</span>
+                                <svg class="h-3.5 w-3.5 shrink-0 text-[#4C8DFF]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+                            </span>
                         </button>
                         <button type="button" id="account-passenger-type-btn" class="rounded-2xl border border-black/[0.04] bg-white px-4 py-4 text-left shadow-[0_8px_24px_rgba(15,23,42,0.06)] focus:outline-none active:bg-[#f4f7ff] dark:border-white/10 dark:bg-[#1c1c1e] dark:active:bg-[#2c2c2e]">
                             <span class="block text-[12px] font-medium text-gray-500 dark:text-gray-400">Passenger type</span>
@@ -429,31 +430,41 @@ import { withBase } from '../lib/config.js';
                         <button type="button" id="account-verify-check-btn" class="h-11 w-full rounded-full bg-[#4C8DFF] text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(76,141,255,0.28)] focus:outline-none">I've verified</button>
                         <button type="button" id="account-verify-resend-btn" class="h-11 w-full rounded-full border border-black/10 bg-white text-[13px] font-semibold text-gray-800 focus:outline-none dark:border-white/10 dark:bg-black/30 dark:text-gray-100">Resend email</button>
                     </div>
-                    <p class="px-1 text-[13px] font-normal leading-snug text-gray-500 dark:text-gray-400">Used on the Community tab.</p>
-                    <div class="flex items-center gap-3 px-1">
-                        <div id="account-profile-avatar" class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e8eefc] text-xl font-bold text-[#4C8DFF]"></div>
-                        <p id="account-profile-joined" class="text-[13px] font-medium text-gray-500 dark:text-gray-400"></p>
+                    <p class="px-1 text-center text-[13px] font-normal leading-snug text-gray-500 dark:text-gray-400">Used on the Community tab.</p>
+                    <div class="flex flex-col items-center px-2 pt-1 text-center">
+                        <div id="account-profile-avatar" class="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#e8eefc] text-[28px] font-bold text-[#4C8DFF] shadow-[0_10px_28px_rgba(76,141,255,0.22)] ring-4 ring-[#4C8DFF]/20"></div>
+                        <p id="account-profile-legal" class="mt-3 max-w-full truncate text-[20px] font-semibold tracking-tight text-gray-900 dark:text-white"></p>
+                        <input id="account-profile-legal-input" type="text" maxlength="80" autocomplete="name" class="mt-3 hidden h-12 w-full rounded-2xl border border-black/10 bg-white px-4 text-center text-[16px] font-semibold text-gray-900 focus:border-[#4C8DFF] focus:outline-none dark:border-white/10 dark:bg-[#1c1c1e] dark:text-white" placeholder="Full name">
+                        <p id="account-profile-joined" class="mt-1 text-[13px] font-medium text-gray-500 dark:text-gray-400"></p>
                     </div>
                     <div>
-                        <p class="mb-1.5 px-1 text-[12px] font-medium text-gray-500 dark:text-gray-400">Avatar</p>
-                        <input id="account-emoji-value" type="hidden" value="">
-                        <div id="account-emoji-picker" class="flex flex-wrap gap-1.5"></div>
-                    </div>
-                    <div>
-                        <label class="mb-1.5 block text-[12px] font-medium text-gray-500 dark:text-gray-400" for="account-edit-display-name">Name</label>
-                        <input id="account-edit-display-name" type="text" maxlength="80" autocomplete="nickname" class="h-12 w-full rounded-2xl border border-black/10 bg-white px-4 text-[15px] font-medium text-gray-900 focus:border-[#4C8DFF] focus:outline-none dark:border-white/10 dark:bg-[#1c1c1e] dark:text-white" placeholder="First name">
+                        <label class="mb-1.5 block text-[12px] font-medium text-gray-500 dark:text-gray-400" for="account-edit-display-name">Alias</label>
+                        <input id="account-edit-display-name" type="text" maxlength="80" autocomplete="nickname" class="h-12 w-full rounded-2xl border border-black/10 bg-white px-4 text-[15px] font-medium text-gray-900 focus:border-[#4C8DFF] focus:outline-none dark:border-white/10 dark:bg-[#1c1c1e] dark:text-white" placeholder="Name on Community">
                     </div>
                     <p id="account-name-error" class="text-[13px] font-normal text-red-600 empty:hidden dark:text-red-400" role="alert"></p>
-                    <button type="button" id="account-photo-toggle" class="flex w-full items-center justify-between gap-3 rounded-2xl border border-black/[0.04] bg-white px-4 py-3.5 text-left shadow-[0_8px_24px_rgba(15,23,42,0.06)] focus:outline-none dark:border-white/10 dark:bg-[#1c1c1e]">
-                        <span class="min-w-0">
-                            <span class="block text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">Show my photo next to my name</span>
-                            <span class="mt-0.5 block text-[12px] font-normal leading-snug text-gray-500 dark:text-gray-400">Off unless you turn it on.</span>
-                        </span>
-                        <span class="relative inline-block w-10 shrink-0 select-none align-middle">
-                            <input type="checkbox" id="account-photo-alerts" class="toggle-checkbox absolute block h-5 w-5 appearance-none rounded-full border-4 border-gray-300 bg-white outline-none" />
-                            <label for="account-photo-alerts" class="toggle-label block h-5 cursor-pointer overflow-hidden rounded-full bg-gray-300"></label>
-                        </span>
-                    </button>
+                    <div>
+                        <p class="mb-1.5 px-1 text-[12px] font-medium text-gray-500 dark:text-gray-400">Picture</p>
+                        <div id="account-picture-modes" class="grid grid-cols-3 gap-2">
+                            <button type="button" id="account-picture-photo" data-account-picture="photo" class="account-picture-choice border border-black/[0.04] bg-white text-gray-900 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-[#1c1c1e] dark:text-white" aria-pressed="false">
+                                <span class="account-picture-face">
+                                    <img id="account-picture-photo-img" class="hidden h-full w-full object-cover" alt="" referrerpolicy="no-referrer">
+                                </span>
+                                <span id="account-picture-photo-label">Google Account</span>
+                            </button>
+                            <button type="button" data-account-picture="letter" class="account-picture-choice border border-black/[0.04] bg-white text-gray-900 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-[#1c1c1e] dark:text-white" aria-pressed="false">
+                                <span id="account-picture-letter-face" class="account-picture-face text-[15px] font-bold">A</span>
+                                <span>Letter</span>
+                            </button>
+                            <button type="button" data-account-picture="emoji" class="account-picture-choice border border-black/[0.04] bg-white text-gray-900 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-[#1c1c1e] dark:text-white" aria-pressed="false">
+                                <span class="account-picture-face" aria-hidden="true">
+                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="0.8" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="0.8" fill="currentColor" stroke="none"/><path d="M8.5 14.2c.9 1.1 2 1.6 3.5 1.6s2.6-.5 3.5-1.6"/></svg>
+                                </span>
+                                <span>Avatar</span>
+                            </button>
+                        </div>
+                        <input id="account-emoji-value" type="hidden" value="">
+                        <div id="account-emoji-picker" class="mt-2 hidden flex flex-wrap gap-1.5"></div>
+                    </div>
                     <button type="button" id="account-save-display-name" data-account-action class="h-11 w-full rounded-full bg-[#4C8DFF] text-[15px] font-semibold text-white shadow-[0_8px_20px_rgba(76,141,255,0.28)] focus:outline-none">Save</button>
                 </div>
                 <div data-account-view="notifications" class="hidden space-y-3">
@@ -1199,15 +1210,39 @@ import { withBase } from '../lib/config.js';
   #account-settings-host #settings-profile-community-note:not(.hidden) {
     display: block;
   }
-  #account-photo-toggle .toggle-checkbox,
   #account-marks-toggle .toggle-checkbox {
     z-index: 1;
   }
-  #account-emoji-picker.is-photo-on [data-account-emoji] {
-    opacity: 0.38;
-    filter: grayscale(1);
-    pointer-events: none;
+  .account-picture-choice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 5.5rem;
+    padding: 0.7rem 0.35rem 0.65rem;
+    border-radius: 1rem;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
   }
+  .account-picture-choice[aria-pressed="true"] {
+    border-color: transparent;
+    box-shadow: 0 0 0 2px #4C8DFF;
+  }
+  .account-picture-face {
+    display: flex;
+    height: 2.75rem;
+    width: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e8eefc;
+    color: #4C8DFF;
+  }
+  html.dark .account-picture-face { background: #1e2a4a; color: #c7d2fe; }
   #account-theme-choice .account-theme-option {
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 10px;

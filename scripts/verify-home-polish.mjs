@@ -577,11 +577,10 @@ assert(hubModals.includes('id="account-error-text"'), 'auth errors use a card, n
 assert(hubModals.includes('Verify your email'), 'verify card title is Verify your email');
 assert(!/route rooms|delay reports|trip sharing/i.test(hubModals.slice(hubModals.indexOf('id="account-modal"'), hubModals.indexOf('id="nt-admin-chrome-template"'))), 'Account panel does not pitch hidden features');
 assert(!hubModals.includes('Schedules and trip planning work fully as a guest'), 'account no longer uses schedule/trip-planning pitch');
-assert(hubModals.includes('Show my photo next to my name'), 'photo opt-in is commuter-facing');
-assert(hubModals.includes('Show my level on Community'), 'Community level opt-out sits with photo');
-assert(hubModals.includes('id="account-photo-alerts"'), 'photo opt-in checkbox exists');
-assert(hubModals.includes('#account-emoji-picker.is-photo-on'), 'profile photo greys the avatar choices');
-assert(accountJs.includes("picker?.classList.toggle('is-photo-on', photoWins)"), 'avatar choices grey only while a photo is showing');
+assert(hubModals.includes('data-account-picture="photo"') && hubModals.includes('>Letter<') && hubModals.includes('>Avatar<'), 'picture choices are the provider photo, a letter, and an avatar');
+assert(hubModals.includes('Show my level on Community'), 'Community level opt-out sits with the points sheet');
+assert(!hubModals.includes('Show my photo next to my name'), 'the photo switch is gone');
+assert(accountJs.includes('ownCommunityPicture'), 'the account picture follows the Community choice');
 assert(hubModals.includes('id="account-marks-community"'), 'Community level checkbox exists');
 assert(hubModals.includes('id="account-profile-toggle"') && hubModals.includes('id="account-profile-panel"'), 'signed-in name, email, and photo open Edit profile');
 assert(hubModals.includes('Messages stay locked until this is done'), 'verify card explains messages stay locked');
@@ -594,7 +593,7 @@ assert(welcomeModal.includes('syncAccountPinnedRoutesNow'), 'Welcome route pick 
 assert(hub.includes("recordAccountActivity?.('messages_open')") || hub.includes("recordAccountActivity?.(\"messages_open\")"), 'opening Messages writes account activity');
 assert(hubModals.includes('id="account-passenger-type-btn"') && hubModals.includes('id="account-passenger-type-display"'), 'preview shows passenger type');
 assert(hubModals.includes('id="account-modal-display-name"') && hubModals.includes('id="account-modal-email"'), 'preview shows name and email');
-assert(hubModals.includes('id="account-photo-toggle"') && hubModals.includes('toggle-checkbox'), 'photo opt-in is a settings toggle');
+assert(hubModals.includes('id="account-picture-modes"') && hubModals.includes('toggle-checkbox'), 'picture choices replaced the photo switch');
 assert(hubModals.includes('id="account-marks-toggle"'), 'Community level opt-out is a settings toggle');
 assert(hubModals.includes('>Save<') && hubModals.includes('id="account-save-display-name"'), 'display name and photo share one Save');
 assert(!hubModals.includes('id="account-name-sheet"'), 'name edits live on the Edit profile page');
@@ -697,11 +696,13 @@ assert(
     'Community level switch and the breakdown live in the points sheet',
 );
 assert(
-    hubModals.indexOf('id="account-profile-panel"') < hubModals.indexOf('id="account-edit-display-name"')
-    && hubModals.indexOf('id="account-edit-display-name"') < hubModals.indexOf('id="account-photo-alerts"')
-    && hubModals.indexOf('id="account-photo-alerts"') < hubModals.indexOf('id="account-save-display-name"')
+    hubModals.indexOf('id="account-profile-panel"') < hubModals.indexOf('id="account-profile-legal"')
+    && hubModals.indexOf('id="account-profile-legal"') < hubModals.indexOf('id="account-profile-joined"')
+    && hubModals.indexOf('id="account-profile-joined"') < hubModals.indexOf('id="account-edit-display-name"')
+    && hubModals.indexOf('id="account-edit-display-name"') < hubModals.indexOf('id="account-picture-modes"')
+    && hubModals.indexOf('id="account-picture-modes"') < hubModals.indexOf('id="account-save-display-name"')
     && hubModals.indexOf('id="account-signout-btn"') < hubModals.indexOf('id="account-profile-panel"'),
-    'Edit profile holds the name field, photo switch, and Save. Sign out stays on the hub',
+    'Edit profile holds the full name, alias, picture choices, and Save. Sign out stays on the hub',
 );
 assert(!accountJs.includes("insertAdjacentElement('afterend'"), 'points panel stays in the tall sheet');
 assert(accountJs.includes("openSmoothModal('profile-modal')"), 'passenger type opens the profile modal on the account back stack');
@@ -711,7 +712,9 @@ assert(accountJs.includes('contributionDetailLines'), 'share sheets use the stor
 assert(accountJs.includes('resolveAuthPhotoURL') && accountJs.includes('providerData'), 'account photo falls back to the provider picture');
 assert(accountJs.includes('setShowMarksInCommunity'), 'level switch saves on its own');
 assert(accountJs.includes("cluster.classList.toggle('hidden', signed && hosted)"), 'sidenav Passenger Type hides only while hosted for a signed-in user');
-assert(accountJs.includes('setShowPhotoInAlerts') && accountJs.includes("window.showToast('Saved', 'success')"), 'Save writes display name and photo together');
+assert(accountJs.includes('setShowPhotoInAlerts') && accountJs.includes("window.showToast('Saved', 'success')"), 'Save writes the alias and the picture together');
+assert(hubModals.includes('id="account-points-value"') && !hubModals.includes('id="account-name-marks"'), 'points sit on the Points card');
+assert(hubModals.includes('id="account-modal-route"') && accountJs.includes('lastRouteId'), 'the hub shows this session route, then the stored route');
 assert(hubModals.includes('id="reports-feed-modal"'), 'VIEW opens a commuter reports list');
 assert(hubModals.includes('id="reports-feed-list"'), 'reports list has a feed host');
 assert(hubModals.includes('items-end justify-center p-0'), 'reports sheet docks to the bottom');

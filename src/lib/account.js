@@ -21,7 +21,8 @@ import { bootFirebase } from './firebase-boot.js';
 import { preloadGoogleIdentity, startGoogleSignIn } from './google-sign-in.js';
 import { beginProviderSignIn, peekAuthReturn, takeAuthRedirect } from './auth-return.js';
 import { rtdbWriteGuard } from './rtdb-rate.js';
-import { isAdminEmail, SUPPORT_EMAIL, APP_VERSION, DYNAMIC_BASE_URL, COMMUNITY_WORKER_URL, COMMUNITY_WORKER_FALLBACK_URL } from './config.js';
+import { isAdminEmail, SUPPORT_EMAIL, APP_VERSION, DYNAMIC_BASE_URL, COMMUNITY_WORKER_URL, COMMUNITY_WORKER_FALLBACK_URL, ROUTES } from './config.js';
+import { ownCommunityPicture, setAvatarEmoji, readAvatarEmoji } from './rider-marks.js';
 import { trackAnalyticsEvent } from './analytics.js';
 import { safeStorage, applyCanonicalDeviceId } from './utils.js';
 import {
@@ -154,6 +155,19 @@ function readPinnedRoutes() {
 export const ACCOUNT_OPS_THROTTLE_MS = 60_000;
 let lastOpsWriteAt = 0;
 let _opsListenersBound = false;
+let accountSourceName = '';
+let accountCloudRouteId = '';
+let accountRouteFetchedFor = '';
+
+function rememberAccountSource(name) {
+    const clean = clampDisplayName(name);
+    if (clean) accountSourceName = clean;
+}
+
+function rememberCloudRoute(id) {
+    const clean = String(id || '').trim();
+    if (clean && ROUTES[clean]) accountCloudRouteId = clean;
+}
 
 /** Signed-in operational fields. Never includes GPS. */
 export function accountOpsFields(now = Date.now()) {
@@ -177,6 +191,7 @@ export async function pushSignedInOps({ force = false, now = Date.now() } = {}) 
     } catch { /* proceed with local throttle only */ }
     lastOpsWriteAt = now;
     const patch = accountOpsFields(now);
+    rememberCloudRoute(patch.lastRouteId);
     if ('lat' in patch || 'lon' in patch || 'latitude' in patch || 'longitude' in patch) return false;
     try {
         await window.firebaseDbUpdate(window.firebaseDbRef(window.firebaseDb, `users/${user.uid}`), patch);
@@ -256,6 +271,7 @@ function bindSignedInOpsListeners() {
     if (_opsListenersBound || typeof window === 'undefined') return;
     _opsListenersBound = true;
     const kick = () => {
+        paintAccountRoute();
         pushSignedInOps().catch(() => {});
     };
     $userRegion.subscribe(kick);
@@ -446,7 +462,7 @@ export function providerLegalName(user) {
     const rows = Array.isArray(user?.providerData) ? user.providerData : [];
     for (const row of rows) {
         const providerId = String(row?.providerId || '');
-        if (providerId !== 'google.com' && providerId !== 'facebook.com') continue;
+        if (providerId !== 'google.com' && providerId !== 'facebook.com' && providerId !== 'apple.com') continue;
         const name = String(row?.displayName || '').trim();
         if (name) return name.slice(0, 80);
     }
@@ -647,6 +663,9 @@ export async function ensureUserProfile(user, opts = {}) {
 
         const legalName = providerLegalName(user);
         const provider = providerIdOf(user);
+        const sourceName = legalName || customName || clampDisplayName(existing?.providerName);
+        rememberAccountSource(sourceName);
+        rememberCloudRoute(existing?.lastRouteId);
         if (!existing) {
             // New accounts only. An existing users/{uid} row keeps the photo choice already stored.
             localPrefs.showPhotoInAlerts = true;
@@ -656,7 +675,7 @@ export async function ensureUserProfile(user, opts = {}) {
             await window.firebaseDbSet(window.firebaseDbRef(window.firebaseDb, userPath), {
                 displayName,
                 displayNameCustom: !!customName,
-                ...(legalName ? { providerName: legalName } : {}),
+                ...(sourceName ? { providerName: sourceName } : {}),
                 ...(provider ? { provider } : {}),
                 photoURL,
                 email: user.email || null,
@@ -781,7 +800,7 @@ export async function ensureUserProfile(user, opts = {}) {
     return stamped;
 }
 
-export async function updateAccountDisplayName(raw) {
+export async function updateAccountDisplayName(raw, opts = {}) {
     const user = window.firebaseAuth?.currentUser;
     if (!user || user.isAnonymous) throw new Error('Sign in to set a display name.');
     const check = refuseDisplayName(raw);
@@ -797,10 +816,13 @@ export async function updateAccountDisplayName(raw) {
         : Promise.resolve();
     const nameWrite = (async () => {
         if (!window.firebaseDb) return;
+        const sourceName = clampDisplayName(opts.sourceName);
+        if (sourceName) rememberAccountSource(sourceName);
         const profileRow = {
             displayName,
             displayNameCustom: !!custom,
             updatedAt: Date.now(),
+            ...(sourceName ? { providerName: sourceName } : {}),
         };
         try {
             const [nameSnap, historySnap] = await Promise.all([
@@ -1733,34 +1755,111 @@ export function closeAccountModal() {
 /** Sync Settings → Account row from $account */
 const PROFILE_EMOJI_CHOICES = ['😀', '😁', '😊', '🙂', '😉', '😎', '🤓', '😺', '🚆', '⭐', '🌟', '💙', '💚', '🙌', '👍', '🙏', '🔥', '✨'];
 
+function accountFullName(state) {
+    const user = typeof window !== 'undefined' ? window.firebaseAuth?.currentUser : null;
+    const legal = providerLegalName(user);
+    if (legal) return { name: legal, locked: true };
+    const stored = accountSourceName;
+    if (stored) return { name: stored, locked: false };
+    return { name: String(state?.displayName || '').trim(), locked: false };
+}
+
+function providerPictureLabel(user) {
+    const rows = Array.isArray(user?.providerData) ? user.providerData : [];
+    if (rows.some((row) => row?.providerId === 'google.com')) return 'Google Account';
+    if (rows.some((row) => row?.providerId === 'facebook.com')) return 'Facebook';
+    if (rows.some((row) => row?.providerId === 'apple.com')) return 'Apple';
+    return 'Photo';
+}
+
+function routeTitle(routeId) {
+    const raw = String(ROUTES[routeId]?.name || '');
+    return raw.replace(/\s*<->\s*/g, ' to ').replace(/\s*↔\s*/g, ' to ').trim();
+}
+
+function paintIdentityDisc(img, letterEl, choice) {
+    if (!img || !letterEl) return;
+    const failed = img.dataset.ntPhotoFailed || '';
+    const photoOk = !!(choice.photo && failed !== choice.photo);
+    letterEl.textContent = choice.mode === 'emoji' ? choice.emoji : choice.letter;
+    letterEl.classList.toggle('font-normal', choice.mode === 'emoji');
+    if (photoOk) {
+        img.referrerPolicy = 'no-referrer';
+        if (img.getAttribute('src') !== choice.photo) img.src = choice.photo;
+        img.classList.remove('hidden');
+        letterEl.classList.add('hidden');
+        return;
+    }
+    img.classList.add('hidden');
+    if (!choice.photo) img.removeAttribute('src');
+    letterEl.classList.remove('hidden');
+}
+
+function paintAccountRoute(state = $account.get()) {
+    const el = document.getElementById('account-modal-route');
+    if (!el) return;
+    const signed = state?.status === 'signed-in';
+    const sessionId = String($currentRouteId.get() || '').trim();
+    const id = sessionId || accountCloudRouteId;
+    const title = signed ? routeTitle(id) : '';
+    el.textContent = title;
+    el.classList.toggle('hidden', !title);
+    if (signed && !sessionId && !accountCloudRouteId && state.uid && accountRouteFetchedFor !== state.uid) {
+        accountRouteFetchedFor = state.uid;
+        const uid = state.uid;
+        (async () => {
+            try {
+                if (!window.firebaseDb) await bootFirebase();
+                if (!window.firebaseDb || $currentRouteId.get() || $account.get()?.uid !== uid) return;
+                const snap = await window.firebaseDbGet(window.firebaseDbRef(window.firebaseDb, `users/${uid}/lastRouteId`));
+                if ($currentRouteId.get() || $account.get()?.uid !== uid) return;
+                rememberCloudRoute(snap?.exists?.() ? snap.val() : '');
+                paintAccountRoute();
+            } catch {
+                if (accountRouteFetchedFor === uid) accountRouteFetchedFor = '';
+            }
+        })();
+    }
+}
+
 function paintAccountProfileHero() {
     const host = document.getElementById('account-profile-avatar');
     const joined = document.getElementById('account-profile-joined');
     const picker = document.getElementById('account-emoji-picker');
-    if (!host && !joined && !picker) return;
     const state = $account.get();
     const signed = state?.status === 'signed-in';
-    const photo = signed ? String(state.photoURL || '') : '';
-    const showPhoto = safeStorage.getItem('ntShowPhotoInAlerts') === '1';
-    const emoji = safeStorage.getItem('ntAvatarEmoji') || '';
-    const name = String(state?.displayName || '').trim();
+    const choice = ownCommunityPicture(signed ? state : null);
+    const storedEmoji = readAvatarEmoji();
     if (host) {
         host.replaceChildren();
-        host.className = 'flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e8eefc] text-xl font-bold text-[#4C8DFF]';
-        if (photo && showPhoto) {
+        host.className = 'flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#e8eefc] text-[28px] font-bold text-[#4C8DFF] shadow-[0_10px_28px_rgba(76,141,255,0.22)] ring-4 ring-[#4C8DFF]/20';
+        if (choice.mode === 'photo') {
             const img = document.createElement('img');
-            img.src = photo;
+            img.src = choice.photo;
             img.alt = '';
             img.referrerPolicy = 'no-referrer';
             img.className = 'h-full w-full object-cover';
+            img.addEventListener('error', () => {
+                host.replaceChildren(document.createTextNode(choice.letter));
+            });
             host.appendChild(img);
-        } else if (emoji) {
-            host.textContent = emoji;
-            host.classList.add('text-3xl', 'font-normal');
+        } else if (choice.mode === 'emoji') {
+            host.textContent = choice.emoji;
+            host.classList.add('text-4xl', 'font-normal');
         } else {
-            const letter = Array.from(name || 'You')[0] || 'Y';
-            host.textContent = letter.toLocaleUpperCase();
+            host.textContent = choice.letter;
         }
+    }
+    const full = accountFullName(state);
+    const legal = document.getElementById('account-profile-legal');
+    const legalInput = document.getElementById('account-profile-legal-input');
+    if (legal) {
+        legal.textContent = full.locked ? full.name : '';
+        legal.classList.toggle('hidden', !full.locked || !full.name);
+    }
+    if (legalInput) {
+        legalInput.classList.toggle('hidden', full.locked);
+        if (!full.locked && document.activeElement !== legalInput) legalInput.value = full.name;
     }
     if (joined) {
         const raw = signed ? window.firebaseAuth?.currentUser?.metadata?.creationTime : '';
@@ -1780,16 +1879,29 @@ function paintAccountProfileHero() {
             joined.textContent = '';
         }
     }
+    const photoBtn = document.getElementById('account-picture-photo');
+    const photoLabel = document.getElementById('account-picture-photo-label');
+    const photoImg = document.getElementById('account-picture-photo-img');
+    const providerPhoto = signed ? String(state.photoURL || '').trim() : '';
+    if (photoBtn) photoBtn.classList.toggle('hidden', !providerPhoto);
+    const modes = document.getElementById('account-picture-modes');
+    if (modes) {
+        modes.classList.toggle('grid-cols-3', !!providerPhoto);
+        modes.classList.toggle('grid-cols-2', !providerPhoto);
+    }
+    if (photoLabel) photoLabel.textContent = providerPictureLabel(window.firebaseAuth?.currentUser);
+    if (photoImg && providerPhoto) {
+        photoImg.referrerPolicy = 'no-referrer';
+        if (photoImg.getAttribute('src') !== providerPhoto) photoImg.src = providerPhoto;
+        photoImg.classList.remove('hidden');
+    }
+    const letterFace = document.getElementById('account-picture-letter-face');
+    if (letterFace) letterFace.textContent = choice.letter;
     const hidden = document.getElementById('account-emoji-value');
-    if (hidden) hidden.value = emoji;
+    if (hidden && document.activeElement?.closest?.('#account-emoji-picker') == null) {
+        hidden.value = storedEmoji;
+    }
     if (picker && picker.childElementCount === 0) {
-        const letter = document.createElement('button');
-        letter.type = 'button';
-        letter.setAttribute('data-account-emoji', '');
-        letter.className = 'h-10 min-w-10 rounded-full bg-white px-2 text-sm font-bold text-gray-700 dark:bg-[#2c2c2e] dark:text-gray-100';
-        letter.textContent = 'Abc';
-        letter.setAttribute('aria-label', 'Use a letter');
-        picker.appendChild(letter);
         PROFILE_EMOJI_CHOICES.forEach((face) => {
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -1800,16 +1912,20 @@ function paintAccountProfileHero() {
             picker.appendChild(btn);
         });
     }
-    const photoWins = !!(photo && showPhoto);
-    picker?.classList.toggle('is-photo-on', photoWins);
-    if (picker) picker.setAttribute('aria-disabled', photoWins ? 'true' : 'false');
+    picker?.classList.toggle('hidden', choice.mode !== 'emoji');
     picker?.querySelectorAll('[data-account-emoji]').forEach((btn) => {
-        const on = !photoWins && (btn.getAttribute('data-account-emoji') || '') === emoji;
+        const on = choice.mode === 'emoji' && (btn.getAttribute('data-account-emoji') || '') === storedEmoji;
         btn.classList.toggle('ring-2', on);
         btn.classList.toggle('ring-[#4C8DFF]', on);
-        btn.tabIndex = photoWins ? -1 : 0;
-        btn.setAttribute('aria-disabled', photoWins ? 'true' : 'false');
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    document.querySelectorAll('[data-account-picture]').forEach((btn) => {
+        const on = btn.getAttribute('data-account-picture') === choice.mode;
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const disc = signed ? choice : { mode: 'letter', photo: '', emoji: '', letter: '?' };
+    paintIdentityDisc(document.getElementById('account-modal-avatar-img'), document.getElementById('account-modal-avatar-letter'), disc);
+    paintIdentityDisc(document.getElementById('settings-account-avatar-img'), document.getElementById('settings-account-avatar-ph'), disc);
 }
 
 export function syncAccountSettingsUi(state = $account.get()) {
@@ -1835,20 +1951,11 @@ export function syncAccountSettingsUi(state = $account.get()) {
                 : 'Guest · Sign in optional';
     }
     if (avatarImg && avatarPh) {
-        const photo = signed ? (state.photoURL || '') : '';
-        const failed = avatarImg.dataset.ntPhotoFailed || '';
-        if (photo && failed !== photo) {
-            avatarImg.referrerPolicy = 'no-referrer';
-            if (avatarImg.getAttribute('src') !== photo) avatarImg.src = photo;
-            avatarImg.classList.remove('hidden');
-            avatarPh.classList.add('hidden');
-        } else {
-            avatarImg.classList.add('hidden');
-            avatarPh.classList.remove('hidden');
-            avatarPh.textContent = signed
-                ? (state.displayName || 'P').charAt(0).toUpperCase()
-                : '?';
-        }
+        paintIdentityDisc(
+            avatarImg,
+            avatarPh,
+            signed ? ownCommunityPicture(state) : { mode: 'letter', photo: '', emoji: '', letter: '?' },
+        );
     }
     if (avatarEl) avatarEl.setAttribute('data-signed-in', signed ? 'true' : 'false');
     if (signedBlock) signedBlock.classList.toggle('hidden', !showHub);
@@ -1877,8 +1984,6 @@ export function syncAccountSettingsUi(state = $account.get()) {
         }
         closeAccountSheets();
         setAccountProfileOpen(false);
-        const photoBox = document.getElementById('account-photo-alerts');
-        if (photoBox) delete photoBox.dataset.dirty;
         const marksBox = document.getElementById('account-marks-community');
         if (marksBox) delete marksBox.dataset.dirty;
         if (modalName) modalName.textContent = showHub ? 'Guest' : 'Passenger';
@@ -1903,34 +2008,12 @@ export function syncAccountSettingsUi(state = $account.get()) {
     document.getElementById('account-guest-points-wrap')?.classList.add('hidden');
     const sidenavPoints = document.getElementById('settings-account-points');
     if (sidenavPoints) sidenavPoints.classList.toggle('hidden', !signed);
-    const letterEl = document.getElementById('account-modal-avatar-letter');
-    const modalImg = document.getElementById('account-modal-avatar-img');
-    if (letterEl) {
-        letterEl.textContent = signed
-            ? (state.displayName || state.email || 'P').charAt(0).toUpperCase()
-            : '?';
-        const photo = signed ? (state.photoURL || '') : '';
-        const failed = modalImg?.dataset.ntPhotoFailed || '';
-        letterEl.classList.toggle('hidden', !!(photo && modalImg && failed !== photo));
-    }
-    if (modalImg) {
-        const photo = signed ? (state.photoURL || '') : '';
-        const failed = modalImg.dataset.ntPhotoFailed || '';
-        if (photo && failed !== photo) {
-            modalImg.referrerPolicy = 'no-referrer';
-            if (modalImg.getAttribute('src') !== photo) modalImg.src = photo;
-            modalImg.classList.remove('hidden');
-        } else {
-            modalImg.classList.add('hidden');
-            if (!photo) modalImg.removeAttribute('src');
-        }
-    }
-    const photoToggle = document.getElementById('account-photo-alerts');
-    if (photoToggle && photoToggle.dataset.dirty !== '1') {
-        import('./rider-marks.js').then((m) => {
-            photoToggle.checked = !!m.showPhotoInAlerts();
-        }).catch(() => {});
-    }
+    paintIdentityDisc(
+        document.getElementById('account-modal-avatar-img'),
+        document.getElementById('account-modal-avatar-letter'),
+        signed ? ownCommunityPicture(state) : { mode: 'letter', photo: '', emoji: '', letter: '?' },
+    );
+    paintAccountRoute(state);
     const marksToggle = document.getElementById('account-marks-community');
     if (marksToggle && marksToggle.dataset.dirty !== '1') {
         import('./rider-marks.js').then((m) => {
@@ -2573,13 +2656,20 @@ export function bindAccountUi() {
 
     document.getElementById('account-save-display-name')?.addEventListener('click', async () => {
         const input = document.getElementById('account-edit-display-name');
-        const photo = document.getElementById('account-photo-alerts');
+        const legalInput = document.getElementById('account-profile-legal-input');
         const nameErr = document.getElementById('account-name-error');
         if (nameErr) nameErr.textContent = '';
         const check = refuseDisplayName(input?.value || '');
         if (!check.ok) {
             if (nameErr) nameErr.textContent = check.message;
             showErr(check.message);
+            return;
+        }
+        const legalLocked = !legalInput || legalInput.classList.contains('hidden');
+        const legalCheck = legalLocked ? { ok: true, name: '' } : refuseDisplayName(legalInput.value || '');
+        if (!legalCheck.ok) {
+            if (nameErr) nameErr.textContent = legalCheck.message;
+            showErr(legalCheck.message);
             return;
         }
         setBusy(true);
@@ -2591,8 +2681,11 @@ export function bindAccountUi() {
         try {
             const marks = await import('./rider-marks.js');
             publishPublicProfile = marks.publishPublicProfile;
-            showPhoto = !!photo?.checked;
-            emoji = marks.setAvatarEmoji(document.getElementById('account-emoji-value')?.value || '');
+            const mode = document.querySelector('[data-account-picture][aria-pressed="true"]')?.getAttribute('data-account-picture') || 'letter';
+            showPhoto = mode === 'photo' && !!$account.get()?.photoURL;
+            emoji = mode === 'emoji'
+                ? marks.setAvatarEmoji(document.getElementById('account-emoji-value')?.value || readAvatarEmoji() || PROFILE_EMOJI_CHOICES[0])
+                : (mode === 'letter' ? marks.setAvatarEmoji('') : readAvatarEmoji());
             safeStorage.setItem('ntShowPhotoInAlerts', showPhoto ? '1' : '0');
             const user = window.firebaseAuth?.currentUser;
             createdAt = user?.metadata?.creationTime ? Date.parse(user.metadata.creationTime) : 0;
@@ -2620,13 +2713,12 @@ export function bindAccountUi() {
                 avatarEmoji: emoji,
                 createdAt: Number.isFinite(createdAt) ? createdAt : 0,
             };
-            const namePromise = updateAccountDisplayName(input?.value || '');
+            const namePromise = updateAccountDisplayName(input?.value || '', legalLocked ? {} : { sourceName: legalCheck.name });
             const profilePromise = check.name
                 ? publishPublicProfile({ ...profileBody, displayName: check.name })
                 : namePromise.then((saved) => publishPublicProfile({ ...profileBody, displayName: saved || '' }));
             const [next] = await Promise.all([namePromise, prefsPromise, profilePromise]);
             if (input && next) input.value = next;
-            if (photo) delete photo.dataset.dirty;
             const { paintOwnCommunityIdentity } = await import('./community.js');
             paintOwnCommunityIdentity();
             paintAccountProfileHero();
@@ -2746,11 +2838,7 @@ export function bindAccountUi() {
     document.getElementById('account-points-close')?.addEventListener('click', closePointsSheet);
     document.getElementById('account-points-overlay')?.addEventListener('click', closePointsSheet);
 
-    document.getElementById('account-profile-toggle')?.addEventListener('click', (event) => {
-        if (event.target?.closest?.('#account-name-marks')) {
-            openPointsSheet();
-            return;
-        }
+    document.getElementById('account-profile-toggle')?.addEventListener('click', () => {
         if ($account.get()?.status !== 'signed-in') {
             accountAuthFromHub = true;
             showAccountGuestScreen('signin');
@@ -2797,52 +2885,55 @@ export function bindAccountUi() {
         if (typeof window.triggerHaptic === 'function') window.triggerHaptic();
         if (typeof window.openSmoothModal === 'function') window.openSmoothModal('profile-modal');
     });
-    document.getElementById('account-emoji-picker')?.addEventListener('click', (e) => {
-        const picker = document.getElementById('account-emoji-picker');
-        if (picker?.classList.contains('is-photo-on')) return;
-        const btn = e.target.closest?.('[data-account-emoji]');
-        if (!btn) return;
-        const hidden = document.getElementById('account-emoji-value');
-        if (hidden) hidden.value = btn.getAttribute('data-account-emoji') || '';
-        import('./rider-marks.js').then((m) => {
-            const emoji = m.setAvatarEmoji(hidden?.value || '');
-            paintAccountProfileHero();
-            const createdAt = window.firebaseAuth?.currentUser?.metadata?.creationTime
-                ? Date.parse(window.firebaseAuth.currentUser.metadata.creationTime)
-                : 0;
-            m.publishPublicProfile({
-                avatarEmoji: emoji,
-                createdAt: Number.isFinite(createdAt) ? createdAt : 0,
-                photoURL: $account.get()?.photoURL || '',
-            }).catch(() => {});
-            return import('./community.js');
-        }).then((m) => m?.paintOwnCommunityIdentity?.()).catch(() => {});
-    });
-    const applyPhotoChoice = (on) => {
-        safeStorage.setItem('ntShowPhotoInAlerts', on ? '1' : '0');
-        paintAccountProfileHero();
+    const publishPicture = (showPhoto, emoji) => {
+        const wasPhoto = safeStorage.getItem('ntShowPhotoInAlerts') === '1';
+        safeStorage.setItem('ntShowPhotoInAlerts', showPhoto ? '1' : '0');
         const createdAt = window.firebaseAuth?.currentUser?.metadata?.creationTime
             ? Date.parse(window.firebaseAuth.currentUser.metadata.creationTime)
             : 0;
-        import('./rider-marks.js').then((m) => m.publishPublicProfile({
-            showPhoto: !!on,
-            photoURL: $account.get()?.photoURL || '',
-            createdAt: Number.isFinite(createdAt) ? createdAt : 0,
-        })).catch(() => {});
+        paintAccountProfileHero();
+        import('./rider-marks.js').then((m) => {
+            const writes = [m.publishPublicProfile({
+                showPhoto: !!showPhoto,
+                photoURL: showPhoto ? ($account.get()?.photoURL || '') : '',
+                avatarEmoji: emoji,
+                createdAt: Number.isFinite(createdAt) ? createdAt : 0,
+            })];
+            if (wasPhoto !== !!showPhoto) writes.push(m.setShowPhotoInAlerts(!!showPhoto, { publish: false }));
+            return Promise.all(writes);
+        }).catch(() => {});
         import('./community.js').then((m) => m.paintOwnCommunityIdentity?.()).catch(() => {});
     };
-    document.getElementById('account-photo-toggle')?.addEventListener('click', (e) => {
-        const t = e.target;
-        if (t.closest?.('label') || t.tagName === 'INPUT' || t.tagName === 'LABEL') return;
-        const cb = document.getElementById('account-photo-alerts');
-        if (!cb) return;
-        cb.checked = !cb.checked;
-        cb.dataset.dirty = '1';
-        applyPhotoChoice(cb.checked);
+    document.getElementById('account-picture-modes')?.addEventListener('click', (e) => {
+        const btn = e.target.closest?.('[data-account-picture]');
+        if (!btn || btn.classList.contains('hidden')) return;
+        const mode = btn.getAttribute('data-account-picture');
+        if (mode === 'photo') {
+            if (!$account.get()?.photoURL) return;
+            publishPicture(true, readAvatarEmoji());
+            return;
+        }
+        if (mode === 'letter') {
+            setAvatarEmoji('');
+            const hidden = document.getElementById('account-emoji-value');
+            if (hidden) hidden.value = '';
+            publishPicture(false, '');
+            return;
+        }
+        const hidden = document.getElementById('account-emoji-value');
+        const face = readAvatarEmoji() || PROFILE_EMOJI_CHOICES[0];
+        setAvatarEmoji(face);
+        if (hidden) hidden.value = face;
+        publishPicture(false, face);
     });
-    document.getElementById('account-photo-alerts')?.addEventListener('change', (e) => {
-        e.target.dataset.dirty = '1';
-        applyPhotoChoice(!!e.target.checked);
+    document.getElementById('account-emoji-picker')?.addEventListener('click', (e) => {
+        const btn = e.target.closest?.('[data-account-emoji]');
+        if (!btn) return;
+        const face = btn.getAttribute('data-account-emoji') || '';
+        const hidden = document.getElementById('account-emoji-value');
+        if (hidden) hidden.value = face;
+        setAvatarEmoji(face);
+        publishPicture(false, face);
     });
     const persistMarksVisibility = async (on) => {
         try {

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.17.5': [
+        'Account uses the same picture as Community. The choices are the Google Account photo, a letter, or an emoji. Facebook and Apple names stay locked the same way. The photo switch is gone. The full name sits above the day the account was created. A Google, Facebook, or Apple name cannot be edited. The short name is the alias. The hub shows the route open in this session, or the route already stored on the account when this session has none. That stored route is one small read, and only when this session has no route. Points sit on the Points card. No new timer. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.17.4': [
         'Live Telemetry shows Last sync for the user numbers, in the same line as ad revenue. The refresh control is an icon. A tap spins it, says Syncing, asks again, and moves Last sync. The 10 second poll does not move that time. One tap is one batch. No new timer. No extra database read. Publish the telemetry worker so a tap skips the 30 second cache. No commuter What\'s New. forceShow stays false.',
     ],

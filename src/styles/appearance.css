@@ -4109,7 +4109,7 @@ html.dark .ut-avatar { background: #1e2a4a; color: #c7d2fe; }
 html.dark .ut-profile-name { color: #f8fafc; }
 .ut-profile-email { font-size: 15px; font-weight: 400; color: #566074; overflow-wrap: break-word; word-break: normal; }
 html.dark .ut-profile-email { color: #cbd5e1; }
-#account-name-marks .community-bubble-marks { margin-left: 0; font-size: 15px; }
+#account-points-value .community-bubble-marks { margin-left: 0; font-size: 15px; }
 #shadow-ban-default-body > summary { list-style: none; }
 #shadow-ban-default-body > summary::-webkit-details-marker { display: none; }
 .ut-profile-side {

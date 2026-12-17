@@ -2639,25 +2639,22 @@ function allowedPublicPhoto(uid) {
 
 function reactorPhoto(uid) {
     const acct = $account.get();
+    const own = acct?.status === 'signed-in' && acct.uid === uid;
+    if (own) {
+        if (!showPhotoInAlerts()) return '';
+        return sanitizeCommunityPhotoUrl(acct.photoURL || '') || '';
+    }
     const admin = isAdminAuthed();
     const profile = publicProfiles.get(uid);
     if (admin) {
         const stored = sanitizeCommunityPhotoUrl(profile?.adminPhotoURL || '');
         if (stored) return stored;
-        if (acct?.status === 'signed-in' && acct.uid === uid) {
-            const own = sanitizeCommunityPhotoUrl(acct.photoURL || '');
-            if (own) return own;
-        }
         if (profile && !profile.missing && profile.photoURL) return profile.photoURL;
         const rows = cachedFeedPosts || [];
         for (let i = rows.length - 1; i >= 0; i -= 1) {
             if (rows[i]?.uid === uid && rows[i].photoURL) return rows[i].photoURL;
         }
         return '';
-    }
-    if (acct?.status === 'signed-in' && acct.uid === uid && showPhotoInAlerts()) {
-        const own = sanitizeCommunityPhotoUrl(acct.photoURL || '');
-        if (own) return own;
     }
     return allowedPublicPhoto(uid);
 }
@@ -3868,7 +3865,7 @@ function authorPresentation(post, isOwn) {
         const acct = $account.get();
         return {
             displayName: 'You',
-            photoURL: (isAdminAuthed() || showPhotoInAlerts()) ? (acct?.photoURL || '') : '',
+            photoURL: showPhotoInAlerts() ? (acct?.photoURL || '') : '',
             emoji: readAvatarEmoji(),
             marks: showMarksInCommunity() ? marksPublicSnapshot(readMarks()) : null,
         };

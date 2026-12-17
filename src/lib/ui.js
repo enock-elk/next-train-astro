@@ -3427,7 +3427,10 @@ function maintenanceIconHtml(iconKey) {
     return `<svg class="nt-maint-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 }
 
-/** Scroll long maintenance copy as a marquee; keep short copy still. */
+/** Scroll long maintenance copy as a marquee; keep short copy still.
+ *  Speed stays constant for a long line. The duration is not capped, and it
+ *  is not rewritten when the width has not changed, so a resize or a poll
+ *  does not restart the loop. */
 export function syncMaintenanceMarquee(banner) {
     if (!banner || typeof window === 'undefined') return;
     const marquee = banner.querySelector('.nt-maint-marquee');
@@ -3435,15 +3438,32 @@ export function syncMaintenanceMarquee(banner) {
     const label = banner.querySelector('.nt-maint-label');
     if (!marquee || !track || !label) return;
     const reduceMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    const overflow = label.scrollWidth > (marquee.clientWidth + 2);
-    banner.classList.toggle('nt-maint-is-marquee', overflow && !reduceMotion);
-    if (!overflow || reduceMotion) {
-        track.style.animationDuration = '';
+    // The trailing gap is padding on each copy once the loop is running.
+    // Leave it out of the overflow test so a line that fits stays still.
+    const gap = banner.classList.contains('nt-maint-is-marquee')
+        ? (parseFloat(window.getComputedStyle(label).paddingRight) || 0)
+        : 0;
+    const textWidth = Math.max(0, label.scrollWidth - gap);
+    const overflow = textWidth > (marquee.clientWidth + 2);
+    const want = overflow && !reduceMotion;
+    if (banner.classList.contains('nt-maint-is-marquee') !== want) {
+        banner.classList.toggle('nt-maint-is-marquee', want);
+    }
+    if (!want) {
+        if (track.style.animationDuration) track.style.animationDuration = '';
+        track.style.removeProperty('--nt-maint-shift');
+        track.dataset.shiftPx = '';
         return;
     }
-    const travel = Math.max(label.scrollWidth, 80);
-    const seconds = Math.min(48, Math.max(10, travel / 28));
-    track.style.animationDuration = `${seconds}s`;
+    // One copy, including the gap painted as padding. The shift is that exact
+    // width, so a long line does not hitch when the loop repeats.
+    const distance = Math.max(label.offsetWidth, 80);
+    const prev = Number(track.dataset.shiftPx || 0);
+    if (Math.abs(prev - distance) <= 2 && track.style.animationDuration) return;
+    track.dataset.shiftPx = String(distance);
+    track.style.setProperty('--nt-maint-shift', `-${distance}px`);
+    const seconds = Math.max(8, distance / 36);
+    track.style.animationDuration = `${seconds.toFixed(2)}s`;
 }
 
 export async function checkMaintenanceStatus() {
@@ -3480,11 +3500,19 @@ export async function checkMaintenanceStatus() {
                 // with the name (not position:absolute over the title, not sticky).
                 banner.removeAttribute('style');
                 const toneClass = maintenanceToneClass(picked?.tone);
-                banner.className = toneClass ? `nt-maint-strip ${toneClass}` : 'nt-maint-strip';
-                banner.setAttribute('role', 'status');
+                const iconKey = maintenanceIconKey(picked?.icon);
                 const label = escapeHTML(String(customMessage).toUpperCase());
-                const iconHtml = maintenanceIconHtml(maintenanceIconKey(picked?.icon));
-                banner.innerHTML = `<span class="nt-maint-inner">${iconHtml}<span class="nt-maint-marquee"><span class="nt-maint-track"><span class="nt-maint-label">${label}</span><span class="nt-maint-label" aria-hidden="true">${label}</span></span></span></span>`;
+                const signature = `${toneClass}|${iconKey}|${label}`;
+                // A poll that paints the same line used to rebuild the marquee and
+                // the scroll jumped back to the start.
+                const same = banner.dataset.maintSig === signature && banner.querySelector('.nt-maint-track');
+                if (!same) {
+                    banner.className = toneClass ? `nt-maint-strip ${toneClass}` : 'nt-maint-strip';
+                    banner.dataset.maintSig = signature;
+                    const iconHtml = maintenanceIconHtml(iconKey);
+                    banner.innerHTML = `<span class="nt-maint-inner">${iconHtml}<span class="nt-maint-marquee"><span class="nt-maint-track"><span class="nt-maint-label">${label}</span><span class="nt-maint-label" aria-hidden="true">${label}</span></span></span></span>`;
+                }
+                banner.setAttribute('role', 'status');
                 const header = document.getElementById('app-header');
                 const mainAppNode = document.getElementById('main-content');
                 header?.classList.remove('nt-maint-active');

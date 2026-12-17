@@ -1517,7 +1517,10 @@ html.dark .nt-offline-strip {
   flex-shrink: 0;
 }
 .nt-maint-marquee {
+  display: flex;
+  align-items: center;
   min-width: 0;
+  min-height: 0;
   flex: 1 1 auto;
   overflow: hidden;
   mask-image: linear-gradient(90deg, transparent 0, #000 0.75rem, #000 calc(100% - 0.75rem), transparent 100%);
@@ -1526,12 +1529,13 @@ html.dark .nt-offline-strip {
 .nt-maint-track {
   display: inline-flex;
   align-items: center;
-  gap: 2.5rem;
+  gap: 0;
   width: max-content;
   will-change: transform;
 }
 .nt-maint-label {
   min-width: 0;
+  flex-shrink: 0;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -1552,13 +1556,21 @@ html.dark .nt-offline-strip {
 .nt-maint-strip:not(.nt-maint-is-marquee) .nt-maint-label + .nt-maint-label {
   display: none;
 }
+/* The gap lives inside each copy, so one copy is exactly half the track.
+   The animation travels that measured width. A flex gap was only half
+   included in a -50% shift, so the loop jumped. Long copy made the hitch obvious. */
+.nt-maint-strip.nt-maint-is-marquee .nt-maint-label {
+  padding-right: 2.5rem;
+}
 .nt-maint-strip.nt-maint-is-marquee .nt-maint-track {
   animation-name: nt-maint-slide;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
+  backface-visibility: hidden;
 }
 @keyframes nt-maint-slide {
-  to { transform: translateX(-50%); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--nt-maint-shift, -50%), 0, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .nt-maint-strip.nt-maint-is-marquee .nt-maint-track {
@@ -2695,6 +2707,8 @@ html.dark[data-colour-pack="earthy"] #planner-train-sheet-fare {
 .nt-link-preview {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
   margin-top: 0.65rem;
   border-radius: 0.75rem;
   overflow: hidden;
@@ -2714,6 +2728,8 @@ html.dark .nt-link-preview {
   background: #e9edef;
   display: block;
   position: relative;
+  flex-shrink: 0;
+  z-index: 1;
 }
 .nt-link-preview-media .nt-picture-hold {
   position: absolute;
@@ -2724,20 +2740,28 @@ html.dark .nt-link-preview {
   border-radius: 0;
 }
 .nt-link-preview-copy {
-  padding: 0.55rem 0.75rem 0.65rem;
+  position: relative;
+  z-index: 0;
+  min-width: 0;
+  padding: 0.4rem 0.65rem 0.45rem;
   text-align: left;
 }
 .nt-link-preview-title {
-  font-weight: 700;
-  font-size: 0.92rem;
-  line-height: 1.25;
+  font-weight: 600;
+  font-size: 0.78rem;
+  line-height: 1.3;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .nt-link-preview-desc {
-  margin-top: 0.15rem;
-  font-size: 0.78rem;
+  margin-top: 0.12rem;
+  font-size: 0.7rem;
   line-height: 1.35;
   color: #667781;
+  overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -2745,11 +2769,12 @@ html.dark .nt-link-preview {
 }
 html.dark .nt-link-preview-desc { color: #aebac1; }
 .nt-link-preview-site {
-  margin-top: 0.35rem;
-  font-size: 0.68rem;
+  margin-top: 0.22rem;
+  font-size: 0.62rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #8696a0;
+  overflow-wrap: anywhere;
 }
 .nt-pdf-tile,
 .nt-doc-tile {

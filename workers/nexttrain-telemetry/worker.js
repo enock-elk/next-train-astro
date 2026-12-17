@@ -24,6 +24,9 @@
  *        and the next open returns that body. A report is allowed to finish.
  *        One rejected report leaves the others in place. The 5-minute card
  *        keeps its minute range.
+ * V1.19: generatedAt is the time that batch finished. fresh=1 skips the
+ *        30 second cache and asks Google again. The new body replaces the
+ *        cached reply the 10 second poll reads.
  */
 
 import { clipIntradayCutoff, fillYearMonthSeries } from './chart-math.js';
@@ -488,13 +491,18 @@ export default {
         }
 
         const cache = caches.default;
-        const cacheKey = new Request(`https://nexttrain-internal-cache.local/telemetry${url.search}`);
-        const cachedResponse = await cache.match(cacheKey);
-        if (cachedResponse) {
-            return new Response(cachedResponse.body, {
-                status: 200,
-                headers: { ...corsHeaders, 'Content-Type': 'application/json', 'X-Cache-Status': 'HIT' },
-            });
+        const freshPull = url.searchParams.get('fresh') === '1';
+        const cacheUrl = new URL(url.href);
+        cacheUrl.searchParams.delete('fresh');
+        const cacheKey = new Request(`https://nexttrain-internal-cache.local/telemetry${cacheUrl.search}`);
+        if (!freshPull) {
+            const cachedResponse = await cache.match(cacheKey);
+            if (cachedResponse) {
+                return new Response(cachedResponse.body, {
+                    status: 200,
+                    headers: { ...corsHeaders, 'Content-Type': 'application/json', 'X-Cache-Status': 'HIT' },
+                });
+            }
         }
 
         async function assembleTelemetry() {
@@ -803,6 +811,7 @@ export default {
 
         await Promise.allSettled(telemetryTasks);
 
+        telemetryData.generatedAt = new Date().toISOString();
         const gaPeople = parseInt(telemetryData.todayUsers, 10);
         telemetryData.regionalBreakdown.gaPeopleToday = Number.isFinite(gaPeople) ? gaPeople : null;
 

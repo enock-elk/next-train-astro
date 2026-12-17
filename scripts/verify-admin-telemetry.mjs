@@ -101,12 +101,17 @@ ok(workerJs.includes('clipIntradayCutoff'), 'worker clips INTRADAY to latest GA4
 ok(workerJs.includes('GA_REPORT_HANG_MS = 25000') && !workerJs.includes('AbortSignal.timeout(call.ms)'), 'a GA4 report is allowed to finish, and a hung socket still releases the batch');
 ok(!workerJs.includes('ms: 6000') && !workerJs.includes('ms: 12000'), 'the 6 and 12 second GA4 cutoffs are gone');
 ok(workerJs.includes('async function gaReport') && workerJs.includes('No second try'), 'a GA4 report is not sent again');
-ok(workerJs.includes('s-maxage=30') && workerJs.includes('telemetry${url.search}'), 'the finished GA4 reply is cached for 30 seconds');
+ok(workerJs.includes('s-maxage=30') && workerJs.includes('telemetry${cacheUrl.search}'), 'the finished GA4 reply is cached for 30 seconds');
+ok(workerJs.includes("searchParams.get('fresh') === '1'") && workerJs.includes('if (!freshPull)'), 'a fresh pull skips the 30 second cache');
+ok(workerJs.includes('telemetryData.generatedAt = new Date().toISOString()'), 'the user numbers carry the time that batch finished');
 ok(workerJs.includes("X-Cache-Status': 'HIT'"), 'the next open returns that cached reply');
 ok(workerJs.includes('gaPayloadUseful'), 'a reply with no GA4 numbers is not cached');
 ok(!workerJs.includes('telemetry-v17/tile/') && !workerJs.includes('telemetry_snapshot'), 'GA4 is not split into short tiles or read from D1');
 ok(workerJs.includes('function keepStoredTile'), 'one failed GA4 report leaves the numbers that arrived');
 ok(adminJs.includes('setInterval(Admin.refreshTelemetry, 10000)'), 'Live Telemetry asks again every 10 seconds');
+ok(adminJs.includes('telemetry-users-refresh') && adminJs.includes("searchParams.set('fresh', '1')"), 'the user-number refresh asks Google again');
+ok(adminJs.includes('Last updated') && readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8').includes('id="telemetry-users-updated"'), 'Live Telemetry shows when the user numbers were fetched');
+ok(readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8').includes('>🔁<'), 'the user-number refresh is the icon without a label');
 ok(adminJs.includes('_telemetryInFlight'), 'a GA4 batch already running is not asked again');
 ok(adminJs.includes('}, 28000);'), 'the phone waits for that GA4 batch to finish');
 ok(workerJs.includes('minuteRanges'), '5-minute GA4 tile uses a realtime minute range');

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.17.1': [
+        'Live Telemetry shows when the user numbers were fetched. The refresh control asks Google again and skips the 30 second cache. The 10 second poll still reads that cache. One tap is one batch. No new timer. Publish the telemetry worker. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.16.18': [
         'The small map on a route, region, corridor, or station page no longer sends a page view. Opening the full map, opening the map page, and the map inside the app still count. No new database read. No timer. No commuter What\'s New. forceShow stays false.',
     ],

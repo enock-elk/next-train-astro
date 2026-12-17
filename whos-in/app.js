@@ -1,0 +1,291 @@
+import { addDays, boardFor, fetchSheetModel, mastParts, officeToday, parseSheetId } from "./roster.mjs";
+
+const SHEET_KEY = "whos-in-sheet";
+
+const weekday = document.querySelector("#weekday");
+const num = document.querySelector("#num");
+const month = document.querySelector("#month");
+const year = document.querySelector("#year");
+const flag = document.querySelector("#flag");
+const dateInput = document.querySelector("#date");
+const todayBtn = document.querySelector("#today");
+const refreshBtn = document.querySelector("#refresh");
+const sync = document.querySelector("#sync");
+const rail = document.querySelector("#rail");
+const capture = document.querySelector("#capture");
+const review = document.querySelector("#review");
+const also = document.querySelector("#also");
+const rest = document.querySelector("#rest");
+const gate = document.querySelector("#gate");
+const sheetInput = document.querySelector("#sheet");
+const gateMsg = document.querySelector("#gate-msg");
+const root = document.querySelector("main");
+
+let model = null;
+let selected = readHash() || officeToday();
+let loading = true;
+let railBehavior = "auto";
+
+bind();
+if (storedId()) load();
+else showGate("");
+
+function readHash() {
+  const match = location.hash.match(/^#(\d{4}-\d{2}-\d{2})$/);
+  return match ? match[1] : null;
+}
+
+function bind() {
+  document.querySelector("#prev").addEventListener("click", () => select(addDays(selected, -1)));
+  document.querySelector("#next").addEventListener("click", () => select(addDays(selected, 1)));
+  todayBtn.addEventListener("click", () => select(officeToday()));
+  refreshBtn.addEventListener("click", () => load());
+  document.querySelector("#sheet-btn").addEventListener("click", () => showGate(""));
+  document.querySelector("#open-sheet").addEventListener("click", saveSheet);
+  sheetInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") saveSheet();
+  });
+  dateInput.addEventListener("change", () => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateInput.value)) select(dateInput.value);
+  });
+  rail.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-date]");
+    if (button) select(button.dataset.date);
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.target.closest("input, textarea, select")) return;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      select(addDays(selected, -1));
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      select(addDays(selected, 1));
+    }
+  });
+  window.addEventListener("hashchange", () => {
+    const next = readHash();
+    if (next && next !== selected) {
+      selected = next;
+      paint();
+    }
+  });
+}
+
+function select(iso) {
+  selected = iso;
+  const nextHash = `#${iso}`;
+  if (location.hash !== nextHash) history.replaceState(null, "", nextHash);
+  railBehavior = "smooth";
+  paint();
+}
+
+function storedId() {
+  try {
+    return localStorage.getItem(SHEET_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function showGate(message) {
+  gate.hidden = false;
+  root.classList.toggle("is-gate", !model);
+  const id = storedId();
+  sheetInput.value = id ? `https://docs.google.com/spreadsheets/d/${id}/edit` : "";
+  gateMsg.textContent = message || "";
+  paint();
+}
+
+function hideGate() {
+  gate.hidden = true;
+  root.classList.remove("is-gate");
+}
+
+async function saveSheet() {
+  const id = parseSheetId(sheetInput.value);
+  if (!id) {
+    gateMsg.textContent = "Paste the sheet link";
+    return;
+  }
+  try {
+    localStorage.setItem(SHEET_KEY, id);
+  } catch {
+    gateMsg.textContent = "Couldn't keep the link on this device";
+    return;
+  }
+  hideGate();
+  await load();
+}
+
+async function load() {
+  const id = storedId();
+  if (!id) {
+    showGate("");
+    return;
+  }
+  loading = true;
+  refreshBtn.classList.add("is-busy");
+  refreshBtn.disabled = true;
+  sync.textContent = "";
+  paint();
+  try {
+    model = await fetchSheetModel(id);
+    sync.textContent = stamp();
+    hideGate();
+  } catch {
+    if (model) sync.textContent = "Couldn't refresh";
+    else showGate("Couldn't reach the sheet");
+  } finally {
+    loading = false;
+    refreshBtn.classList.remove("is-busy");
+    refreshBtn.disabled = false;
+    paint();
+  }
+}
+
+function stamp() {
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Johannesburg",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date());
+  return `Updated ${time}`;
+}
+
+function paint() {
+  const parts = mastParts(selected);
+  weekday.textContent = parts.weekday;
+  num.textContent = parts.day;
+  month.textContent = parts.month;
+  year.textContent = parts.year;
+  dateInput.value = selected;
+  const isToday = selected === officeToday();
+  todayBtn.disabled = isToday;
+  document.title = `${parts.weekdayShort} ${parts.day} · Who's in`;
+
+  const board = model ? boardFor(model, selected) : null;
+  paintFlag(board);
+  paintRail();
+  if (!model) {
+    fillNames(capture, loading ? null : []);
+    fillNames(review, loading ? null : []);
+    also.hidden = true;
+    return;
+  }
+  fillNames(capture, board.capture);
+  fillNames(review, board.review);
+  paintRest(board.rest);
+  revealDay();
+}
+
+function paintFlag(board) {
+  if (!board) {
+    flag.hidden = true;
+    return;
+  }
+  if (!board.onSheet) {
+    flag.hidden = false;
+    flag.textContent = "Not on the sheet";
+    flag.className = "flag missing";
+    return;
+  }
+  if (board.holiday) {
+    flag.hidden = false;
+    flag.textContent = "Public holiday";
+    flag.className = "flag holiday";
+    return;
+  }
+  flag.hidden = true;
+}
+
+function paintRail() {
+  const dates = model ? model.dates : [];
+  rail.replaceChildren();
+  let lastMonth = "";
+  for (const iso of dates) {
+    const parts = mastParts(iso);
+    if (parts.monthShort !== lastMonth) {
+      const mark = document.createElement("span");
+      mark.className = "month-mark";
+      mark.textContent = parts.monthShort;
+      rail.append(mark);
+      lastMonth = parts.monthShort;
+    }
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "day";
+    button.dataset.date = iso;
+    button.setAttribute("aria-selected", iso === selected ? "true" : "false");
+    if (iso === officeToday()) button.setAttribute("aria-current", "date");
+    button.setAttribute("aria-label", `${parts.weekday} ${parts.day} ${parts.month}`);
+    const small = document.createElement("small");
+    small.textContent = parts.weekdayShort;
+    const strong = document.createElement("strong");
+    strong.textContent = parts.day;
+    button.append(small, strong);
+    rail.append(button);
+  }
+}
+
+function revealDay() {
+  const selectedDay = rail.querySelector('[aria-selected="true"]');
+  if (!selectedDay) return;
+  const pad = 8;
+  const start = selectedDay.offsetLeft - pad;
+  const end = selectedDay.offsetLeft + selectedDay.offsetWidth + pad;
+  const viewStart = rail.scrollLeft;
+  const viewEnd = viewStart + rail.clientWidth;
+  let next = viewStart;
+  if (start < viewStart) next = start;
+  else if (end > viewEnd) next = end - rail.clientWidth;
+  rail.scrollTo({ left: Math.max(0, next), behavior: railBehavior });
+  railBehavior = "auto";
+}
+
+function fillNames(node, people) {
+  node.replaceChildren();
+  if (people == null) {
+    node.append(skeleton(), skeleton("short"));
+    return;
+  }
+  if (!people.length) {
+    const empty = document.createElement("span");
+    empty.className = "empty";
+    empty.textContent = "—";
+    node.append(empty);
+    return;
+  }
+  for (const person of people) {
+    const span = document.createElement("span");
+    span.className = "name";
+    span.textContent = person.label;
+    node.append(span);
+  }
+}
+
+function skeleton(kind) {
+  const span = document.createElement("span");
+  span.className = kind ? `skel ${kind}` : "skel";
+  return span;
+}
+
+function paintRest(groups) {
+  rest.replaceChildren();
+  also.hidden = groups.length === 0;
+  for (const group of groups) {
+    const block = document.createElement("section");
+    block.className = "group";
+    const title = document.createElement("h3");
+    title.textContent = group.label;
+    const names = document.createElement("div");
+    names.className = "rest-names";
+    for (const person of group.people) {
+      const span = document.createElement("span");
+      span.className = "rest-name";
+      span.textContent = person.label;
+      names.append(span);
+    }
+    block.append(title, names);
+    rest.append(block);
+  }
+}

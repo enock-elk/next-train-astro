@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.18.4': [
+        'An alert with more than four pictures shows four tiles. The fourth tile says how many are still hidden, and a swipe in full view reaches the rest. In the service alert composer the pictures are thumbnails. Drag one to change the order, on a phone or a desktop. Remove still takes a picture off, and Upload a photo or a poster still adds one, including on an alert that is already posted. The order is saved with that alert. No new timer. No extra database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.18.3': [
         'Edit profile keeps a picture tap as a draft. The side nav and the account hub stay on the saved picture until Save. Closing Edit profile without Save drops the draft. A tap no longer writes the picture or publishes the public profile. Save still writes once. No timer. No extra database read. No commuter What\'s New. forceShow stays false.',
     ],

@@ -2699,8 +2699,16 @@ const Admin = {
         if (Admin._composerImageOpenBound) return;
         Admin._composerImageOpenBound = true;
         document.addEventListener('click', (event) => {
-            const img = event.target?.closest?.('#alert-msg img, #admin-reply-text img, #disr-msg img, [data-nt-media-slot] img');
+            if (event.target?.closest?.('[data-nt-composer-x]')) return;
+            const thumb = event.target?.closest?.('.nt-composer-thumb');
+            const img = event.target?.closest?.('#alert-msg img, #admin-reply-text img, #disr-msg img, [data-nt-media-slot] img')
+                || thumb?.querySelector?.('img');
             if (!img) return;
+            const slot = img.closest('[data-nt-media-slot]');
+            if (slot?.dataset.ntJustDragged === '1') {
+                delete slot.dataset.ntJustDragged;
+                return;
+            }
             const src = img.getAttribute('data-nt-src') || img.getAttribute('src') || '';
             if (!src || typeof window.openLightbox !== 'function') return;
             event.preventDefault();
@@ -21663,10 +21671,13 @@ const Admin = {
             if (typeof showToast === 'function') showToast(`Maximum ${imageMax} images.`, 'warning');
             return false;
         }
-        const fig = document.createElement('figure');
-        fig.className = 'nt-composer-media';
-        fig.innerHTML = `<img src="${esc}" data-nt-src="${esc}" alt="" referrerpolicy="no-referrer" draggable="false" class="nt-composer-image">${Admin.composerXButton('image')}`;
+        const fig = Admin.composerThumbFigure(safe, editor?.id === 'alert-msg');
         slot.appendChild(fig);
+        if (editor?.id === 'alert-msg') {
+            slot.classList.remove('space-y-2');
+            slot.classList.add('nt-composer-thumbs');
+            Admin.bindComposerThumbReorder(slot);
+        }
         slot.classList.remove('hidden');
         Admin.ensureComposerImageOpen();
         if (typeof window.armGifPlayers === 'function') window.armGifPlayers(slot);
@@ -22046,7 +22057,12 @@ const Admin = {
             }
             const fig = x.closest('.nt-composer-media');
             const slot = fig?.parentElement;
+            const src = fig?.querySelector('img')?.getAttribute('data-nt-src') || '';
             fig?.remove();
+            if (slot?.classList.contains('nt-composer-thumbs') && src) {
+                const key = Admin.posterPathKey(src);
+                Admin._alertPosterPaths = Admin.getSelectedAlertPosters().filter((p) => p !== src && Admin.posterPathKey(p) !== key);
+            }
             if (slot && !slot.querySelector('img')) slot.classList.add('hidden');
             if (document.getElementById('alert-poster-preview')) Admin.renderAlertPosterPicker();
         });
@@ -22679,8 +22695,100 @@ const Admin = {
             if (s && !next.includes(s) && next.length < 10) next.push(s);
         });
         Admin._alertPosterPaths = next;
+        Admin.syncComposerThumbs();
         Admin.renderAlertPosterPicker();
         return next;
+    },
+
+    composerThumbFigure: (url, thumb) => {
+        const safe = String(url || '').trim();
+        const esc = typeof escapeHTML === 'function' ? escapeHTML(safe) : safe;
+        const fig = document.createElement('figure');
+        fig.className = thumb ? 'nt-composer-media nt-composer-thumb' : 'nt-composer-media';
+        fig.innerHTML = `<img src="${esc}" data-nt-src="${esc}" alt="" referrerpolicy="no-referrer" draggable="false" class="nt-composer-image">${Admin.composerXButton('image')}`;
+        return fig;
+    },
+
+    syncComposerThumbs: () => {
+        const editor = document.getElementById('alert-msg');
+        const slot = editor ? Admin.mediaSlotFor(editor) : null;
+        if (!slot) return;
+        const paths = Admin.getSelectedAlertPosters();
+        const existing = new Map();
+        slot.querySelectorAll('.nt-composer-media').forEach((fig) => {
+            const src = fig.querySelector('img')?.getAttribute('data-nt-src') || '';
+            if (src && !existing.has(src)) existing.set(src, fig);
+        });
+        const ordered = [];
+        paths.forEach((path) => {
+            const fig = existing.get(path) || Admin.composerThumbFigure(path, true);
+            fig.classList.add('nt-composer-thumb');
+            ordered.push(fig);
+            existing.delete(path);
+        });
+        existing.forEach((fig) => {
+            fig.classList.add('nt-composer-thumb');
+            ordered.push(fig);
+        });
+        slot.classList.remove('space-y-2');
+        slot.classList.add('nt-composer-thumbs');
+        slot.replaceChildren(...ordered);
+        slot.classList.toggle('hidden', ordered.length === 0);
+        Admin.bindComposerThumbReorder(slot);
+        Admin.ensureComposerImageOpen();
+        if (typeof window.armGifPlayers === 'function') window.armGifPlayers(slot);
+    },
+
+    commitComposerThumbOrder: (slot) => {
+        if (!slot) return;
+        const next = [];
+        slot.querySelectorAll('.nt-composer-thumb img').forEach((img) => {
+            const src = img.getAttribute('data-nt-src') || img.getAttribute('src') || '';
+            const clean = Admin.sanitizeAlertPosterPath(src);
+            if (clean && !next.includes(clean) && next.length < 10) next.push(clean);
+        });
+        Admin._alertPosterPaths = next;
+        Admin.renderAlertPosterPicker();
+    },
+
+    bindComposerThumbReorder: (slot) => {
+        if (!slot || slot.dataset.ntReorder === '1') return;
+        slot.dataset.ntReorder = '1';
+        let drag = null;
+        const finish = (event) => {
+            if (!drag || event.pointerId !== drag.pointerId) return;
+            const moved = drag.moved;
+            drag.fig.classList.remove('is-dragging');
+            drag = null;
+            if (!moved) return;
+            slot.dataset.ntJustDragged = '1';
+            Admin.commitComposerThumbOrder(slot);
+        };
+        slot.addEventListener('pointerdown', (event) => {
+            const fig = event.target?.closest?.('.nt-composer-thumb');
+            if (!fig || !slot.contains(fig) || event.target.closest?.('[data-nt-composer-x]')) return;
+            if (event.button != null && event.button !== 0) return;
+            drag = { fig, x: event.clientX, y: event.clientY, moved: false, pointerId: event.pointerId };
+        });
+        slot.addEventListener('pointermove', (event) => {
+            if (!drag || event.pointerId !== drag.pointerId) return;
+            if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 8) return;
+            if (!drag.moved) {
+                drag.moved = true;
+                drag.fig.classList.add('is-dragging');
+                try { slot.setPointerCapture(event.pointerId); } catch { /* the pointer can still move the thumb */ }
+            }
+            event.preventDefault();
+            const under = document.elementFromPoint(event.clientX, event.clientY);
+            const target = under?.closest?.('.nt-composer-thumb');
+            if (!target || target === drag.fig || !slot.contains(target)) return;
+            const box = target.getBoundingClientRect();
+            const after = event.clientX > box.left + box.width / 2;
+            const next = after ? target.nextElementSibling : target;
+            if (next !== drag.fig) slot.insertBefore(drag.fig, next);
+        });
+        slot.addEventListener('pointerup', finish);
+        slot.addEventListener('pointercancel', finish);
     },
 
     posterPathKey: (raw) => {

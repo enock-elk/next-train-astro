@@ -36,6 +36,11 @@ function authUid() {
 }
 
 const FAIL_DEBOUNCE_MS = 45_000;
+let telemetryWriteStopped = false;
+
+function noteTelemetryDenied(status) {
+    if (status === 401 || status === 403) telemetryWriteStopped = true;
+}
 /** Flush telemetry batch size — independent of UI history display cap. */
 export const TRIP_FLUSH_SIZE = 5;
 /** Soft cap if flush keeps failing offline — avoid unbounded local growth. */
@@ -85,6 +90,7 @@ async function authQuery() {
  * (prevents double-count from double-invoked search / rapid retries).
  */
 export async function logRoutingFail({ origin, destination, reason, dayType, timeOfDay }) {
+    if (telemetryWriteStopped) return;
     const key = `${origin}|${destination}|${reason || 'UNKNOWN'}|${dayType || 'unknown'}`;
     const now = Date.now();
     if (key === lastFailKey && now - lastFailAt < FAIL_DEBOUNCE_MS) {
@@ -124,6 +130,7 @@ export async function logRoutingFail({ origin, destination, reason, dayType, tim
             body: JSON.stringify(payload),
         });
         if (!res.ok) {
+            noteTelemetryDenied(res.status);
             console.warn('🛡️ Guardian: routing_fails write failed', res.status);
             return;
         }
@@ -271,6 +278,7 @@ export async function flushTripPlanQueue(force = false) {
     if (flushInFlight) return flushInFlight;
 
     flushInFlight = (async () => {
+        if (telemetryWriteStopped) return;
         const queue = readTripQueue();
         if (!queue.length) return;
         if (!force && queue.length < TRIP_FLUSH_SIZE) return;
@@ -305,6 +313,7 @@ export async function flushTripPlanQueue(force = false) {
                 body: JSON.stringify(payload),
             });
             if (!res.ok) {
+                noteTelemetryDenied(res.status);
                 console.warn('🛡️ Guardian: trip_plans write failed', res.status);
                 return;
             }
@@ -487,6 +496,7 @@ export function buildFareVotePayload({
 }
 
 async function putFareVote(payload) {
+    if (telemetryWriteStopped) return '';
     const voteId = uid();
     const q = await authQuery();
     const res = await fetch(`${DYNAMIC_BASE_URL}sys_logs/fare_votes/${voteId}.json${q}`, {
@@ -494,7 +504,10 @@ async function putFareVote(payload) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
     });
-    if (!res.ok) throw new Error(String(res.status));
+    if (!res.ok) {
+        noteTelemetryDenied(res.status);
+        throw new Error(String(res.status));
+    }
     return voteId;
 }
 
@@ -558,6 +571,7 @@ export function buildFareTicketPhotoPayload({ ticketUrl, deviceId: did, at } = {
 
 /** Create-once sidecar. Votes cannot be patched, so the photo is a second PUT. */
 export async function putFareTicketPhoto(voteId, input = {}) {
+    if (telemetryWriteStopped) return { skipped: true };
     const id = clipStr(voteId, 80);
     const payload = buildFareTicketPhotoPayload(input);
     if (!id || payload.ticketUrl.length < 13 || !payload.deviceId) return { skipped: true };
@@ -567,7 +581,10 @@ export async function putFareTicketPhoto(voteId, input = {}) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
     });
-    if (!res.ok) throw new Error(String(res.status));
+    if (!res.ok) {
+        noteTelemetryDenied(res.status);
+        throw new Error(String(res.status));
+    }
     return { ok: true };
 }
 

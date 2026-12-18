@@ -2175,7 +2175,9 @@ async function clearReactionInboxForRoute(routeId) {
     const q = await authQuery();
     if (!q) return;
     try {
+        if (reactionInboxStopped) return;
         const res = await fetch(`${DYNAMIC_BASE_URL}reaction_inbox/${encodeURIComponent(acct.uid)}.json${q}`);
+        if (res.status === 401 || res.status === 403) reactionInboxStopped = true;
         if (!res.ok) return;
         const data = await res.json();
         const entries = Object.entries(data && typeof data === 'object' ? data : {})
@@ -2188,6 +2190,7 @@ async function clearReactionInboxForRoute(routeId) {
 }
 
 let reactionInboxFlight = null;
+let reactionInboxStopped = false;
 
 async function pullOwnReactionInbox() {
     if (reactionInboxFlight) return reactionInboxFlight;
@@ -2263,8 +2266,11 @@ async function pullOwnReactionInboxNow() {
         const q = await authQuery();
         if (q) {
             try {
-                const res = await fetch(`${DYNAMIC_BASE_URL}reaction_inbox/${encodeURIComponent(uid)}.json${q}`);
-                if (res.ok) {
+                const res = reactionInboxStopped
+                    ? null
+                    : await fetch(`${DYNAMIC_BASE_URL}reaction_inbox/${encodeURIComponent(uid)}.json${q}`);
+                if (res && (res.status === 401 || res.status === 403)) reactionInboxStopped = true;
+                if (res?.ok) {
                     const community = await res.json();
                     if (community && typeof community === 'object' && !Array.isArray(community)) {
                         Object.assign(data, community);
@@ -4994,8 +5000,10 @@ function paintCommunityUnreadBadge(count, rooms = []) {
 }
 
 let indexUnreadTraceStatus = 0;
+let indexReadStopped = false;
 
 async function fetchIndexNewerThan(routeId, lastSeen) {
+    if (indexReadStopped) return null;
     const token = await ensureAuthToken();
     const params = new URLSearchParams();
     if (token) params.set('auth', token);
@@ -5007,9 +5015,12 @@ async function fetchIndexNewerThan(routeId, lastSeen) {
     const res = await fetch(url);
     if (!res.ok) {
         const code = Number(res.status) || 0;
+        if (code === 401 || code === 403) indexReadStopped = true;
         if (code && code !== indexUnreadTraceStatus && typeof window !== 'undefined' && typeof window.ntTrace === 'function') {
             indexUnreadTraceStatus = code;
-            window.ntTrace('warn', `NT Waterfall: community index unread HTTP ${code}`);
+            window.ntTrace('warn', code === 401 || code === 403
+                ? 'NT Waterfall: community index unread was refused. Later checks on this open wait.'
+                : `NT Waterfall: community index unread HTTP ${code}`);
         }
         return null;
     }
@@ -5108,6 +5119,7 @@ export async function refreshCommunityUnreadBadge() {
         scheduleUnreadRetry();
         return cachedUnreadTotal();
     }
+    if (indexReadStopped) return cachedUnreadTotal();
     const routes = regionCommunityRoutes();
     if (!routes.length) {
         cachedUnreadByRoute = {};

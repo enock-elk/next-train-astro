@@ -30552,11 +30552,13 @@ const Admin = {
         Admin._securityWatchArmed = true;
         const suspicious = (payload) => payload?.dev?.status === 'watch'
             || payload?.sheets?.status === 'watch'
-            || payload?.schedules?.status === 'watch';
+            || payload?.schedules?.status === 'watch'
+            || payload?.probes?.status === 'watch';
         const fingerprint = (payload) => [
             payload?.dev?.status || '',
             payload?.sheets?.status || '',
             payload?.schedules?.status || '',
+            payload?.probes?.status || '',
             Array.isArray(payload?.dev?.refused) ? payload.dev.refused.length : 0,
             Array.isArray(payload?.sheets?.watch) ? payload.sheets.watch.length : 0,
             Array.isArray(payload?.schedules?.watch) ? payload.schedules.watch.length : 0,
@@ -31666,7 +31668,16 @@ const Admin = {
                 return `${abuseEsc(row.email)} ${Number(row.count || 1)} time${Number(row.count) === 1 ? '' : 's'}${when ? `, last ${abuseEsc(when)}` : ''}`;
             }).join('. ');
             const sheetWatch = Array.isArray(sheets.watch) ? sheets.watch : [];
-            const sheetText = sheetWatch.map((row) => `${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)} · ${Number(row.files || 0)} files · ${Number(row.requests || 0)} requests`).join('. ');
+            const sheetText = sheetWatch.map((row) => {
+                const bits = [`${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)}`];
+                if (Number(row.repeats) >= 6) bits.push(`${Number(row.repeats)} of one image`);
+                if (Number(row.corridorFiles) >= 4) bits.push(`${Number(row.corridorFiles)} images of one route`);
+                bits.push(`${Number(row.files || 0)} files · ${Number(row.requests || 0)} requests`);
+                return bits.join(' · ');
+            }).join('. ');
+            const probes = payload?.probes || {};
+            const probeCount = (slot) => Number(slot?.total || 0);
+            const probeText = `${probeCount(probes.purge)} purge guesses. ${probeCount(probes.operator)} operator checks refused. ${probeCount(probes.tracks)} map files refused.`;
             const scheduleWatch = Array.isArray(schedules.watch) ? schedules.watch : [];
             const scheduleText = scheduleWatch.map((row) => `${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)} · ${Number(row.count || 0)} reads in one hour`).join('. ');
             const blockedWatch = Array.isArray(schedules.blockedWatch) ? schedules.blockedWatch : [];
@@ -31678,6 +31689,7 @@ const Admin = {
                 ${note}
                 ${line('Dev panel.', dev.status, `${Number(dev.attempts || 0)} checks did not open Dev Hub.${refusedText ? ` ${refusedText}.` : ''}`)}
                 ${line('Printed sheets.', sheets.status, `${Number(sheets.total || 0)} views.${sheetText ? ` ${sheetText}.` : ''}`)}
+                ${line('Locks.', probes.status, probeText)}
                 ${line('Live times.', schedules.status, `${Number(schedules.total || 0)} reads. ${Number(schedules.blocked || 0)} blocked.${scheduleText ? ` ${scheduleText}.` : ''}${blockedText ? ` ${blockedText}.` : ''}`)}
                 <p class="text-[10px] text-slate-500 dark:text-slate-400">${abuseEsc(payload?.unseen || '')}</p>
             `;

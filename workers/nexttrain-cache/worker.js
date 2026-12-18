@@ -10,10 +10,14 @@
  * preview (admin diagnostics / Deep Network Scan) can reach the edge cache.
  */
 
-import { isRegionSchedule, recordBlocked, recordScheduleRead } from '../abuse-log.js';
+import { isRegionSchedule, recordBlocked, recordProbe, recordScheduleRead } from '../abuse-log.js';
 
 function noteBlocked(env, ctx, request) {
   try { ctx.waitUntil(recordBlocked(env, request).catch(() => {})); } catch { /* still refuse */ }
+}
+
+function noteProbe(env, ctx, request, kind) {
+  try { ctx.waitUntil(recordProbe(env, request, kind).catch(() => {})); } catch { /* still refuse */ }
 }
 
 export default {
@@ -104,12 +108,14 @@ export default {
     if (request.method === 'POST' && url.pathname === '/admin/purge') {
       // 🛡️ GUARDIAN FIX: Block public browser access (Server-to-Server only)
       if (request.headers.get('Origin')) {
+        noteProbe(env, ctx, request, 'purge');
         return new Response(JSON.stringify({ error: "Browser requests forbidden" }), { status: 403 });
       }
 
       const purgeKey = request.headers.get('X-Admin-Purge-Key');
       
       if (purgeKey !== PURGE_SECRET) {
+        noteProbe(env, ctx, request, 'purge');
         return new Response(JSON.stringify({ error: "Unauthorized Purge Attempt" }), {
           status: 401,
           headers: { 'Content-Type': 'application/json' }

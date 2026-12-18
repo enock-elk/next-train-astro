@@ -271,6 +271,31 @@ export function parseMapDeepLink(search = typeof location !== 'undefined' ? loca
     return { kind: 'map' };
 }
 
+/** Home-screen shortcut `?action=home` — open the timetable. */
+export function parseHomeShortcutDeepLink(search = typeof location !== 'undefined' ? location.search : '') {
+    if (search && typeof search === 'object' && !Array.isArray(search) && !(search instanceof URLSearchParams)) {
+        if (search.kind === 'home-shortcut') return search;
+    }
+    const params = search instanceof URLSearchParams
+        ? search
+        : new URLSearchParams(typeof search === 'string' ? search : '');
+    if (String(params.get('action') || '').toLowerCase() !== 'home') return null;
+    return { kind: 'home-shortcut' };
+}
+
+/** Home-screen shortcut `?action=community` with no room — open Community when it is on. */
+export function parseCommunityShortcutDeepLink(search = typeof location !== 'undefined' ? location.search : '') {
+    if (search && typeof search === 'object' && !Array.isArray(search) && !(search instanceof URLSearchParams)) {
+        if (search.kind === 'community-shortcut') return search;
+    }
+    const params = search instanceof URLSearchParams
+        ? search
+        : new URLSearchParams(typeof search === 'string' ? search : '');
+    if (String(params.get('action') || '').toLowerCase() !== 'community') return null;
+    if (params.get('room') || params.get('post')) return null;
+    return { kind: 'community-shortcut' };
+}
+
 /** Home-screen shortcut `?action=planner` with no from/to — just open the planner tab. */
 export function parsePlannerShortcutDeepLink(search = typeof location !== 'undefined' ? location.search : '') {
     if (search && typeof search === 'object' && !Array.isArray(search) && !(search instanceof URLSearchParams)) {

@@ -11,7 +11,7 @@
  * the address, or downloading it with curl, gets nothing. The lines still
  * have to reach the phone that paints the map.
  */
-import { isSheetImage, recordSheetView } from '../abuse-log.js';
+import { isSheetImage, recordProbe, recordSheetView } from '../abuse-log.js';
 
 const RAIL_TRACK = /^\/tracks\/rail-tracks-(?:GP|WC|KZN|EC)\.geojson$/;
 
@@ -32,6 +32,7 @@ export default {
         return new Response('', { status: 404, headers: { 'Cache-Control': 'no-store' } });
       }
       if (!railTrackFetchAllowed(request)) {
+        try { ctx?.waitUntil?.(recordProbe(env, request, 'tracks').catch(() => {})); } catch { /* still refuse */ }
         return new Response('', {
           status: 404,
           headers: {

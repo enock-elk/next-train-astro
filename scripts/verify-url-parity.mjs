@@ -167,8 +167,20 @@ if (!existsSync(manifestPath)) {
   }
   const has512 = m.icons?.some((i) => i.sizes === '512x512' && String(i.src).endsWith('loading-logo.png'));
   if (!has512) fail('manifest 512 icon must be icons/loading-logo.png to match existing installs');
-  if (!Array.isArray(m.shortcuts) || m.shortcuts.length < 2) {
-    fail('manifest missing SPA shortcuts (Trip Planner + Network Map)');
+  if (!Array.isArray(m.shortcuts) || m.shortcuts.length < 3) {
+    fail('manifest missing shortcuts (Home, Plan Trip, Community)');
+  }
+  const shortcutUrls = m.shortcuts.map((s) => String(s.url || ''));
+  if (shortcutUrls.some((url) => /action=map/.test(url))) {
+    fail('manifest shortcut must not open the hidden map tab');
+  }
+  if (!shortcutUrls.some((url) => /action=home/.test(url))
+    || !shortcutUrls.some((url) => /action=planner/.test(url))
+    || !shortcutUrls.some((url) => /action=community/.test(url))) {
+    fail('manifest shortcuts must be Home, Plan Trip, and Community');
+  }
+  if (!m.shortcuts.every((s) => s.icons?.some((i) => i.sizes === '96x96'))) {
+    fail('manifest shortcut icons must be 96x96 so the launcher can draw them');
   }
   if (!m.shortcuts.every((s) => s.icons?.every((i) => i.type === 'image/png'))) {
     fail('manifest shortcut icons must declare type image/png');

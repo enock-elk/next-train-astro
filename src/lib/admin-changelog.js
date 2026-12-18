@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.18.6': [
+        'Security still uses the same hourly edge buckets. A wrong purge key, a refused operator check, and a map file fetched from outside the site are counted on that same request. Six saves of one printed image, or four images of one route, are Watch, as well as a burst across routes. A commuter phone does not read the summary. No new database read. After a community index, a reaction notice, a phone-open stamp, or a planner log is refused, that phone stops repeating the request for the rest of the open. The launcher shortcuts are Home, Plan Trip, and Community, each with its own icon. The map shortcut is gone, and a leftover map link stays on the timetable while the map tab is hidden. Publish the telemetry, edge, and cache workers so the new counts are live. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.18.5': [
         'Edit profile puts Used on the Community tab under Picture, next to the choices. A critical fault is written to the console and the black box in plain words, including a fault on an admin panel. The line has no address, path, or stack. Security looks back 3 days. When Dev Hub opens, and every 30 minutes while it stays open, that admin phone reads one edge summary. A commuter phone does not read it. No database read. If the summary is Watch, that admin gets a modal to open Security. Publish the telemetry, edge, and cache workers so the longer window is live. No commuter What\'s New. forceShow stays false.',
     ],

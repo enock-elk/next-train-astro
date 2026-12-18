@@ -5,6 +5,13 @@ import { cleanHttpUrl, externalVideoPageUrl, isPublicPreviewUrl } from './link-p
 export const ALERTS_PAGE_SIZE = 10;
 /** Posters on one alert. Catalog paths and internet image files share this cap. */
 export const ALERT_POSTER_MAX = 10;
+
+/** Four tiles, like a WhatsApp album. The fourth tile carries the count still hidden. */
+export function alertPosterGridPlan(count) {
+    const total = Math.max(0, Number(count) || 0);
+    const extra = Math.max(0, total - 4);
+    return { shown: Math.min(4, total), extra, moreOn: extra > 0 ? 3 : -1 };
+}
 export const ALERT_PIN_SVG = `<svg class="nt-alert-pin-icon w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3H8v2h1v6.2L7 14v2h4v5h2v-5h4v-2l-2-2.8V5h1V3z"/></svg>`;
 export const ALERT_IMAGE_PREFIX = '/images/alerts/';
 /** Printed timetable sheets. Admins post these from the Timetables tab. */

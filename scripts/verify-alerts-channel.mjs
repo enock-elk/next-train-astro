@@ -15,6 +15,7 @@ import {
     splitAlertTitleAndBody,
     hoistAlertImagesFromHtml,
     layoutAlertPost,
+    alertPosterGridPlan,
     legacyInstalledAlertImages,
     messageWithLegacyAlertImages,
     noticeForInstalledPhones,
@@ -231,6 +232,12 @@ const now = 1_700_000_000_000;
     const internetLaid = layoutAlertPost({ message: `<p>Poster</p><img src="${imgur}">` });
     assert(internetLaid.imageUrls[0] === imgur, 'internet image file is shown on the alert');
     assert(LEGACY_ALERT_IMAGE_MAX === 4, 'installed phones show four photos');
+    const eight = alertPosterGridPlan(8);
+    assert(eight.shown === 4 && eight.extra === 4 && eight.moreOn === 3, 'eight pictures show four tiles and +4');
+    const four = alertPosterGridPlan(4);
+    assert(four.shown === 4 && four.extra === 0 && four.moreOn === -1, 'four pictures have no more count');
+    const channelJs = readFileSync(new URL('../src/lib/alerts-channel.js', import.meta.url), 'utf8');
+    assert(channelJs.includes('nt-alert-more') && channelJs.includes('alertPosterGridPlan'), 'the fourth tile shows how many pictures are still hidden');
     const workerPhotos = [1, 2, 3, 4].map((n) => `https://nexttrain-community.enock.workers.dev/alerts/img_${n}.jpg`);
     const postersOnly = { message: '<p>Delays on the line.</p>', imageUrls: workerPhotos, imageUrl: null };
     assert(legacyInstalledAlertImages(postersOnly).length === 0, 'installed phones drop worker addresses stored only as posters');
@@ -255,6 +262,7 @@ const now = 1_700_000_000_000;
     assert(legacyInstalledAlertImages(catalogOnly)[0] === '/images/alerts/fare.png', 'installed phones still show a catalog poster');
     const adminJs = readFileSync(new URL('../public/js/admin.js', import.meta.url), 'utf8');
     assert(adminJs.includes('noticeForInstalledPhones'), 'posting shapes the notice for installed phones');
+    assert(adminJs.includes('bindComposerThumbReorder') && adminJs.includes('commitComposerThumbOrder'), 'alert thumbnails reorder on a pointer drag');
     assert(adminJs.includes('accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" multiple'), 'Media can take several files in one pick');
     assert(adminJs.includes('id="alert-poster-upload" accept="image/jpeg,image/png,image/webp,image/gif" multiple'), 'poster upload can take several photos');
     assert(!messageWithLegacyAlertImages('<p>Hi</p>', ['/images/alerts/fare.png']).includes('<img'), 'catalog path is not copied into the text');

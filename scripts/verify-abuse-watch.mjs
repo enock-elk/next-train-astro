@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
     acceptBlocked,
     acceptDevReport,
+    acceptProbe,
     acceptSchedule,
     acceptSheet,
     emptyBucket,
@@ -39,6 +40,8 @@ ok(admin.includes('watchSecurityEvents'), 'each admin Dev Hub checks Security');
 ok(admin.includes('Open Security for the details.'), 'a suspicious watch shows a modal that points at Security');
 ok(admin.includes('30 * 60 * 1000'), 'the admin check repeats every 30 minutes while Dev Hub is open');
 ok(admin.includes('last 3 days'), 'Security says it covers the last 3 days');
+ok(admin.includes('images of one route'), 'Security names repeated images of one route');
+ok(admin.includes('purge guesses'), 'Security names purge guesses');
 ok(ABUSE_WINDOW_HOURS === 72, 'the watch covers 3 days');
 ok(ABUSE_TTL_SECONDS >= ABUSE_WINDOW_HOURS * 3600, 'hourly buckets last at least as long as the watch');
 
@@ -59,6 +62,9 @@ const telemetry = read('workers/nexttrain-telemetry/worker.js');
 ok(telemetry.includes("url.pathname === '/abuse/dev'"), 'dev reports have a route');
 ok(telemetry.includes("url.pathname === '/admin/abuse-summary'"), 'the summary is an operator route');
 ok(telemetry.includes('requireConfiguredKey: true'), 'the summary does not skip auth');
+ok(cache.includes('recordProbe'), 'a refused purge is counted');
+ok(edge.includes("recordProbe(env, request, 'tracks')"), 'a refused map file is counted');
+ok(telemetry.includes("recordProbe(env, request, 'operator')"), 'a refused operator check is counted');
 
 const notes = read('src/lib/admin-changelog.js');
 const note = notes.split("'V10_12.11.6'")[1]?.split("'V10_12.11.5'")[0] || '';
@@ -106,6 +112,37 @@ for (let i = 0; i < 25; i += 1) {
     acceptSheet(spaced, { net: 'ffff6666', country: 'ZA', path: `/images/schedules/gp/s${i}.jpg`, now: now + i * 11 * 60 * 1000 });
 }
 ok(summarizeAbuse([spaced]).sheets.status === 'quiet', 'the same 25 sheets spread over hours stay quiet');
+
+const repeats = emptyBucket();
+for (let i = 0; i < 6; i += 1) {
+    acceptSheet(repeats, { net: 'iiii9999', country: 'ZA', path: '/images/schedules/gp/gp-pta-pien-weekday-inbound.jpg', now: now + i * 1000 });
+}
+ok(summarizeAbuse([repeats]).sheets.status === 'watch', 'six saves of one image is Watch');
+ok(summarizeAbuse([repeats]).sheets.watch[0].repeats === 6, 'the same image is counted');
+
+const oneRoute = emptyBucket();
+for (const name of ['weekday-inbound', 'weekday-outbound', 'saturday-inbound', 'saturday-outbound']) {
+    acceptSheet(oneRoute, { net: 'jjjj0000', country: 'ZA', path: `/images/schedules/gp/gp-pta-pien-${name}.jpg`, now });
+}
+const routeSheets = summarizeAbuse([oneRoute]).sheets;
+ok(routeSheets.status === 'watch' && routeSheets.watch[0].corridorFiles === 4, 'four images of one route is Watch');
+
+const few = emptyBucket();
+acceptSheet(few, { net: 'kkkk1111', country: 'ZA', path: '/images/schedules/wc/wc-central-weekday-inbound.jpg', now });
+acceptSheet(few, { net: 'kkkk1111', country: 'ZA', path: '/images/schedules/wc/wc-central-weekday-outbound.jpg', now: now + 1000 });
+ok(summarizeAbuse([few]).sheets.status === 'quiet', 'two images of one route stay quiet');
+
+const purge = emptyBucket();
+acceptProbe(purge, { kind: 'purge', net: 'llll2222', country: 'ZA' });
+ok(summarizeAbuse([purge]).probes.status === 'watch', 'one purge guess is Watch');
+const operatorQuiet = emptyBucket();
+for (let i = 0; i < 4; i += 1) acceptProbe(operatorQuiet, { kind: 'operator', net: 'mmmm3333', country: 'ZA' });
+ok(summarizeAbuse([operatorQuiet]).probes.status === 'quiet', 'four refused operator checks stay quiet');
+acceptProbe(operatorQuiet, { kind: 'operator', net: 'mmmm3333', country: 'ZA' });
+ok(summarizeAbuse([operatorQuiet]).probes.operator.watch[0].count === 5, 'five refused operator checks is Watch');
+const tracks = emptyBucket();
+for (let i = 0; i < 3; i += 1) acceptProbe(tracks, { kind: 'tracks', net: 'nnnn4444', country: '' });
+ok(summarizeAbuse([tracks]).probes.tracks.watch[0].count === 3, 'three refused map files is Watch');
 
 const schedules = emptyBucket();
 for (let i = 0; i < 12; i += 1) acceptSchedule(schedules, { net: 'gggg7777', country: 'ZA' });

@@ -14,6 +14,8 @@ import {
     parseLiveSharePath,
     liveShareSearchFromUrl,
     parseMapDeepLink,
+    parseHomeShortcutDeepLink,
+    parseCommunityShortcutDeepLink,
     parsePlannerShortcutDeepLink,
     parseShareTargetDeepLink,
     parseContentDeepLink,
@@ -33,6 +35,8 @@ function parseShareFromSearch(search) {
         || parsePlannerDeepLink(search)
         || parseRouteDeepLinkParams(search)
         || parseMapDeepLink(search)
+        || parseHomeShortcutDeepLink(search)
+        || parseCommunityShortcutDeepLink(search)
         || parsePlannerShortcutDeepLink(search)
         || parseShareTargetDeepLink(search)
         || null;
@@ -44,6 +48,8 @@ function shareFingerprint(snap) {
     if (snap.kind === 'planner') return `planner:${snap.from}:${snap.to}:${snap.time || ''}:${snap.day || ''}:${snap.region || ''}`;
     if (snap.kind === 'live') return `live:${snap.trainId}:${snap.routeId || ''}:${snap.dest || ''}`;
     if (snap.kind === 'planner-shortcut') return 'planner-shortcut';
+    if (snap.kind === 'home-shortcut') return 'home-shortcut';
+    if (snap.kind === 'community-shortcut') return 'community-shortcut';
     if (snap.kind === 'map') return 'map';
     if (snap.kind === 'share-target') return `share-target:${snap.url || ''}:${snap.text || ''}`;
     if (snap.kind === 'alert') return `alert:${snap.id}:${snap.source || ''}`;
@@ -408,6 +414,8 @@ export function hasInboundShareIntent(search = typeof location !== 'undefined' ?
         || snap.kind === 'planner'
         || snap.kind === 'live'
         || snap.kind === 'planner-shortcut'
+        || snap.kind === 'home-shortcut'
+        || snap.kind === 'community-shortcut'
         || snap.kind === 'map'
         || snap.kind === 'share-target'
         || snap.kind === 'alert'
@@ -533,6 +541,50 @@ export async function flushPendingDeeplinkIntents() {
         const { openAccountModal } = await import('./account.js');
         openAccountModal();
     }
+}
+
+/**
+ * Home-screen shortcut `?action=home` — open the timetable.
+ */
+export async function applyHomeShortcutDeepLink() {
+    if (typeof window === 'undefined') return false;
+    const snap = peekShareDeeplinkSnapshot();
+    const link = (snap && snap.kind === 'home-shortcut')
+        ? snap
+        : parseHomeShortcutDeepLink(location.search);
+    if (!link || link.kind !== 'home-shortcut') return false;
+    if (snap && snap.kind === 'home-shortcut') consumeShareDeeplinkSnapshot();
+    stripShareParamsFromUrl();
+    if (typeof window.switchTab === 'function') window.switchTab('next-train');
+    noteDeeplinkSurface('home');
+    return true;
+}
+
+/**
+ * Home-screen shortcut `?action=community`. A hidden Community tab stays on the timetable.
+ */
+export async function applyCommunityShortcutDeepLink() {
+    if (typeof window === 'undefined') return false;
+    const snap = peekShareDeeplinkSnapshot();
+    const link = (snap && snap.kind === 'community-shortcut')
+        ? snap
+        : parseCommunityShortcutDeepLink(location.search);
+    if (!link || link.kind !== 'community-shortcut') return false;
+    if (snap && snap.kind === 'community-shortcut') consumeShareDeeplinkSnapshot();
+    stripShareParamsFromUrl();
+    let allowed = false;
+    try {
+        const chrome = await import('./admin-chrome.js');
+        allowed = chrome.canAccessPilotSurface?.('community') === true;
+    } catch { allowed = false; }
+    if (!allowed) {
+        if (typeof window.switchTab === 'function') window.switchTab('next-train');
+        noteDeeplinkSurface('home');
+        return true;
+    }
+    if (typeof window.switchTab === 'function') window.switchTab('community');
+    noteDeeplinkSurface('community');
+    return true;
 }
 
 /**
@@ -774,6 +826,16 @@ export async function applyMapDeepLink() {
     const slowToast = armSlowDeeplinkToast('Still opening this link');
 
     stripShareParamsFromUrl();
+
+    let mapAllowed = false;
+    try {
+        const chrome = await import('./admin-chrome.js');
+        mapAllowed = chrome.canOpenTrackingMap?.() === true;
+    } catch { mapAllowed = false; }
+    if (!mapAllowed) {
+        slowToast.cancel();
+        return false;
+    }
 
     const openTab = () => {
         if (typeof window.switchTab !== 'function' || !document.getElementById('view-map')) return false;

@@ -315,6 +315,17 @@ const planMeta = buildPlannerOgMeta({
     kind: 'planner', from: 'MOUNTAIN VIEW', to: 'MAMELODI GARDENS', time: '4:32', day: 'weekday', region: 'GP',
 }, 'https://nexttrain.co.za');
 ok(planMeta.image.includes('from=MOUNTAIN%20VIEW') && !planMeta.image.includes('+'), 'a two-word trip preview does not use plus signs Facebook drops');
+const astroConfig = readFileSync(join(ROOT, 'astro.config.mjs'), 'utf8');
+ok(astroConfig.includes('shortcut-home.png') && astroConfig.includes('?action=home'), 'the home shortcut has its own icon');
+ok(astroConfig.includes('shortcut-plan.png') && astroConfig.includes('?action=planner'), 'the planner shortcut has its own icon');
+ok(astroConfig.includes('shortcut-community.png') && astroConfig.includes('?action=community'), 'the community shortcut has its own icon');
+ok(!astroConfig.includes('?action=map'), 'the launcher does not offer the hidden map tab');
+ok(deeplink.includes('canOpenTrackingMap'), 'a map link does not open the tab when it is hidden');
+ok(deeplink.includes('applyCommunityShortcutDeepLink'), 'the community shortcut checks whether Community is open');
+const { parseHomeShortcutDeepLink, parseCommunityShortcutDeepLink } = await import('../src/lib/share-links.js');
+ok(parseHomeShortcutDeepLink('?action=home')?.kind === 'home-shortcut', 'action=home is the timetable shortcut');
+ok(parseCommunityShortcutDeepLink('?action=community')?.kind === 'community-shortcut', 'action=community opens the tab');
+ok(parseCommunityShortcutDeepLink('?action=community&room=pta-pien&post=abc') == null, 'a shared message is not the community shortcut');
 
 if (failures.length) {
     console.error('verify-deeplink-launch FAILED:\n - ' + failures.join('\n - '));

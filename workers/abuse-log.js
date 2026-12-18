@@ -10,6 +10,9 @@ export const DEV_UNLOCKS_WATCH = 8;
 export const REFUSED_CAP = 20;
 export const SHEET_DISTINCT_10M = 25;
 export const SHEET_HOUR_WATCH = 100;
+export const SHEET_REPEAT_WATCH = 6;
+export const SHEET_CORRIDOR_WATCH = 4;
+export const PROBE_WATCH = { purge: 1, operator: 5, tracks: 3 };
 export const SCHEDULE_HOUR_WATCH = 12;
 export const BLOCKED_HOUR_WATCH = 30;
 export const NET_CAP = 40;
@@ -42,6 +45,7 @@ export function emptyBucket() {
         sheets: { total: 0, byNet: {} },
         schedules: { total: 0, byNet: {} },
         blocked: { total: 0, byNet: {} },
+        probes: {},
     };
 }
 
@@ -134,6 +138,46 @@ export function acceptBlocked(bucket, { net, country }) {
     touchNet(bucket.blocked.byNet, net, country);
 }
 
+const SHEET_STOP = /^(weekday|saturday|sunday|weekend|holiday|public|inbound|outbound|combined|grid|departures|early|later|amended)$/i;
+
+/** Route stem of a printed sheet. Day and direction stay off the key. */
+export function sheetCorridorKey(path) {
+    const file = String(path || '').split('/').pop() || '';
+    const stem = file.replace(/\.(jpe?g|png|webp)$/i, '');
+    const keep = [];
+    for (const part of stem.split('-').filter(Boolean)) {
+        if (SHEET_STOP.test(part) || /^p\d+$/i.test(part)) break;
+        keep.push(part.toLowerCase());
+    }
+    return keep.join('-');
+}
+
+export function sheetRepeatCount(hits) {
+    const counts = {};
+    let best = 0;
+    for (const hit of Array.isArray(hits) ? hits : []) {
+        const path = String(hit?.p || '');
+        if (!path) continue;
+        counts[path] = (counts[path] || 0) + 1;
+        if (counts[path] > best) best = counts[path];
+    }
+    return best;
+}
+
+export function sheetCorridorCount(hits) {
+    const groups = {};
+    let best = 0;
+    for (const hit of Array.isArray(hits) ? hits : []) {
+        const key = sheetCorridorKey(hit?.p);
+        const path = String(hit?.p || '');
+        if (!key || !path) continue;
+        if (!groups[key]) groups[key] = new Set();
+        groups[key].add(path);
+        if (groups[key].size > best) best = groups[key].size;
+    }
+    return best;
+}
+
 export function distinctSheetsIn10Minutes(hits) {
     const sorted = (Array.isArray(hits) ? hits : []).filter((hit) => hit && hit.p).sort((a, b) => a.t - b.t);
     let worst = 0;
@@ -151,10 +195,23 @@ export function sheetBurst(slot) {
     if (!slot) return null;
     const files = distinctSheetsIn10Minutes(slot.hits);
     const requests = Number(slot.count || 0);
-    if (files >= SHEET_DISTINCT_10M || requests >= SHEET_HOUR_WATCH) {
-        return { files, requests, country: slot.country || '' };
+    const repeats = sheetRepeatCount(slot.hits);
+    const corridorFiles = sheetCorridorCount(slot.hits);
+    if (files >= SHEET_DISTINCT_10M || requests >= SHEET_HOUR_WATCH
+        || repeats >= SHEET_REPEAT_WATCH || corridorFiles >= SHEET_CORRIDOR_WATCH) {
+        return { files, requests, repeats, corridorFiles, country: slot.country || '' };
     }
     return null;
+}
+
+export function acceptProbe(bucket, { kind, net, country }) {
+    const name = kind === 'purge' || kind === 'operator' || kind === 'tracks' ? kind : '';
+    if (!name) return;
+    if (!bucket.probes || typeof bucket.probes !== 'object') bucket.probes = {};
+    if (!bucket.probes[name]) bucket.probes[name] = { total: 0, byNet: {} };
+    const slot = bucket.probes[name];
+    slot.total += 1;
+    touchNet(slot.byNet, net, country);
 }
 
 function netsOver(byNet, limit, above) {
@@ -219,12 +276,35 @@ export function summarizeAbuse(buckets) {
     const sheets = [...sheetWatch.values()].sort((a, b) => b.requests - a.requests);
     const schedules = [...scheduleWatch.values()].sort((a, b) => b.count - a.count);
     const blocked = [...blockedWatch.values()].sort((a, b) => b.count - a.count);
+    const probeRows = (kind) => {
+        const rows = new Map();
+        let total = 0;
+        const limit = PROBE_WATCH[kind];
+        for (const bucket of list) {
+            const slot = bucket?.probes?.[kind];
+            total += Number(slot?.total || 0);
+            for (const hit of netsOver(slot?.byNet, limit, false)) {
+                const prev = rows.get(hit.net);
+                if (!prev || hit.count > prev.count) rows.set(hit.net, hit);
+            }
+        }
+        return { total, watch: [...rows.values()].sort((a, b) => b.count - a.count) };
+    };
+    const purge = probeRows('purge');
+    const operator = probeRows('operator');
+    const tracks = probeRows('tracks');
 
     return {
         windowHours: ABUSE_WINDOW_HOURS,
         ready: true,
         dev: { status: devWatch ? 'watch' : 'quiet', attempts, refused },
         sheets: { status: sheets.length ? 'watch' : 'quiet', total: sheetTotal, watch: sheets },
+        probes: {
+            status: purge.watch.length || operator.watch.length || tracks.watch.length ? 'watch' : 'quiet',
+            purge,
+            operator,
+            tracks,
+        },
         schedules: {
             status: schedules.length || blocked.length ? 'watch' : 'quiet',
             total: scheduleTotal,
@@ -255,6 +335,7 @@ async function readBucket(kv, now) {
                 sheets: { total: Number(raw.sheets?.total || 0), byNet: raw.sheets?.byNet || {} },
                 schedules: { total: Number(raw.schedules?.total || 0), byNet: raw.schedules?.byNet || {} },
                 blocked: { total: Number(raw.blocked?.total || 0), byNet: raw.blocked?.byNet || {} },
+                probes: raw.probes && typeof raw.probes === 'object' ? raw.probes : {},
             };
         }
     } catch { /* a missing hour is a quiet hour */ }
@@ -302,6 +383,13 @@ export async function recordScheduleRead(env, request) {
     const net = await hashNet(clientIp(request), env?.ABUSE_IP_SALT);
     await withBucket(env, Date.now(), (bucket) => {
         acceptSchedule(bucket, { net, country: clientCountry(request) });
+    });
+}
+
+export async function recordProbe(env, request, kind) {
+    const net = await hashNet(clientIp(request), env?.ABUSE_IP_SALT);
+    await withBucket(env, Date.now(), (bucket) => {
+        acceptProbe(bucket, { kind, net, country: clientCountry(request) });
     });
 }
 

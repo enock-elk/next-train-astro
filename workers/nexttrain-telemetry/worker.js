@@ -34,7 +34,7 @@ import { isoTodayUtc, loadCleverRange } from './clever-ads.js';
 import { dispatchProductionDeploy, getDeployStatus } from './deploy-github.js';
 import { sentryStatusFromResult, safeSentryDetail } from './region-presence.js';
 import { handleRegionPresence, readRegionalSplit } from './region-store.js';
-import { emptySummary, readAbuseSummary, recordDevReport } from '../abuse-log.js';
+import { emptySummary, readAbuseSummary, recordDevReport, recordProbe } from '../abuse-log.js';
 
 function gaGaveUp(err) {
     return /timeout|aborted|deadline/i.test(String(err?.message || err || ''));
@@ -171,14 +171,20 @@ function operatorSessionOk(env, idToken) {
 }
 
 /** Verify Firebase ID token + admin allowlist. Always required for mutating admin routes. */
-async function requireAdmin(request, env, { requireConfiguredKey = false } = {}) {
+async function requireAdmin(request, env, { requireConfiguredKey = false, ctx = null } = {}) {
+    const refused = (status, error, details) => {
+        if ((status === 401 || status === 403) && ctx) {
+            try { ctx.waitUntil(recordProbe(env, request, 'operator').catch(() => {})); } catch { /* the refusal still returns */ }
+        }
+        return details ? { ok: false, status, error, details } : { ok: false, status, error };
+    };
     const authHeader = request.headers.get('Authorization') || '';
     if (!authHeader.startsWith('Bearer ')) {
-        return { ok: false, status: 401, error: 'Missing or Invalid Authorization Header' };
+        return refused(401, 'Missing or Invalid Authorization Header');
     }
     const idToken = authHeader.slice('Bearer '.length).trim();
     if (!idToken) {
-        return { ok: false, status: 401, error: 'Missing or Invalid Authorization Header' };
+        return refused(401, 'Missing or Invalid Authorization Header');
     }
 
     const apiKey = env.FIREBASE_WEB_API_KEY;
@@ -199,12 +205,12 @@ async function requireAdmin(request, env, { requireConfiguredKey = false } = {})
         });
         const verifyData = await verifyRes.json();
         if (!verifyRes.ok || !verifyData.users || verifyData.users.length === 0) {
-            return { ok: false, status: 401, error: 'Unauthorized: Invalid Firebase Token' };
+            return refused(401, 'Unauthorized: Invalid Firebase Token');
         }
         const user = verifyData.users[0];
         const email = String(user.email || '').toLowerCase();
         if (!email || !ADMIN_EMAILS.includes(email) || !operatorSessionOk(env, idToken)) {
-            return { ok: false, status: 403, error: 'Forbidden: Admin access required.' };
+            return refused(403, 'Forbidden: Admin access required.');
         }
         return { ok: true, email, idToken };
     } catch (err) {
@@ -314,7 +320,7 @@ export default {
         }
 
         if (request.method === 'GET' && url.pathname === '/admin/abuse-summary') {
-            const auth = await requireAdmin(request, env, { requireConfiguredKey: true });
+            const auth = await requireAdmin(request, env, { requireConfiguredKey: true, ctx });
             if (!auth.ok) {
                 return json(auth.status, { error: auth.error, details: auth.details || null });
             }
@@ -340,7 +346,7 @@ export default {
         // One Johannesburg day of the exact device split. Admin day paging uses this
         // so a previous day does not refetch the whole analytics payload.
         if (request.method === 'GET' && url.pathname === '/admin/region-split') {
-            const auth = await requireAdmin(request, env, { requireConfiguredKey: false });
+            const auth = await requireAdmin(request, env, { requireConfiguredKey: false, ctx });
             if (!auth.ok) {
                 return json(auth.status, { error: auth.error, details: auth.details || null });
             }
@@ -368,7 +374,7 @@ export default {
         // Admin: start production publish (GitHub workflow_dispatch). Token never
         // leaves this Worker. Live host push still uses repo secret METRORAIL_APP_DEPLOY_TOKEN.
         if (request.method === 'POST' && url.pathname === '/admin/deploy-production') {
-            const auth = await requireAdmin(request, env, { requireConfiguredKey: true });
+            const auth = await requireAdmin(request, env, { requireConfiguredKey: true, ctx });
             if (!auth.ok) {
                 return json(auth.status, { error: auth.error, details: auth.details || null });
             }
@@ -389,7 +395,7 @@ export default {
         }
 
         if (request.method === 'GET' && url.pathname === '/admin/deploy-status') {
-            const auth = await requireAdmin(request, env, { requireConfiguredKey: true });
+            const auth = await requireAdmin(request, env, { requireConfiguredKey: true, ctx });
             if (!auth.ok) {
                 return json(auth.status, { error: auth.error, details: auth.details || null });
             }
@@ -411,7 +417,7 @@ export default {
         // Intentionally NOT wired to legacy /admin/purge — those call sites fire on
         // routine notice/alert edits and must not wipe the whole CDN.
         if (request.method === 'POST' && url.pathname === '/admin/purge-cloudflare-cache') {
-            const auth = await requireAdmin(request, env, { requireConfiguredKey: true });
+            const auth = await requireAdmin(request, env, { requireConfiguredKey: true, ctx });
             if (!auth.ok) {
                 return json(auth.status, { error: auth.error, details: auth.details || null });
             }
@@ -426,7 +432,7 @@ export default {
         // Ad revenue. The Clever script id is CLEVER_SCRIPT_ID on this Worker.
         // A search longer than 3 months is stitched here. The phone never sees the token.
         if (request.method === 'GET' && url.pathname === '/admin/ads') {
-            const auth = await requireAdmin(request, env, { requireConfiguredKey: true });
+            const auth = await requireAdmin(request, env, { requireConfiguredKey: true, ctx });
             if (!auth.ok) {
                 return json(auth.status, { error: auth.error, details: auth.details || null });
             }
@@ -447,7 +453,7 @@ export default {
         // Legacy admin clients POST here after notice/alert edits. Clear this
         // Worker's short-lived telemetry Cache API entry only (no zone purge).
         if (request.method === 'POST' && url.pathname === '/admin/purge') {
-            const auth = await requireAdmin(request, env, { requireConfiguredKey: true });
+            const auth = await requireAdmin(request, env, { requireConfiguredKey: true, ctx });
             if (!auth.ok) {
                 return json(auth.status, { error: auth.error, details: auth.details || null });
             }
@@ -477,6 +483,7 @@ export default {
 
         if (!authHeader || !authHeader.startsWith('Bearer ')) {
             if (url.pathname.includes('/telemetry')) {
+                try { ctx.waitUntil(recordProbe(env, request, 'operator').catch(() => {})); } catch { /* the refusal still returns */ }
                 return new Response(JSON.stringify({ error: 'Missing or Invalid Authorization Header' }), {
                     status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
                 });
@@ -485,7 +492,7 @@ export default {
             }
         }
 
-        const auth = await requireAdmin(request, env, { requireConfiguredKey: false });
+        const auth = await requireAdmin(request, env, { requireConfiguredKey: false, ctx });
         if (!auth.ok) {
             return json(auth.status, { error: auth.error, details: auth.details || null });
         }

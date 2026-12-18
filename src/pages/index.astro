@@ -400,6 +400,8 @@ const faqLd = {
         prepareDeeplinkIntents,
         consumeHashDeeplinks,
         applyPlannerShortcutDeepLink,
+        applyHomeShortcutDeepLink,
+        applyCommunityShortcutDeepLink,
         applyShareTargetDeepLink,
         flushPendingDeeplinkIntents,
         applyMapDeepLink,
@@ -635,6 +637,18 @@ const faqLd = {
             }
 
             if (await applyMapDeepLink()) {
+                checkServiceAlerts();
+                await flushPendingDeeplinkIntents();
+                return;
+            }
+
+            if (await applyHomeShortcutDeepLink()) {
+                checkServiceAlerts();
+                await flushPendingDeeplinkIntents();
+                return;
+            }
+
+            if (await applyCommunityShortcutDeepLink()) {
                 checkServiceAlerts();
                 await flushPendingDeeplinkIntents();
                 return;

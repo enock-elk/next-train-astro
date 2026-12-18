@@ -332,18 +332,25 @@ export default defineConfig({
         // handleShortcutActions() reads ?action= on boot.
         shortcuts: [
           {
+            name: 'Next train',
+            short_name: 'Home',
+            description: 'Open the timetable',
+            url: `${baseWithSlash}?action=home`,
+            icons: [{ src: `${baseWithSlash}icons/shortcut-home.png`, sizes: '96x96', type: 'image/png' }]
+          },
+          {
             name: 'Trip Planner',
             short_name: 'Plan Trip',
             description: 'Plan a direct or transfer trip',
             url: `${baseWithSlash}?action=planner`,
-            icons: [{ src: `${baseWithSlash}icons/icon-192.png`, sizes: '192x192', type: 'image/png' }]
+            icons: [{ src: `${baseWithSlash}icons/shortcut-plan.png`, sizes: '96x96', type: 'image/png' }]
           },
           {
-            name: 'Network Map',
-            short_name: 'View Map',
-            description: 'View the full rail network map',
-            url: `${baseWithSlash}?action=map`,
-            icons: [{ src: `${baseWithSlash}icons/icon-192.png`, sizes: '192x192', type: 'image/png' }]
+            name: 'Community',
+            short_name: 'Community',
+            description: 'Open route chat',
+            url: `${baseWithSlash}?action=community`,
+            icons: [{ src: `${baseWithSlash}icons/shortcut-community.png`, sizes: '96x96', type: 'image/png' }]
           }
         ]
       }

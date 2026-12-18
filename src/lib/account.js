@@ -216,6 +216,7 @@ export async function pushSignedInOps({ force = false, now = Date.now() } = {}) 
 }
 
 const PHONE_OPEN_MS = 60_000;
+let phoneOpenDenied = false;
 let lastPhoneOpenAt = 0;
 let phoneOpenBound = false;
 
@@ -225,7 +226,7 @@ let phoneOpenBound = false;
  */
 export async function stampPhoneOpen() {
     const now = Date.now();
-    if (now - lastPhoneOpenAt < PHONE_OPEN_MS) return;
+    if (phoneOpenDenied || now - lastPhoneOpenAt < PHONE_OPEN_MS) return;
     const id = String(getDeviceId() || '').trim();
     if (!/^usr_[A-Za-z0-9_-]{6,120}$/.test(id)) return;
     lastPhoneOpenAt = now;
@@ -250,11 +251,12 @@ export async function stampPhoneOpen() {
             region: String($userRegion.get() || '').slice(0, 8) || null,
             lastRouteId: String($currentRouteId.get() || '').slice(0, 40) || null,
         };
-        await fetch(`${DYNAMIC_BASE_URL}devices/${encodeURIComponent(id)}/presence.json${query}`, {
+        const res = await fetch(`${DYNAMIC_BASE_URL}devices/${encodeURIComponent(id)}/presence.json${query}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
         });
+        if (res.status === 401 || res.status === 403) phoneOpenDenied = true;
     } catch {
         /* the next open can try again */
     }

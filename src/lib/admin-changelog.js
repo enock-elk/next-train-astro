@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.18.3': [
+        'Edit profile keeps a picture tap as a draft. The side nav and the account hub stay on the saved picture until Save. Closing Edit profile without Save drops the draft. A tap no longer writes the picture or publishes the public profile. Save still writes once. No timer. No extra database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.18.2': [
         'Community opens with the unread line at the top of the room, so the new messages are in view. An operator version chip sits on the right of the name, including a build such as V11_12.17.4 stored on the message. A missed version read is tried again when Dev Hub is open. Alert video previews are a 16:9 picture with no empty band under the still. Confirm buttons sit on the right of Clear, Close, Cancel, and Exit. One account version read per person only when the message has no build. No timer. No commuter What\'s New. forceShow stays false.',
     ],

@@ -22,7 +22,7 @@ import { preloadGoogleIdentity, startGoogleSignIn } from './google-sign-in.js';
 import { beginProviderSignIn, peekAuthReturn, takeAuthRedirect } from './auth-return.js';
 import { rtdbWriteGuard } from './rtdb-rate.js';
 import { isAdminEmail, SUPPORT_EMAIL, APP_VERSION, DYNAMIC_BASE_URL, COMMUNITY_WORKER_URL, COMMUNITY_WORKER_FALLBACK_URL, ROUTES } from './config.js';
-import { ownCommunityPicture, setAvatarEmoji, readAvatarEmoji } from './rider-marks.js';
+import { ownCommunityPicture, readAvatarEmoji } from './rider-marks.js';
 import { trackAnalyticsEvent } from './analytics.js';
 import { safeStorage, applyCanonicalDeviceId } from './utils.js';
 import {
@@ -59,6 +59,8 @@ let _inited = false;
 let _unsubAuth = null;
 let _accountUiBusy = false;
 let _hydratingPrefs = false;
+/** Unsaved picture on Edit profile. Null means the saved picture. */
+let profilePictureDraft = null;
 
 const PHOTO_PREF_KEY = 'ntShowPhotoInAlerts';
 const MARKS_COMMUNITY_PREF_KEY = 'ntShowMarksInCommunity';
@@ -1740,6 +1742,9 @@ function paintAccountPane(pane) {
         if (input && document.activeElement !== input) {
             input.value = $account.get().displayName || '';
         }
+    } else if (profilePictureDraft) {
+        profilePictureDraft = null;
+        paintAccountProfileHero();
     }
     if (next === 'data') paintDataSaverUi();
     const scroller = document.querySelector('[data-account-scroll]');
@@ -1885,8 +1890,12 @@ function askForADisplayName() {
 }
 
 function setAccountProfileOpen(open) {
-    if (open) setAccountPane('profile');
-    else if (getAccountPane() === 'profile') setAccountPane('hub', { skipHistory: true });
+    if (open) {
+        profilePictureDraft = null;
+        setAccountPane('profile');
+    } else if (getAccountPane() === 'profile') {
+        setAccountPane('hub', { skipHistory: true });
+    }
     if (open) {
         const input = document.getElementById('account-edit-display-name');
         if (input && document.activeElement !== input) {
@@ -1894,6 +1903,27 @@ function setAccountProfileOpen(open) {
         }
         paintAccountProfileHero();
     }
+}
+
+function savedAccountPicture(state = $account.get()) {
+    const signed = state?.status === 'signed-in';
+    const providerPic = signed ? providerAccountPicture(window.firebaseAuth?.currentUser) : { id: '', label: '', photo: '' };
+    const pictureState = signed && providerPic.photo ? { ...state, photoURL: providerPic.photo } : state;
+    return ownCommunityPicture(signed ? pictureState : null);
+}
+
+function previewAccountPicture(state = $account.get()) {
+    const saved = savedAccountPicture(state);
+    if (!profilePictureDraft || getAccountPane() !== 'profile') return saved;
+    const providerPhoto = providerAccountPicture(window.firebaseAuth?.currentUser).photo || '';
+    if (profilePictureDraft.mode === 'photo' && providerPhoto) {
+        return { ...saved, mode: 'photo', photo: providerPhoto, emoji: '' };
+    }
+    if (profilePictureDraft.mode === 'emoji') {
+        const emoji = profilePictureDraft.emoji || readAvatarEmoji() || PROFILE_EMOJI_CHOICES[0];
+        return { ...saved, mode: 'emoji', photo: '', emoji };
+    }
+    return { ...saved, mode: 'letter', photo: '', emoji: '' };
 }
 
 /** Password accounts stay out of messages until the inbox proves the address. */
@@ -2026,9 +2056,9 @@ function paintAccountProfileHero() {
     const state = $account.get();
     const signed = state?.status === 'signed-in';
     const providerPic = signed ? providerAccountPicture(window.firebaseAuth?.currentUser) : { id: '', label: '', photo: '' };
-    const pictureState = signed && providerPic.photo ? { ...state, photoURL: providerPic.photo } : state;
-    const choice = ownCommunityPicture(signed ? pictureState : null);
-    const storedEmoji = readAvatarEmoji();
+    const saved = savedAccountPicture(state);
+    const choice = previewAccountPicture(state);
+    const storedEmoji = choice.mode === 'emoji' ? choice.emoji : (profilePictureDraft ? '' : readAvatarEmoji());
     if (host) {
         host.replaceChildren();
         host.className = 'flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#e8eefc] text-[28px] font-bold text-[#4C8DFF] shadow-[0_10px_28px_rgba(76,141,255,0.22)] ring-4 ring-[#4C8DFF]/20';
@@ -2122,7 +2152,7 @@ function paintAccountProfileHero() {
         const on = btn.getAttribute('data-account-picture') === choice.mode;
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    const disc = signed ? choice : { mode: 'letter', photo: '', emoji: '', letter: '?' };
+    const disc = signed ? saved : { mode: 'letter', photo: '', emoji: '', letter: '?' };
     paintIdentityDisc(document.getElementById('account-modal-avatar-img'), document.getElementById('account-modal-avatar-letter'), disc);
     paintIdentityDisc(document.getElementById('settings-account-avatar-img'), document.getElementById('settings-account-avatar-ph'), disc);
 }
@@ -2881,6 +2911,7 @@ export function bindAccountUi() {
                 ? marks.setAvatarEmoji(document.getElementById('account-emoji-value')?.value || readAvatarEmoji() || PROFILE_EMOJI_CHOICES[0])
                 : (mode === 'letter' ? marks.setAvatarEmoji('') : readAvatarEmoji());
             safeStorage.setItem('ntShowPhotoInAlerts', showPhoto ? '1' : '0');
+            profilePictureDraft = null;
             const user = window.firebaseAuth?.currentUser;
             createdAt = user?.metadata?.creationTime ? Date.parse(user.metadata.creationTime) : 0;
             paintAccountProfileHero();
@@ -3079,46 +3110,29 @@ export function bindAccountUi() {
         if (typeof window.triggerHaptic === 'function') window.triggerHaptic();
         if (typeof window.openSmoothModal === 'function') window.openSmoothModal('profile-modal');
     });
-    const publishPicture = (showPhoto, emoji) => {
-        const wasPhoto = safeStorage.getItem('ntShowPhotoInAlerts') === '1';
-        safeStorage.setItem('ntShowPhotoInAlerts', showPhoto ? '1' : '0');
-        const createdAt = window.firebaseAuth?.currentUser?.metadata?.creationTime
-            ? Date.parse(window.firebaseAuth.currentUser.metadata.creationTime)
-            : 0;
-        paintAccountProfileHero();
-        import('./rider-marks.js').then((m) => {
-            const writes = [m.publishPublicProfile({
-                showPhoto: !!showPhoto,
-                photoURL: showPhoto ? providerAccountPicture(window.firebaseAuth?.currentUser).photo : '',
-                avatarEmoji: emoji,
-                createdAt: Number.isFinite(createdAt) ? createdAt : 0,
-            })];
-            if (wasPhoto !== !!showPhoto) writes.push(m.setShowPhotoInAlerts(!!showPhoto, { publish: false }));
-            return Promise.all(writes);
-        }).catch(() => {});
-        import('./community.js').then((m) => m.paintOwnCommunityIdentity?.()).catch(() => {});
-    };
     document.getElementById('account-picture-modes')?.addEventListener('click', (e) => {
         const btn = e.target.closest?.('[data-account-picture]');
         if (!btn || btn.classList.contains('hidden')) return;
         const mode = btn.getAttribute('data-account-picture');
+        const hidden = document.getElementById('account-emoji-value');
         if (mode === 'photo') {
             if (!providerAccountPicture(window.firebaseAuth?.currentUser).photo) return;
-            publishPicture(true, readAvatarEmoji());
+            profilePictureDraft = { mode: 'photo', emoji: readAvatarEmoji() };
+            paintAccountProfileHero();
             return;
         }
         if (mode === 'letter') {
-            setAvatarEmoji('');
-            const hidden = document.getElementById('account-emoji-value');
+            profilePictureDraft = { mode: 'letter', emoji: '' };
             if (hidden) hidden.value = '';
-            publishPicture(false, '');
+            paintAccountProfileHero();
             return;
         }
-        const hidden = document.getElementById('account-emoji-value');
-        const face = readAvatarEmoji() || PROFILE_EMOJI_CHOICES[0];
-        setAvatarEmoji(face);
+        const face = (profilePictureDraft?.mode === 'emoji' && profilePictureDraft.emoji)
+            || readAvatarEmoji()
+            || PROFILE_EMOJI_CHOICES[0];
+        profilePictureDraft = { mode: 'emoji', emoji: face };
         if (hidden) hidden.value = face;
-        publishPicture(false, face);
+        paintAccountProfileHero();
     });
     document.getElementById('account-emoji-picker')?.addEventListener('click', (e) => {
         const btn = e.target.closest?.('[data-account-emoji]');
@@ -3126,8 +3140,8 @@ export function bindAccountUi() {
         const face = btn.getAttribute('data-account-emoji') || '';
         const hidden = document.getElementById('account-emoji-value');
         if (hidden) hidden.value = face;
-        setAvatarEmoji(face);
-        publishPicture(false, face);
+        profilePictureDraft = { mode: 'emoji', emoji: face };
+        paintAccountProfileHero();
     });
     const persistMarksVisibility = async (on) => {
         try {

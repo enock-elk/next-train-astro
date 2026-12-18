@@ -597,6 +597,8 @@ assert(hubModals.includes('id="account-modal-display-name"') && hubModals.includ
 assert(hubModals.includes('id="account-picture-modes"') && hubModals.includes('toggle-checkbox'), 'picture choices replaced the photo switch');
 assert(hubModals.includes('id="account-marks-toggle"'), 'Community level opt-out is a settings toggle');
 assert(hubModals.includes('>Save<') && hubModals.includes('id="account-save-display-name"'), 'display name and photo share one Save');
+assert(accountJs.includes('profilePictureDraft') && !accountJs.includes('publishPicture'), 'a picture tap stays a draft until Save');
+assert(accountJs.includes("profilePictureDraft = null") && accountJs.includes('previewAccountPicture'), 'leaving Edit profile drops an unsaved picture');
 assert(!hubModals.includes('id="account-name-sheet"'), 'name edits live on the Edit profile page');
 assert(hubModals.includes('id="account-points-sheet"') && hubModals.includes('h-[min(92dvh,100%)]'), 'points open in a tall sheet');
 assert(hubModals.includes('Continue with Facebook'), 'guest Facebook sign-in');

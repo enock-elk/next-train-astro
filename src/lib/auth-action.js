@@ -13,6 +13,46 @@ function homeUrl(verified) {
     return `${url.pathname}${url.search}`;
 }
 
+/**
+ * What to show after applyActionCode fails.
+ * A used link is not an expired link. If this browser is already verified,
+ * go home and let the app confirm it.
+ */
+export function verifyLinkOutcome(errorCode, signedInVerified) {
+    const code = String(errorCode || '');
+    if (code === 'auth/expired-action-code') {
+        return {
+            goHome: false,
+            title: 'Link expired',
+            copy: 'Ask for a new verification email from Account, then open the newest link.',
+        };
+    }
+    if (code === 'auth/invalid-action-code' && signedInVerified) {
+        return { goHome: true, verified: true, title: '', copy: '' };
+    }
+    if (code === 'auth/invalid-action-code') {
+        return {
+            goHome: false,
+            title: 'Go back to Next Train',
+            copy: 'If this link already verified your email, Next Train will confirm it.',
+        };
+    }
+    return {
+        goHome: false,
+        title: 'Could not finish',
+        copy: 'Go back to Next Train and open the newest verification email.',
+    };
+}
+
+async function signedInEmailVerified(auth) {
+    const user = auth?.currentUser;
+    if (!user || user.isAnonymous || typeof user.reload !== 'function') return false;
+    try {
+        await user.reload();
+    } catch { /* the session we already have is enough to decide */ }
+    return !!auth.currentUser?.emailVerified;
+}
+
 export async function runAuthAction() {
     const params = new URLSearchParams(location.search);
     const mode = params.get('mode') || '';
@@ -39,8 +79,13 @@ export async function runAuthAction() {
         try {
             await window.firebaseApplyActionCode(auth, code);
             location.replace(homeUrl(true));
-        } catch {
-            showHome('Email already checked', 'If you opened the link, your email is verified. Sign in on Next Train.');
+        } catch (error) {
+            const outcome = verifyLinkOutcome(error?.code, await signedInEmailVerified(auth));
+            if (outcome.goHome) {
+                location.replace(homeUrl(true));
+                return;
+            }
+            showHome(outcome.title, outcome.copy);
         }
         return;
     }

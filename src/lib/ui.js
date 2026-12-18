@@ -2224,6 +2224,22 @@ export function closeLightbox(fromPopState = false) {
 export function initGlobalErrorHandler() {
     if (typeof window === 'undefined') return;
 
+    /** Plain console line. No address, path, or stack. ntTrace survives drop_console. */
+    const traceFault = function(where, msg) {
+        const raw = String(msg || '').replace(/\s+/g, ' ').trim();
+        const plain = raw
+            .replace(/https?:\/\/\S+/gi, '')
+            .replace(/\bat\s+\S+.*?:\d+(?::\d+)?/g, '')
+            .replace(/\b[\w./-]+\.(?:js|mjs|ts|astro):\d+(?::\d+)?/g, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 140);
+        const line = `${where}. ${plain || 'A part of the app failed.'}`;
+        try {
+            if (typeof window.ntTrace === 'function') window.ntTrace('error', line);
+        } catch { /* the fault still stands */ }
+    };
+
     const shouldIgnoreGlobalError = function(msg, url, error) {
         const text = String(msg || (error && error.message) || '').trim();
         if (!text || text === 'Uncaught' || /^Uncaught\s*$/i.test(text)) return true;
@@ -2275,7 +2291,7 @@ export function initGlobalErrorHandler() {
                 hash === '#login' ||
                 hash.startsWith('#dev-');
             if (adminNoise) {
-                console.warn('🛡️ Guardian: Admin-island error quarantined (not reported):', msg);
+                traceFault('Admin panel fault', msg);
                 return false;
             }
         }
@@ -2295,6 +2311,7 @@ export function initGlobalErrorHandler() {
             return false;
         }
 
+        traceFault('App fault', msg);
         console.error("Global Error Caught:", msg);
         
         const overlay = document.getElementById('loading-overlay');
@@ -2427,7 +2444,9 @@ export function initGlobalErrorHandler() {
         const msg = reason && (reason.message || String(reason)) || '';
         if (shouldIgnoreGlobalError(msg, '', reason)) {
             try { event.preventDefault(); } catch { /* ignore */ }
+            return;
         }
+        traceFault('App fault', msg);
     });
 }
 

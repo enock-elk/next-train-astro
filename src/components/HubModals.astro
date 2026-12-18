@@ -430,7 +430,6 @@ import { withBase } from '../lib/config.js';
                         <button type="button" id="account-verify-check-btn" class="h-11 w-full rounded-full bg-[#4C8DFF] text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(76,141,255,0.28)] focus:outline-none">I've verified</button>
                         <button type="button" id="account-verify-resend-btn" class="h-11 w-full rounded-full border border-black/10 bg-white text-[13px] font-semibold text-gray-800 focus:outline-none dark:border-white/10 dark:bg-black/30 dark:text-gray-100">Resend email</button>
                     </div>
-                    <p class="px-1 text-center text-[13px] font-normal leading-snug text-gray-500 dark:text-gray-400">Used on the Community tab.</p>
                     <div class="flex flex-col items-center px-2 pt-1 text-center">
                         <div id="account-profile-avatar" class="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#e8eefc] text-[28px] font-bold text-[#4C8DFF] shadow-[0_10px_28px_rgba(76,141,255,0.22)] ring-4 ring-[#4C8DFF]/20"></div>
                         <p id="account-profile-legal" class="mt-3 max-w-full truncate text-[20px] font-semibold tracking-tight text-gray-900 dark:text-white"></p>
@@ -443,7 +442,8 @@ import { withBase } from '../lib/config.js';
                     </div>
                     <p id="account-name-error" class="text-[13px] font-normal text-red-600 empty:hidden dark:text-red-400" role="alert"></p>
                     <div>
-                        <p class="mb-1.5 px-1 text-[12px] font-medium text-gray-500 dark:text-gray-400">Picture</p>
+                        <p class="px-1 text-[12px] font-medium text-gray-500 dark:text-gray-400">Picture</p>
+                        <p class="mb-1.5 px-1 text-[12px] font-normal leading-snug text-gray-500 dark:text-gray-400">Used on the Community tab.</p>
                         <div id="account-picture-modes" class="grid grid-cols-2 gap-2">
                             <button type="button" id="account-picture-photo" data-account-picture="photo" class="account-picture-choice hidden border border-black/[0.04] bg-white text-gray-900 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-[#1c1c1e] dark:text-white" aria-pressed="false">
                                 <span class="account-picture-face">

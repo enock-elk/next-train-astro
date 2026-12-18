@@ -16,6 +16,8 @@ import {
     readAbuseSummary,
     recordDevReport,
     summarizeAbuse,
+    ABUSE_TTL_SECONDS,
+    ABUSE_WINDOW_HOURS,
 } from '../workers/abuse-log.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,14 +27,20 @@ const ok = (cond, msg) => { if (!cond) failures.push(msg); };
 
 const bridge = read('src/lib/admin-bridge.js');
 ok(bridge.includes("reportDevProbe('unlock')"), 'a check that does not open Dev Hub is reported');
-ok(bridge.includes("reportDevProbe('refused', user.email)"), 'a refused Google account is reported');
+ok(bridge.includes("reportDevProbe('refused', user?.email)"), 'a refused Google account is reported');
 ok(bridge.includes('/abuse/dev'), 'the report goes to the telemetry worker');
 ok(!bridge.includes('reportDevProbe(\'unlock\')') || bridge.indexOf("reportDevProbe('unlock')") > bridge.indexOf('openLoginModal()'), 'the report follows the sign-in sheet');
 
 const admin = read('public/js/admin.js');
 ok(admin.includes('id="abuse-body" class="p-3 hidden"'), 'Security stays closed until it is opened');
 ok(admin.includes('/admin/abuse-summary'), 'Security reads one summary');
-ok(!/setInterval\([\s\S]{0,80}loadAbuse/.test(admin), 'Security does not poll');
+ok(!/setInterval\([\s\S]{0,80}loadAbuse/.test(admin), 'opening Security does not start a poll');
+ok(admin.includes('watchSecurityEvents'), 'each admin Dev Hub checks Security');
+ok(admin.includes('Open Security for the details.'), 'a suspicious watch shows a modal that points at Security');
+ok(admin.includes('30 * 60 * 1000'), 'the admin check repeats every 30 minutes while Dev Hub is open');
+ok(admin.includes('last 3 days'), 'Security says it covers the last 3 days');
+ok(ABUSE_WINDOW_HOURS === 72, 'the watch covers 3 days');
+ok(ABUSE_TTL_SECONDS >= ABUSE_WINDOW_HOURS * 3600, 'hourly buckets last at least as long as the watch');
 
 const edge = read('workers/nexttrain-edge/worker.js');
 const edgeCfg = read('workers/nexttrain-edge/wrangler.jsonc');

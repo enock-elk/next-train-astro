@@ -157,9 +157,9 @@ function ensureShareChecksModal() {
             <div class="shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-gray-100 dark:border-gray-800 space-y-1.5">
                 <button type="button" id="nt-share-checks-share-anyway" class="hidden w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-black focus:outline-none">Share on the map as this train</button>
                 <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="nt-share-checks-dismiss" data-share-checks-close class="py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 text-sm font-bold focus:outline-none">Close</button>
                     <button type="button" id="nt-share-checks-proceed" class="hidden py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-black focus:outline-none">Proceed</button>
                     <button type="button" id="nt-share-checks-restart" class="hidden py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold focus:outline-none">Try again</button>
-                    <button type="button" id="nt-share-checks-dismiss" data-share-checks-close class="py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 text-sm font-bold focus:outline-none">Close</button>
                 </div>
             </div>
         </div>`;

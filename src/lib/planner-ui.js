@@ -656,8 +656,8 @@ function showPlannerFareTicketPrompt(wrap, voteId) {
     wrap.innerHTML = `
         <p class="text-sm font-semibold text-gray-700 dark:text-gray-200">Thanks. Add a photo of your ticket? Optional.</p>
         <div class="mt-2 grid grid-cols-2 gap-2">
-            <button type="button" id="planner-fare-ticket-add" class="inline-flex items-center justify-center rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">Add photo</button>
             <button type="button" id="planner-fare-ticket-skip" class="inline-flex items-center justify-center rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 font-bold py-2.5 px-3 text-sm border border-gray-200 dark:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">Skip</button>
+            <button type="button" id="planner-fare-ticket-add" class="inline-flex items-center justify-center rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">Add photo</button>
         </div>
         <img id="planner-fare-ticket-preview" alt="Ticket photo" class="mt-3 hidden w-full max-h-56 object-contain rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900" />
         <input id="planner-fare-ticket-file" type="file" accept="image/*" capture="environment" class="hidden" />

@@ -178,6 +178,9 @@ export function applyAdminAuthedChrome(authed) {
     if (typeof document === 'undefined') return;
 
     document.documentElement.setAttribute('data-admin-authed', on ? '1' : '0');
+    if (on && typeof window.__ntRefreshOperatorCommunity === 'function') {
+        try { window.__ntRefreshOperatorCommunity(); } catch { /* the room can paint the chips on the next open */ }
+    }
 
     document.querySelectorAll('[data-admin-authed-only]').forEach((el) => {
         setReveal(el, on);

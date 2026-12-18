@@ -1389,6 +1389,8 @@ function consensusButtonsHtml(candidate, routeId) {
     return `<div class="mt-3 rounded-xl bg-gray-50 dark:bg-gray-800/80 px-3 py-3">
         <p class="text-[12px] text-gray-700 dark:text-gray-300 leading-snug">${escapeHTML(going)}: ${escapeHTML(label)}. Still true from where you are?</p>
         <div class="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" data-reports-disagree class="py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 text-[12px] font-black focus:outline-none"
+                ${attr('data-train-key', key)}>Not from here</button>
             <button type="button" data-reports-agree class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[12px] font-black focus:outline-none"
                 ${attr('data-route', candidate.routeId || routeId)}
                 ${attr('data-train', candidate.trainId)}
@@ -1398,8 +1400,6 @@ function consensusButtonsHtml(candidate, routeId) {
                 ${attr('data-dest', candidate.destination)}
                 ${attr('data-train-key', key)}
                 ${attr('data-status', status)}>That's right</button>
-            <button type="button" data-reports-disagree class="py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 text-[12px] font-black focus:outline-none"
-                ${attr('data-train-key', key)}>Not from here</button>
         </div>
     </div>`;
 }

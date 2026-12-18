@@ -1,8 +1,8 @@
 {
   "branch": "map-gold",
-  "frozenAt": "54484dcf17b93e994f793fa677d90b48be06e08d",
+  "frozenAt": "e056ea3c66a1aa41ae86e56d80db38e457765ff3",
   "version": "V9_09.20.11",
-  "note": "Gold snapshot: the map timetable fallback is https://nexttrain.co.za/data/, not jsDelivr. Rail geometry, station pins, the lines list, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
+  "note": "Gold snapshot: the share sheet puts Close on the left and Proceed or Try again on the right. Rail geometry, station pins, the lines list, the map timetable fallback, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
   "files": {
     "public/tracks/rail-tracks-EC.geojson": {
       "md5": "43409bfd05405205e596f0d03345ab18",
@@ -37,8 +37,8 @@
       "sha256": "e7385a8e07415f0862e983a5ffca225fc23e68c22f550ee13bc84ffdb52cf3dc"
     },
     "src/lib/map-tab.js": {
-      "md5": "b7fbdd2cc1e784c14c1f386d74ae135d",
-      "sha256": "b8d915073e31ae70c3a8bee7937aac1e2ebdab834e304f57259e87b231ec4e0a"
+      "md5": "b02721ed0eb0b18d80ca65e5ae3b3c74",
+      "sha256": "a8716672ca9ae96b4dbb436638b04f963f65014e58a965c80873cc9c5d6a9b3c"
     },
     "src/lib/clever-ads.js": {
       "md5": "c048ebcc86be6be60709d1a56b899393",

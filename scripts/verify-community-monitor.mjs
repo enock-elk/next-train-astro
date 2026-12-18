@@ -175,7 +175,7 @@ assert.match(admin, /method: 'DELETE'/, 'published posts are deleted at their RT
 assert.match(admin, /list\.onclick =/, 'monitor click handler is replaced on each refresh');
 assert.match(admin, /ntBindAdminTabSwipe\(body/, 'Community Monitor swipes between its tabs');
 assert.match(admin, /ntBindAdminTabSwipe\(document\.getElementById\('ut-body'\)/, 'User trust swipes between its tabs');
-assert.match(admin, /class="ut-devices"/, 'linked device ids sit in a collapsed row');
+assert.match(admin, /class="ut-card ut-devices"/, 'linked device ids sit in a collapsed row');
 assert.match(css, /#mq-body\.mq-showing-thread #mq-chats-pane/, 'an open monitor chat fills the panel');
 assert.match(css, /#mq-body\.mq-showing-thread \.cm-thread-bar/, 'the second route title is hidden');
 assert.doesNotMatch(
@@ -375,8 +375,8 @@ assert.match(communityView, /id="community-deleted-sheet"/, 'the deleted message
 assert.match(community, /UNREAD_DIVIDER_MS = 45000/, 'the unread count leaves after 45 seconds');
 assert.match(community, /unread messages/, 'the room shows how many messages are unread');
 assert.match(community, /data-community-unread-divider/, 'unread messages start under a divider');
-assert.match(community, /unreadSpan > height \+ 8/, 'a tall unread block opens on the divider');
-assert.match(community, /mode: 'both'/, 'a short unread block opens with the latest messages');
+assert.match(community, /mode: 'unread'/, 'an unread room opens with the unread line at the top');
+assert.match(community, /left that line under the composer/, 'the unread line is not left under the composer');
 assert.match(community, /mode: 'short'/, 'a room that does not fill the screen stays at the top');
 assert.match(community, /function warmLastCommunityRoom/, 'startup still has a named warm step');
 {
@@ -436,7 +436,7 @@ assert.match(communityView, /Opening this room\.\.\./, 'the room spinner uses a 
     assert.equal(unread.mode, 'unread');
     assert.equal(unread.top, 388);
     const both = communityOpenTarget({ scrollHeight: 2000, clientHeight: 700, dividerTop: 1500, hasDivider: true, hasRows: true });
-    assert.equal(both.mode, 'both');
+    assert.equal(both.mode, 'unread');
     assert.equal(both.top, 1300);
     assert.equal(communityOpenTarget({ scrollHeight: 2000, clientHeight: 0, dividerTop: 0, hasDivider: false, hasRows: true }), null);
 }

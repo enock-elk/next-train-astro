@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.18.2': [
+        'Community opens with the unread line at the top of the room, so the new messages are in view. An operator version chip sits on the right of the name, including a build such as V11_12.17.4 stored on the message. A missed version read is tried again when Dev Hub is open. Alert video previews are a 16:9 picture with no empty band under the still. Confirm buttons sit on the right of Clear, Close, Cancel, and Exit. One account version read per person only when the message has no build. No timer. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.18.1': [
         'Opening the verification link does not use it a second time from the app. The verify card closing only reloads the account. When the address is verified, the app waits until it is on screen and toasts Email verified. A link that already ran is not called expired. The page on auth.nexttrain.co.za is Firebase\'s page. Set the email action URL to https://nexttrain.co.za/auth-action so the button opens this app. One account reload when a password account still needs verification and the app comes forward. No timer. No commuter What\'s New. forceShow stays false.',
     ],

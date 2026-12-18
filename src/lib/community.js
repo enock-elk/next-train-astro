@@ -3411,7 +3411,11 @@ function queueMessageVersions(routeId, posts) {
                 const res = await fetch(
                     `${DYNAMIC_BASE_URL}route_community/${encodeURIComponent(routeId)}/posts/${encodeURIComponent(postId)}/appVersion.json`
                 );
-                const version = res.ok ? versionFromJson(await res.json()) : '';
+                if (!res.ok) {
+                    messageVersionDone.add(postId);
+                    return;
+                }
+                const version = versionFromJson(await res.json());
                 messageVersionDone.add(postId);
                 if (!version) return;
                 cachedFeedPosts.forEach((post) => {
@@ -4041,11 +4045,9 @@ export function communityOpenTarget({ scrollHeight, clientHeight, dividerTop, ha
     if (maxTop <= 1) return { top: 0, mode: 'short', pinned: true };
     if (hasDivider) {
         const top = Number(dividerTop) || 0;
-        const unreadSpan = Math.max(0, full - top);
-        if (unreadSpan > height + 8) {
-            return { top: Math.max(0, top - 12), mode: 'unread', pinned: false };
-        }
-        return { top: maxTop, mode: 'both', pinned: true };
+        // Keep the unread line at the top of the room. Scrolling to the bottom
+        // left that line under the composer, with the new messages below the view.
+        return { top: Math.max(0, Math.min(maxTop, top - 12)), mode: 'unread', pinned: false };
     }
     return { top: maxTop, mode: 'latest', pinned: true };
 }
@@ -4135,6 +4137,21 @@ function placeCommunityOpen(routeId, listEl) {
     return true;
 }
 
+/** A late layout can push the unread line under the composer. Put it back at the top. */
+function nudgeUnreadDivider(routeId) {
+    const scroller = communityFeedScroller();
+    const listEl = document.getElementById('community-feed-list');
+    const anchor = communityOpenAnchor;
+    if (!scroller || !listEl || !anchor || anchor.routeId !== routeId || anchor.taken || anchor.mode !== 'unread') return;
+    const divider = listEl.querySelector('[data-community-unread-divider]');
+    if (!divider) return;
+    const view = scroller.getBoundingClientRect();
+    const box = divider.getBoundingClientRect();
+    if (box.top <= view.top + 48 && box.bottom >= view.top + 8) return;
+    anchor.placed = false;
+    placeCommunityOpen(routeId, listEl);
+}
+
 let communityRevealTries = 0;
 
 function revealCommunityOpen(routeId) {
@@ -4157,6 +4174,7 @@ function revealCommunityOpen(routeId) {
     scroller.classList.remove('is-parking');
     setCommunityRoomLoading(false);
     syncCommunityJump();
+    requestAnimationFrame(() => nudgeUnreadDivider(routeId));
 }
 
 /** Paint the saved room and drop the cover. A live sync still follows. */
@@ -4244,6 +4262,10 @@ function bindCommunityFeedPin() {
         // the reader is already looking at.
         if (anchor && !anchor.placed) {
             placeCommunityOpen(paintedCommunityRouteId, list);
+            return;
+        }
+        if (anchor?.mode === 'unread' && !anchor.taken) {
+            nudgeUnreadDivider(paintedCommunityRouteId);
             return;
         }
         if (!anchor?.placed) return;
@@ -4365,7 +4387,7 @@ function renderPostCard(post, routeId, { grouped = false } = {}) {
         ? (versionChip
             ? `<div class="community-bubble-name-row" style="color:${isOwn ? 'var(--nt-name-own)' : nameColor}">${versionChip}</div>`
             : '')
-        : `<div class="community-bubble-name-row" style="color:${isOwn ? 'var(--nt-name-own)' : nameColor}"><span class="community-bubble-name truncate">${escapeHTML(displayName)}</span>${versionChip}${marksHtml}</div>`;
+        : `<div class="community-bubble-name-row" style="color:${isOwn ? 'var(--nt-name-own)' : nameColor}"><span class="community-bubble-name truncate">${escapeHTML(displayName)}</span>${marksHtml}${versionChip}</div>`;
 
     const stamp = escapeHTML([
         isOwn ? '1' : '0',
@@ -6811,8 +6833,23 @@ export function bindCommunityUi() {
     });
 
     // Refresh guest/composer chrome when account changes
+    window.__ntRefreshOperatorCommunity = () => {
+        const routeId = document.getElementById('community-route-select')?.value
+            || paintedCommunityRouteId
+            || '';
+        if (!routeId || !isAdminAuthed() || !cachedFeedPosts.length) return;
+        accountVersionRetries = 0;
+        cachedFeedPosts.forEach((post) => {
+            const id = String(post?.postId || '');
+            if (id && !cleanAppVersion(post?.appVersion)) messageVersionDone.delete(id);
+        });
+        queueAccountVersions(routeId, cachedFeedPosts);
+        queueMessageVersions(routeId, cachedFeedPosts);
+        applyFeedFilter(routeId);
+    };
     window.addEventListener('accountchange', () => {
         if (safeStorage.getItem('activeTab') !== 'community') return;
+        window.__ntRefreshOperatorCommunity?.();
         openRouteCommunity({ routeId: document.getElementById('community-route-select')?.value || $currentRouteId.get() });
     });
 

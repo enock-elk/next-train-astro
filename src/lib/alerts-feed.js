@@ -1141,12 +1141,12 @@ export function renderAlertVideoMarkup(urls, posters = null) {
         const file = kind === 'file'
             ? `<video controls playsinline preload="none" class="hidden max-h-72 w-full bg-black" data-alert-video-el></video>`
             : '';
-        return `<div class="relative overflow-hidden rounded-xl border border-gray-200 bg-gray-900 dark:border-gray-700" data-alert-video data-alert-video-kind="${kind}">
+        return `<div class="nt-alert-video" data-alert-video data-alert-video-kind="${kind}">
             ${file}
-            <button type="button" data-alert-video-play data-alert-video-src="${src}" class="relative flex min-h-[10rem] w-full items-center justify-center focus:outline-none">${picture}${plate}<span data-alert-video-play-chip class="relative z-[1] flex items-center gap-2 rounded-full bg-black/55 px-3 py-2 font-bold text-white">${ALERT_VIDEO_PLAY_ICON}<span>Play video</span></span></button>
+            <button type="button" data-alert-video-play data-alert-video-src="${src}" class="nt-alert-video-play">${picture}${plate}<span data-alert-video-play-chip class="relative z-[1] flex items-center gap-2 rounded-full bg-black/55 px-3 py-2 font-bold text-white">${ALERT_VIDEO_PLAY_ICON}<span>Play video</span></span></button>
         </div>`;
     }).join('');
-    return `<div class="mb-1 mt-2 grid grid-cols-1 gap-2" data-alert-media>${cells}</div>`;
+    return `<div class="nt-alert-video-list" data-alert-media>${cells}</div>`;
 }
 
 export function buildNoticesMeta(notices) {

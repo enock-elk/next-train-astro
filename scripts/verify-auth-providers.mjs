@@ -77,6 +77,27 @@ ok(account.includes("context: screen === 'create' ? 'signup' : 'signin'"), 'crea
 ok(saveHandler.includes("method: 'PATCH'"), 'admin patches provider flags without wiping unknown fields');
 ok(!saveHandler.includes("method: 'PUT'"), 'admin does not replace the auth provider object');
 
+const action = readFileSync(new URL('../src/lib/auth-action.js', import.meta.url), 'utf8');
+ok(action.includes('auth/expired-action-code'), 'an expired verification link is named as expired');
+ok(action.includes('auth/invalid-action-code'), 'a used verification link is handled on its own');
+ok(!action.includes('expired or the link has already been used'), 'the handler does not use the hosted page\'s combined failure line');
+ok(action.includes('If this link already verified your email'), 'a used link sends the person back for confirmation');
+ok(account.includes('function celebrateEmailVerified'), 'a successful verify confirms with a toast');
+ok(account.includes("showToast('Email verified', 'success', 4000, '', { force: true })"), 'the confirmation toast is not dropped by the toast cooldown');
+ok(account.includes('emailVerifiedToastWaiting'), 'the confirmation waits until the app is on screen');
+ok(account.includes('ntEmailVerifyPending'), 'a return after the app was closed can still confirm verification');
+ok(account.includes('Hiding the card does not use the link'), 'dismissing the verify card is not treated as using the link');
+
+const { verifyLinkOutcome } = await import('../src/lib/auth-action.js');
+const expired = verifyLinkOutcome('auth/expired-action-code', false);
+ok(expired.goHome === false && expired.title === 'Link expired', 'only an expired code is called expired');
+const usedSignedIn = verifyLinkOutcome('auth/invalid-action-code', true);
+ok(usedSignedIn.goHome === true && usedSignedIn.verified === true, 'a used link on an already verified sign-in goes home');
+const usedSignedOut = verifyLinkOutcome('auth/invalid-action-code', false);
+ok(usedSignedOut.goHome === false && !/expired/i.test(usedSignedOut.copy) && !/already been used/i.test(usedSignedOut.copy), 'a used link is not described as expired or used');
+const other = verifyLinkOutcome('auth/network-request-failed', true);
+ok(other.title === 'Could not finish' && other.goHome === false, 'any other failure stays a failure');
+
 if (failures.length) {
     console.error('verify-auth-providers FAILED:\n - ' + failures.join('\n - '));
     process.exit(1);

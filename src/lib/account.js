@@ -1014,9 +1014,9 @@ export async function initAccount() {
             m.watchOperatorMessageBadge();
             return m.syncOperatorMessageBadge();
         }).catch(() => {});
-        if (openedFromVerifyLink && user?.emailVerified) emailVerifiedToastShown = true;
-        if (openedFromVerifyLink && typeof window.showToast === 'function') {
-            window.showToast(user?.emailVerified ? 'Email verified' : 'Open the link in your email, then come back.', user?.emailVerified ? 'success' : 'info');
+        if (openedFromVerifyLink && user?.emailVerified) celebrateEmailVerified();
+        else if (openedFromVerifyLink && typeof window.showToast === 'function') {
+            window.showToast('Open the link in your email, then come back.', 'info');
         }
         if (user && !user.isAnonymous) {
             if (peekAuthReturn()) {
@@ -1060,25 +1060,87 @@ async function settleAccountRedirect() {
 }
 
 const AUTH_WAIT_MESSAGE = 'Too many attempts. Wait a moment and try again.';
+const EMAIL_VERIFY_PENDING_KEY = 'ntEmailVerifyPending';
 let emailVerifiedToastShown = false;
+let emailVerifiedToastWaiting = false;
+let sawUnverifiedEmail = false;
+
+function verifyStores() {
+    if (typeof window === 'undefined') return [];
+    return [window.sessionStorage, window.localStorage].filter(Boolean);
+}
+
+function rememberVerifyPending(uid) {
+    const value = String(uid || '');
+    if (!value) return;
+    verifyStores().forEach((store) => {
+        try { store.setItem(EMAIL_VERIFY_PENDING_KEY, value); } catch { /* the in-memory flag still covers this visit */ }
+    });
+}
+
+function hasVerifyPending(uid) {
+    const value = String(uid || '');
+    if (!value) return false;
+    return verifyStores().some((store) => {
+        try { return store.getItem(EMAIL_VERIFY_PENDING_KEY) === value; } catch { return false; }
+    });
+}
+
+function clearVerifyPending() {
+    verifyStores().forEach((store) => {
+        try { store.removeItem(EMAIL_VERIFY_PENDING_KEY); } catch { /* already gone */ }
+    });
+}
+
+/** Toast once, and only while the app is on screen. Hiding the card does not use the link. */
+function celebrateEmailVerified() {
+    if (emailVerifiedToastShown) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        emailVerifiedToastWaiting = true;
+        return;
+    }
+    if (typeof window.showToast !== 'function') {
+        emailVerifiedToastWaiting = true;
+        return;
+    }
+    window.showToast('Email verified', 'success', 4000, '', { force: true });
+    emailVerifiedToastShown = true;
+    emailVerifiedToastWaiting = false;
+    clearVerifyPending();
+}
+
+function syncEmailVerifyCard(state) {
+    const needs = accountNeedsEmailVerify(state);
+    if (needs) {
+        sawUnverifiedEmail = true;
+        rememberVerifyPending(state.uid);
+    }
+    const card = document.getElementById('account-verify-card');
+    const wasOpen = !!(card && !card.classList.contains('hidden'));
+    if (card) card.classList.toggle('hidden', !needs);
+    if (needs && card && !card.dataset.opened) {
+        card.dataset.opened = '1';
+        setAccountProfileOpen(true);
+    }
+    if (!needs && state?.emailVerified && (wasOpen || sawUnverifiedEmail || hasVerifyPending(state.uid))) {
+        celebrateEmailVerified();
+    }
+}
 
 function watchEmailVerifyOnFocus() {
     if (typeof document === 'undefined' || window.__ntEmailVerifyWatch) return;
     window.__ntEmailVerifyWatch = true;
     const check = async () => {
         if (document.visibilityState === 'hidden') return;
+        if (emailVerifiedToastWaiting) celebrateEmailVerified();
         if (emailVerifiedToastShown || !accountNeedsEmailVerify()) return;
-        const card = document.getElementById('account-verify-card');
-        if (!card || card.classList.contains('hidden')) return;
         try {
-            const ok = await refreshVerifiedSession();
-            if (!ok || emailVerifiedToastShown) return;
-            emailVerifiedToastShown = true;
-            if (typeof window.showToast === 'function') window.showToast('Email verified', 'success');
+            await refreshVerifiedSession();
         } catch { /* the verify card stays until the inbox confirms it */ }
     };
     document.addEventListener('visibilitychange', check);
     window.addEventListener('focus', check);
+    window.addEventListener('pageshow', check);
 }
 
 function passwordMeetsNewAccountRule(password) {
@@ -2128,13 +2190,7 @@ export function syncAccountSettingsUi(state = $account.get()) {
     } else {
         if (modalName) modalName.textContent = state.displayName || 'Passenger';
         if (modalEmail) modalEmail.textContent = state.email || '';
-        const verifyCard = document.getElementById('account-verify-card');
-        const needsVerify = accountNeedsEmailVerify(state);
-        if (verifyCard) verifyCard.classList.toggle('hidden', !needsVerify);
-        if (needsVerify && verifyCard && !verifyCard.dataset.opened) {
-            verifyCard.dataset.opened = '1';
-            setAccountProfileOpen(true);
-        }
+        syncEmailVerifyCard(state);
         const nameInput = document.getElementById('account-edit-display-name');
         if (nameInput && document.activeElement !== nameInput) {
             nameInput.value = state.displayName || '';
@@ -3010,8 +3066,8 @@ export function bindAccountUi() {
         setBusy(true);
         try {
             const ok = await refreshVerifiedSession();
-            if (typeof window.showToast === 'function') {
-                window.showToast(ok ? 'Email verified' : 'Open the link in your email, then try again.', ok ? 'success' : 'info');
+            if (!ok && typeof window.showToast === 'function') {
+                window.showToast('Open the link in your email, then try again.', 'info');
             }
         } catch (e) {
             showErr(e?.message || 'Could not check verification yet.');

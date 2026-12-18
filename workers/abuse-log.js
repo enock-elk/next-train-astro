@@ -3,8 +3,8 @@
  * The same salt must be set on the telemetry, edge, and cache workers.
  */
 
-export const ABUSE_TTL_SECONDS = 48 * 60 * 60;
-export const ABUSE_WINDOW_HOURS = 24;
+export const ABUSE_TTL_SECONDS = 96 * 60 * 60;
+export const ABUSE_WINDOW_HOURS = 72;
 export const DEV_POSTS_PER_HOUR = 10;
 export const DEV_UNLOCKS_WATCH = 8;
 export const REFUSED_CAP = 20;

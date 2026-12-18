@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.18.5': [
+        'Edit profile puts Used on the Community tab under Picture, next to the choices. A critical fault is written to the console and the black box in plain words, including a fault on an admin panel. The line has no address, path, or stack. Security looks back 3 days. When Dev Hub opens, and every 30 minutes while it stays open, that admin phone reads one edge summary. A commuter phone does not read it. No database read. If the summary is Watch, that admin gets a modal to open Security. Publish the telemetry, edge, and cache workers so the longer window is live. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.18.4': [
         'An alert with more than four pictures shows four tiles. The fourth tile says how many are still hidden, and a swipe in full view reaches the rest. In the service alert composer the pictures are thumbnails. Drag one to change the order, on a phone or a desktop. Remove still takes a picture off, and Upload a photo or a poster still adds one, including on an alert that is already posted. The order is saved with that alert. No new timer. No extra database read. No commuter What\'s New. forceShow stays false.',
     ],

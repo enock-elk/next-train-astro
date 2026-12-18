@@ -707,6 +707,13 @@ assert(
     && hubModals.indexOf('id="account-signout-btn"') < hubModals.indexOf('id="account-profile-panel"'),
     'Edit profile holds the full name, alias, picture choices, and Save. Sign out stays on the hub',
 );
+assert(
+    hubModals.indexOf('>Picture</p>') < hubModals.indexOf('Used on the Community tab.')
+    && hubModals.indexOf('Used on the Community tab.') < hubModals.indexOf('id="account-picture-modes"')
+    && hubModals.indexOf('id="account-profile-joined"') < hubModals.indexOf('Used on the Community tab.'),
+    'the Community picture note sits under Picture, next to the choices',
+);
+assert(readFileSync(new URL('../src/lib/ui.js', import.meta.url), 'utf8').includes("traceFault('Admin panel fault'"), 'an admin panel fault is written in plain words');
 assert(!accountJs.includes("insertAdjacentElement('afterend'"), 'points panel stays in the tall sheet');
 assert(accountJs.includes("openSmoothModal('profile-modal')"), 'passenger type opens the profile modal on the account back stack');
 assert(accountJs.includes('#account-points') && accountJs.includes('history.pushState({ accountSheet: id }'), 'account sheets push their own history entry');

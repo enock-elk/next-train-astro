@@ -31,14 +31,9 @@ assert.doesNotMatch(
     scrubInfraLog(`room ${databaseUrl} ${workerUrl} ${copyUrl} route_community/pta-pien/posts/cp_abc`),
     /firebaseio|workers\.dev|jsdelivr|eyJ|auth=|route_community|\/config|\/posts\/|gh\//i
 );
-assert.equal(
-    scrubInfraLog('at guardianFetch (network/src/lib/logic.js:979:25)'),
-    'at guardianFetch (network/src/lib/logic.js:979:25)'
-);
-assert.equal(
-    scrubInfraLog('at guardianFetch (http://127.0.0.1:4321/src/lib/logic.js?t=abc:979:25)'),
-    'at guardianFetch (network/src/lib/logic.js:979:25)'
-);
+assert.equal(scrubInfraLog('at guardianFetch (network/src/lib/logic.js:979:25)'), '');
+assert.equal(scrubInfraLog('at guardianFetch (http://127.0.0.1:4321/src/lib/logic.js?t=abc:979:25)'), '');
+assert.doesNotMatch(scrubInfraLog('App fault. Cannot read stops\n    at paint (src/lib/ui.js:12:3)'), /ui\.js|at paint/);
 assert.doesNotMatch(scrubInfraLog(databaseUrl + ' ' + workerUrl + ' ' + token), /firebaseio|workers\.dev|jsdelivr|eyJ|auth=/i);
 
 const logic = readFileSync(new URL('../src/lib/logic.js', import.meta.url), 'utf8');

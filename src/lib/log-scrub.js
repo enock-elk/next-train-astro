@@ -137,5 +137,7 @@ export function scrubInfraLog(value) {
     text = text.replace(/\b(?:schedules|exclusions|disruptions|feedback|inbox)\/[^\s"'<>]*/gi, (match) => plainJob(match, 'database'));
     text = text.replace(/\bposts\/cp_[A-Za-z0-9_]+/g, 'community room');
     text = text.replace(/\.json\b/gi, '');
-    return text;
+    text = text.replace(/\n?\s*at\s+\S+[^\n]*/g, '');
+    text = text.replace(/\b[\w./-]+\.(?:js|mjs|ts|astro):\d+(?::\d+)?/g, '');
+    return text.replace(/[ \t]+\n/g, '\n').trim();
 }

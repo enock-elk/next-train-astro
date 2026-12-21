@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.21.4': [
+        'After a password account opens the email link, coming back to the app reloads that account and closes the verify card. The check still runs if the phone reports the page as hidden when it comes forward. The Email verified toast waits until the app is on screen. One account reload when a password account still needs verification, and again when the app comes forward. No database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.21.3': [
         'A new account is listed even when this phone already recorded a guest open. The account list still reads the same directory. Missing directory rows are written once, from the live account, and that one-time write is operator-only. An operator sees the build on a community message that also shows points, including a short bubble. A commuter still sees no build. No new timer. No extra read on a commuter phone. Deploy the database rules so a phone that already recorded a guest open can be linked. No commuter What\'s New. forceShow stays false.',
     ],

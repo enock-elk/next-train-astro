@@ -4399,7 +4399,7 @@ function renderPostCard(post, routeId, { grouped = false } = {}) {
         ? (versionChip
             ? `<div class="community-bubble-name-row" style="color:${isOwn ? 'var(--nt-name-own)' : nameColor}">${versionChip}</div>`
             : '')
-        : `<div class="community-bubble-name-row" style="color:${isOwn ? 'var(--nt-name-own)' : nameColor}"><span class="community-bubble-name truncate">${escapeHTML(displayName)}</span>${marksHtml}${versionChip}</div>`;
+        : `<div class="community-bubble-name-row" style="color:${isOwn ? 'var(--nt-name-own)' : nameColor}"><span class="community-bubble-name truncate">${escapeHTML(displayName)}</span>${versionChip}${marksHtml}</div>`;
 
     const stamp = escapeHTML([
         isOwn ? '1' : '0',

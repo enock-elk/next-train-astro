@@ -20,7 +20,7 @@ const regionSeoSlugs = Object.fromEntries(
   htmlClass="h-full"
   trackSeo={false}
 >
-  <link slot="head" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link slot="head" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <!-- Paint map shell before CSS/JS — prevents white flash in the sidenav iframe. -->
   <script slot="head" is:inline>
     (function () {
@@ -1029,7 +1029,7 @@ const regionSeoSlugs = Object.fromEntries(
     window.APP_BASE = APP_BASE;
     window.REGION_SEO_SLUGS = REGION_SEO_SLUGS;
   </script>
-  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script is:inline src={`${withBase('js/map-app.js')}?v=${APP_VERSION}`}></script>
   <script is:inline>
     (function () {

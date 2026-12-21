@@ -2,7 +2,7 @@
   "branch": "map-gold",
   "frozenAt": "e056ea3c66a1aa41ae86e56d80db38e457765ff3",
   "version": "V9_09.20.11",
-  "note": "Gold snapshot: the share sheet puts Close on the left and Proceed or Try again on the right. Rail geometry, station pins, the lines list, the map timetable fallback, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
+  "note": "Gold snapshot: the map page checks the pinned Leaflet script and stylesheet before they run. Rail geometry, station pins, the lines list, the map timetable fallback, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
   "files": {
     "public/tracks/rail-tracks-EC.geojson": {
       "md5": "43409bfd05405205e596f0d03345ab18",
@@ -25,8 +25,8 @@
       "sha256": "5872e40b6268aff2fd2c25838323352cfcde4436cce26a777a3e0dc1382bffdc"
     },
     "src/pages/map.astro": {
-      "md5": "9b49fa529644335cbe34d0054ab9783a",
-      "sha256": "00640aa9cbcd461beb5f9d6b8b2c201e4ef76c1928552fc7f7a592738f372c17"
+      "md5": "c6ba39b7d47f51cdd57d01b8ee6b27e5",
+      "sha256": "1505ede18c0b7dc1449b06832c560588dc921796027013fc37cb9be42b8ad396"
     },
     "src/components/MapView.astro": {
       "md5": "bff57f1357f3de3171db2805a8937de1",

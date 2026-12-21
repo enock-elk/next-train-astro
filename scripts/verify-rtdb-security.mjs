@@ -64,6 +64,22 @@ assert.match(
 );
 assert.match(rules.route_community.$routeId.posts.$postId['.validate'], /deviceId'\)\.val\(\)\.length <= 120/);
 assert.match(rules.route_community.$routeId.posts.$postId.replies.$replyId['.validate'], /email'\)\.val\(\)\.length <= 120/);
+const postValidate = rules.route_community.$routeId.posts.$postId['.validate'];
+const replyValidate = rules.route_community.$routeId.posts.$postId.replies.$replyId['.validate'];
+for (const [label, rule] of [['post', postValidate], ['reply', replyValidate]]) {
+    assert.match(rule, /displayName'\)\.val\(\)\.length <= 80/, `${label} display name stays within 80 characters`);
+    assert.match(rule, /data\.child\('displayName'\)\.val\(\)/, `${label} keeps an older stored name when that field is unchanged`);
+    assert.match(rule, /photoURL'\)\.val\(\)\.length <= 2000/, `${label} photo address stays within 2000 characters`);
+    assert.match(rule, /photoURL'\)\.val\(\)\.beginsWith\('https:\/\/'\)/, `${label} photo address must be https`);
+    assert.match(rule, /data\.child\('photoURL'\)\.val\(\)/, `${label} keeps an older stored photo when that field is unchanged`);
+    assert.match(rule, /uid'\)\.val\(\)\.length <= 128/, `${label} uid stays within 128 characters`);
+    assert.match(rule, /station'\)\.val\(\)\.length <= 80/, `${label} station stays within 80 characters`);
+    assert.match(rule, /replyTo'\)\.child\('body'\)\.val\(\)\.length <= 120/, `${label} quote stays within 120 characters`);
+    assert.match(rule, /linkPreview/, `${label} link preview is limited to an operator or an unchanged card`);
+    assert.match(rule, /data\.child\('linkPreview'\)\.val\(\)/, `${label} keeps an unchanged link preview on a later edit`);
+}
+assert.match(postValidate, /postId'\)\.val\(\) === \$postId/, 'a post id must match its database key');
+assert.match(replyValidate, /replyId'\)\.val\(\) === \$replyId/, 'a reply id must match its database key');
 const dirty = publicPersonalUpdates('pta-pien', 'cp_1', {
     email: 'rider@example.com',
     deviceId: 'usr_old',

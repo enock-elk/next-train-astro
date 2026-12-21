@@ -472,6 +472,12 @@ function communityNameFor(acct) {
     return acct?.displayName || formatAccountDisplayName(acct?.email ? String(acct.email).split('@')[0] : 'Passenger');
 }
 
+/** Names written to a room stay within the same 80-character cap as Account. */
+function communitySendName(acct) {
+    const name = String(communityNameFor(acct) || 'Passenger').trim().slice(0, 80);
+    return name || 'Passenger';
+}
+
 function avatarInitial(name) {
     const ch = Array.from(String(name || '').trim())[0] || '';
     if (!ch || !/^[\p{L}\p{N}]$/u.test(ch)) return '';
@@ -1479,8 +1485,8 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
         replyTo: {
             postId: replyDraft.postId,
             ...(replyDraft.uid ? { uid: replyDraft.uid } : {}),
-            displayName: replyDraft.displayName,
-            body: replyDraft.body,
+            displayName: String(replyDraft.displayName || 'Passenger').slice(0, 80),
+            body: String(replyDraft.body || '').slice(0, 120),
         },
     } : {};
     const safety = text ? checkContentSafety(text) : { verdict: 'allow' };
@@ -1520,7 +1526,7 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
                     body: text,
                     category: 'general',
                     uid: acct.uid,
-                    displayName: communityNameFor(acct),
+                    displayName: communitySendName(acct),
                     photoURL: await publicCommuterPhoto(acct),
                     email: acct.email || null,
                     deviceId: getDeviceId(),
@@ -1549,7 +1555,7 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
         body: text,
         category: COMMUNITY_CATEGORIES[category] ? category : 'general',
         uid: acct.uid,
-        displayName: communityNameFor(acct),
+        displayName: communitySendName(acct),
         timestamp: Date.now(),
         hidden: false,
         replyCount: 0,
@@ -1758,7 +1764,7 @@ export async function submitCommunityReply(postId, body, routeId = $currentRoute
                     routeId,
                     body: text,
                     uid: acct.uid,
-                    displayName: communityNameFor(acct),
+                    displayName: communitySendName(acct),
                     deviceId: getDeviceId(),
                     timestamp: Date.now(),
                     hidden: false,
@@ -1781,7 +1787,7 @@ export async function submitCommunityReply(postId, body, routeId = $currentRoute
         routeId,
         body: text,
         uid: acct.uid,
-        displayName: communityNameFor(acct),
+        displayName: communitySendName(acct),
         timestamp: Date.now(),
         hidden: false,
         appVersion: APP_VERSION,

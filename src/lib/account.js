@@ -873,10 +873,14 @@ export async function ensureUserProfile(user, opts = {}) {
 
         const linkDevice = async (id) => {
             if (!id) return;
-            await window.firebaseDbUpdate(
-                window.firebaseDbRef(window.firebaseDb, `devices/${id}`),
-                { uid: user.uid, linkedAt: typeof mergedDeviceIds[id] === 'number' ? mergedDeviceIds[id] : now }
-            );
+            try {
+                await window.firebaseDbUpdate(
+                    window.firebaseDbRef(window.firebaseDb, `devices/${id}`),
+                    { uid: user.uid, linkedAt: typeof mergedDeviceIds[id] === 'number' ? mergedDeviceIds[id] : now }
+                );
+            } catch {
+                /* A device already owned by another account stays refused. The directory row still saves. */
+            }
         };
         await linkDevice(adopted || deviceId);
         if (deviceId && deviceId !== adopted) await linkDevice(deviceId);

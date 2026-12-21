@@ -51,6 +51,18 @@ assert.match(rules.devices.$deviceId.presence['.write'], /auth != null && newDat
 assert.match(rules.devices.$deviceId.presence['.validate'], /!newData\.hasChild\('email'\)/, 'a last open cannot store an email');
 assert.match(rules.devices.$deviceId.presence['.validate'], /appVersion/, 'a last open can store the app version');
 assert.doesNotMatch(rules.devices.$deviceId['.write'], /presence/, 'the device link itself stays closed to guests');
+assert.match(rules.devices.$deviceId['.write'], /!data\.child\('uid'\)\.exists\(\)/, 'a signed-in account can claim a device that has no owner yet');
+assert.match(rules.devices.$deviceId['.write'], /data\.child\('uid'\)\.val\(\) === auth\.uid/, 'a device already owned by this account can be updated');
+assert.match(rules.devices.$deviceId['.write'], /newData\.child\('uid'\)\.val\(\) === auth\.uid/, 'the claim must set the signed-in account');
+assert.match(rules.devices.$deviceId['.write'], /sign_in_provider != 'anonymous'/, 'a guest cannot claim a device');
+assert.doesNotMatch(rules.devices.$deviceId['.write'], /!data\.child\('uid'\)\.exists\(\) \|\| true/, 'a device owned by another account stays refused');
+const accountSrc = await readFile(new URL('../src/lib/account.js', import.meta.url), 'utf8');
+assert.match(accountSrc, /const linkDevice = async \(id\) => \{[\s\S]{0,420}catch \{/, 'a refused device link does not stop the account save');
+assert.match(accountSrc, /account_directory\/\$\{user\.uid\}[\s\S]{0,280}createdAt: existing\?\.createdAt \|\| accountCreatedAt/, 'the account directory write keeps createdAt');
+const opsDirectoryWrite = accountSrc.slice(accountSrc.indexOf('export async function pushSignedInOps'), accountSrc.indexOf('const PHONE_OPEN_MS'));
+assert.match(opsDirectoryWrite, /account_directory\/\$\{user\.uid\}/, 'a later account stamp updates the directory');
+assert.doesNotMatch(opsDirectoryWrite, /createdAt/, 'a later account stamp does not create a directory row without createdAt');
+assert.match(rules.account_directory.$uid['.validate'], /newData\.hasChild\('createdAt'\)/, 'a directory row cannot be created without createdAt');
 assert.equal(rules.inbox.$deviceId['.read'], true, 'inbox stays readable without a new auth gate so Messages on older shells still load');
 assert.match(rules.inbox.$deviceId.$messageId['.write'], /newData\.child\('from'\)\.val\(\) === data\.child\('from'\)\.val\(\)/, 'a feedback edit cannot change who sent it');
 assert.match(rules.reply_inbox.$authorUid['.read'], /auth\.uid === \$authorUid/, 'a reply notice is readable only by the post author');

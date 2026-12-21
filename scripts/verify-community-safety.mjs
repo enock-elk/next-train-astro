@@ -152,6 +152,9 @@ assert.match(community, /awardCommunityMarks\(/, 'a published community message 
 assert.match(workerSource, /sanitizeCommunityPhotoUrl/, 'worker allowlists community avatar URLs');
 assert.match(workerSource, /next-train-lab\.pages\.dev/, 'worker CORS is limited to Next Train lab previews');
 assert.doesNotMatch(workerSource, /host\.endsWith\('\.pages\.dev'\)/, 'worker CORS does not allow every pages.dev host');
+assert.match(community, /\$\{versionChip\}\$\{marksHtml\}/, 'the version chip is painted before the points badge');
+assert.doesNotMatch(community, /\$\{marksHtml\}\$\{versionChip\}/, 'the points badge does not push the version chip off the bubble');
+assert.match(readFileSync(new URL('../src/components/CommunityView.astro', import.meta.url), 'utf8'), /min-width: min\(100%, max-content\)/, 'a community name row keeps the version chip on a short bubble');
 assert.match(community, /community-sheet-delete/, 'a message can be deleted from the community tab');
 assert.match(community, /askCommunityDelete\(/, 'author and admin deletes ask before they remove a message');
 assert.match(community, /title: 'Delete this message\?'/, 'a passenger delete asks before it changes the bubble');

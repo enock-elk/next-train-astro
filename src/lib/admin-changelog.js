@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.21.2': [
+        'Community and reply worker deploys run on Node 22, which the pinned Wrangler requires. The community limits and script checks from the previous build are unchanged. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.21.1': [
         'A new community post or reply keeps the name within 80 characters, and a photo address must be https. A quote stays within the same short length the composer already uses. Only an operator can add a link card. An older stored name, photo, or card can stay when a later edit does not change that field. The service worker fetches the ad script and Clarity fresh, so a replaced file is not kept for a year. Leaflet and the timetable image library are checked against a fixed fingerprint before they run. No new database read. Deploy the database rules so the new community limits are live. No commuter What\'s New. forceShow stays false.',
     ],

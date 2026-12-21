@@ -1,6 +1,6 @@
 {
   "branch": "map-gold",
-  "frozenAt": "e056ea3c66a1aa41ae86e56d80db38e457765ff3",
+  "frozenAt": "570d703c244fc1a3bfc9ebe6e7aa7f799415649c",
   "version": "V9_09.20.11",
   "note": "Gold snapshot: the map page checks the pinned Leaflet script and stylesheet before they run. Rail geometry, station pins, the lines list, the map timetable fallback, and advert handling are unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
   "files": {

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.21.1': [
+        'A new community post or reply keeps the name within 80 characters, and a photo address must be https. A quote stays within the same short length the composer already uses. Only an operator can add a link card. An older stored name, photo, or card can stay when a later edit does not change that field. The service worker fetches the ad script and Clarity fresh, so a replaced file is not kept for a year. Leaflet and the timetable image library are checked against a fixed fingerprint before they run. No new database read. Deploy the database rules so the new community limits are live. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.18.6': [
         'Security still uses the same hourly edge buckets. A wrong purge key, a refused operator check, and a map file fetched from outside the site are counted on that same request. Six saves of one printed image, or four images of one route, are Watch, as well as a burst across routes. A commuter phone does not read the summary. No new database read. After a community index, a reaction notice, a phone-open stamp, or a planner log is refused, that phone stops repeating the request for the rest of the open. The launcher shortcuts are Home, Plan Trip, and Community, each with its own icon. The map shortcut is gone, and a leftover map link stays on the timetable while the map tab is hidden. Publish the telemetry, edge, and cache workers so the new counts are live. No commuter What\'s New. forceShow stays false.',
     ],

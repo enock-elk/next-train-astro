@@ -16,6 +16,14 @@ const fail = (msg) => failures.push(msg);
 const layout = readFileSync(join(ROOT, 'src/layouts/Layout.astro'), 'utf8');
 const ads = readFileSync(join(ROOT, 'src/lib/clever-ads.js'), 'utf8');
 const indexPage = readFileSync(join(ROOT, 'src/pages/index.astro'), 'utf8');
+const astroCfg = readFileSync(join(ROOT, 'astro.config.mjs'), 'utf8');
+const cleverNetworkOnlyAt = astroCfg.indexOf('cleverwebserver\\.com');
+const scriptCatchAllAt = astroCfg.indexOf("request.destination === 'script'");
+if (cleverNetworkOnlyAt < 0) fail('service worker must keep Clever requests on the network');
+if (scriptCatchAllAt < 0) fail('service worker script cache rule missing');
+if (cleverNetworkOnlyAt >= 0 && scriptCatchAllAt >= 0 && cleverNetworkOnlyAt > scriptCatchAllAt) {
+    fail('Clever NetworkOnly must be registered before the script cache, or Workbox caches the ad script');
+}
 if (!indexPage.includes('id="nt-ad-scroll-host"')) fail('homepage missing #nt-ad-scroll-host before the header');
 if (!/id="app-scroll"[\s\S]{0,180}id="nt-ad-scroll-host"/.test(indexPage)) {
     fail('#nt-ad-scroll-host must be the first child of #app-scroll');

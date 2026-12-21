@@ -214,6 +214,14 @@ export default defineConfig({
             },
           },
           {
+            // cleverwebserver must never be cached or ad impressions get swallowed
+            // and stop being billable. This rule must stay ahead of the script
+            // catch-all: Workbox uses the first match, and a cached ad script
+            // would keep running after the vendor replaced it.
+            urlPattern: /^https:\/\/(.*?firebaseio\.com|.*?workers\.dev|.*?clarity\.ms|.*?cleverwebserver\.com)\/.*/i,
+            handler: 'NetworkOnly',
+          },
+          {
             urlPattern: ({ request }) =>
               request.destination === 'script' || request.destination === 'style',
             handler: 'StaleWhileRevalidate',
@@ -230,12 +238,6 @@ export default defineConfig({
                 },
               }],
             },
-          },
-          {
-            // cleverwebserver must never be cached or ad impressions get swallowed
-            // and stop being billable.
-            urlPattern: /^https:\/\/(.*?firebaseio\.com|.*?workers\.dev|.*?clarity\.ms|.*?cleverwebserver\.com)\/.*/i,
-            handler: 'NetworkOnly',
           }
         ]
       },

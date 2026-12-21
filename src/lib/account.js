@@ -612,6 +612,7 @@ async function noteProviderCredential(cred) {
 
 function publishUser(user, extras = {}) {
     if (!user || user.isAnonymous) {
+        emailVerifyBootUid = '';
         $account.set({
             status: 'guest',
             uid: null,
@@ -1018,6 +1019,7 @@ export async function initAccount() {
             } catch { /* keep the query */ }
         }
         publishUser(user);
+        scheduleVerifyRefresh(user);
         import('./operator-badge.js').then((m) => {
             m.watchOperatorMessageBadge();
             return m.syncOperatorMessageBadge();
@@ -1072,6 +1074,8 @@ const EMAIL_VERIFY_PENDING_KEY = 'ntEmailVerifyPending';
 let emailVerifiedToastShown = false;
 let emailVerifiedToastWaiting = false;
 let sawUnverifiedEmail = false;
+let emailVerifyBootUid = '';
+let emailVerifyRefreshInFlight = null;
 
 function verifyStores() {
     if (typeof window === 'undefined') return [];
@@ -1133,22 +1137,51 @@ function syncEmailVerifyCard(state) {
     if (!needs && state?.emailVerified && (wasOpen || sawUnverifiedEmail || hasVerifyPending(state.uid))) {
         celebrateEmailVerified();
     }
+    if (!needs && wasOpen && getAccountPane() === 'profile') requestCloseAccountPane();
+}
+
+/**
+ * A phone can report focus before it reports the page as visible.
+ * The reload still runs. The toast waits until the page is visible.
+ */
+export function emailVerifyCheckPlan({ visibilityState = 'visible', needsVerify = false, toastShown = false, toastWaiting = false } = {}) {
+    return {
+        celebrate: visibilityState !== 'hidden' && !!toastWaiting && !toastShown,
+        reload: !!needsVerify && !toastShown,
+    };
 }
 
 function watchEmailVerifyOnFocus() {
     if (typeof document === 'undefined' || window.__ntEmailVerifyWatch) return;
     window.__ntEmailVerifyWatch = true;
-    const check = async () => {
-        if (document.visibilityState === 'hidden') return;
-        if (emailVerifiedToastWaiting) celebrateEmailVerified();
-        if (emailVerifiedToastShown || !accountNeedsEmailVerify()) return;
-        try {
-            await refreshVerifiedSession();
-        } catch { /* the verify card stays until the inbox confirms it */ }
+    const check = () => {
+        const plan = emailVerifyCheckPlan({
+            visibilityState: document.visibilityState,
+            needsVerify: accountNeedsEmailVerify(),
+            toastShown: emailVerifiedToastShown,
+            toastWaiting: emailVerifiedToastWaiting,
+        });
+        if (plan.celebrate) celebrateEmailVerified();
+        if (!plan.reload) return;
+        refreshVerifiedSession().catch(() => {});
     };
-    document.addEventListener('visibilitychange', check);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') return;
+        check();
+    });
     window.addEventListener('focus', check);
     window.addEventListener('pageshow', check);
+}
+
+/** One reload after sign-in. A later return to the app checks again. */
+function scheduleVerifyRefresh(user) {
+    if (!user || user.isAnonymous || user.emailVerified) return;
+    const provider = user.providerData?.find?.((row) => row?.providerId)?.providerId || '';
+    if (provider && provider !== 'password') return;
+    if (!user.email) return;
+    if (emailVerifyBootUid === user.uid) return;
+    emailVerifyBootUid = user.uid;
+    refreshVerifiedSession().catch(() => {});
 }
 
 function passwordMeetsNewAccountRule(password) {
@@ -1974,11 +2007,21 @@ async function sendVerificationEmail(user) {
 }
 
 async function refreshVerifiedSession() {
-    const user = window.firebaseAuth?.currentUser;
-    if (!user || user.isAnonymous || typeof user.reload !== 'function') return false;
-    await user.reload();
-    publishUser(window.firebaseAuth.currentUser);
-    return !!window.firebaseAuth.currentUser?.emailVerified;
+    if (emailVerifyRefreshInFlight) return emailVerifyRefreshInFlight;
+    const run = (async () => {
+        const user = window.firebaseAuth?.currentUser;
+        if (!user || user.isAnonymous || typeof user.reload !== 'function') return false;
+        await user.reload();
+        const current = window.firebaseAuth.currentUser;
+        if (current) publishUser(current);
+        return !!current?.emailVerified;
+    })();
+    emailVerifyRefreshInFlight = run;
+    try {
+        return await run;
+    } finally {
+        if (emailVerifyRefreshInFlight === run) emailVerifyRefreshInFlight = null;
+    }
 }
 
 export function closeAccountModal() {

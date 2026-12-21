@@ -85,6 +85,15 @@ ok(action.includes('If this link already verified your email'), 'a used link sen
 ok(account.includes('function celebrateEmailVerified'), 'a successful verify confirms with a toast');
 ok(account.includes("showToast('Email verified', 'success', 4000, '', { force: true })"), 'the confirmation toast is not dropped by the toast cooldown');
 ok(account.includes('emailVerifiedToastWaiting'), 'the confirmation waits until the app is on screen');
+ok(account.includes('function scheduleVerifyRefresh'), 'a new password account reloads once so a finished inbox can close the card');
+ok(account.includes('requestCloseAccountPane()'), 'a confirmed email leaves the verify screen');
+const { emailVerifyCheckPlan } = await import('../src/lib/account.js');
+const hiddenReturn = emailVerifyCheckPlan({ visibilityState: 'hidden', needsVerify: true, toastShown: false, toastWaiting: true });
+ok(hiddenReturn.reload === true && hiddenReturn.celebrate === false, 'coming back still reloads while the phone says the page is hidden');
+const visibleDone = emailVerifyCheckPlan({ visibilityState: 'visible', needsVerify: false, toastShown: false, toastWaiting: true });
+ok(visibleDone.celebrate === true && visibleDone.reload === false, 'the confirmation toast shows once the page is visible');
+const already = emailVerifyCheckPlan({ visibilityState: 'visible', needsVerify: true, toastShown: true, toastWaiting: false });
+ok(already.reload === false && already.celebrate === false, 'a shown confirmation does not reload again');
 ok(account.includes('ntEmailVerifyPending'), 'a return after the app was closed can still confirm verification');
 ok(account.includes('Hiding the card does not use the link'), 'dismissing the verify card is not treated as using the link');
 

@@ -449,8 +449,8 @@ if (!gridPathSa.includes('d=sa') || gridPathSa.includes('dir=')) {
   if (!festivePage.includes('documents/wc-festive-14-dec-2026-10-jan-2027.pdf')) {
     fail('festive page must link the Cape Town sheet');
   }
-  if (!festivePage.includes('Gauteng, Durban, and East London do not have a festive sheet yet')) {
-    fail('festive page must leave the other regions unconfirmed');
+  if (!festivePage.includes('Gauteng, Durban, and East London festive times are on the usual weekday and Saturday sheets')) {
+    fail('festive page must say the other regions use the usual sheets');
   }
   if (!festivePage.includes('December 2026 to January 2027')) {
     fail('festive page must name December 2026 to January 2027');

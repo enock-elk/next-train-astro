@@ -10,6 +10,15 @@
       "special_event": { ".read": true },
       "schedule_override": { ".read": true },
       "route_sheets": { ".read": true },
+      "festive": {
+        ".read": true,
+        ".validate": "!newData.exists() || (newData.hasChildren(['updatedAt', 'regions']) && newData.child('updatedAt').isNumber() && newData.child('regions').hasChildren())",
+        "regions": {
+          "$region": {
+            ".validate": "($region === 'GP' || $region === 'WC' || $region === 'KZN' || $region === 'EC') && newData.hasChild('banner') && (newData.child('banner').val() === 'off' || newData.child('banner').val() === 'unconfirmed' || newData.child('banner').val() === 'sheet')"
+          }
+        }
+      },
       "community_champions": { ".read": true },
       "features": { ".read": true },
       "feature_grants": { ".read": true },

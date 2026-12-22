@@ -1,5 +1,9 @@
 # Changelog
 
+## V11_12.22.2
+
+- Trip Planner no longer says the festive timetable is unconfirmed.
+
 ## V11_12.22.1
 
 - A line with a Sunday timetable shows those trains on the board.

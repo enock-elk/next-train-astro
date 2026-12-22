@@ -29,6 +29,7 @@ import { saturdayNoServiceCopy, buildSaturdayAdvisoryCopy, stationDisplayName } 
 import { buildPlannerShareUrl, buildRouteShareUrl, parsePlannerDeepLink, stripShareParamsFromUrl, compactTime, isSeoAppHandoff } from './share-links.js';
 import { consumeShareDeeplinkSnapshot, peekShareDeeplinkSnapshot, armSlowDeeplinkToast, lockShareBoot } from './deeplink.js';
 import { ensureRoutePinnedForRegion, loadAllSchedules } from './logic.js';
+import { festiveBannerMode, onFestiveNoticeChange } from './festive-notice.js';
 import { showToast, switchTab, triggerHaptic, openSmoothModal, closeSmoothModal, unlockBackgroundScroll } from './ui.js';
 import {
     logRoutingFail,
@@ -6151,14 +6152,22 @@ function plannerQueryIsoDate() {
     return isoFromDate(new Date());
 }
 
+function tripFestiveRegion(trip) {
+    const route = collectTripRoutes(trip).find((item) => item?.region);
+    return route?.region || $userRegion.get() || 'GP';
+}
+
 function buildFestiveScheduleNotice(trip) {
     const query = plannerQueryIsoDate();
     const presented = query ? shiftIsoDate(query, Number(trip?.dayOffset) || 0) : '';
-    const westernCape = tripIsWesternCape(trip);
-    const inWc = westernCape && (isoInWcFestiveWindow(query) || isoInWcFestiveWindow(presented));
-    const inOther = !westernCape && (isoInFestiveWindow(query) || isoInFestiveWindow(presented));
-    if (!inWc && !inOther) return '';
-    if (inWc) {
+    const region = tripFestiveRegion(trip);
+    const mode = festiveBannerMode(region);
+    if (mode === 'off') return '';
+    const inWindow = mode === 'sheet'
+        ? (isoInWcFestiveWindow(query) || isoInWcFestiveWindow(presented))
+        : (isoInFestiveWindow(query) || isoInFestiveWindow(presented));
+    if (!inWindow) return '';
+    if (mode === 'sheet') {
         const page = withBase('festive-season.html');
         return buildPlannerNotice({
             tone: 'schedule',
@@ -6172,10 +6181,18 @@ function buildFestiveScheduleNotice(trip) {
         tone: 'schedule',
         title: 'Festive schedule not confirmed',
         bodyHtml: `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">This is not the confirmed festive timetable.</p>
-            <p>Gauteng, Durban, and East London do not have a festive sheet yet. The trip below still uses the schedule on file.</p>`,
+            <p>This region does not have a festive sheet yet. The trip below still uses the schedule on file.</p>`,
         icon: 'calendar',
     });
 }
+
+onFestiveNoticeChange(() => {
+    const container = document.getElementById('planner-results-list');
+    if (!container || !currentTripOptions?.length) return;
+    const selected = container.querySelector('[data-trip-index].is-on, [aria-selected="true"]');
+    const index = Number(selected?.getAttribute('data-trip-index') || 0) || 0;
+    renderTripResult(container, currentTripOptions, index);
+});
 
 export function renderTripResult(container, trips, selectedIndex = 0, isPartial = false) {
     const selectedTrip = trips[selectedIndex];

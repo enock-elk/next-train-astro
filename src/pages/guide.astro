@@ -30,13 +30,13 @@ const fareRows = [
 });
 
 const holidayFaqText =
-    "Metrorail generally does not operate train services on Sundays. Public holidays are not always the same as Saturday. In Gauteng, KZN, and Eastern Cape, some holidays follow a Saturday/holiday timetable; others (such as Christmas Day or National Women's Day in 2026) have no service. Western Cape public holidays may use a Public Holiday sheet or the Saturday timetable. PRASA announces which. Check Next Train: https://nexttrain.co.za/regions/western-cape-public-holidays.html. A few routes, including Hercules / Koedoespoort and Eastern Cape, also have no Saturday service. December is different again: most regions use a dedicated scaled-down festive timetable, not the usual weekday, Saturday, or public holiday sheet. Western Cape has a scaled-down sheet from 14 December 2026 to 10 January 2027 at https://nexttrain.co.za/festive-season.html. Gauteng, Durban, and East London do not have that sheet yet. The home board and Trip Planner apply the correct 2026 holiday and route rules for the day you are viewing, including Pick a date in the planner.";
+    "Metrorail generally does not operate train services on Sundays. Public holidays are not always the same as Saturday. In Gauteng, KZN, and Eastern Cape, some holidays follow a Saturday/holiday timetable; others (such as Christmas Day or National Women's Day in 2026) have no service. Western Cape public holidays may use a Public Holiday sheet or the Saturday timetable. PRASA announces which. Check Next Train: https://nexttrain.co.za/regions/western-cape-public-holidays.html. A few routes, including Hercules / Koedoespoort and Eastern Cape, also have no Saturday service. December is different again. Western Cape has a scaled-down sheet from 14 December 2026 to 10 January 2027 at https://nexttrain.co.za/festive-season.html. Gauteng, Durban, and East London festive times are on the usual weekday and Saturday sheets. The home board and Trip Planner apply the correct 2026 holiday and route rules for the day you are viewing, including Pick a date in the planner.";
 
 const monthlyTicketFaqText =
     "A monthly ticket bought during the month, for example on the 5th, is valid only for that calendar month. It does not last for the next 30 days. Monthly tickets for the current month stay on sale until about the 10th of that month.";
 
 const festiveFaqText =
-    "December schedules are not the usual weekday, Saturday, or public holiday sheets. Western Cape has a scaled-down timetable from 14 December 2026 to 10 January 2027. The sheet is at https://nexttrain.co.za/festive-season.html. Gauteng, Durban, and East London do not have a festive sheet yet. The times on each route page stay the published weekday, Saturday, and public holiday sheets.";
+    "Western Cape has a scaled-down timetable from 14 December 2026 to 10 January 2027. The sheet is at https://nexttrain.co.za/festive-season.html. Gauteng, Durban, and East London festive times are on the usual weekday and Saturday sheets. The times on each route page are the sheets on file.";
 
 const communityFaqText =
     "Next Train has a Community tab. On your route you can ask a question, answer one, and see what other people are reporting. Open Next Train, pick your route, then tap Community. No account is required to read. Signing in lets you post.";
@@ -638,8 +638,8 @@ const iconTrain = `<svg fill="none" stroke="currentColor" stroke-width="1.8" vie
                             <svg class="w-5 h-5 text-gray-400 transform transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                         </summary>
                         <div class="p-4 pt-1 border-t border-gray-200 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-                            <p>December schedules are <strong>not</strong> the usual weekday, Saturday, or public holiday sheets. Most regions have a dedicated <strong>scaled-down timetable</strong> for the festive season.</p>
-                            <p class="mt-2">Western Cape has a scaled-down sheet from <strong>14 December 2026 to 10 January 2027</strong>. It is on the <a href={withBase(FESTIVE_SEASON_PATH)} class="text-blue-600 dark:text-blue-400 underline">festive season timetable</a>. Gauteng, Durban, and East London do not have a festive sheet yet. The times on each route page stay the published weekday, Saturday, and public holiday sheets.</p>
+                            <p>Western Cape has a dedicated <strong>scaled-down timetable</strong> for the festive season. Gauteng, Durban, and East London festive times are on the usual weekday and Saturday sheets.</p>
+                            <p class="mt-2">Western Cape has a scaled-down sheet from <strong>14 December 2026 to 10 January 2027</strong>. It is on the <a href={withBase(FESTIVE_SEASON_PATH)} class="text-blue-600 dark:text-blue-400 underline">festive season timetable</a>. The times on each route page are the sheets on file.</p>
                         </div>
                     </details>
 

@@ -1,7 +1,7 @@
 ---
 /**
  * Festive-season page. Western Cape has a scaled-down sheet for 14 Dec 2026 to 10 Jan 2027.
- * Do not print those clocks here. Other regions are still unconfirmed.
+ * Do not print those clocks here. Other regions use the usual weekday and Saturday sheets.
  */
 import ContentLayout from '../layouts/ContentLayout.astro';
 import SeoPageHeader from '../components/SeoPageHeader.astro';
@@ -17,7 +17,7 @@ import {
 } from '../lib/seo-routes.js';
 
 const title = 'Metrorail festive season timetable December 2026 | Next Train';
-const description = 'Western Cape festive timetable, 14 December 2026 to 10 January 2027. Gauteng, Durban and East London scaled-down times are not out yet.';
+const description = 'Western Cape festive timetable, 14 December 2026 to 10 January 2027. Gauteng, Durban and East London festive times are on the usual sheets.';
 const festivePdf = withBase('documents/wc-festive-14-dec-2026-10-jan-2027.pdf');
 const canonicalPath = `/${FESTIVE_SEASON_PATH}`;
 const regions = listSeoRegions();
@@ -35,7 +35,7 @@ const jsonLd = {
       name: 'Has PRASA released the December 2026 scaled-down Metrorail timetable?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Western Cape has a scaled-down timetable from 14 December 2026 to 10 January 2027. The sheet is on this page. Gauteng, Durban, and East London do not have a festive sheet yet. Next Train will add those times when PRASA releases them. The clocks on the route pages stay the weekday, Saturday, and public holiday sheets.',
+        text: 'Western Cape has a scaled-down timetable from 14 December 2026 to 10 January 2027. The sheet is on this page. Gauteng, Durban, and East London festive times are on the usual weekday and Saturday sheets. A dedicated scaled-down sheet for those regions can come later.',
       },
     },
     {
@@ -43,7 +43,7 @@ const jsonLd = {
       name: 'Where can I ask about Christmas and New Year trains?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Open Next Train and use the Community tab. On your route you can ask a question, answer one, and see what other people are reporting while the festive timetable is still unconfirmed.',
+        text: 'Open Next Train and use the Community tab. On your route you can ask a question, answer one, and see what other people are reporting.',
       },
     },
   ],
@@ -76,8 +76,8 @@ const jsonLd = {
       <p class="mt-3 text-base text-slate-600 dark:text-slate-300 leading-relaxed">
         Western Cape has a scaled-down timetable from 14 December 2026 to 10 January 2027.
         It covers the Cape Town corridors on that sheet, on weekdays and on Saturday.
-        Gauteng, Durban, and East London do not have a festive sheet yet.
-        Until those arrive, the route pages below show the published weekday, Saturday, and public holiday sheets.
+        Gauteng, Durban, and East London festive times are on the usual weekday and Saturday sheets.
+        The route pages below show those sheets.
       </p>
       <p class="mt-4">
         <a href={festivePdf} class="inline-flex items-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700">Open the Cape Town festive sheet</a>

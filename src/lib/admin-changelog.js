@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.22.2': [
+        'Dev Hub Holiday Notices has a Festive notice control. Each region can be Off, Not confirmed, or, for Western Cape, Cape Town sheet. Gauteng, KZN, and Eastern Cape start Off, because those festive times are on the usual weekday and Saturday sheets. Western Cape starts on the Cape Town sheet notice. A phone reads config/festive once when the app opens, and again at most every 3 minutes while it is visible. No short timer. Deploy firebase-database.rules.json so the new row can be read and saved. Commuter What\'s New says the unconfirmed festive banner is gone. forceShow stays false.',
+    ],
     'V11_12.22.1': [
         'A line with Sunday times uses that sheet on the board, in the timetable day list, and in Trip Planner. Western Cape already has Sunday times for Cape Town to Strand, Cape Town to Kraaifontein, and Cape Town to Eerste River, effective 14 December 2026. Any other line is included the same way once its Sunday tab has times. A weekday that is marked no service stays no service. The Sunday columns are already in the regional schedule file, so this is not a new download and not a new timer. Commuter What\'s New lists the Sunday sheet. forceShow stays false.',
     ],

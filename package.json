@@ -1,7 +1,7 @@
 {
   "name": "next-train-2.0",
   "type": "module",
-  "version": "11.12.22.1",
+  "version": "11.12.22.2",
   "scripts": {
     "dev": "astro dev",
     "prebuild": "node scripts/fetch-live-schedules-for-seo.mjs && node scripts/generate-sitemap.mjs",
@@ -41,6 +41,7 @@
     "verify:deeplink": "node scripts/verify-deeplink-launch.mjs",
     "verify:clever-ads": "node scripts/verify-clever-ads.mjs",
     "verify:planner-saturday": "node scripts/verify-planner-saturday.mjs",
+    "verify:festive-notice": "node scripts/verify-festive-notice.mjs",
     "verify:planner-days": "node scripts/verify-planner-day-bans.mjs",
     "verify:map-hops": "node scripts/verify-map-hops.mjs",
     "verify:route-seo": "node scripts/verify-route-seo.mjs",

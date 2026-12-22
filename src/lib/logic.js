@@ -50,6 +50,7 @@ import {
     routeSheetNote,
     sundaySheetAsOf,
 } from './route-sheets.js';
+import { fetchFestiveNotice } from './festive-notice.js';
 import { applyMapStationOverrides, fetchMapStationOverrides, readSavedMapStations } from './map-overrides.js';
 import { canonicalStationPin } from './station-pins.js';
 
@@ -1983,6 +1984,7 @@ async function loadAllSchedulesInner(force = false) {
                 fetchSpecialEventConfig(force),
                 fetchScheduleOverride(false),
                 fetchRouteSheets(false),
+                fetchFestiveNotice(false),
             ]);
             if (dropBurstIfInterrupted()) return;
 
@@ -3114,6 +3116,7 @@ if (typeof window !== 'undefined') {
     window.fetchGridOrderConfig = fetchGridOrderConfig;
     window.fetchScheduleOverride = fetchScheduleOverride;
     window.fetchRouteSheets = fetchRouteSheets;
+    window.fetchFestiveNotice = fetchFestiveNotice;
     window.updateTime = updateTime;
     window.probeReachability = probeReachability;
     window.ensureReachabilityProbed = ensureReachabilityProbed;

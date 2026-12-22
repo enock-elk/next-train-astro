@@ -17046,6 +17046,10 @@ const Admin = {
             title: 'Force schedule type',
             body: 'Override the live timetable per region. Commuters boot normally, then see your message and switch. A message is required whenever a region is Active. Optional dates limit the force to those calendar days only. Leave dates empty to keep it on until you deactivate. Dates that have already passed are dropped, and a force whose dates are all in the past turns off.',
         },
+        'festive-notice': {
+            title: 'Festive notice',
+            body: 'Choose the Trip Planner banner for each region. Off shows no banner. Not confirmed shows the festive warning while the festive dates are on. Cape Town sheet is the Western Cape notice. Festive times on the usual weekday and Saturday sheets stay as they are.',
+        },
         'mq-chats': {
             title: 'Group chats',
             body: 'Routes are ordered by their latest published post, reply, or held item. Open a route to view its conversation and mark it seen for your operator account.',
@@ -32632,6 +32636,17 @@ const Admin = {
                         <button type="button" id="sched-override-save" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm focus:outline-none">Save schedule overrides</button>
                     </div>
                 </div>
+                <div class="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                    <button type="button" id="festive-notice-header" class="w-full px-3 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white flex items-center justify-between focus:outline-none">
+                        <span>Festive notice</span>
+                        <svg id="festive-notice-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="festive-notice-body" class="hidden px-3 pb-3 space-y-3">
+                        <div class="flex justify-end">${Admin.infoButton('festive-notice')}</div>
+                        <div id="festive-notice-regions" class="space-y-3"></div>
+                        <button type="button" id="festive-notice-save" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm focus:outline-none">Save festive notice</button>
+                    </div>
+                </div>
             </div>
         `;
 
@@ -33671,6 +33686,90 @@ const Admin = {
         const schedOverrideRegions = document.getElementById('sched-override-regions');
         const schedOverrideSave = document.getElementById('sched-override-save');
         const SCHED_OVERRIDE_REGIONS = ['GP', 'WC', 'KZN', 'EC'];
+        const festiveNoticeHeader = document.getElementById('festive-notice-header');
+        const festiveNoticeBody = document.getElementById('festive-notice-body');
+        const festiveNoticeChevron = document.getElementById('festive-notice-chevron');
+        const festiveNoticeRegions = document.getElementById('festive-notice-regions');
+        const festiveNoticeSave = document.getElementById('festive-notice-save');
+        const FESTIVE_REGION_LABEL = { GP: 'Gauteng', WC: 'Western Cape', KZN: 'KZN', EC: 'Eastern Cape' };
+        const festiveDefaultBanner = (code) => (code === 'WC' ? 'sheet' : 'off');
+        let festiveDraft = {};
+        const paintFestiveNotice = () => {
+            if (!festiveNoticeRegions) return;
+            festiveNoticeRegions.innerHTML = SCHED_OVERRIDE_REGIONS.map((code) => {
+                const banner = festiveDraft[code] || festiveDefaultBanner(code);
+                const options = [
+                    ['off', 'Off'],
+                    ['unconfirmed', 'Not confirmed'],
+                    ['sheet', 'Cape Town sheet'],
+                ].filter(([value]) => code === 'WC' || value !== 'sheet');
+                return `<label class="block text-xs font-semibold text-gray-600 dark:text-gray-300">${FESTIVE_REGION_LABEL[code]}
+                    <select data-festive-region="${code}" class="mt-1 w-full h-11 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-white">
+                        ${options.map(([value, label]) => `<option value="${value}"${value === banner ? ' selected' : ''}>${label}</option>`).join('')}
+                    </select>
+                </label>`;
+            }).join('');
+        };
+        const loadFestiveNotice = async () => {
+            try {
+                const endpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+                const res = await fetch(`${endpoint}config/festive.json`);
+                const data = res.ok ? await res.json() : null;
+                festiveDraft = {};
+                SCHED_OVERRIDE_REGIONS.forEach((code) => {
+                    const saved = data?.regions?.[code]?.banner;
+                    festiveDraft[code] = (saved === 'off' || saved === 'unconfirmed' || saved === 'sheet') ? saved : festiveDefaultBanner(code);
+                    if (code !== 'WC' && festiveDraft[code] === 'sheet') festiveDraft[code] = 'off';
+                });
+            } catch {
+                SCHED_OVERRIDE_REGIONS.forEach((code) => { festiveDraft[code] = festiveDefaultBanner(code); });
+            }
+            paintFestiveNotice();
+        };
+        if (festiveNoticeHeader && festiveNoticeBody) {
+            festiveNoticeHeader.onclick = () => {
+                const open = festiveNoticeBody.classList.toggle('hidden') === false;
+                festiveNoticeChevron?.classList.toggle('-rotate-90', !open);
+                if (open) loadFestiveNotice();
+            };
+        }
+        if (festiveNoticeSave) {
+            festiveNoticeSave.onclick = async () => {
+                festiveNoticeRegions?.querySelectorAll('[data-festive-region]').forEach((sel) => {
+                    festiveDraft[sel.getAttribute('data-festive-region')] = sel.value;
+                });
+                const secret = await Admin.getAuthKey();
+                if (!secret) {
+                    if (typeof showToast === 'function') showToast('Authentication required', 'error');
+                    return;
+                }
+                const regions = {};
+                SCHED_OVERRIDE_REGIONS.forEach((code) => {
+                    let banner = festiveDraft[code] || festiveDefaultBanner(code);
+                    if (code !== 'WC' && banner === 'sheet') banner = 'off';
+                    regions[code] = { banner };
+                });
+                festiveNoticeSave.disabled = true;
+                festiveNoticeSave.textContent = 'Saving...';
+                try {
+                    const endpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+                    const res = await window.guardianFetch(`${endpoint}config/festive.json?auth=${secret}`, {
+                        method: 'PUT',
+                        body: JSON.stringify({ updatedAt: Date.now(), regions }),
+                    }, 10000);
+                    if (!res.ok) throw new Error('Save failed');
+                    if (typeof showToast === 'function') showToast('Festive notice saved', 'success');
+                    if (typeof window.fetchFestiveNotice === 'function') {
+                        try { await window.fetchFestiveNotice(true); } catch { /* ignore */ }
+                    }
+                } catch {
+                    if (typeof showToast === 'function') showToast('Failed to save festive notice', 'error');
+                } finally {
+                    festiveNoticeSave.disabled = false;
+                    festiveNoticeSave.textContent = 'Save festive notice';
+                }
+            };
+        }
         const championsHeader = document.getElementById('champions-header');
         const championsBody = document.getElementById('champions-body');
         const championsChevron = document.getElementById('champions-chevron');

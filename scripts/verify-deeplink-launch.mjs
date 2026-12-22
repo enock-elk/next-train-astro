@@ -5,7 +5,8 @@
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseShareIntent, isSocialCrawler, parseLiveTrainImagePath } from '../workers/nexttrain-og/src/parse.js';
+import { parseShareIntent, isSocialCrawler, parseLiveTrainImagePath, parseAlertCollagePath } from '../workers/nexttrain-og/src/parse.js';
+import { alertCollagePlan, buildAlertCollageSvg } from '../workers/nexttrain-og/src/og-collage-svg.js';
 import { buildAppDeepLink, buildOgShareLink, buildPlannerOgMeta } from '../workers/nexttrain-og/src/og-html.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -150,6 +151,14 @@ ok(ogIndex.includes('isOgSharePath') && ogIndex.includes('parseLiveSharePath'), 
 ok(ogIndex.includes('private, no-store'), 'OG HTML is not CDN-cached (live vs timetable UA mix)');
 ok(ogIndex.includes('node.displayName'), 'community OG title uses who posted');
 ok(ogIndex.includes('pickedImage'), 'alert OG can pick one attached photo');
+ok(ogIndex.includes('/og/alert/') && ogIndex.includes('alertCollagePng'), 'a notice share with several pictures uses the collage PNG');
+const collagePath = parseAlertCollagePath('/og/alert/all_KZN/1797919034747.png');
+ok(collagePath && collagePath.source === 'all_KZN' && collagePath.id === '1797919034747', 'worker reads /og/alert/{source}/{id}.png');
+ok(alertCollagePlan(3).layout === 'triple' && alertCollagePlan(9).extra === 5, 'collage plan matches the in-app album');
+const tripleSvg = buildAlertCollageSvg(['data:image/png;base64,aa', 'data:image/png;base64,bb', 'data:image/png;base64,cc']);
+ok(tripleSvg.includes('width="1200"') && tripleSvg.includes('height="1200"'), 'three pictures paint a square collage');
+const moreSvg = buildAlertCollageSvg(['a', 'b', 'c', 'd'], 5);
+ok(moreSvg.includes('>+5<'), 'a collage of more than four pictures marks the hidden count');
 
 const ghosts = readFileSync(join(ROOT, 'src/lib/train-ghosts.js'), 'utf8');
 const termFn = ghosts.slice(ghosts.indexOf('export function trainTerminusName'), ghosts.indexOf('export function trainGoingLabel'));

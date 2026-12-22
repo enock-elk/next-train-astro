@@ -11,10 +11,11 @@
  * goes to the zone origin and does not re-enter this Worker.
  */
 import catalog from './catalog.json';
-import { isSocialCrawler, parseShareIntent, parseLiveSharePath, parseLiveTrainImagePath, parseAlertSharePath, parseCommunitySharePath, dayLabel, stationLabel, decodeDay } from './parse.js';
+import { isSocialCrawler, parseShareIntent, parseLiveSharePath, parseLiveTrainImagePath, parseAlertSharePath, parseAlertCollagePath, parseCommunitySharePath, dayLabel, stationLabel, decodeDay } from './parse.js';
 import { buildRouteOgMeta, buildPlannerOgMeta, buildLiveTrainOgMeta, buildContentOgMeta, renderOgHtml, buildAppDeepLink } from './og-html.js';
 import { extractGridPreview, loadRegionDb, loadRegionGridOrder } from './schedule.js';
 import { timetablePng, plannerPng, liveTrainPng, buildTimetableSvg, buildPlannerSvg, buildLiveTrainSvg } from './og-images.js';
+import { alertCollagePng } from './og-collage.js';
 
 function siteBase(env, requestUrl) {
   return String(env.PUBLIC_SITE || `${requestUrl.protocol}//${requestUrl.host}`).replace(/\/$/, '');
@@ -125,14 +126,28 @@ async function loadContentPreview(env, intent) {
     }
     const title = plainBits(node.title, 80) || 'Service update';
     const description = plainBits(node.message || node.text, 180) || 'Open this update in Next Train.';
-    const image = pickedImage(node, site, intent.photo);
     const photo = Number(intent.photo) || 0;
+    const images = previewImages(node, site);
     const photoNote = photo >= 1 ? `Photo ${photo}` : '';
+    let image = pickedImage(node, site, intent.photo);
+    let imageType = image?.imageType || 'image/png';
+    let imageWidth = '';
+    let imageHeight = '';
+    if (photo < 1 && images.length >= 2) {
+      const collage = new URL(`/og/alert/${encodeURIComponent(source)}/${encodeURIComponent(intent.id)}.png`, site);
+      collage.searchParams.set('v', 'wa13');
+      image = { href: collage.toString() };
+      imageType = 'image/png';
+      imageWidth = 1200;
+      imageHeight = images.length === 2 ? 596 : 1200;
+    }
     return {
       title,
       description: photoNote && description ? `${photoNote}. ${description}` : (photoNote || description),
       image: image?.href || '',
-      imageType: image?.imageType || 'image/png',
+      imageType,
+      imageWidth,
+      imageHeight,
     };
   }
   const node = await readRtdb(env, `route_community/${encodeURIComponent(intent.routeId)}/posts/${encodeURIComponent(intent.postId)}`);
@@ -244,6 +259,28 @@ async function handleOgPlan(url, env) {
     console.error('Planner PNG failed, SVG fallback', e.message || e);
     return svgResponse(buildPlannerSvg(opts));
   }
+}
+
+async function handleOgAlertCollage(intent, env, url) {
+  const site = siteBase(env, url);
+  const node = await readRtdb(env, `notices/${encodeURIComponent(intent.source)}/${encodeURIComponent(intent.id)}`);
+  const exp = Number(node?.expiresAt || 0);
+  if (!node || typeof node !== 'object' || node.deleted || node.hidden || (exp && exp <= Date.now())) {
+    return new Response('Alert preview unavailable', { status: 404 });
+  }
+  const images = previewImages(node, site);
+  if (images.length < 2) {
+    const first = images[0]?.href;
+    if (first) return Response.redirect(first, 302);
+    return new Response('Alert preview unavailable', { status: 404 });
+  }
+  try {
+    const png = await alertCollagePng(images.map((image) => image.href));
+    if (png) return pngResponse(png, 120);
+  } catch (e) {
+    console.error('Alert collage failed', e && e.message || e);
+  }
+  return Response.redirect(images[0].href, 302);
 }
 
 async function handleOgLive(url) {
@@ -362,6 +399,8 @@ async function handleFetch(request, env, ctx) {
       if (url.pathname.endsWith('.svg')) url.searchParams.set('format', 'svg');
       return handleOgLive(url);
     }
+    const collagePath = parseAlertCollagePath(url.pathname);
+    if (collagePath) return handleOgAlertCollage(collagePath, env, url);
 
     // Share links: crawlers get OG HTML. Humans (Facebook/Instagram IAB included)
     // get one HTTP 302 to /?rt=… — JS location.replace in IAB is often stolen by

@@ -16,6 +16,7 @@ import {
     hoistAlertImagesFromHtml,
     layoutAlertPost,
     alertPosterGridPlan,
+    alertPosterGridClass,
     legacyInstalledAlertImages,
     messageWithLegacyAlertImages,
     noticeForInstalledPhones,
@@ -236,8 +237,13 @@ const now = 1_700_000_000_000;
     assert(eight.shown === 4 && eight.extra === 4 && eight.moreOn === 3, 'eight pictures show four tiles and +4');
     const four = alertPosterGridPlan(4);
     assert(four.shown === 4 && four.extra === 0 && four.moreOn === -1, 'four pictures have no more count');
+    const three = alertPosterGridPlan(3);
+    assert(three.shown === 3 && three.layout === 'triple' && three.extra === 0, 'three pictures use the WhatsApp triple album');
+    assert(alertPosterGridClass(1) === 'grid grid-cols-1', 'one picture stays full width');
+    assert(alertPosterGridClass(3).includes('grid-cols-2'), 'three pictures still use two columns, with the last tile across');
     const channelJs = readFileSync(new URL('../src/lib/alerts-channel.js', import.meta.url), 'utf8');
     assert(channelJs.includes('nt-alert-more') && channelJs.includes('alertPosterGridPlan'), 'the fourth tile shows how many pictures are still hidden');
+    assert(channelJs.includes("plan.layout === 'triple'") && channelJs.includes('col-span-2'), 'the third picture spans the bottom of the album');
     const workerPhotos = [1, 2, 3, 4].map((n) => `https://nexttrain-community.enock.workers.dev/alerts/img_${n}.jpg`);
     const postersOnly = { message: '<p>Delays on the line.</p>', imageUrls: workerPhotos, imageUrl: null };
     assert(legacyInstalledAlertImages(postersOnly).length === 0, 'installed phones drop worker addresses stored only as posters');
@@ -646,15 +652,15 @@ const now = 1_700_000_000_000;
     assert(!js.includes('/alerts/impression'), 'Alerts overlay does not POST impressions to the worker');
     assert(js.includes('formatAppTime'), 'alert stamps are time-only');
     assert(js.includes('data-alert-date-chip'), 'alerts feed inserts date chips');
-    assert(js.includes('data-alert-delete'), 'admin long-press can delete for everyone');
+    assert(js.includes("getElementById('alerts-select-delete')"), 'admin delete sits on the alerts header');
     assert(js.includes("getElementById('alert-delete-modal')"), 'alert delete opens the in-app sheet');
     assert(js.includes('await askDeleteAlert()'), 'alert delete waits for the in-app sheet');
     assert(!js.includes("window.confirm('Delete this alert for everyone?"), 'alert delete does not use the browser dialog');
-    assert(js.includes('data-alert-pin-toggle'), 'admin long-press can pin any alert');
-    assert(js.includes('nt-alert-admin-menu'), 'admin alert actions use a menu');
-    assert(js.includes('Pin to bottom of feed'), 'pin control is labeled for any posted alert');
+    assert(js.includes("getElementById('alerts-select-pin')"), 'admin pin sits on the alerts header');
+    assert(js.includes("getElementById('alerts-select-speak')") && js.includes('speakOperatorCopy'), 'an admin can listen to the alert caption from the header');
+    assert(!js.includes('data-alert-pin-toggle') && !js.includes('data-alert-delete'), 'pin and delete are no longer on the reaction tray');
     assert(js.includes('Show raw counts'), 'admin can switch poll rows to raw counts');
-    assert(!/admin && notice\?\.poll\?\.active[\s\S]{0,80}data-alert-pin-toggle/.test(js), 'pin is not limited to poll posts');
+    assert(js.includes('nt-alert-admin-menu'), 'poll counts stay on the reaction tray');
     assert(js.includes('isAdminAuthed() ? noticeScopeLabel'), 'region/scope is admin-only');
     assert(js.includes('nt-alert-pin-label">Pinned'), 'a pinned notice shows the word Pinned');
     assert(!js.includes('alerts-channel-close'), 'alerts close stays on the back arrow and footer Close');
@@ -909,10 +915,11 @@ const now = 1_700_000_000_000;
     assert(channelJs.includes('navigator.share({ url: link })'), 'alert share sends the link alone');
     assert(!channelJs.includes('text: body || heading'), 'alert share does not attach the notice text');
     assert(!channelJs.includes("type: 'alert'"), 'an alert is not reported back to admins');
-    assert(channelJs.includes('alertMenuActions'), 'the alert menu is only there when an admin can pin or delete');
+    assert(channelJs.includes('alertMenuActions'), 'the alert menu is only there when an admin can change poll counts');
     const alertsMarkup = readFileSync(new URL('../src/components/AlertsChannel.astro', import.meta.url), 'utf8');
     assert(alertsMarkup.includes('id="alerts-select-bar"') && alertsMarkup.includes('id="alerts-select-menu"'), 'the alerts header has a selection bar');
-    assert(alertsMarkup.includes('relative z-20 shrink-0') && alertsMarkup.includes('id="alerts-select-menu"'), 'Pin and Delete sit above the alert cards');
+    assert(alertsMarkup.includes('id="alerts-select-speak"') && alertsMarkup.includes('id="alerts-select-pin"') && alertsMarkup.includes('id="alerts-select-delete"'), 'the alerts header has listen, pin, and delete');
+    assert(alertsMarkup.includes('relative z-20 shrink-0') && alertsMarkup.includes('id="alerts-select-menu"'), 'the selection menu sits above the alert cards');
     const uiJs = readFileSync(new URL('../src/lib/ui.js', import.meta.url), 'utf8');
     assert(uiJs.includes('__ntHideAlertReactionBreakdown'), 'history back asks the reaction sheet to close');
     const pollJs = readFileSync(new URL('../src/lib/alert-poll.js', import.meta.url), 'utf8');

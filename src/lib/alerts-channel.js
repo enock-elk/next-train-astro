@@ -11,6 +11,7 @@ import { showCopyToast, showToast, triggerHaptic, openSmoothModal, closeSmoothMo
 import { alertSharePath } from './share-links.js';
 import { embedCommunityShareCards, stripCommunityShareUrls } from './share-chips.js';
 import { isAdminAuthed } from './admin-chrome.js';
+import { speakOperatorCopy } from './operator-speech.js';
 import { awardMark } from './rider-marks.js';
 import { $account } from './account.js';
 import { $currentRouteId, $userRegion } from '../store.js';
@@ -51,6 +52,7 @@ import {
     hoistAlertImagesFromHtml,
     layoutAlertPost,
     alertPosterGridPlan,
+    alertPosterGridClass,
     layoutMessageMedia,
     messageWithLegacyAlertImages,
     noticeForInstalledPhones,
@@ -356,14 +358,17 @@ export function renderLazyPosterHtml(urls, notice = null) {
             ? `<span class="nt-alert-more" aria-hidden="true">+${extra}</span>`
             : `<span class="nt-zoom-plus absolute bottom-1.5 right-1.5 w-5 h-5 rounded-full bg-black/40 text-white text-xs font-bold leading-none flex items-center justify-center border border-white/20 pointer-events-none select-none shadow-sm" aria-hidden="true">+</span>`;
         const label = more ? `Show ${extra} more pictures` : 'View picture';
-        return `<button type="button" data-alert-lightbox="${src}" data-alert-photo="${photo}" data-alert-notice-id="${noticeId}" data-alert-expires="${expiresAt}"${previewDataAttrs(notice, path)} aria-label="${label}" class="relative block w-full aspect-square min-h-[10rem] max-h-72 focus:outline-none cursor-zoom-in rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 shadow-sm active:scale-[0.99] transition-transform${parked ? ' hidden' : ''}">
+        const span = plan.layout === 'triple' && index === 2 && !parked;
+        const frame = span
+            ? 'col-span-2 aspect-[2/1] min-h-[8rem] max-h-72'
+            : 'aspect-square min-h-[10rem] max-h-72';
+        return `<button type="button" data-alert-lightbox="${src}" data-alert-photo="${photo}" data-alert-notice-id="${noticeId}" data-alert-expires="${expiresAt}"${previewDataAttrs(notice, path)} aria-label="${label}" class="relative block w-full ${frame} focus:outline-none cursor-zoom-in rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 shadow-sm active:scale-[0.99] transition-transform${parked ? ' hidden' : ''}">
             <span class="nt-alert-poster-loading absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-gray-900 pointer-events-none" aria-hidden="true">${spinner}</span>
             <img alt="" referrerpolicy="no-referrer" draggable="false" decoding="async" class="nt-alert-poster-img absolute inset-0 w-full h-full object-cover opacity-0">
             ${badge}
         </button>`;
     }).join('');
-    const grid = urls.length > 1 ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1';
-    return `<div class="${grid} mt-2 mb-1" data-alert-media>${cells}</div>`;
+    return `<div class="${alertPosterGridClass(urls.length)} mt-2 mb-1" data-alert-media>${cells}</div>`;
 }
 
 function bindAlertVideoPlayers(root) {
@@ -673,28 +678,6 @@ function openAlertReactionPicker(notice, anchorEl) {
         sheet.innerHTML = `<div class="nt-alert-react-pill flex items-center gap-0.5 px-2 py-1.5 rounded-full bg-gray-950/95 text-white shadow-2xl border border-white/10" data-alert-picker-row></div>`;
         document.body.appendChild(sheet);
         sheet.addEventListener('click', (e) => {
-            const del = e.target.closest?.('[data-alert-delete]');
-            if (del) {
-                e.preventDefault();
-                e.stopPropagation();
-                const id = del.getAttribute('data-alert-id');
-                const src = del.getAttribute('data-alert-src');
-                const target = cachedLiveNotices.find((n) => String(n.id) === String(id) && String(n._sourceKey) === String(src));
-                hideAlertReactionPicker();
-                if (target) deleteAlertForEveryone(target);
-                return;
-            }
-            const pin = e.target.closest?.('[data-alert-pin-toggle]');
-            if (pin) {
-                e.preventDefault();
-                e.stopPropagation();
-                const id = pin.getAttribute('data-alert-id');
-                const src = pin.getAttribute('data-alert-src');
-                const target = cachedLiveNotices.find((n) => String(n.id) === String(id) && String(n._sourceKey) === String(src));
-                hideAlertReactionPicker();
-                if (target) toggleAlertPinned(target);
-                return;
-            }
             const votes = e.target.closest?.('[data-alert-poll-count-toggle]');
             if (votes) {
                 e.preventDefault();
@@ -731,17 +714,11 @@ function openAlertReactionPicker(notice, anchorEl) {
     const menuBtn = (attrs, label, danger = false) => (
         `<button type="button" ${attrs} class="nt-alert-admin-item${danger ? ' is-danger' : ''}">${label}</button>`
     );
-    const deleteBtn = admin
-        ? menuBtn(`data-alert-delete data-alert-id="${escapeHTML(String(notice.id || ''))}" data-alert-src="${escapeHTML(String(notice._sourceKey || ''))}"`, 'Delete for everyone', true)
-        : '';
-    const pinBtn = admin
-        ? menuBtn(`data-alert-pin-toggle data-alert-id="${escapeHTML(String(notice.id || ''))}" data-alert-src="${escapeHTML(String(notice._sourceKey || ''))}"`, isNoticePinned(notice) ? 'Unpin from feed' : 'Pin to bottom of feed')
-        : '';
     const pollCountBtn = admin && notice?.poll?.active
         ? menuBtn(`data-alert-poll-count-toggle data-alert-id="${escapeHTML(String(notice.id || ''))}" data-alert-src="${escapeHTML(String(notice._sourceKey || ''))}"`, notice.poll.showRawCounts || notice.poll.showParticipantCount ? 'Hide raw counts' : 'Show raw counts')
         : '';
-    const adminMenu = admin
-        ? `<div class="nt-alert-admin-menu" role="menu">${pinBtn}${pollCountBtn}${deleteBtn}</div>`
+    const adminMenu = pollCountBtn
+        ? `<div class="nt-alert-admin-menu" role="menu">${pollCountBtn}</div>`
         : '';
     sheet.innerHTML = `<div class="flex flex-col items-center gap-2">
         <div class="nt-alert-react-pill flex items-center gap-0.5 px-2 py-1.5 rounded-full bg-gray-950/95 text-white shadow-2xl border border-white/10" data-alert-picker-row>${reactBtns}</div>
@@ -1707,6 +1684,23 @@ function syncAlertCopyButton() {
     btn.classList.remove('opacity-40', 'pointer-events-none');
 }
 
+function syncAlertAdminButtons() {
+    const admin = isAdminAuthed() && !!selectedAlert;
+    const hasText = alertCaptionText(selectedAlert).length > 0;
+    const speak = document.getElementById('alerts-select-speak');
+    const pin = document.getElementById('alerts-select-pin');
+    const del = document.getElementById('alerts-select-delete');
+    speak?.classList.toggle('hidden', !admin || !hasText);
+    pin?.classList.toggle('hidden', !admin);
+    del?.classList.toggle('hidden', !admin);
+    if (pin && selectedAlert) {
+        const pinned = isNoticePinned(selectedAlert);
+        pin.setAttribute('aria-label', pinned ? 'Unpin' : 'Pin');
+        pin.classList.toggle('text-blue-600', pinned);
+        pin.classList.toggle('dark:text-blue-400', pinned);
+    }
+}
+
 function clearAlertSelection() {
     selectedAlert = null;
     document.querySelectorAll('.nt-alert-card.is-selected').forEach((el) => el.classList.remove('is-selected'));
@@ -1716,6 +1710,7 @@ function clearAlertSelection() {
     bar?.classList.remove('flex');
     document.getElementById('alerts-select-menu')?.classList.add('hidden');
     syncAlertCopyButton();
+    syncAlertAdminButtons();
 }
 
 function selectAlertNotice(notice) {
@@ -1730,6 +1725,7 @@ function selectAlertNotice(notice) {
     document.getElementById('alerts-select-menu')?.classList.add('hidden');
     syncAlertMenuButton();
     syncAlertCopyButton();
+    syncAlertAdminButtons();
 }
 
 async function copyText(text) {
@@ -1788,11 +1784,9 @@ async function shareLink(url) {
 }
 
 function alertMenuActions(notice) {
-    if (!isAdminAuthed() || !notice) return [];
-    return [
-        { action: 'pin', label: isNoticePinned(notice) ? 'Unpin' : 'Pin' },
-        { action: 'delete', label: 'Delete' },
-    ];
+    if (!isAdminAuthed() || !notice?.poll?.active) return [];
+    const rawOn = !!(notice.poll.showRawCounts || notice.poll.showParticipantCount);
+    return [{ action: 'poll-counts', label: rawOn ? 'Hide raw counts' : 'Show raw counts' }];
 }
 
 function syncAlertMenuButton() {
@@ -2001,6 +1995,40 @@ function bindAlertsChannelOnce() {
         e.preventDefault();
         clearAlertSelection();
     });
+    document.getElementById('alerts-select-speak')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!isAdminAuthed() || !selectedAlert) return;
+        const state = typeof window.ntOperatorSpeechState === 'function' ? window.ntOperatorSpeechState() : 'idle';
+        if (state === 'playing') {
+            window.ntPauseOperatorSpeech?.();
+            return;
+        }
+        if (state === 'paused') {
+            window.ntResumeOperatorSpeech?.();
+            return;
+        }
+        speakOperatorCopy(alertCaptionText(selectedAlert), { archive: true }).then((result) => {
+            if (result?.hidden) return;
+            if (!result?.ok && result?.message) showToast(result.message, 'error');
+        });
+    });
+    document.getElementById('alerts-select-pin')?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!isAdminAuthed() || !selectedAlert) return;
+        const notice = selectedAlert;
+        await toggleAlertPinned(notice);
+        clearAlertSelection();
+    });
+    document.getElementById('alerts-select-delete')?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!isAdminAuthed() || !selectedAlert) return;
+        const notice = selectedAlert;
+        await deleteAlertForEveryone(notice);
+        clearAlertSelection();
+    });
     document.getElementById('alerts-select-copy')?.addEventListener('click', async (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -2031,13 +2059,8 @@ function bindAlertsChannelOnce() {
         const action = btn.getAttribute('data-alert-menu');
         const notice = selectedAlert;
         document.getElementById('alerts-select-menu')?.classList.add('hidden');
-        if (action === 'pin') {
-            await toggleAlertPinned(notice);
-            clearAlertSelection();
-            return;
-        }
-        if (action === 'delete') {
-            await deleteAlertForEveryone(notice);
+        if (action === 'poll-counts') {
+            await toggleAlertPollRawCounts(notice);
             clearAlertSelection();
         }
     });

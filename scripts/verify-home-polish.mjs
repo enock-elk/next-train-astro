@@ -221,7 +221,7 @@ assert(hub.includes('changelogDotVisible'), 'What’s New dot follows a detailed
 assert(changelogDotVisible('', 'V11_12.22.2') === true, 'an unseen festive listing shows the dot on that build');
 assert(changelogDotVisible('V11_12.22.2', 'V11_12.22.2') === false, 'opening the festive listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.22.1') === false, 'an older build does not light the dot for a later card');
-assert(changelogDotVisible('', APP_VERSION) === true, 'this build has a festive listing, so the dot shows until it is opened');
+assert(changelogDotVisible('', APP_VERSION) === false, 'this build has no new What’s New card, so the dot stays off');
 assert(wn('V11_12.22.2').title === 'Festive trips', 'festive What\'s New names the trips');
 assert(wn('V11_12.22.2').features.some((f) => f.includes('no longer says the festive timetable is unconfirmed')), 'festive What\'s New mentions the planner banner');
 assert(wn('V11_12.22.2').forceShow === false, 'festive What\'s New does not auto-open');

@@ -118,6 +118,16 @@ export function parseAlertSharePath(pathname) {
   return { kind: 'alert', id, source, photo: alertPhotoIndex(m[3]) };
 }
 
+/** Collage PNG for a notice with more than one picture. `/og/alert/{source}/{id}.png` */
+export function parseAlertCollagePath(pathname) {
+  const m = String(pathname || '').match(/^\/og\/alert\/([^/]+)\/([^/]+)\.png$/i);
+  if (!m) return null;
+  const source = shareToken(m[1]);
+  const id = shareToken(m[2]);
+  if (!source || !id) return null;
+  return { kind: 'alert-collage', id, source };
+}
+
 export function parseCommunitySharePath(pathname) {
   const m = String(pathname || '').match(/\/og\/c\/([^/]+)\/([^/]+)\/?$/i);
   if (!m) return null;

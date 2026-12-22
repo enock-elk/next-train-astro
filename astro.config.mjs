@@ -70,6 +70,7 @@ export default defineConfig({
           'marketing.html',
           'status.html',
           '**/admin.js',
+          '**/html2canvas.min.js',
           'routes/**',
           'regions/**',
           'corridors/**',
@@ -152,6 +153,16 @@ export default defineConfig({
           {
             urlPattern: ({ url }) => url.pathname.endsWith('/app-version.json'),
             handler: 'NetworkOnly',
+          },
+          {
+            // Timetable image library. Kept out of the first install, then reused.
+            urlPattern: ({ url }) => url.pathname.endsWith('/js/html2canvas.min.js'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'timetable-image-lib',
+              expiration: { maxEntries: 2, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
           },
           {
             // The timetable dump must answer from Cache Storage even when the

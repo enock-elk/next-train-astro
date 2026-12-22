@@ -14,6 +14,7 @@ import {
     suggestedSheetTab,
 } from '../src/lib/route-sheets.js';
 import { routeSheetKeyForDay, scheduleCacheSlot } from '../src/lib/utils.js';
+import { setCachedFestiveNotice } from '../src/lib/festive-notice.js';
 
 let failed = 0;
 function assert(cond, msg) {
@@ -33,6 +34,8 @@ assert(extraSheetKey(pien, 'special', 'b') === 'pta_to_pien_special', 'Pretoria 
 assert(suggestedSheetTab(pien, 'sunday', 'a') === 'PIEN-to-PTA_Sun', 'Sunday tab name');
 assert(suggestedSheetTab(pien, 'special', 'b') === 'PTA-to-PIEN_Special', 'Special tab name');
 assert(extraSheetKey(berlin, 'sunday', 'b') === 'eastl_to_berln_sun', 'Eastern Cape Sunday key');
+assert(extraSheetKey(pien, 'scaled', 'b') === 'pta_to_pien_scaled', 'scaled replaces the day suffix on the route key');
+assert(extraSheetKey(ROUTES['ct-kraai'], 'scaled', 'b') === 'ct_to_kraai_scaled', 'Kraaifontein scaled key ends in scaled');
 assert(!Object.values(ROUTES['kzn-crossmoor'].sheetKeys).some((key) => /_sun$|_special$/.test(key)), 'existing sheetKeys stay weekday and Saturday');
 
 setCachedRouteSheets(null);
@@ -115,6 +118,18 @@ const plannerCore = await import('node:fs').then((fs) => fs.readFileSync(new URL
 assert(plannerCore.includes("dayType === 'sunday' || dayType === 'public_holiday') && dayType !== getCurrentDayType()"), 'picking Sunday in Trip Planner is an explicit Sunday search');
 const og = await import('node:fs').then((fs) => fs.readFileSync(new URL('../workers/nexttrain-og/src/schedule.js', import.meta.url), 'utf8'));
 assert(og.includes("replace(/_weekday$/, '_sun')"), 'a Sunday share preview reads the Sunday sheet');
+
+const scaledStart = Date.parse('2026-12-24T04:00:00+02:00');
+const scaledEnd = Date.parse('2027-01-10T22:00:00+02:00');
+setCachedFestiveNotice({ regions: { WC: { banner: 'off', scaledStart, scaledEnd } } });
+setRouteSheetDatabaseReader(() => ({
+    ct_to_kraai_scaled: [{ STATION: 'CAPE TOWN', '2501': '06:00' }],
+    kraai_to_ct_scaled: [{ STATION: 'KRAAIFONTEIN', '2500': '05:30' }],
+}));
+assert(routeSheetKeyForDay(ROUTES['ct-kraai'], 'sunday', 'b', '2026-12-27') === 'ct_to_kraai_scaled', 'an open scaled window replaces the Sunday key');
+assert(scheduleCacheSlot('weekday', 'WC', 'a', ROUTES['ct-kraai'], '2026-12-27') === 'scaled_to_a', 'an open scaled window uses the scaled cache slot');
+assert(routeSheetKeyForDay(ROUTES['ct-kraai'], 'weekday', 'b', '2026-12-20') === 'ct_to_kraai_weekday', 'before the scaled window the weekday key stays');
+setCachedFestiveNotice(null);
 
 setCachedRouteSheets(null);
 setRouteSheetDatabaseReader(() => null);

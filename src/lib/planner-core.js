@@ -17,7 +17,7 @@ import {
     currentDayIndex as logicCurrentDayIndex,
 } from './logic.js';
 import { getLookaheadDayInfo, isTrainExcluded, isWeekdayPatternExcluded, realTrainTerminus, siblingCorridorRouteId, siblingSheetKey } from './live-board.js';
-import { effectiveRouteSheetMode, extraSheetKey, isoIsCalendarSunday, operatingCalendarIso, pushRouteSheetAsOf } from './route-sheets.js';
+import { effectiveRouteSheetMode, extraSheetKey, isoIsCalendarSunday, operatingCalendarIso, pushRouteSheetAsOf, scaledSheetReady } from './route-sheets.js';
 import { getRuntimeGridOrderRecord } from './grid-order.js';
 import {
     classifySaturdayPlaceholderTrip,
@@ -541,6 +541,12 @@ export function findAllLegsBetween(stationA, stationB, routeSet, dayType, contex
 
 export function getDirectionsForRoute(route, dayType, asOf = null) {
     if (!route?.sheetKeys) return [];
+    if (scaledSheetReady(route, asOf)) {
+        return [
+            { key: extraSheetKey(route, 'scaled', 'a') },
+            { key: extraSheetKey(route, 'scaled', 'b') },
+        ].filter((d) => !!d.key);
+    }
     const mode = effectiveRouteSheetMode(route, dayType, asOf);
     if (mode === 'special' || mode === 'sunday') {
         return [

@@ -13,7 +13,7 @@
 import catalog from './catalog.json';
 import { isSocialCrawler, parseShareIntent, parseLiveSharePath, parseLiveTrainImagePath, parseAlertSharePath, parseAlertCollagePath, parseCommunitySharePath, dayLabel, stationLabel, decodeDay } from './parse.js';
 import { buildRouteOgMeta, buildPlannerOgMeta, buildLiveTrainOgMeta, buildContentOgMeta, renderOgHtml, buildAppDeepLink } from './og-html.js';
-import { extractGridPreview, loadRegionDb, loadRegionGridOrder } from './schedule.js';
+import { extractGridPreview, loadFestiveConfig, loadRegionDb, loadRegionGridOrder } from './schedule.js';
 import { timetablePng, plannerPng, liveTrainPng, buildTimetableSvg, buildPlannerSvg, buildLiveTrainSvg } from './og-images.js';
 import { alertCollagePng } from './og-collage.js';
 
@@ -208,7 +208,7 @@ async function handleOgTimetable(url, env, ctx) {
   const rt = url.searchParams.get('rt') || url.searchParams.get('route');
   const route = catalog[rt];
   const dir = url.searchParams.get('dir') === 'B' ? 'B' : 'A';
-  const day = decodeDay(url.searchParams.get('d') || url.searchParams.get('day') || 'wd');
+  let day = decodeDay(url.searchParams.get('d') || url.searchParams.get('day') || 'wd');
   const wantSvg = url.searchParams.get('format') === 'svg';
 
   const origin = route
@@ -221,12 +221,14 @@ async function handleOgTimetable(url, env, ctx) {
   let grid = null;
   if (route) {
     try {
-      const [db, runtimeConfig] = await Promise.all([
+      const [db, runtimeConfig, festive] = await Promise.all([
         loadRegionDb(env, route.region, ctx),
         loadRegionGridOrder(env, route.region, ctx),
+        loadFestiveConfig(env, ctx),
       ]);
       // Full sheet (all trains × stations) for a dense WhatsApp preview.
-      grid = extractGridPreview(db, route, dir, day, 0, 0, { runtimeConfig });
+      grid = extractGridPreview(db, route, dir, day, 0, 0, { runtimeConfig, festive });
+      if (grid?.scaled) day = 'scaled';
     } catch (e) {
       console.warn('OG timetable schedule load failed', e.message || e);
     }
@@ -346,16 +348,17 @@ async function handleBotShare(url, env, ctx) {
     let grid = null;
     if (catalog[intent.routeId]) {
       try {
-        const [db, runtimeConfig] = await Promise.all([
+        const [db, runtimeConfig, festive] = await Promise.all([
           loadRegionDb(env, route.region, ctx),
           loadRegionGridOrder(env, route.region, ctx),
+          loadFestiveConfig(env, ctx),
         ]);
-        if (db) grid = extractGridPreview(db, route, intent.dir, intent.day, 0, 0, { runtimeConfig });
+        if (db) grid = extractGridPreview(db, route, intent.dir, intent.day, 0, 0, { runtimeConfig, festive });
       } catch (e) {
         console.warn('OG share grid load failed', e.message || e);
       }
     }
-    const meta = buildRouteOgMeta(route, intent, site, grid);
+    const meta = buildRouteOgMeta(route, grid?.scaled ? { ...intent, day: 'scaled' } : intent, site, grid);
     return new Response(renderOgHtml(meta), { headers: ogHtmlHeaders() });
   }
 

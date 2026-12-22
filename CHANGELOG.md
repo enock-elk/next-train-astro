@@ -1,5 +1,10 @@
 # Changelog
 
+## V11_12.22.4
+
+- A downloaded timetable keeps the usual sheet layout.
+- If a timetable download cannot finish, the app says so.
+
 ## V11_12.22.3 — no release notes
 
 ## V11_12.22.2

@@ -10,6 +10,7 @@
  * Other routes stay on their normal day. An empty tab does not replace the board.
  */
 import { DYNAMIC_BASE_URL, ROUTES } from './config.js';
+import { scaledWindowActive } from './festive-notice.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const META_KEYS = new Set(['STATION', 'COORDINATES', 'KM_MARK', 'row_index', 'lastUpdated', 'headers', 'rows']);
@@ -127,13 +128,13 @@ export function routeSheetEntryApplies(entry, asOf = null) {
  */
 export function extraSheetKey(route, family, ab = 'a') {
     const dir = ab === 'b' || ab === 'B' ? 'b' : 'a';
-    const slot = family === 'sunday' ? 'sunday' : (family === 'special' ? 'special' : '');
+    const slot = family === 'sunday' ? 'sunday' : (family === 'special' ? 'special' : (family === 'scaled' ? 'scaled' : ''));
     if (!slot) return '';
     const explicit = route?.sheetKeys?.[`${slot}_to_${dir}`];
     if (explicit) return String(explicit);
     const weekday = route?.sheetKeys?.[`weekday_to_${dir}`];
     if (!weekday || !/_weekday$/.test(String(weekday))) return '';
-    const suffix = slot === 'sunday' ? 'sun' : 'special';
+    const suffix = slot === 'sunday' ? 'sun' : (slot === 'special' ? 'special' : 'scaled');
     return String(weekday).replace(/_weekday$/, `_${suffix}`);
 }
 
@@ -141,8 +142,8 @@ export function extraSheetKey(route, family, ab = 'a') {
 export function suggestedSheetTab(route, family, ab = 'a') {
     const key = extraSheetKey(route, family, ab);
     if (!key) return '';
-    const suffix = key.endsWith('_sun') ? 'Sun' : 'Special';
-    const base = key.replace(/_(sun|special)$/, '');
+    const suffix = key.endsWith('_sun') ? 'Sun' : (key.endsWith('_scaled') ? 'Scaled' : 'Special');
+    const base = key.replace(/_(sun|special|scaled)$/, '');
     const parts = base.split('_').map((part) => (part === 'to' ? 'to' : part.toUpperCase()));
     return `${parts.join('-')}_${suffix}`;
 }
@@ -198,9 +199,24 @@ export function rawSheetHasTrains(db, key) {
 }
 
 export function familyHasTrains(db, route, family) {
-    if (!db || !route || (family !== 'sunday' && family !== 'special')) return false;
+    if (!db || !route || (family !== 'sunday' && family !== 'special' && family !== 'scaled')) return false;
     return rawSheetHasTrains(db, extraSheetKey(route, family, 'a'))
         || rawSheetHasTrains(db, extraSheetKey(route, family, 'b'));
+}
+
+/**
+ * Scaled sheet replaces the normal day key while the region window is open
+ * and that route's _scaled tab has times. A missing tab keeps the usual sheet.
+ */
+export function scaledSheetReady(route, asOf = null) {
+    const id = typeof route === 'string' ? route : route?.id;
+    const routeObj = route && typeof route === 'object' && route.sheetKeys ? route : ROUTES[id];
+    if (!routeObj) return false;
+    const when = asOf != null ? asOf : asOfOverride;
+    if (!scaledWindowActive(routeObj.region, when)) return false;
+    const db = readDatabase();
+    if (!db) return false;
+    return familyHasTrains(db, routeObj, 'scaled');
 }
 
 /**

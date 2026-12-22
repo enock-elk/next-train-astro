@@ -1,7 +1,9 @@
 /**
- * Festive planner banner. Admins set the banner per region in Dev Hub.
- * Festive times now sit on the usual weekday and Saturday keys.
- * A dedicated scaled-down sheet can come later.
+ * Festive planner banner, and the scaled-down timetable window.
+ * Admins set both per region in Dev Hub.
+ * Scaled sheets live on their own route keys, ending in _scaled.
+ * The app uses those keys only while the region window is open.
+ * Both a start and an end are required before the window can open.
  *
  * Missing config: Western Cape keeps the Cape Town sheet notice.
  * Gauteng, KZN, and Eastern Cape stay off.
@@ -38,6 +40,48 @@ export function festiveBannerMode(region) {
 
 export function getCachedFestiveNotice() {
     return cachedConfig;
+}
+
+/** Test hook. Pass null to clear. */
+export function setCachedFestiveNotice(config) {
+    cachedConfig = config && typeof config === 'object' ? config : null;
+}
+
+function scaledBound(value) {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * Johannesburg instant for a scaled window.
+ * A date-only value covers that whole Johannesburg day.
+ */
+function scaledAsOfRange(asOf) {
+    if (asOf == null || asOf === '') {
+        const now = Date.now();
+        return { start: now, end: now };
+    }
+    if (typeof asOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(asOf)) {
+        const start = Date.parse(`${asOf}T00:00:00+02:00`);
+        if (!Number.isFinite(start)) return null;
+        return { start, end: start + (24 * 60 * 60 * 1000) - 1 };
+    }
+    const instant = asOf instanceof Date ? asOf.getTime() : Date.parse(asOf);
+    if (!Number.isFinite(instant)) return null;
+    return { start: instant, end: instant };
+}
+
+/** True when this region has a start and an end, and asOf falls inside them. */
+export function scaledWindowActive(region, asOf = null) {
+    const code = String(region || '').toUpperCase();
+    if (!REGIONS.includes(code)) return false;
+    const row = cachedConfig?.regions?.[code];
+    const start = scaledBound(row?.scaledStart);
+    const end = scaledBound(row?.scaledEnd);
+    if (start == null || end == null || end <= start) return false;
+    const range = scaledAsOfRange(asOf);
+    if (!range) return false;
+    return range.start <= end && range.end >= start;
 }
 
 export function onFestiveNoticeChange(fn) {

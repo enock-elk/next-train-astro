@@ -7,7 +7,7 @@ import { $currentRouteId, $userRegion, $schedules, $fullDatabase, $globalExclusi
 import { loadAllSchedules, ensureRoutePinnedForRegion, processRouteDataFromDBAsync } from './logic.js';
 import { showToast, triggerHaptic, openSmoothModal, closeSmoothModal, switchTab, toggleDropdownScrim, yieldToPaint } from './ui.js';
 import { simulateNextActiveService, routeHasSaturdayService, routeHasSundayService, scheduleHasService, openTrainMarkSheet, openProvisionalTrainSheet } from './live-board.js';
-import { effectiveRouteSheetMode, operatingCalendarIso } from './route-sheets.js';
+import { effectiveRouteSheetMode, operatingCalendarIso, scaledSheetReady } from './route-sheets.js';
 import {
     buildRouteShareUrl,
     parseRouteDeepLinkParams,
@@ -91,7 +91,7 @@ const GRID_INTENT_BLOCKING_MODALS = [
 
 function scheduleBundleHasRows(scheds) {
     if (!scheds || typeof scheds !== 'object') return false;
-    return ['weekday_to_a', 'weekday_to_b', 'saturday_to_a', 'saturday_to_b', 'sunday_to_a', 'sunday_to_b', 'pub_to_a', 'pub_to_b']
+    return ['weekday_to_a', 'weekday_to_b', 'saturday_to_a', 'saturday_to_b', 'sunday_to_a', 'sunday_to_b', 'scaled_to_a', 'scaled_to_b', 'pub_to_a', 'pub_to_b']
         .some((key) => Array.isArray(scheds[key]?.rows) && scheds[key].rows.length > 0);
 }
 
@@ -379,7 +379,7 @@ function bindGridExclusionRefresh() {
 }
 
 function buildGridShareUrl(routeId, direction, dayType) {
-    const day = (dayType === 'saturday' || dayType === 'sunday' || dayType === 'public_holiday')
+    const day = (dayType === 'saturday' || dayType === 'sunday' || dayType === 'public_holiday' || dayType === 'scaled')
         ? dayType
         : 'weekday';
     const dir = direction === 'B' ? 'B' : 'A';
@@ -408,6 +408,7 @@ export function parseRouteDeepLink() {
     if (raw.day === 'public_holiday') day = 'public_holiday';
     else if (raw.day === 'saturday') day = 'saturday';
     else if (raw.day === 'sunday') day = 'sunday';
+    else if (raw.day === 'scaled') day = 'scaled';
     return {
         routeId: raw.routeId,
         view: raw.view,
@@ -612,12 +613,19 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
             hasServiceToday = scheduleHasService(scheds[slot]) || routeHasSaturdayService(scheds);
         } else if (currentDayType === 'sunday') {
             const sundayAsOf = targetDayIdx === 0 ? null : operatingCalendarIso();
-            const mode = effectiveRouteSheetMode(route, 'sunday', sundayAsOf);
-            if (mode === 'sunday' || mode === 'special') {
+            if (scaledSheetReady(route, sundayAsOf)) {
                 const dir = direction.toLowerCase();
-                hasServiceToday = scheduleHasService(scheds[`${mode}_to_${dir}`])
-                    || scheduleHasService(scheds[`${mode}_to_a`])
-                    || scheduleHasService(scheds[`${mode}_to_b`]);
+                hasServiceToday = scheduleHasService(scheds[`scaled_to_${dir}`])
+                    || scheduleHasService(scheds.scaled_to_a)
+                    || scheduleHasService(scheds.scaled_to_b);
+            } else {
+                const mode = effectiveRouteSheetMode(route, 'sunday', sundayAsOf);
+                if (mode === 'sunday' || mode === 'special') {
+                    const dir = direction.toLowerCase();
+                    hasServiceToday = scheduleHasService(scheds[`${mode}_to_${dir}`])
+                        || scheduleHasService(scheds[`${mode}_to_a`])
+                        || scheduleHasService(scheds[`${mode}_to_b`]);
+                }
             }
         } else {
             const testKey = scheduleCacheSlot(currentDayType, route.region, direction.toLowerCase(), route);
@@ -645,23 +653,27 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
     }
 
     // Sunday uses this route's Sunday or Special tab when that tab has times.
-    const gridMode = effectiveRouteSheetMode(route, selectedDay);
-    const sheetDayType = (gridMode === 'special' || gridMode === 'sunday')
-        ? gridMode
-        : (selectedDay === 'sunday'
-            ? 'sunday'
-            : normalizeScheduleSheetDay(selectedDay, route.region));
+    // An open scaled window uses the _scaled tab instead, on every day type.
+    const scaledOn = scaledSheetReady(route);
+    const gridMode = scaledOn ? 'scaled' : effectiveRouteSheetMode(route, selectedDay);
+    const sheetDayType = scaledOn
+        ? 'scaled'
+        : ((gridMode === 'special' || gridMode === 'sunday')
+            ? gridMode
+            : (selectedDay === 'sunday'
+                ? 'sunday'
+                : normalizeScheduleSheetDay(selectedDay, route.region)));
     const sheetKey = scheduleCacheSlot(
         selectedDay,
         route.region,
         direction.toLowerCase(),
-        (gridMode === 'sunday' || gridMode === 'special') ? route : null
+        (scaledOn || gridMode === 'sunday' || gridMode === 'special') ? route : null
     );
-    const noSatService = sheetDayType === 'saturday' && !routeHasSaturdayService(scheds);
-    const noPubService = sheetDayType === 'public_holiday'
+    const noSatService = !scaledOn && sheetDayType === 'saturday' && !routeHasSaturdayService(scheds);
+    const noPubService = !scaledOn && sheetDayType === 'public_holiday'
         && !scheduleHasService(scheds[sheetKey])
         && !routeHasSaturdayService(scheds);
-    const noSunService = selectedDay === 'sunday' && gridMode !== 'sunday' && gridMode !== 'special';
+    const noSunService = !scaledOn && selectedDay === 'sunday' && gridMode !== 'sunday' && gridMode !== 'special';
     const noServiceSheet = noSatService || noPubService || noSunService;
     // Station list for no-weekend routes comes from the matching weekday sheet
     const weekdaySheetKey = `weekday_to_${direction.toLowerCase()}`;
@@ -772,12 +784,13 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
     const isSat = sheetDayType === 'saturday';
     const isPub = sheetDayType === 'public_holiday';
     const isSun = sheetDayType === 'sunday';
+    const isScaled = sheetDayType === 'scaled';
     const hasSunday = routeHasSundayService(scheds);
     const wkLabel = 'Mon - Fri';
     const satLabel = isWc ? 'Saturday' : 'Sat / Hol';
     const pubLabel = 'Public holiday';
     const sunLabel = 'Sunday';
-    const dayDisplay = isSun ? sunLabel : (isPub ? pubLabel : (isSat ? satLabel : wkLabel));
+    const dayDisplay = isScaled ? 'Scaled' : (isSun ? sunLabel : (isPub ? pubLabel : (isSat ? satLabel : wkLabel)));
     const shareUrl = buildGridShareUrl(routeId, direction, sheetDayType);
 
     if (typeof window !== 'undefined') {

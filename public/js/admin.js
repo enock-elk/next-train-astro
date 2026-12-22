@@ -5331,7 +5331,7 @@ const Admin = {
             try {
                 await new Promise((resolve, reject) => {
                     const script = document.createElement('script');
-                    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+                    script.src = '/js/html2canvas.min.js';
                     script.integrity = 'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H';
                     script.crossOrigin = 'anonymous';
                     script.onload = resolve;
@@ -6966,7 +6966,7 @@ const Admin = {
             try {
                 await new Promise((resolve, reject) => {
                     const script = document.createElement('script');
-                    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+                    script.src = '/js/html2canvas.min.js';
                     script.integrity = 'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H';
                     script.crossOrigin = 'anonymous';
                     script.onload = resolve;
@@ -7389,7 +7389,7 @@ const Admin = {
             try {
                 await new Promise((resolve, reject) => {
                     const script = document.createElement('script');
-                    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+                    script.src = '/js/html2canvas.min.js';
                     script.integrity = 'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H';
                     script.crossOrigin = 'anonymous';
                     script.onload = resolve;
@@ -11383,30 +11383,32 @@ const Admin = {
                             </div>
                         ` : '';
                         card.innerHTML = `
-                            <div class="de-fare-card-btn p-3 flex items-start justify-between gap-2">
-                                <div class="min-w-0 flex-1">
-                                    <div class="text-sm font-bold text-gray-900 dark:text-white whitespace-normal break-words leading-snug">${secureEscape(item.origin)} ${Admin.routeArrowSvg('inline-block w-3.5 h-3.5 mx-1 align-middle text-gray-400 shrink-0')} ${secureEscape(item.destination)}</div>
-                                    <div class="flex flex-wrap items-center mt-1 gap-1">
-                                        <span class="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded ${item.agree ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200'}">${secureEscape(vsLabel)}</span>
-                                        <span class="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 uppercase">${secureEscape(peakLabel)}</span>
-                                        <span class="text-[9px] font-bold text-gray-600 dark:text-gray-300">${secureEscape(ticketTypeLabel)}</span>
-                                        <span class="text-[9px] text-gray-400 font-mono">${secureEscape(kmLabel)}</span>
-                                        <span class="text-[9px] text-gray-500 font-bold">${secureEscape(profileLabel)}</span>
-                                        ${defaultRouteLabel ? `<span class="text-[9px] font-bold text-slate-600 dark:text-slate-300">Route: ${secureEscape(defaultRouteLabel)}</span>` : ''}
-                                        <span class="text-[9px] text-gray-400 font-mono">${Admin.formatDate(item.at)}</span>
-                                        ${isLive ? `<span class="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">Live R${secureEscape(String(livePrice))}</span>` : ''}
+                            <div class="de-fare-card-btn p-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-sm font-bold text-gray-900 dark:text-white whitespace-normal break-words leading-snug">${secureEscape(item.origin)} ${Admin.routeArrowSvg('inline-block w-3.5 h-3.5 mx-1 align-middle text-gray-400 shrink-0')} ${secureEscape(item.destination)}</div>
+                                        <div class="flex flex-wrap items-center mt-1 gap-1">
+                                            <span class="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded ${item.agree ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200'}">${secureEscape(vsLabel)}</span>
+                                            <span class="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 uppercase">${secureEscape(peakLabel)}</span>
+                                            <span class="text-[9px] font-bold text-gray-600 dark:text-gray-300">${secureEscape(ticketTypeLabel)}</span>
+                                            <span class="text-[9px] text-gray-400 font-mono">${secureEscape(kmLabel)}</span>
+                                            <span class="text-[9px] text-gray-500 font-bold">${secureEscape(profileLabel)}</span>
+                                            ${defaultRouteLabel ? `<span class="text-[9px] font-bold text-slate-600 dark:text-slate-300">Route: ${secureEscape(defaultRouteLabel)}</span>` : ''}
+                                            <span class="text-[9px] text-gray-400 font-mono">${Admin.formatDate(item.at)}</span>
+                                            ${isLive ? `<span class="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">Live R${secureEscape(String(livePrice))}</span>` : ''}
+                                        </div>
+                                        ${peakHint}
+                                        ${typeWarn}
+                                        ${fareCountHtml}
+                                        ${fareSplitHtml}
+                                        ${ticketHtml}
                                     </div>
-                                    ${peakHint}
-                                    ${typeWarn}
-                                    ${fareCountHtml}
-                                    ${fareSplitHtml}
-                                    ${ticketHtml}
-                                    ${reclassHtml}
+                                    ${(canApprove && !isLive) || canRefute ? `<div class="shrink-0 flex flex-col items-stretch gap-1 min-w-[6.75rem]">
+                                        ${canApprove && !isLive ? `<button type="button" class="de-fare-approve w-full text-center text-emerald-700 dark:text-emerald-400 hover:text-white hover:bg-emerald-600 text-[9px] font-black bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm whitespace-nowrap">Approve ${secureEscape(reported)}</button>` : ''}
+                                        ${canRefute ? `<button type="button" class="de-fare-refute w-full text-center text-rose-700 dark:text-rose-300 hover:text-white hover:bg-rose-600 text-[9px] font-black bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 px-2.5 py-1 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm whitespace-nowrap">Refute</button>` : ''}
+                                    </div>` : ''}
                                 </div>
-                                ${(canApprove && !isLive) || canRefute ? `<div class="shrink-0 flex flex-col items-stretch gap-1 min-w-[6.75rem]">
-                                    ${canApprove && !isLive ? `<button type="button" class="de-fare-approve w-full text-center text-emerald-700 dark:text-emerald-400 hover:text-white hover:bg-emerald-600 text-[9px] font-black bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm whitespace-nowrap">Approve ${secureEscape(reported)}</button>` : ''}
-                                    ${canRefute ? `<button type="button" class="de-fare-refute w-full text-center text-rose-700 dark:text-rose-300 hover:text-white hover:bg-rose-600 text-[9px] font-black bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 px-2.5 py-1 rounded transition-colors focus:outline-none uppercase tracking-widest shadow-sm whitespace-nowrap">Refute</button>` : ''}
-                                </div>` : ''}
+                                ${reclassHtml}
                             </div>
                             <div class="de-fare-contributors hidden px-2 pb-2 border-t border-gray-100 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-950/40"></div>
                         `;
@@ -17048,7 +17050,7 @@ const Admin = {
         },
         'festive-notice': {
             title: 'Festive notice',
-            body: 'Choose the Trip Planner banner for each region. Off shows no banner. Not confirmed shows the festive warning while the festive dates are on. Cape Town sheet is the Western Cape notice. Festive times on the usual weekday and Saturday sheets stay as they are.',
+            body: 'Choose the Trip Planner banner for each region. Off shows no banner. Not confirmed shows the festive warning while the festive dates are on. Cape Town sheet is the Western Cape notice. Scaled sheets use route keys ending in scaled. Set both a start and an end before that window can open. Leave both empty to keep the usual day sheets. Times are Johannesburg time.',
         },
         'mq-chats': {
             title: 'Group chats',
@@ -33694,20 +33696,46 @@ const Admin = {
         const FESTIVE_REGION_LABEL = { GP: 'Gauteng', WC: 'Western Cape', KZN: 'KZN', EC: 'Eastern Cape' };
         const festiveDefaultBanner = (code) => (code === 'WC' ? 'sheet' : 'off');
         let festiveDraft = {};
+        const festiveLocalValue = (ms) => {
+            const n = Number(ms);
+            if (!Number.isFinite(n) || n <= 0) return '';
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Africa/Johannesburg',
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+            }).formatToParts(new Date(n));
+            const get = (type) => parts.find((part) => part.type === type)?.value || '';
+            return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
+        };
+        const festiveLocalToMs = (value) => {
+            const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(String(value || '').trim());
+            if (!match) return null;
+            const ms = Date.parse(`${match[1]}T${match[2]}:${match[3]}:00+02:00`);
+            return Number.isFinite(ms) ? ms : null;
+        };
         const paintFestiveNotice = () => {
             if (!festiveNoticeRegions) return;
             festiveNoticeRegions.innerHTML = SCHED_OVERRIDE_REGIONS.map((code) => {
-                const banner = festiveDraft[code] || festiveDefaultBanner(code);
+                const row = festiveDraft[code] || {};
+                const banner = row.banner || festiveDefaultBanner(code);
                 const options = [
                     ['off', 'Off'],
                     ['unconfirmed', 'Not confirmed'],
                     ['sheet', 'Cape Town sheet'],
                 ].filter(([value]) => code === 'WC' || value !== 'sheet');
-                return `<label class="block text-xs font-semibold text-gray-600 dark:text-gray-300">${FESTIVE_REGION_LABEL[code]}
+                return `<div class="space-y-2">
+                    <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300">${FESTIVE_REGION_LABEL[code]}
                     <select data-festive-region="${code}" class="mt-1 w-full h-11 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-white">
                         ${options.map(([value, label]) => `<option value="${value}"${value === banner ? ' selected' : ''}>${label}</option>`).join('')}
                     </select>
-                </label>`;
+                </label>
+                    <label class="block text-[11px] font-semibold text-gray-600 dark:text-gray-300">Scaled start
+                        <input type="datetime-local" data-festive-scaled-start="${code}" value="${festiveLocalValue(row.scaledStart)}" class="mt-1 w-full h-11 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-white">
+                    </label>
+                    <label class="block text-[11px] font-semibold text-gray-600 dark:text-gray-300">Scaled end
+                        <input type="datetime-local" data-festive-scaled-end="${code}" value="${festiveLocalValue(row.scaledEnd)}" class="mt-1 w-full h-11 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-white">
+                    </label>
+                </div>`;
             }).join('');
         };
         const loadFestiveNotice = async () => {
@@ -33717,12 +33745,17 @@ const Admin = {
                 const data = res.ok ? await res.json() : null;
                 festiveDraft = {};
                 SCHED_OVERRIDE_REGIONS.forEach((code) => {
-                    const saved = data?.regions?.[code]?.banner;
-                    festiveDraft[code] = (saved === 'off' || saved === 'unconfirmed' || saved === 'sheet') ? saved : festiveDefaultBanner(code);
-                    if (code !== 'WC' && festiveDraft[code] === 'sheet') festiveDraft[code] = 'off';
+                    const saved = data?.regions?.[code] || {};
+                    let banner = (saved.banner === 'off' || saved.banner === 'unconfirmed' || saved.banner === 'sheet') ? saved.banner : festiveDefaultBanner(code);
+                    if (code !== 'WC' && banner === 'sheet') banner = 'off';
+                    festiveDraft[code] = {
+                        banner,
+                        scaledStart: Number(saved.scaledStart) || '',
+                        scaledEnd: Number(saved.scaledEnd) || '',
+                    };
                 });
             } catch {
-                SCHED_OVERRIDE_REGIONS.forEach((code) => { festiveDraft[code] = festiveDefaultBanner(code); });
+                SCHED_OVERRIDE_REGIONS.forEach((code) => { festiveDraft[code] = { banner: festiveDefaultBanner(code), scaledStart: '', scaledEnd: '' }; });
             }
             paintFestiveNotice();
         };
@@ -33736,7 +33769,10 @@ const Admin = {
         if (festiveNoticeSave) {
             festiveNoticeSave.onclick = async () => {
                 festiveNoticeRegions?.querySelectorAll('[data-festive-region]').forEach((sel) => {
-                    festiveDraft[sel.getAttribute('data-festive-region')] = sel.value;
+                    const code = sel.getAttribute('data-festive-region');
+                    const startRaw = festiveNoticeRegions.querySelector(`[data-festive-scaled-start="${code}"]`)?.value || '';
+                    const endRaw = festiveNoticeRegions.querySelector(`[data-festive-scaled-end="${code}"]`)?.value || '';
+                    festiveDraft[code] = { banner: sel.value, scaledStart: startRaw, scaledEnd: endRaw, startRaw, endRaw };
                 });
                 const secret = await Admin.getAuthKey();
                 if (!secret) {
@@ -33744,11 +33780,30 @@ const Admin = {
                     return;
                 }
                 const regions = {};
+                let scaledError = '';
                 SCHED_OVERRIDE_REGIONS.forEach((code) => {
-                    let banner = festiveDraft[code] || festiveDefaultBanner(code);
+                    const row = festiveDraft[code] || {};
+                    let banner = row.banner || festiveDefaultBanner(code);
                     if (code !== 'WC' && banner === 'sheet') banner = 'off';
-                    regions[code] = { banner };
+                    const startRaw = String(row.startRaw || '').trim();
+                    const endRaw = String(row.endRaw || '').trim();
+                    const next = { banner };
+                    if (startRaw || endRaw) {
+                        const scaledStart = festiveLocalToMs(startRaw);
+                        const scaledEnd = festiveLocalToMs(endRaw);
+                        if (!scaledStart || !scaledEnd) scaledError = `${FESTIVE_REGION_LABEL[code]} needs both a scaled start and a scaled end.`;
+                        else if (scaledEnd <= scaledStart) scaledError = `${FESTIVE_REGION_LABEL[code]} scaled end must be after the start.`;
+                        else {
+                            next.scaledStart = scaledStart;
+                            next.scaledEnd = scaledEnd;
+                        }
+                    }
+                    regions[code] = next;
                 });
+                if (scaledError) {
+                    if (typeof showToast === 'function') showToast(scaledError, 'error');
+                    return;
+                }
                 festiveNoticeSave.disabled = true;
                 festiveNoticeSave.textContent = 'Saving...';
                 try {

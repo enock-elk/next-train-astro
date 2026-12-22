@@ -1,6 +1,6 @@
 // --- METRORAIL NEXT TRAIN UTILITIES (V7 06.17 - Guardian Edition) ---
 // Pure, stateless helper functions shared across the application.
-import { effectiveRouteSheetMode, extraSheetKey } from './route-sheets.js';
+import { effectiveRouteSheetMode, extraSheetKey, scaledSheetReady } from './route-sheets.js';
 
 /** True when admin time-sim is pinned to a specific calendar date (not Weekday/Sat/Sun). */
 export function simUsesSpecificDate() {
@@ -119,6 +119,7 @@ export function normalizeScheduleSheetDay(dayType, region) {
  */
 export function scheduleCacheSlot(dayType, region, ab = 'a', route = null, asOf = null) {
     const dir = ab === 'b' || ab === 'B' ? 'b' : 'a';
+    if (route && scaledSheetReady(route, asOf)) return `scaled_to_${dir}`;
     if (route) {
         const mode = effectiveRouteSheetMode(route, dayType, asOf);
         if (mode === 'special' || mode === 'sunday') return `${mode}_to_${dir}`;
@@ -146,6 +147,7 @@ export function schedulesBelongToRoute(schedules, routeId) {
 export function routeSheetKeyForDay(route, dayType, ab = 'a', asOf = null) {
     const dir = ab === 'b' || ab === 'B' ? 'b' : 'a';
     const keys = route?.sheetKeys || {};
+    if (route && scaledSheetReady(route, asOf)) return extraSheetKey(route, 'scaled', dir) || null;
     const mode = route ? effectiveRouteSheetMode(route, dayType, asOf) : null;
     if (mode === 'special' || mode === 'sunday') {
         return extraSheetKey(route, mode, dir) || null;

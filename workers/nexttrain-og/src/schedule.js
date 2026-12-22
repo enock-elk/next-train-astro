@@ -35,6 +35,11 @@ function sheetKeyFor(route, dir, day) {
     if (weekday && /_weekday$/.test(String(weekday))) return String(weekday).replace(/_weekday$/, '_sun');
     return null;
   }
+  if (day === 'scaled') {
+    const weekday = keys[`weekday_to_${ab}`];
+    if (weekday && /_weekday$/.test(String(weekday))) return String(weekday).replace(/_weekday$/, '_scaled');
+    return null;
+  }
   if (day === 'saturday') {
     return keys[`saturday_to_${ab}`] || null;
   }
@@ -104,10 +109,22 @@ function rowHasClock(row, trainIds) {
  * columns in MANUAL_GRID_ORDER (same as #grid).
  * @returns {{ stations: string[], trainIds: string[], cells: string[][], meta: string|null } | null}
  */
+function scaledWindowOpen(festive, region) {
+  const row = festive?.regions?.[region];
+  const start = Number(row?.scaledStart);
+  const end = Number(row?.scaledEnd);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return false;
+  const now = Date.now();
+  return now >= start && now <= end;
+}
+
 export function extractGridPreview(db, route, dir, day, maxTrains = 0, maxStations = 0, options = {}) {
   if (!db || !route) return null;
   const flat = flattenPublicHolidays(db);
-  const key = sheetKeyFor(route, dir, day);
+  const scaledDay = scaledWindowOpen(options.festive, route.region) ? 'scaled' : day;
+  const scaledKey = scaledDay === 'scaled' ? sheetKeyFor(route, dir, 'scaled') : null;
+  const key = (scaledKey && getSheet(flat, scaledKey)) ? scaledKey : sheetKeyFor(route, dir, day);
+  const usedScaled = !!(scaledKey && key === scaledKey);
   if (!key) return null;
   const rows = getSheet(flat, key);
   if (!Array.isArray(rows) || rows.length < 2) return null;
@@ -154,6 +171,7 @@ export function extractGridPreview(db, route, dir, day, maxTrains = 0, maxStatio
     cells,
     meta,
     sheetKey: key,
+    scaled: usedScaled,
     totalTrains,
     totalStations,
     truncatedTrains: totalTrains > trainIds.length,
@@ -189,6 +207,40 @@ export async function loadRegionDb(env, region, ctx) {
   if (ctx?.waitUntil) ctx.waitUntil(cache.put(cacheKey, toCache.clone()));
   else await cache.put(cacheKey, toCache.clone());
   return data;
+}
+
+/** Public festive window. Cached for 5 minutes. Null keeps the usual day sheet. */
+export async function loadFestiveConfig(env, ctx) {
+  const base = String(env.SCHEDULE_BASE || 'https://metrorail-next-train-default-rtdb.firebaseio.com/').replace(
+    /\/?$/,
+    '/'
+  );
+  const cache = caches.default;
+  const cacheKey = new Request('https://nexttrain-og-cache.local/festive');
+  const hit = await cache.match(cacheKey);
+  if (hit) {
+    try {
+      return await hit.json();
+    } catch {
+      /* refetch */
+    }
+  }
+  try {
+    const res = await fetch(`${base}config/festive.json`, {
+      cf: { cacheTtl: 300, cacheEverything: true },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    const toCache = new Response(JSON.stringify(data), {
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 's-maxage=300' },
+    });
+    if (ctx?.waitUntil) ctx.waitUntil(cache.put(cacheKey, toCache.clone()));
+    else await cache.put(cacheKey, toCache.clone());
+    return data;
+  } catch {
+    return null;
+  }
 }
 
 /** Public RTDB order snapshot; null keeps the shared resolver on its fallback. */

@@ -15,6 +15,7 @@ function esc(s) {
 function dayCode(day) {
   if (day === 'saturday') return 'sa';
   if (day === 'sunday') return 'su';
+  if (day === 'scaled') return 'sc';
   if (day === 'public_holiday') return 'ph';
   return 'wd';
 }

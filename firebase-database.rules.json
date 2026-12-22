@@ -15,7 +15,7 @@
         ".validate": "!newData.exists() || (newData.hasChildren(['updatedAt', 'regions']) && newData.child('updatedAt').isNumber() && newData.child('regions').hasChildren())",
         "regions": {
           "$region": {
-            ".validate": "($region === 'GP' || $region === 'WC' || $region === 'KZN' || $region === 'EC') && newData.hasChild('banner') && (newData.child('banner').val() === 'off' || newData.child('banner').val() === 'unconfirmed' || newData.child('banner').val() === 'sheet')"
+            ".validate": "($region === 'GP' || $region === 'WC' || $region === 'KZN' || $region === 'EC') && newData.hasChild('banner') && (newData.child('banner').val() === 'off' || newData.child('banner').val() === 'unconfirmed' || newData.child('banner').val() === 'sheet') && ((!newData.hasChild('scaledStart') && !newData.hasChild('scaledEnd')) || (newData.child('scaledStart').isNumber() && newData.child('scaledEnd').isNumber() && newData.child('scaledEnd').val() > newData.child('scaledStart').val()))"
           }
         }
       },

@@ -1475,6 +1475,8 @@ export async function processRouteDataFromDBAsync(route, targetDB) {
         sunday_to_b: await getSched(extraSheetKey(route, 'sunday', 'b')),
         special_to_a: await getSched(extraSheetKey(route, 'special', 'a')),
         special_to_b: await getSched(extraSheetKey(route, 'special', 'b')),
+        scaled_to_a: await getSched(extraSheetKey(route, 'scaled', 'a')),
+        scaled_to_b: await getSched(extraSheetKey(route, 'scaled', 'b')),
     };
 
     // WC public-holiday sheets (*_pub). Missing/empty → fall back to saturday so UI never breaks.

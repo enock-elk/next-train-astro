@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.22.4': [
+        'Fare correction cards put Reclassify across the full card, with Save on the right. The timetable download loads the image library from this site and stops after 20 seconds if that load hangs. The downloaded sheet keeps its usual layout even when a stylesheet does not arrive. A phone reads route keys ending in scaled from the same regional timetable file. Those sheets paint only while the region scaled window is open, and only when that tab has times. Dev Hub Festive notice requires both a start and an end before the window can be saved. The phone still reads config/festive once when the app opens, and again at most every 3 minutes while it is visible. No short timer. A share preview reads that same festive row, cached for 5 minutes, only when a crawler asks. Deploy firebase-database.rules.json and publish the preview worker. Commuter What\'s New lists the timetable download. forceShow stays false.',
+    ],
     'V11_12.22.3': [
         'Alerts: pin, delete, and listen sit on the selection header, the same way Community already does. The reaction tray no longer carries Pin or Delete. Listen reads the caption for an operator only. A notice with three pictures puts the third picture across the bottom, like WhatsApp. A share of /og/a/ with two or more pictures previews the album, up to four tiles, with +N when more are hidden. A numbered photo link still previews that one picture. The phone does not read the database again for this. The preview worker fetches the notice once, then up to four pictures, only when a crawler asks for the collage. Publish the preview worker. No commuter What\'s New. forceShow stays false.',
     ],

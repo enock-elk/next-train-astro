@@ -1601,6 +1601,56 @@ Renderer.fitGridStatusTags = fitGridStatusTags;
 
 // --- 5. CANVAS GRID EXPORT & SOCIAL SHARE SHIELD ---
 
+const HTML2CANVAS_SRC = '/js/html2canvas.min.js';
+const HTML2CANVAS_INTEGRITY = 'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H';
+const HTML2CANVAS_WAIT_MS = 20000;
+
+function loadTimetableImageLibrary() {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = HTML2CANVAS_SRC;
+        script.integrity = HTML2CANVAS_INTEGRITY;
+        let settled = false;
+        const finish = (err) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            if (err) reject(err);
+            else resolve();
+        };
+        const timer = setTimeout(() => finish(new Error('timeout')), HTML2CANVAS_WAIT_MS);
+        script.onload = () => finish(typeof window.html2canvas === 'function' ? null : new Error('missing'));
+        script.onerror = () => finish(new Error('load'));
+        document.head.appendChild(script);
+    });
+}
+
+const EXPORT_PAINT_PROPS = [
+    'display', 'flexDirection', 'justifyContent', 'alignItems', 'alignSelf', 'flexWrap',
+    'textAlign', 'textTransform', 'fontSize', 'fontWeight', 'fontFamily', 'letterSpacing',
+    'lineHeight', 'color', 'backgroundColor', 'width', 'minWidth', 'maxWidth',
+    'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+    'marginTop', 'marginRight', 'marginBottom', 'marginLeft',
+    'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
+    'borderTopStyle', 'borderRightStyle', 'borderBottomStyle', 'borderLeftStyle',
+    'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+    'whiteSpace', 'boxSizing', 'verticalAlign', 'opacity',
+];
+
+/** Freeze the laid-out sheet into inline styles so a missed stylesheet cannot crush the download. */
+function freezeExportPaint(root) {
+    if (!root || typeof getComputedStyle !== 'function') return;
+    const nodes = [root, ...root.querySelectorAll('*')];
+    nodes.forEach((el) => {
+        if (!(el instanceof HTMLElement) && !(el instanceof SVGElement)) return;
+        const computed = getComputedStyle(el);
+        EXPORT_PAINT_PROPS.forEach((prop) => {
+            const value = computed[prop];
+            if (value) el.style[prop] = value;
+        });
+    });
+}
+
 export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
     if (typeof window === 'undefined') return;
     if (typeof triggerHaptic === 'function') triggerHaptic(); 
@@ -1608,17 +1658,14 @@ export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
     if (typeof window.html2canvas === 'undefined') {
         if (typeof showToast === 'function') showToast('Preparing your timetable image...', 'info', 1500);
         try {
-            await new Promise((resolve, reject) => {
-                const script = document.createElement('script');
-                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-                script.integrity = 'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H';
-                script.crossOrigin = 'anonymous';
-                script.onload = resolve;
-                script.onerror = reject;
-                document.head.appendChild(script);
-            });
+            await loadTimetableImageLibrary();
         } catch(e) {
-            if (typeof showToast === 'function') showToast('Could not prepare the timetable image.', 'error');
+            const slow = e && e.message === 'timeout';
+            if (typeof showToast === 'function') {
+                showToast(slow
+                    ? 'The timetable image took too long. Try again when the network is better.'
+                    : 'Could not prepare the timetable image.', 'error', 4000, '', { force: true });
+            }
             return;
         }
     }
@@ -1683,14 +1730,16 @@ export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
     const destAName = Renderer._applyUIIntercepts(route.destA).toUpperCase();
     const destBName = Renderer._applyUIIntercepts(route.destB).toUpperCase();
     const dateText = new Date().toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
-    const scheduleTypeLabel = exportMode === 'special'
-        ? 'SPECIAL'
-        : (exportMode === 'sunday'
-            ? 'SUNDAY'
-            : (selectedDay === 'weekday' || selectedDay === 'sunday'
-                ? 'WEEKDAY'
-                : (selectedDay === 'public_holiday' ? 'PUBLIC HOLIDAY'
-                    : (selectedDay === 'saturday' ? 'SATURDAY' : 'WEEKEND'))));
+    const scheduleTypeLabel = String(keyA || '').startsWith('scaled_')
+        ? 'SCALED'
+        : (exportMode === 'special'
+            ? 'SPECIAL'
+            : (exportMode === 'sunday'
+                ? 'SUNDAY'
+                : (selectedDay === 'weekday' || selectedDay === 'sunday'
+                    ? 'WEEKDAY'
+                    : (selectedDay === 'public_holiday' ? 'PUBLIC HOLIDAY'
+                        : (selectedDay === 'saturday' ? 'SATURDAY' : 'WEEKEND')))));
     const finalScheduleTypeLabel = hasExceptions ? `AMENDED ${scheduleTypeLabel}` : scheduleTypeLabel;
     
     const displayRouteName = formatRouteLabelPlain(route.name);
@@ -1738,37 +1787,37 @@ export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
         : { from: destAName, to: destBName, html: htmlB };
 
     exportContainer.innerHTML = `
-        <div class="mb-3 border-b-4 pb-2" style="border-color: ${accentColor}">
-            <div class="flex justify-between items-end">
-                <div>
-                    <h1 class="text-4xl font-black uppercase tracking-tight leading-none mb-0" style="color: ${accentColor}">Commuter Notice</h1>
-                    <h2 class="text-xl font-bold uppercase leading-tight mt-1" style="color:#000000;">${corridorTitle}</h2>
+        <div class="mb-3 border-b-4 pb-2" style="border-bottom:4px solid ${accentColor};margin:0 0 12px;padding:0 0 8px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;">
+                <div style="min-width:0;">
+                    <h1 style="color:${accentColor};font-size:36px;font-weight:900;text-transform:uppercase;letter-spacing:-0.025em;line-height:1;margin:0;">COMMUTER NOTICE</h1>
+                    <h2 style="color:#000000;font-size:20px;font-weight:700;text-transform:uppercase;line-height:1.25;margin:4px 0 0;">${corridorTitle}</h2>
                 </div>
-                <div class="text-right">
-                    <div class="text-2xl font-bold leading-none" style="color: ${textColor}">${finalScheduleTypeLabel} TIMETABLE</div>
-                    ${effectiveDateText ? `<div class="text-sm font-bold uppercase leading-tight mt-1" style="color: ${mutedColor}">EFFECTIVE FROM: ${effectiveDateText}</div>` : ''}
+                <div style="text-align:right;flex-shrink:0;">
+                    <div style="color:${textColor};font-size:24px;font-weight:700;line-height:1;text-transform:uppercase;">${finalScheduleTypeLabel} TIMETABLE</div>
+                    ${effectiveDateText ? `<div style="color:${mutedColor};font-size:14px;font-weight:700;text-transform:uppercase;line-height:1.25;margin-top:4px;">EFFECTIVE FROM: ${effectiveDateText}</div>` : ''}
                 </div>
             </div>
         </div>
 
         <div class="mb-4">
-            <div class="nt-export-direction nt-export-direction--primary border-l-4" style="background-color:#eaf2ff;border-color:${accentColor};padding:10px 12px 12px;box-sizing:border-box;">
-                <h3 class="nt-export-route-title font-bold uppercase" style="color:${textColor};margin:0;padding:0;letter-spacing:0.015em;font-size:22px;line-height:22px;height:auto;white-space:nowrap;display:block;text-align:left;">${primarySection.from} ➔ ${primarySection.to}</h3>
+            <div class="nt-export-direction nt-export-direction--primary border-l-4" style="background-color:#eaf2ff;border-left:4px solid ${accentColor};padding:10px 12px 12px;box-sizing:border-box;">
+                <h3 class="nt-export-route-title font-bold uppercase" style="color:${textColor};margin:0;padding:0;letter-spacing:0.015em;font-size:22px;line-height:22px;height:auto;white-space:nowrap;display:block;text-align:left;text-transform:uppercase;font-weight:700;">${primarySection.from} ➔ ${primarySection.to}</h3>
             </div>
             <div class="schedule-table-wrapper">
                 ${primarySection.html}
             </div>
         </div>
 
-        <div class="flex items-center justify-center my-3 opacity-50">
-            <div class="h-px w-full" style="background-color: ${borderColor}"></div>
-            <span class="px-4 text-xs font-bold uppercase" style="color: ${mutedColor}">Return Service</span>
-            <div class="h-px w-full" style="background-color: ${borderColor}"></div>
+        <div style="display:flex;align-items:center;justify-content:center;margin:12px 0;opacity:0.5;">
+            <div style="height:1px;width:100%;background-color:${borderColor};"></div>
+            <span style="padding:0 16px;font-size:12px;font-weight:700;text-transform:uppercase;color:${mutedColor};white-space:nowrap;">RETURN SERVICE</span>
+            <div style="height:1px;width:100%;background-color:${borderColor};"></div>
         </div>
 
         <div class="mb-8">
-            <div class="nt-export-direction nt-export-direction--return border-l-4" style="background-color:#eaf2ff;border-color:${accentColor};padding:10px 12px 12px;box-sizing:border-box;">
-                <h3 class="nt-export-route-title font-bold uppercase" style="color:${textColor};margin:0;padding:0;letter-spacing:0.015em;font-size:22px;line-height:22px;height:auto;white-space:nowrap;display:block;text-align:left;">${returnSection.from} ➔ ${returnSection.to}</h3>
+            <div class="nt-export-direction nt-export-direction--return border-l-4" style="background-color:#eaf2ff;border-left:4px solid ${accentColor};padding:10px 12px 12px;box-sizing:border-box;">
+                <h3 class="nt-export-route-title font-bold uppercase" style="color:${textColor};margin:0;padding:0;letter-spacing:0.015em;font-size:22px;line-height:22px;height:auto;white-space:nowrap;display:block;text-align:left;text-transform:uppercase;font-weight:700;">${returnSection.from} ➔ ${returnSection.to}</h3>
             </div>
             <div class="schedule-table-wrapper">
                 ${returnSection.html}
@@ -1777,16 +1826,16 @@ export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
 
         ${exportGridNoticeHtml}
 
-        <div class="nt-export-footer mt-6 rounded-lg relative" style="background-color: ${tableHeaderBg}; border: 1px solid ${borderColor}; padding: 14px 16px 10px;">
+        <div class="nt-export-footer mt-6 rounded-lg relative" style="position:relative;background-color:${tableHeaderBg};border:1px solid ${borderColor};padding:14px 16px 10px;margin-top:24px;border-radius:8px;">
             <span class="nt-export-version" style="position:absolute;top:4px;right:16px;color:#9ca3af;font-size:8px;font-weight:600;letter-spacing:0.05em;line-height:1;">${escapeHTML(String(APP_VERSION || '').split(' - ')[0])}</span>
-            <div class="flex justify-between items-center">
-                <div class="flex flex-col gap-0.5 text-left">
-                    <span class="font-mono font-bold" style="color: #4b5563; font-size: 13px; line-height: 1.2;">GENERATED: ${dateText}</span>
-                    <span class="font-black" style="color: #374151; font-size: 15px; line-height: 1.2;">Data Source: PRASA / Metrorail</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;">
+                <div style="display:flex;flex-direction:column;gap:2px;text-align:left;">
+                    <span style="color:#4b5563;font-size:13px;line-height:1.2;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;">GENERATED: ${dateText}</span>
+                    <span style="color:#374151;font-size:15px;line-height:1.2;font-weight:900;">Data Source: PRASA / Metrorail</span>
                 </div>
-                <div class="flex flex-col items-end text-right gap-0.5">
-                    <span class="font-black text-2xl tracking-tight leading-none" style="color: ${accentColor}">NextTrain.co.za</span>
-                    <span class="text-[10px] font-bold uppercase tracking-wider" style="color: #6b7280">Unofficial Guide • Not affiliated with PRASA</span>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:2px;">
+                    <span style="color:${accentColor};font-size:24px;font-weight:900;letter-spacing:-0.025em;line-height:1;">NextTrain.co.za</span>
+                    <span style="color:#6b7280;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">Unofficial Guide • Not affiliated with PRASA</span>
                 </div>
             </div>
         </div>
@@ -1813,6 +1862,7 @@ export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
             headerCell.style.textAlign = 'center';
             headerCell.style.verticalAlign = 'middle';
             headerCell.style.lineHeight = '1';
+            headerCell.style.whiteSpace = 'nowrap';
             if (isCompact) headerCell.style.letterSpacing = '-0.5px';
             headerCell.querySelectorAll('.nt-grid-train-id').forEach((idEl) => {
                 idEl.style.fontFamily = 'system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -1835,6 +1885,7 @@ export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
             td.style.textAlign = 'center';
             td.style.verticalAlign = 'middle';
             td.style.lineHeight = '1';
+            td.style.whiteSpace = 'nowrap';
             td.style.fontWeight = '700'; 
             td.style.backgroundColor = cellBg;
             td.style.boxShadow = 'none';
@@ -1921,6 +1972,8 @@ export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
         await new Promise(r => setTimeout(r, 100));
 
         fitGridStatusTags(exportContainer);
+        const sheetWidth = Math.max(exportContainer.scrollWidth, exportContainer.offsetWidth, 800);
+        exportContainer.style.width = `${sheetWidth}px`;
         exportContainer.querySelectorAll('.nt-export-route-title').forEach((title) => {
             const section = title.closest('.mb-4, .mb-8');
             const table = section?.querySelector('table');
@@ -1938,11 +1991,16 @@ export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
             }
         });
 
+        freezeExportPaint(exportContainer);
         const canvas = await window.html2canvas(exportContainer, {
             scale: 2,
             backgroundColor: bgColor,
             logging: false,
-            useCORS: true
+            useCORS: true,
+            width: sheetWidth,
+            windowWidth: sheetWidth,
+            height: exportContainer.scrollHeight,
+            windowHeight: exportContainer.scrollHeight,
         });
 
         canvas.toBlob(async (blob) => {

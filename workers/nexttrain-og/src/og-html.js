@@ -2,7 +2,7 @@ import { dayLabel, stationLabel } from './parse.js';
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from './og-size.js';
 
 /** Bump when OG art/meta changes so WhatsApp/Facebook re-fetch the image. */
-const OG_IMAGE_CACHE_BUST = 'wa12';
+const OG_IMAGE_CACHE_BUST = 'wa13';
 
 function esc(s) {
   return String(s ?? '')
@@ -188,8 +188,8 @@ export function buildContentOgMeta(intent, site, detail = {}) {
     imageAlt: title,
     imageType: detail.imageType || 'image/png',
     // A real poster is not the 3000×1575 timetable sheet. A wrong size makes WhatsApp drop the card.
-    imageWidth: hasPhoto ? '' : 512,
-    imageHeight: hasPhoto ? '' : 512,
+    imageWidth: detail.imageWidth || (hasPhoto ? '' : 512),
+    imageHeight: detail.imageHeight || (hasPhoto ? '' : 512),
   };
 }
 

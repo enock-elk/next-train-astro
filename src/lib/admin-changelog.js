@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.22.3': [
+        'Alerts: pin, delete, and listen sit on the selection header, the same way Community already does. The reaction tray no longer carries Pin or Delete. Listen reads the caption for an operator only. A notice with three pictures puts the third picture across the bottom, like WhatsApp. A share of /og/a/ with two or more pictures previews the album, up to four tiles, with +N when more are hidden. A numbered photo link still previews that one picture. The phone does not read the database again for this. The preview worker fetches the notice once, then up to four pictures, only when a crawler asks for the collage. Publish the preview worker. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.22.2': [
         'Dev Hub Holiday Notices has a Festive notice control. Each region can be Off, Not confirmed, or, for Western Cape, Cape Town sheet. Gauteng, KZN, and Eastern Cape start Off, because those festive times are on the usual weekday and Saturday sheets. Western Cape starts on the Cape Town sheet notice. A phone reads config/festive once when the app opens, and again at most every 3 minutes while it is visible. No short timer. Deploy firebase-database.rules.json so the new row can be read and saved. Commuter What\'s New says the unconfirmed festive banner is gone. forceShow stays false.',
     ],

@@ -10,7 +10,17 @@ export const ALERT_POSTER_MAX = 10;
 export function alertPosterGridPlan(count) {
     const total = Math.max(0, Number(count) || 0);
     const extra = Math.max(0, total - 4);
-    return { shown: Math.min(4, total), extra, moreOn: extra > 0 ? 3 : -1 };
+    const shown = Math.min(4, total);
+    let layout = 'single';
+    if (shown === 2) layout = 'pair';
+    else if (shown === 3) layout = 'triple';
+    else if (shown >= 4) layout = 'quad';
+    return { shown, extra, moreOn: extra > 0 ? 3 : -1, layout };
+}
+
+/** One picture stays full width. Two or four sit in a pair of columns. Three puts the last picture across the bottom. */
+export function alertPosterGridClass(count) {
+    return alertPosterGridPlan(count).layout === 'single' ? 'grid grid-cols-1' : 'grid grid-cols-2 gap-2';
 }
 export const ALERT_PIN_SVG = `<svg class="nt-alert-pin-icon w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3H8v2h1v6.2L7 14v2h4v5h2v-5h4v-2l-2-2.8V5h1V3z"/></svg>`;
 export const ALERT_IMAGE_PREFIX = '/images/alerts/';

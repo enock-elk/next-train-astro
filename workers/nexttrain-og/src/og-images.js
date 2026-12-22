@@ -184,10 +184,10 @@ export function buildPlannerSvg({ from, to, time, day }) {
 </svg>`;
 }
 
-export async function svgToPng(svg) {
+export async function svgToPng(svg, width = OG_IMAGE_WIDTH) {
   await ensureWasm();
   const resvg = new Resvg(svg, {
-    fitTo: { mode: 'width', value: OG_IMAGE_WIDTH },
+    fitTo: { mode: 'width', value: width },
     font: {
       fontBuffers,
       defaultFontFamily: FONT,

@@ -218,10 +218,13 @@ assert(hub.includes("if (!latest?.forceShow) return"), 'What’s New auto-open i
 assert(hub.includes('verLabel.textContent = APP_VERSION'), 'sidenav version always paints APP_VERSION');
 assert(hub.includes('getChangelogVersionId(latest)'), 'unread What’s New badge still uses the latest public card id');
 assert(hub.includes('changelogDotVisible'), 'What’s New dot follows a detailed listing, not the version chip');
-assert(changelogDotVisible('', 'V11_12.22.1') === true, 'an unseen Sunday listing shows the dot on that build');
-assert(changelogDotVisible('V11_12.22.1', 'V11_12.22.1') === false, 'opening the Sunday listing clears the dot');
-assert(changelogDotVisible('', 'V11_12.14.4') === false, 'an older build does not light the dot for a later card');
-assert(changelogDotVisible('', APP_VERSION) === true, 'this build has a Sunday listing, so the dot shows until it is opened');
+assert(changelogDotVisible('', 'V11_12.22.2') === true, 'an unseen festive listing shows the dot on that build');
+assert(changelogDotVisible('V11_12.22.2', 'V11_12.22.2') === false, 'opening the festive listing clears the dot');
+assert(changelogDotVisible('', 'V11_12.22.1') === false, 'an older build does not light the dot for a later card');
+assert(changelogDotVisible('', APP_VERSION) === true, 'this build has a festive listing, so the dot shows until it is opened');
+assert(wn('V11_12.22.2').title === 'Festive trips', 'festive What\'s New names the trips');
+assert(wn('V11_12.22.2').features.some((f) => f.includes('no longer says the festive timetable is unconfirmed')), 'festive What\'s New mentions the planner banner');
+assert(wn('V11_12.22.2').forceShow === false, 'festive What\'s New does not auto-open');
 assert(wn('V11_12.22.1').title === 'Sunday trains', 'Sunday What\'s New names the trains');
 assert(wn('V11_12.22.1').features.some((f) => f.includes('full timetable day list includes Sunday')), 'Sunday What\'s New mentions the timetable day list');
 assert(wn('V11_12.22.1').forceShow === false, 'Sunday What\'s New does not auto-open');

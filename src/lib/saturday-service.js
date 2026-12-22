@@ -144,13 +144,13 @@ export function saturdayNoServiceCopy(routeId, dayType = 'saturday', holidayName
     const dayWord = noServiceDayWord(dayType, holidayName);
     const holidaySheet = dayType === 'public_holiday';
     if (routeId === 'ec-berlin') {
-        const body = holidaySheet
+        const body = (holidaySheet || dayType === 'sunday')
             ? `Metrorail Eastern Cape does not have ${dayWord} train service on the East London to Berlin line.`
             : 'Metrorail Eastern Cape does not have Saturday train service on the East London to Berlin line.';
         return { regionLabel: 'Eastern Cape', lineLabel: 'East London to Berlin', body };
     }
     if (routeId === 'herc-koed') {
-        const body = holidaySheet
+        const body = (holidaySheet || dayType === 'sunday')
             ? `Metrorail Gauteng does not have ${dayWord} train service on the Hercules to Koedoespoort line.`
             : 'Metrorail Gauteng does not have Saturday train service on the Hercules to Koedoespoort line.';
         return { regionLabel: 'Gauteng', lineLabel: 'Hercules to Koedoespoort', body };
@@ -168,7 +168,7 @@ export function saturdayNoServiceCopy(routeId, dayType = 'saturday', holidayName
     const endA = titleEnd(route.destA);
     const endB = titleEnd(route.destB);
     const lineLabel = endA && endB ? `${endA} to ${endB}` : (route.name || routeId);
-    const timetableWord = holidaySheet ? dayWord : 'Saturday';
+    const timetableWord = (holidaySheet || dayType === 'sunday') ? dayWord : 'Saturday';
     return {
         regionLabel,
         lineLabel,

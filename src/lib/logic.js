@@ -48,6 +48,7 @@ import {
     setRouteSheetDatabaseReader,
     effectiveRouteSheetMode,
     routeSheetNote,
+    sundaySheetAsOf,
 } from './route-sheets.js';
 import { applyMapStationOverrides, fetchMapStationOverrides, readSavedMapStations } from './map-overrides.js';
 import { canonicalStationPin } from './station-pins.js';
@@ -234,7 +235,7 @@ function openHeaderDayNote() {
 }
 
 /**
- * Header day chip. Sunday is always No Service. Saturday / GP-holiday shows
+ * Header day chip. Sunday with no Sunday times is No Service. Saturday / GP-holiday shows
  * red No Service when the pinned route has no Saturday times in either direction.
  */
 export function paintHeaderDayLabel(opts = {}) {
@@ -258,7 +259,8 @@ export function paintHeaderDayLabel(opts = {}) {
     const noSatOnRoute = opts.noSaturdayOnRoute != null ? !!opts.noSaturdayOnRoute : currentRouteSaturdayClosed();
     const satClosed = usesSaturdayScheduleSheet(dayType, region) && noSatOnRoute;
     const pinnedRoute = ROUTES[$currentRouteId.get()] || null;
-    const sheetAsOf = (dateKey && year) ? `${year}-${dateKey}` : null;
+    let sheetAsOf = (dateKey && year) ? `${year}-${dateKey}` : null;
+    if (dayType === 'sunday' && day !== 0 && holidayType !== 'sunday') sheetAsOf = null;
     const sheetMode = effectiveRouteSheetMode(pinnedRoute, dayType, sheetAsOf);
     const sheetNote = routeSheetNote(pinnedRoute, dayType, sheetAsOf);
 
@@ -2821,7 +2823,10 @@ export function updateTime() {
                     const activeRoute = $currentRouteId.get();
                     let sKey = null;
                     if (activeRoute && ROUTES[activeRoute]) {
-                        sKey = routeSheetKeyForDay(ROUTES[activeRoute], currentDayType, 'a');
+                        const fareAsOf = currentDayType === 'sunday'
+                            ? sundaySheetAsOf(currentDayIndex, typeof window !== 'undefined' ? window.__ntPreOverrideDayType : null)
+                            : null;
+                        sKey = routeSheetKeyForDay(ROUTES[activeRoute], currentDayType, 'a', fareAsOf);
                     }
                     window.updateFareDisplay(sKey, currentTime);
                 }

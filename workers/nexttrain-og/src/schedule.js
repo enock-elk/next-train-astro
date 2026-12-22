@@ -30,7 +30,12 @@ function sheetKeyFor(route, dir, day) {
     // WC dedicated *_pub sheets; other regions fall back to saturday.
     return keys[`pub_to_${ab}`] || keys[`saturday_to_${ab}`] || null;
   }
-  if (day === 'saturday' || day === 'sunday') {
+  if (day === 'sunday') {
+    const weekday = keys[`weekday_to_${ab}`];
+    if (weekday && /_weekday$/.test(String(weekday))) return String(weekday).replace(/_weekday$/, '_sun');
+    return null;
+  }
+  if (day === 'saturday') {
     return keys[`saturday_to_${ab}`] || null;
   }
   return keys[`weekday_to_${ab}`] || null;

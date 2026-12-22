@@ -10,7 +10,7 @@
  * }
  */
 import { APP_VERSION, DYNAMIC_BASE_URL, ROUTES } from './config.js';
-import { effectiveRouteSheetMode } from './route-sheets.js';
+import { effectiveRouteSheetMode, sundaySheetAsOf } from './route-sheets.js';
 import { safeStorage, timeToSeconds, normalizeStationName, escapeHTML, formatTimeDisplay, isRealTime, usesSaturdayScheduleSheet, usesPublicHolidayScheduleSheet } from './utils.js';
 import { $currentRouteId, $userRegion, $deviceId, $schedules } from '../store.js';
 import { $account } from './account.js';
@@ -136,7 +136,11 @@ function scheduleSheetHasTrains(schedule) {
 export function routeHasNoScheduledTrains(dayType = currentDayType(), region = $userRegion.get() || 'GP', schedules = $schedules.get() || {}) {
     if (dayType === 'sunday') {
         const route = ROUTES[$currentRouteId.get()] || null;
-        const mode = effectiveRouteSheetMode(route, 'sunday');
+        const dayIdx = typeof window !== 'undefined' && Number.isFinite(window.currentDayIndex)
+            ? window.currentDayIndex
+            : null;
+        const pre = typeof window !== 'undefined' ? window.__ntPreOverrideDayType : null;
+        const mode = effectiveRouteSheetMode(route, 'sunday', sundaySheetAsOf(dayIdx, pre));
         if (mode !== 'sunday' && mode !== 'special') return true;
         return !(scheduleSheetHasTrains(schedules[`${mode}_to_a`]) || scheduleSheetHasTrains(schedules[`${mode}_to_b`]));
     }

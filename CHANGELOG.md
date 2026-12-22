@@ -1,5 +1,11 @@
 # Changelog
 
+## V11_12.22.1
+
+- A line with a Sunday timetable shows those trains on the board.
+- The full timetable day list includes Sunday when that line has Sunday times.
+- Trip Planner uses those Sunday times.
+
 ## V11_12.18.6 — no release notes
 
 ## V11_12.18.5 — no release notes

@@ -17,7 +17,7 @@ import {
     currentDayIndex as logicCurrentDayIndex,
 } from './logic.js';
 import { getLookaheadDayInfo, isTrainExcluded, isWeekdayPatternExcluded, realTrainTerminus, siblingCorridorRouteId, siblingSheetKey } from './live-board.js';
-import { effectiveRouteSheetMode, extraSheetKey, pushRouteSheetAsOf } from './route-sheets.js';
+import { effectiveRouteSheetMode, extraSheetKey, isoIsCalendarSunday, operatingCalendarIso, pushRouteSheetAsOf } from './route-sheets.js';
 import { getRuntimeGridOrderRecord } from './grid-order.js';
 import {
     classifySaturdayPlaceholderTrip,
@@ -26,7 +26,7 @@ import {
     tripNeedsHercKoedBridge,
 } from './saturday-service.js';
 
-/** Sheet day used for timetable lookups — Sunday has no sheets; WC public holidays use *_pub. */
+/** Sheet day used for timetable lookups. WC public holidays use *_pub. Sunday uses its own tab when that route has times. */
 function scheduleDayType(dayType, region) {
     return normalizeScheduleSheetDay(dayType, region);
 }
@@ -1436,7 +1436,7 @@ export async function planUnifiedTrip(origin, dest, dayType, externalContext = {
         window._plannerRolloverOffset = 0;
     }
 
-    const isExplicitOverride = (dayType === 'weekday' || dayType === 'saturday' || dayType === 'public_holiday') && dayType !== getCurrentDayType();
+    const isExplicitOverride = (dayType === 'weekday' || dayType === 'saturday' || dayType === 'sunday' || dayType === 'public_holiday') && dayType !== getCurrentDayType();
 
     if (!isExplicitOverride && dayType !== getCurrentDayType()) {
         let baseDate = new Date();
@@ -1510,6 +1510,10 @@ export async function planUnifiedTrip(origin, dest, dayType, externalContext = {
         context.sheetAsOf = (offset > startOffset)
             ? (getLookaheadDayInfo(offset)?.iso || null)
             : (context.specificDate || null);
+        if (!context.sheetAsOf && targetDayType === 'sunday' && !isExplicitOverride) {
+            const iso = (offset > 0 ? getLookaheadDayInfo(offset)?.iso : null) || operatingCalendarIso();
+            if (!isoIsCalendarSunday(iso)) context.sheetAsOf = iso;
+        }
         const popSheetAsOf = pushRouteSheetAsOf(context.sheetAsOf);
         try {
         context.targetDayIdx = targetDayIdx;

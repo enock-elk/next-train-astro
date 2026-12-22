@@ -85,7 +85,7 @@ export function resolveOperatingDayType(calendarDow, holidayType, region) {
 /**
  * Sheet family used for timetable lookups.
  * WC public holidays use dedicated *_pub sheets; other regions keep Saturday sheets.
- * Sunday has no sheets — callers should short-circuit; this returns 'weekday' for graph/connectivity fallbacks.
+ * A bare Sunday with no Sunday tab falls through as weekday for graph fallbacks. Callers that paint the board still stop when that route has no Sunday times.
  */
 export function resolveScheduleSheetFamily(dayType, region) {
     if (!dayType || dayType === 'sunday') return 'weekday';

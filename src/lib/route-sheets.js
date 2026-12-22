@@ -5,8 +5,9 @@
  * PTA-to-PIEN_Sun syncs as pta_to_pien_sun. A special tab
  * PTA-to-PIEN_Special syncs as pta_to_pien_special.
  *
- * config/route_sheets turns a route on. Other routes stay on their normal day.
- * An enabled sheet with no times does not replace the normal board.
+ * config/route_sheets can turn a route on. A Sunday tab that already has
+ * times is used on a Sunday, and when the Sunday sheet is opened directly.
+ * Other routes stay on their normal day. An empty tab does not replace the board.
  */
 import { DYNAMIC_BASE_URL, ROUTES } from './config.js';
 
@@ -90,6 +91,27 @@ function resolveAsOf(asOf) {
     if (typeof reader === 'string' && DATE_RE.test(reader)) return dateFromIso(reader);
     if (reader instanceof Date) return reader;
     return new Date();
+}
+
+/** Johannesburg calendar date for the sim pin, or for today. */
+export function operatingCalendarIso(asOf = null) {
+    return johannesburgDateKey(resolveAsOf(asOf));
+}
+
+export function isoIsCalendarSunday(iso) {
+    const key = String(iso || '').slice(0, 10);
+    if (!DATE_RE.test(key)) return false;
+    return dateFromIso(key).getUTCDay() === 0;
+}
+
+/**
+ * Date that keeps a weekday marked no service off the Sunday sheet.
+ * Null means the Sunday sheet itself: a calendar Sunday, or Sunday forced on.
+ */
+export function sundaySheetAsOf(dayIndex, preOverrideDayType = null) {
+    if (dayIndex === 0) return null;
+    if (preOverrideDayType && preOverrideDayType !== 'sunday') return null;
+    return operatingCalendarIso();
 }
 
 export function routeSheetEntryApplies(entry, asOf = null) {
@@ -183,19 +205,31 @@ export function familyHasTrains(db, route, family) {
 
 /**
  * Sheet family to paint. Null keeps the normal weekday / Saturday / no-service path.
- * Before the timetable download, the switch is trusted. After it, empty tabs do not swap the board.
+ * Before the timetable download, an operator switch is trusted. After it, empty tabs do not swap the board.
+ * A Sunday tab with times is used on a calendar Sunday, and when no date is passed
+ * (the Sunday sheet itself). A weekday that is only marked Sunday stays no service.
  */
 export function effectiveRouteSheetMode(route, dayType, asOf = null) {
     const id = typeof route === 'string' ? route : route?.id;
     const when = asOf != null ? asOf : asOfOverride;
-    const mode = configuredRouteSheetMode(id, dayType, when);
-    if (!mode) return null;
+    const configured = configuredRouteSheetMode(id, dayType, when);
     const routeObj = route && typeof route === 'object' && route.sheetKeys ? route : ROUTES[id];
     if (!routeObj) return null;
+    if (configured === 'special') {
+        const db = readDatabase();
+        if (!db) return 'special';
+        return familyHasTrains(db, routeObj, 'special') ? 'special' : null;
+    }
+    if (dayType !== 'sunday') return null;
     const db = readDatabase();
-    if (!db) return mode;
-    if (!familyHasTrains(db, routeObj, mode)) return null;
-    return mode;
+    if (configured === 'sunday') {
+        if (!db) return 'sunday';
+        return familyHasTrains(db, routeObj, 'sunday') ? 'sunday' : null;
+    }
+    const dated = asOf != null || asOfOverride != null;
+    if (dated && !isoIsCalendarSunday(operatingCalendarIso(when))) return null;
+    if (!db) return null;
+    return familyHasTrains(db, routeObj, 'sunday') ? 'sunday' : null;
 }
 
 export function routeSheetNote(route, dayType, asOf = null) {

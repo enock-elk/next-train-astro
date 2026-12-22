@@ -35,7 +35,7 @@ import {
 } from './auto-locate.js';
 import { peekLastGeoFix, reusableGeoFix } from './geo-watch.js';
 import { resolveHolidayDayType } from './holiday-approvals.js';
-import { effectiveRouteSheetMode } from './route-sheets.js';
+import { effectiveRouteSheetMode, sundaySheetAsOf } from './route-sheets.js';
 import { liveBoardStaticKey, stampLiveBoardCard } from './live-board-paint.js';
 import { isAdminAuthed } from './admin-chrome.js';
 import {
@@ -93,6 +93,23 @@ function setHeaderDest(el, destUpper) {
     }
 }
 
+/** A calendar Sunday, or a forced Sunday, uses the Sunday sheet. A weekday marked no service does not. */
+function sundayBoardAsOf() {
+    const pre = typeof window !== 'undefined' ? window.__ntPreOverrideDayType : null;
+    return sundaySheetAsOf(currentDayIndex, pre);
+}
+
+/** Sheet date for a Sunday list. Day index 0 is the Sunday sheet. A no-service weekday is not. */
+export function sundayListAsOf(dayType, dayIdx) {
+    if (dayType !== 'sunday') return null;
+    const idx = Number(dayIdx);
+    if (idx === 0) return null;
+    const pre = typeof window !== 'undefined' && idx === window.currentDayIndex
+        ? window.__ntPreOverrideDayType
+        : null;
+    return sundaySheetAsOf(idx, pre);
+}
+
 /** True when loaded Saturday sheets contain at least one timed departure. */
 export function scheduleHasService(schedule) {
     if (!schedule?.rows?.length || !Array.isArray(schedule.headers)) return false;
@@ -111,6 +128,11 @@ function journeyHasRealDeparture(j) {
 /** Current route has usable Saturday timetable data in either direction. */
 export function routeHasSaturdayService(schedules = getSchedules()) {
     return scheduleHasService(schedules?.saturday_to_a) || scheduleHasService(schedules?.saturday_to_b);
+}
+
+/** Current route has usable Sunday timetable data in either direction. */
+export function routeHasSundayService(schedules = getSchedules()) {
+    return scheduleHasService(schedules?.sunday_to_a) || scheduleHasService(schedules?.sunday_to_b);
 }
 
 export function getLookaheadDayInfo(daysAhead = 1) {
@@ -1230,11 +1252,12 @@ export function sheetsReadyForBoard(schedules = getSchedules(), routeId = getCur
     const route = routeId ? ROUTES[routeId] : null;
     if (!route || !routeId) return false;
     if (!schedulesBelongToRoute(schedules, routeId)) return false;
-    const mode = effectiveRouteSheetMode(route, dayType);
+    const mode = effectiveRouteSheetMode(route, dayType, dayType === 'sunday' ? sundayBoardAsOf() : null);
     if (dayType === 'sunday' && mode !== 'sunday' && mode !== 'special') return true;
     const region = route.region || getCurrentRegion();
-    const slotA = schedules?.[scheduleCacheSlot(dayType, region, 'a', route)];
-    const slotB = schedules?.[scheduleCacheSlot(dayType, region, 'b', route)];
+    const readyAsOf = dayType === 'sunday' ? sundayBoardAsOf() : null;
+    const slotA = schedules?.[scheduleCacheSlot(dayType, region, 'a', route, readyAsOf)];
+    const slotB = schedules?.[scheduleCacheSlot(dayType, region, 'b', route, readyAsOf)];
     const parsed = (sheet) => !!(sheet && Array.isArray(sheet.rows));
     return parsed(slotA) || parsed(slotB);
 }
@@ -1406,7 +1429,7 @@ export function findNextTrains(opts) {
     }
     
     if (getCurrentDayType() === 'sunday') {
-        const sundayMode = effectiveRouteSheetMode(currentRoute, 'sunday');
+        const sundayMode = effectiveRouteSheetMode(currentRoute, 'sunday', sundayBoardAsOf());
         if (sundayMode !== 'sunday' && sundayMode !== 'special') {
             if (typeof window.renderNoService === 'function') {
                 if (isAtStation(selectedStation, currentRoute.destA)) {
@@ -1497,15 +1520,16 @@ export function findNextTrains(opts) {
 
     sharedRoutes = sharedRoutes.filter(rId => getSharedStationCount(getCurrentRouteId(), rId) > 1);
     const routesForMerge = includeShared ? sharedRoutes : [];
-    let primarySheetKey = routeSheetKeyForDay(currentRoute, boardDayType, 'a');
+    const boardAsOf = boardDayType === 'sunday' ? sundayBoardAsOf() : null;
+    let primarySheetKey = routeSheetKeyForDay(currentRoute, boardDayType, 'a', boardAsOf);
 
     // --- DESTINATION A ---
     if (isAtStation(selectedStation, currentRoute.destA)) {
         delete currentScheduleData[currentRoute.destA];
         if(typeof window.Renderer !== 'undefined') window.Renderer.renderAtDestination(pretoriaTimeEl());
     } else {
-        const schedule = getSchedules()[scheduleCacheSlot(boardDayType, boardRegion, 'a', currentRoute)];
-        const currentSheetKey = routeSheetKeyForDay(currentRoute, boardDayType, 'a');
+        const schedule = getSchedules()[scheduleCacheSlot(boardDayType, boardRegion, 'a', currentRoute, boardAsOf)];
+        const currentSheetKey = routeSheetKeyForDay(currentRoute, boardDayType, 'a', boardAsOf);
         const { allJourneys: currentJourneys } = findNextJourneyToDestA(selectedStation, "00:00:00", schedule, currentRoute, getCurrentDayIndex());
         
         let mergedJourneys = currentJourneys.map(j => ({...j, sourceRoute: currentRoute.name, sheetKey: currentSheetKey}));
@@ -1515,7 +1539,7 @@ export function findNextTrains(opts) {
         routesForMerge.forEach(rId => {
             const otherRoute = ROUTES[rId];
             if (normalizeStationName(otherRoute.destA) === normalizeStationName(currentRoute.destA)) {
-                const key = routeSheetKeyForDay(otherRoute, boardDayType, 'a');
+                const key = routeSheetKeyForDay(otherRoute, boardDayType, 'a', boardAsOf);
                 if (!key) return;
                 const otherRows = getFullDatabase()[key];
                 const otherMeta = getFullDatabase()[key + "_meta"];
@@ -1571,8 +1595,8 @@ export function findNextTrains(opts) {
         delete currentScheduleData[currentRoute.destB];
         if(typeof window.Renderer !== 'undefined') window.Renderer.renderAtDestination(pienaarspoortTimeEl());
     } else {
-        const schedule = getSchedules()[scheduleCacheSlot(boardDayType, boardRegion, 'b', currentRoute)];
-        const currentSheetKey = routeSheetKeyForDay(currentRoute, boardDayType, 'b');
+        const schedule = getSchedules()[scheduleCacheSlot(boardDayType, boardRegion, 'b', currentRoute, boardAsOf)];
+        const currentSheetKey = routeSheetKeyForDay(currentRoute, boardDayType, 'b', boardAsOf);
         const { allJourneys: currentJourneys } = findNextJourneyToDestB(selectedStation, "00:00:00", schedule, currentRoute, getCurrentDayIndex());
 
         let mergedJourneys = currentJourneys.map(j => ({...j, sourceRoute: currentRoute.name, sheetKey: currentSheetKey}));
@@ -1582,7 +1606,7 @@ export function findNextTrains(opts) {
         routesForMerge.forEach(rId => {
             const otherRoute = ROUTES[rId];
             
-                 const key = routeSheetKeyForDay(otherRoute, boardDayType, 'b');
+                 const key = routeSheetKeyForDay(otherRoute, boardDayType, 'b', boardAsOf);
                  if (!key) return;
                  const otherRows = getFullDatabase()[key];
                  const otherMeta = getFullDatabase()[key + "_meta"];
@@ -1672,10 +1696,11 @@ export function buildMergedJourneysForDay({
     const towardA = normalizeStationName(destination) === normalizeStationName(route.destA);
     const ab = towardA ? 'a' : 'b';
     const region = route.region || getCurrentRegion();
-    const sheetKey = routeSheetKeyForDay(route, dayType, ab);
+    const listAsOf = sundayListAsOf(dayType, dayIdx);
+    const sheetKey = routeSheetKeyForDay(route, dayType, ab, listAsOf);
     if (!sheetKey && dayType === 'sunday') return [];
     const slot = sheetKey
-        ? scheduleCacheSlot(dayType, region, ab, route)
+        ? scheduleCacheSlot(dayType, region, ab, route, listAsOf)
         : (dayType === 'weekday'
             ? `weekday_to_${ab}`
             : scheduleCacheSlot(dayType, region, ab));
@@ -1694,7 +1719,7 @@ export function buildMergedJourneysForDay({
         if (!otherRoute) return;
         if (towardA && normalizeStationName(otherRoute.destA) !== normalizeStationName(route.destA)) return;
 
-        const key = routeSheetKeyForDay(otherRoute, dayType, towardA ? 'a' : 'b');
+        const key = routeSheetKeyForDay(otherRoute, dayType, towardA ? 'a' : 'b', listAsOf);
         if (!key) return;
         const otherRows = getFullDatabase()?.[key];
         const otherMeta = getFullDatabase()?.[`${key}_meta`];

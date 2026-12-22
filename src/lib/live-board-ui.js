@@ -756,6 +756,9 @@ export function openScheduleModal(destination, dayOverride = null) {
         } else if (dayOverride === 'public_holiday') {
             targetDayIdx = 6;
             titleSuffix = ' (Public Holiday)';
+        } else if (dayOverride === 'sunday') {
+            targetDayIdx = 0;
+            titleSuffix = ' (Sunday)';
         }
 
         // Same shared-corridor merge as See upcoming trains (From De Wildt, etc.).
@@ -764,7 +767,7 @@ export function openScheduleModal(destination, dayOverride = null) {
                 route,
                 selectedStation,
                 destination,
-                dayType: dayOverride === 'sunday' ? 'weekday' : dayOverride,
+                dayType: dayOverride,
                 dayIdx: targetDayIdx,
             });
         }

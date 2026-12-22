@@ -83,6 +83,42 @@ assert(routeSheetKeyForDay(pien, 'weekday', 'a', '2026-11-09') === 'pien_to_pta_
 setCachedRouteSheets(null);
 setRouteSheetDatabaseReader(() => null);
 
+const strand = ROUTES['ct-strnd'];
+const eerst = ROUTES['ct-eerst'];
+const bellv = ROUTES['ct-bellv'];
+setRouteSheetDatabaseReader(() => ({
+    ct_to_strnd_sun: [{ STATION: 'CAPE TOWN', '3201': '06:20' }],
+    strnd_to_ct_sun: [{ STATION: 'STRAND', '3200': '05:10' }],
+    eerst_to_ct_sun: [{ STATION: 'EERSTE RIVER', '2300': '05:40' }],
+}));
+assert(effectiveRouteSheetMode(strand, 'sunday', '2026-11-08') === 'sunday', 'Sunday times are used on a Sunday without a route switch');
+assert(routeSheetKeyForDay(strand, 'sunday', 'b', '2026-11-08') === 'ct_to_strnd_sun', 'Cape Town to Strand reads the Sunday sheet');
+assert(routeSheetKeyForDay(eerst, 'sunday', 'a', '2026-11-08') === 'eerst_to_ct_sun', 'Eerste River Sunday sheet is picked up');
+assert(effectiveRouteSheetMode(bellv, 'sunday', '2026-11-08') === null, 'a route with no Sunday times stays no service');
+assert(effectiveRouteSheetMode(strand, 'weekday', '2026-11-09') === null, 'Sunday times do not replace Monday');
+assert(effectiveRouteSheetMode(strand, 'sunday', '2026-12-25') === null, 'a weekday marked no service does not borrow Sunday times');
+assert(effectiveRouteSheetMode(strand, 'sunday') === 'sunday', 'opening the Sunday sheet uses the times');
+assert(effectiveRouteSheetMode(strand, 'sunday', '2026-12-27') === 'sunday', 'the next calendar Sunday uses the Sunday sheet');
+assert(scheduleCacheSlot('sunday', 'WC', 'b', strand, '2026-11-08') === 'sunday_to_b', 'parsed Sunday slot is sunday_to_b');
+
+setRouteSheetDatabaseReader(() => null);
+assert(routeSheetKeyForDay(strand, 'sunday', 'a') === null, 'Sunday without a download does not invent times');
+
+const grid = await import('node:fs').then((fs) => fs.readFileSync(new URL('../src/lib/timetable-grid.js', import.meta.url), 'utf8'));
+assert(grid.includes('data-day="sunday"'), 'the timetable day list can offer Sunday');
+assert(grid.includes('routeHasSundayService'), 'Sunday is offered only when that line has Sunday times');
+assert(grid.includes("else if (raw.day === 'sunday') day = 'sunday'"), 'a Sunday timetable link opens Sunday');
+assert(!grid.includes("raw.day === 'saturday' || raw.day === 'sunday') day = 'saturday'"), 'a Sunday timetable link is not folded onto Saturday');
+const boardUi = await import('node:fs').then((fs) => fs.readFileSync(new URL('../src/lib/live-board-ui.js', import.meta.url), 'utf8'));
+assert(!boardUi.includes("dayOverride === 'sunday' ? 'weekday'"), 'Check Sunday schedule reads the Sunday sheet');
+const plannerCore = await import('node:fs').then((fs) => fs.readFileSync(new URL('../src/lib/planner-core.js', import.meta.url), 'utf8'));
+assert(plannerCore.includes("dayType === 'sunday' || dayType === 'public_holiday') && dayType !== getCurrentDayType()"), 'picking Sunday in Trip Planner is an explicit Sunday search');
+const og = await import('node:fs').then((fs) => fs.readFileSync(new URL('../workers/nexttrain-og/src/schedule.js', import.meta.url), 'utf8'));
+assert(og.includes("replace(/_weekday$/, '_sun')"), 'a Sunday share preview reads the Sunday sheet');
+
+setCachedRouteSheets(null);
+setRouteSheetDatabaseReader(() => null);
+
 if (failed) {
     console.error(`${failed} route-sheet check(s) failed`);
     process.exit(1);

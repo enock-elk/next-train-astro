@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.22.1': [
+        'A line with Sunday times uses that sheet on the board, in the timetable day list, and in Trip Planner. Western Cape already has Sunday times for Cape Town to Strand, Cape Town to Kraaifontein, and Cape Town to Eerste River, effective 14 December 2026. Any other line is included the same way once its Sunday tab has times. A weekday that is marked no service stays no service. The Sunday columns are already in the regional schedule file, so this is not a new download and not a new timer. Commuter What\'s New lists the Sunday sheet. forceShow stays false.',
+    ],
     'V11_12.21.4': [
         'After a password account opens the email link, coming back to the app reloads that account and closes the verify card. The check still runs if the phone reports the page as hidden when it comes forward. The Email verified toast waits until the app is on screen. One account reload when a password account still needs verification, and again when the app comes forward. No database read. No commuter What\'s New. forceShow stays false.',
     ],

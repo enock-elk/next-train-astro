@@ -14,7 +14,7 @@
  * Changelog / What’s New is optional: skip both, or write only "no release notes."
  * Always add ADMIN_CHANGELOG[APP_VERSION] (System Health Build notes).
  */
-export const APP_VERSION = "V11_12.22.4";
+export const APP_VERSION = "V11_12.23.1";
 
 /** Public support channels (About modal, lifeboat help.html, Safe Mode). */
 export const SUPPORT_EMAIL = 'admin@nexttrain.co.za';
@@ -998,9 +998,9 @@ export const HERC_KOED_JUNCTIONS = ['KOEDOESPOORT', 'HERCULES'];
 // Leave every forceShow false. Never auto-open What's New over the welcome screen.
 export const CHANGELOG_DATA = [
     {
-        id: "V11_12.22.4",
+        id: "V11_12.23.1",
         title: "Timetable download",
-        date: "22 Dec 2026",
+        date: "23 Dec 2026",
         forceShow: false,
         features: [
             "A downloaded timetable keeps the usual sheet layout.",

@@ -1,5 +1,11 @@
 # Changelog
 
+## V11_12.23.1
+
+- A downloaded timetable keeps the usual sheet layout.
+- If a timetable download cannot finish, the app says so.
+- A signed-in Community post uses the saved sign-in token first. A refused post is written to the About black box.
+
 ## V11_12.22.4
 
 - A downloaded timetable keeps the usual sheet layout.

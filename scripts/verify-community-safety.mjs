@@ -92,6 +92,11 @@ for (const [text, expected] of cases) {
 
 const admin = await readFile(new URL('../public/js/admin.js', import.meta.url), 'utf8');
 const community = await readFile(new URL('../src/lib/community.js', import.meta.url), 'utf8');
+assert.match(community, /firebaseGetIdToken\(user, forceRefresh === true\)/, 'a community post uses the saved sign-in token first');
+assert.doesNotMatch(community, /firebaseGetIdToken\(window\.firebaseAuth\.currentUser, true\)/, 'a community post does not force a token refresh on every send');
+assert.match(community, /NT Community:/, 'a refused community post is written to the black box');
+assert.match(community, /post refused\. HTTP/, 'a worker refusal records the status and the plain reason');
+assert.match(community, /Could not post\. Try again in a moment\./, 'a signed-in account with no token is not told to sign in again');
 const workerSource = await readFile(new URL('../workers/nexttrain-community/worker.js', import.meta.url), 'utf8');
 
 assert.match(admin, /Admin\.approveHeldCommunity\s*=\s*async/);
@@ -306,5 +311,10 @@ assert.match(communityJs, /inbox_react_notice/, 'an admin feedback reaction join
 assert.match(communityJs, /focusFeedbackReaction/, 'a reaction toast opens that feedback message');
 assert.match(communityJs, /if \(rest\.length\) presentReactionToasts\(rest\)/, 'a second reacted message waits for the next tap');
 assert.doesNotMatch(communityJs, /reactionInboxSeen/, 'a reaction toast does not rely on a memory-only seen flag');
+assert.match(communityJs, /firebaseGetIdToken\(user, forceRefresh === true\)/, 'a community post uses the saved sign-in token first');
+assert.doesNotMatch(communityJs, /firebaseGetIdToken\(window\.firebaseAuth\.currentUser, true\)/, 'a community post does not force a token refresh on every send');
+assert.match(communityJs, /NT Community:/, 'a refused community post is written to the black box');
+assert.match(communityJs, /post refused\. HTTP/, 'a worker refusal records the status and the plain reason');
+assert.match(communityJs, /Could not post\. Try again in a moment\./, 'a signed-in account with no token is not told to sign in again');
 
 console.log(`Community safety verified: ${cases.length} language cases, client/worker parity, held publishing paths.`);

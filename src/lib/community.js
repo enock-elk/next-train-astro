@@ -242,14 +242,88 @@ function recordRateHit() {
     recordTrustRateHit(RATE_KEY, { windowMs: AUTH_GLOBAL_MS });
 }
 
-async function ensureAuthToken() {
-    if (!window.firebaseAuth) await bootFirebase();
-    if (window.firebaseAuth?.currentUser && window.firebaseGetIdToken) {
-        try {
-            return await window.firebaseGetIdToken(window.firebaseAuth.currentUser, true);
-        } catch {
-            return '';
+function plainCommunityFault(value) {
+    return String(value || '')
+        .replace(/https?:\/\/\S+/gi, '')
+        .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9._-]+/g, '')
+        .replace(/[^A-Za-z0-9 ._'-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 80);
+}
+
+let lastCommunityFault = '';
+let lastCommunityFaultAt = 0;
+
+/** Survives production drop_console. No token, host, or database path. */
+function traceCommunityFault(line) {
+    const text = plainCommunityFault(line);
+    if (!text) return;
+    const now = Date.now();
+    if (text === lastCommunityFault && now - lastCommunityFaultAt < 15000) return;
+    lastCommunityFault = text;
+    lastCommunityFaultAt = now;
+    try {
+        if (typeof window !== 'undefined' && typeof window.ntTrace === 'function') {
+            window.ntTrace('warn', `NT Community: ${text}`);
         }
+    } catch { /* the black box is optional */ }
+}
+
+function waitForSignedInUser(timeoutMs = 2000) {
+    const current = window.firebaseAuth?.currentUser;
+    if (current && !current.isAnonymous) return Promise.resolve(current);
+    if (!window.firebaseAuth || typeof window.firebaseOnAuthStateChanged !== 'function') {
+        return Promise.resolve(null);
+    }
+    return new Promise((resolve) => {
+        let settled = false;
+        const finish = (user) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            try { unsub?.(); } catch { /* listener already gone */ }
+            resolve(user && !user.isAnonymous ? user : null);
+        };
+        const timer = setTimeout(() => finish(window.firebaseAuth?.currentUser || null), timeoutMs);
+        let unsub = null;
+        try {
+            unsub = window.firebaseOnAuthStateChanged(window.firebaseAuth, (user) => {
+                if (user && !user.isAnonymous) finish(user);
+            });
+        } catch {
+            finish(null);
+        }
+    });
+}
+
+async function ensureAuthToken(forceRefresh = false) {
+    if (!window.firebaseAuth) await bootFirebase();
+    let user = window.firebaseAuth?.currentUser || null;
+    const accountSignedIn = $account.get()?.status === 'signed-in';
+    if ((!user || user.isAnonymous) && accountSignedIn) {
+        user = await waitForSignedInUser();
+    }
+    if (!user || user.isAnonymous || typeof window.firebaseGetIdToken !== 'function') {
+        if (accountSignedIn) {
+            traceCommunityFault(user?.isAnonymous
+                ? 'sign-in token missing. The phone session is a guest while the account still shows signed in'
+                : 'sign-in token missing. The account still shows signed in');
+        }
+        return '';
+    }
+    try {
+        const token = await window.firebaseGetIdToken(user, forceRefresh === true);
+        if (token) return token;
+    } catch (err) {
+        traceCommunityFault(`sign-in token failed. ${err?.code || err?.message || 'token failed'}`);
+    }
+    if (forceRefresh === true) return '';
+    try {
+        const fresh = await window.firebaseGetIdToken(user, true);
+        if (fresh) return fresh;
+    } catch (err) {
+        traceCommunityFault(`sign-in token refresh failed. ${err?.code || err?.message || 'token refresh failed'}`);
     }
     return '';
 }
@@ -956,8 +1030,15 @@ async function startRealtimePosts(routeId) {
     if (!window.firebaseDb || !window.firebaseDbRef || (!childEvents && !window.firebaseDbOnValue)) return false;
 
     // Guests need anonymous auth for some SDK paths; posts node is public-read.
+    // Do not open a guest session while a signed-in account is still restoring.
     if (window.firebaseAuth && !window.firebaseAuth.currentUser && window.firebaseSignInAnonymously) {
-        try { await window.firebaseSignInAnonymously(window.firebaseAuth); } catch { /* optional */ }
+        const acct = $account.get();
+        if (acct?.status === 'signed-in' || acct?.status === 'loading') {
+            await waitForSignedInUser();
+        }
+        if (!window.firebaseAuth.currentUser && $account.get()?.status !== 'signed-in') {
+            try { await window.firebaseSignInAnonymously(window.firebaseAuth); } catch { /* optional */ }
+        }
     }
 
     try {
@@ -1594,24 +1675,42 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
     try {
         // Prefer Cloudflare write bouncer when configured (rate + sanitize + Admin write).
         if (COMMUNITY_WORKER_URL) {
-            const token = await ensureAuthToken();
-            if (!token) return { ok: false, needsAuth: true, postId };
-            const res = await fetch(`${COMMUNITY_WORKER_URL}/community/post`, {
+            const postBody = () => JSON.stringify({
+                ...payload,
+                email: acct.email ? String(acct.email).slice(0, 120) : null,
+                deviceId: getDeviceId(),
+                diagnostics: feedbackDiagnostics(),
+                region: $userRegion.get() || 'GP',
+                ...communityPointsSnapshot(),
+            });
+            const sendPost = (token) => fetch(`${COMMUNITY_WORKER_URL}/community/post`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify({
-                    ...payload,
-                    email: acct.email ? String(acct.email).slice(0, 120) : null,
-                    deviceId: getDeviceId(),
-                    diagnostics: feedbackDiagnostics(),
-                    region: $userRegion.get() || 'GP',
-                    ...communityPointsSnapshot(),
-                }),
+                body: postBody(),
             });
-            const data = await res.json().catch(() => ({}));
+            let token = await ensureAuthToken();
+            if (!token) {
+                const signed = $account.get()?.status === 'signed-in';
+                traceCommunityFault(signed
+                    ? 'post stopped. No sign-in token while the account still shows signed in'
+                    : 'post stopped. Not signed in');
+                return signed
+                    ? { ok: false, postId, message: 'Could not post. Try again in a moment.' }
+                    : { ok: false, needsAuth: true, postId };
+            }
+            let res = await sendPost(token);
+            let data = await res.json().catch(() => ({}));
+            if (res.status === 401) {
+                const fresh = await ensureAuthToken(true);
+                if (fresh) {
+                    token = fresh;
+                    res = await sendPost(token);
+                    data = await res.json().catch(() => ({}));
+                }
+            }
             if (res.status === 429) {
                 return {
                     ok: false,
@@ -1658,7 +1757,12 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
                 return { ok: true, post: shown, shadowSilenced: true };
             }
             if (res.status === 401 || res.status === 403) {
-                return { ok: false, needsAuth: res.status === 401, postId, message: 'Sign in again to post.' };
+                const reason = plainCommunityFault(data.error) || 'no reason given';
+                traceCommunityFault(`post refused. HTTP ${res.status}. ${reason}`);
+                if (res.status === 403) {
+                    return { ok: false, postId, message: 'Could not post. Try again in a moment.' };
+                }
+                return { ok: false, needsAuth: true, postId, message: 'Sign in again to post.' };
             }
             if (!shouldFallbackCommunityWrite(res, data)) {
                 throw new Error(safeCommunityWriteError(data.error, res.status));
@@ -1701,7 +1805,9 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
         if (isAdminAuthed()) markCommunityRouteSeen(routeId);
         return { ok: true, post: payload };
     } catch (e) {
-        return { ok: false, postId, message: safeCommunityWriteError(e?.message) };
+        const message = safeCommunityWriteError(e?.message);
+        traceCommunityFault(`post failed. ${message}`);
+        return { ok: false, postId, message };
     }
 }
 
@@ -1842,7 +1948,9 @@ export async function submitCommunityReply(postId, body, routeId = $currentRoute
         if (isAdminAuthed()) markCommunityRouteSeen(routeId);
         return { ok: true, reply: payload };
     } catch (e) {
-        return { ok: false, message: e?.message || 'Could not reply.' };
+        const message = e?.message || 'Could not reply.';
+        traceCommunityFault(`reply failed. ${message}`);
+        return { ok: false, message };
     }
 }
 
@@ -1888,7 +1996,13 @@ export async function submitModerationReport(opts) {
         // Guests may need anonymous auth for write rules
         if (!window.firebaseAuth) await bootFirebase();
         if (window.firebaseAuth && !window.firebaseAuth.currentUser && window.firebaseSignInAnonymously) {
-            try { await window.firebaseSignInAnonymously(window.firebaseAuth); } catch { /* optional */ }
+            const acctNow = $account.get();
+            if (acctNow?.status === 'signed-in' || acctNow?.status === 'loading') {
+                await waitForSignedInUser();
+            }
+            if (!window.firebaseAuth.currentUser && $account.get()?.status !== 'signed-in') {
+                try { await window.firebaseSignInAnonymously(window.firebaseAuth); } catch { /* optional */ }
+            }
         }
         const q = await authQuery();
         const res = await fetch(`${DYNAMIC_BASE_URL}moderation_queue/${reportId}.json${q}`, {
@@ -6392,6 +6506,7 @@ async function handlePostSubmit() {
     });
     paintCommunityQuotaHint();
     if (!result.ok) {
+        traceCommunityFault(result.message || (result.needsAuth ? 'post failed. Sign in required' : 'post failed'));
         const failedId = result.postId || stagedId;
         if (failedId) dropOutgoingPost(routeId, failedId);
         restoreComposerExtras();
@@ -7226,7 +7341,10 @@ export function bindCommunityUi() {
             const result = await submitCommunityReply(postId, input?.value || '', routeId);
             paintCommunityQuotaHint();
             if (!result.ok) {
-                if (result.needsAuth) return;
+                if (result.needsAuth) {
+                    traceCommunityFault('reply stopped. Sign in required');
+                    return;
+                }
                 showToast(result.message || 'Reply failed', 'error');
                 if (result.retryAfterMs) paintCommunityWait(result);
                 return;

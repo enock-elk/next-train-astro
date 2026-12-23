@@ -2273,6 +2273,10 @@ export function initGlobalErrorHandler() {
         }
 
         if (shouldIgnoreGlobalError(msg, url, error)) {
+            const ignored = String(msg || '');
+            if (/auth\/network-request-failed/i.test(ignored)) {
+                traceFault('Sign-in fault', 'The sign-in check could not reach the network.');
+            }
             console.warn("Global Error Suppressed (Ignored Keyword):", msg);
             return false;
         }
@@ -2443,6 +2447,9 @@ export function initGlobalErrorHandler() {
         const reason = event && event.reason;
         const msg = reason && (reason.message || String(reason)) || '';
         if (shouldIgnoreGlobalError(msg, '', reason)) {
+            if (/auth\/network-request-failed/i.test(String(msg || ''))) {
+                traceFault('Sign-in fault', 'The sign-in check could not reach the network.');
+            }
             try { event.preventDefault(); } catch { /* ignore */ }
             return;
         }

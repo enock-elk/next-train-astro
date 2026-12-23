@@ -14,7 +14,7 @@
  * Changelog / What’s New is optional: skip both, or write only "no release notes."
  * Always add ADMIN_CHANGELOG[APP_VERSION] (System Health Build notes).
  */
-export const APP_VERSION = "V11_12.23.1";
+export const APP_VERSION = "V11_12.23.2";
 
 /** Public support channels (About modal, lifeboat help.html, Safe Mode). */
 export const SUPPORT_EMAIL = 'admin@nexttrain.co.za';
@@ -997,6 +997,16 @@ export const HERC_KOED_JUNCTIONS = ['KOEDOESPOORT', 'HERCULES'];
 // comma, a period, or a hyphen. Do not explain strategy or "we fixed."
 // Leave every forceShow false. Never auto-open What's New over the welcome screen.
 export const CHANGELOG_DATA = [
+    {
+        id: "V11_12.23.2",
+        title: "Location on iPhone",
+        date: "23 Dec 2026",
+        forceShow: false,
+        features: [
+            "Opening Next Train on iPhone no longer asks for location.",
+            "Tap locate to use a permission you already allowed."
+        ]
+    },
     {
         id: "V11_12.23.1",
         title: "Timetable download",

@@ -9,6 +9,10 @@
  * prompt/unknown as granted after that returning gate. A Chrome tab still
  * requires query=granted (or nt_geo_granted) and will not overwrite a station
  * the commuter set, except the one-shot installed startup refresh.
+ * iPhone and iPad can ask again on a new visit. Safari also reports prompt
+ * until this page has used GPS, even when the last grant is still valid.
+ * Silent locate there waits for a tap, and that tap reuses a grant that is
+ * still valid instead of opening the sheet on every launch.
  */
 import { $currentRouteId, $globalStationIndex } from '../store.js';
 import { MAX_RADIUS_KM } from './config.js';
@@ -315,6 +319,20 @@ export function rememberGeolocationGranted(storage) {
  * Home-screen PWA, Play Store TWA, or a session that already stamped standalone.
  * @param {{ standalone?: boolean, twa?: boolean }} [signals]
  */
+/**
+ * iPhone, iPad, and iPod, including iPadOS that reports a Mac desktop agent.
+ * @param {{ ios?: boolean, userAgent?: string, platform?: string, maxTouchPoints?: number }} [signals]
+ */
+export function isIosLocationClient(signals) {
+    if (signals && signals.ios != null) return !!signals.ios;
+    if (typeof navigator === 'undefined') return false;
+    const ua = String(signals?.userAgent ?? navigator.userAgent ?? '');
+    const platform = String(signals?.platform ?? navigator.platform ?? '');
+    const touch = Number(signals?.maxTouchPoints ?? navigator.maxTouchPoints ?? 0);
+    if (/iPad|iPhone|iPod/i.test(ua)) return true;
+    return platform === 'MacIntel' && touch > 1;
+}
+
 export function isInstalledAppClient(signals) {
     if (signals && (signals.standalone != null || signals.twa != null)) {
         return !!(signals.standalone || signals.twa);
@@ -350,12 +368,18 @@ export async function geolocationPermissionState() {
  * True when startup/silent locate may call getCurrentPosition.
  * Installed clients try unless OS geolocation is denied. Browser tabs stay
  * granted-or-remembered so a regular tab does not open a permission sheet.
- * @param {{ state?: string, remembered?: boolean, installed?: boolean }} [opts]
+ * iOS calls GPS on startup only after the Permissions API says granted.
+ * Safari reports prompt at the start of a visit even when the last grant is
+ * still valid, and a startup call is what reopens the sheet when that grant
+ * has ended. A tap still calls GPS and reuses a grant that is still valid.
+ * @param {{ state?: string, remembered?: boolean, installed?: boolean, ios?: boolean }} [opts]
  */
 export async function geolocationAlreadyGranted(opts = {}) {
     const state = opts.state != null ? opts.state : await geolocationPermissionState();
     if (state === 'granted') return true;
     if (state === 'denied') return false;
+    const ios = opts.ios != null ? !!opts.ios : isIosLocationClient();
+    if (ios) return false;
     const remembered = opts.remembered != null ? !!opts.remembered : hasRememberedGeoGrant();
     if (remembered) return true;
     const installed = opts.installed != null ? !!opts.installed : isInstalledAppClient();

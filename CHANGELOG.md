@@ -1,5 +1,10 @@
 # Changelog
 
+## V11_12.23.2
+
+- Opening Next Train on iPhone no longer asks for location.
+- Tap locate to use a permission you already allowed.
+
 ## V11_12.23.1
 
 - A downloaded timetable keeps the usual sheet layout.

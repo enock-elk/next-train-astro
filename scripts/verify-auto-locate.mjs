@@ -224,8 +224,10 @@ assert(await geolocationAlreadyGranted({ state: 'prompt', remembered: true, inst
 assert(await geolocationAlreadyGranted({ state: 'unknown', remembered: false, installed: true }) === true, 'installed PWA/TWA with unknown Permissions API may locate');
 assert(await geolocationAlreadyGranted({ state: 'unknown', remembered: false, installed: false }) === false, 'browser tab with unknown permission does not locate');
 assert(await geolocationAlreadyGranted({ state: 'granted', remembered: false, installed: true, ios: true }) === true, 'iOS locates when the Permissions API says granted');
-assert(await geolocationAlreadyGranted({ state: 'prompt', remembered: true, installed: true, ios: true }) === false, 'iOS does not reopen the sheet from a remembered grant');
-assert(await geolocationAlreadyGranted({ state: 'unknown', remembered: true, installed: true, ios: true }) === false, 'iOS does not call GPS while permission is unknown');
+assert(await geolocationAlreadyGranted({ state: 'prompt', remembered: true, installed: true, ios: true }) === true, 'iOS locates on entry from a remembered grant');
+assert(await geolocationAlreadyGranted({ state: 'unknown', remembered: true, installed: true, ios: true }) === true, 'iOS locates from a remembered grant while permission is unknown');
+assert(await geolocationAlreadyGranted({ state: 'prompt', remembered: false, installed: true, ios: true }) === false, 'iOS does not startup-locate before location was allowed');
+assert(await geolocationAlreadyGranted({ state: 'unknown', remembered: false, installed: true, ios: true }) === false, 'iOS installed without a remembered grant does not startup-locate');
 assert(await geolocationAlreadyGranted({ state: 'denied', remembered: true, installed: true, ios: true }) === false, 'iOS denied never locates');
 assert(isIosLocationClient({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', platform: 'iPhone', maxTouchPoints: 5 }) === true, 'iPhone is an iOS location client');
 assert(isIosLocationClient({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', platform: 'MacIntel', maxTouchPoints: 5 }) === true, 'iPadOS desktop agent is an iOS location client');
@@ -277,10 +279,10 @@ assert(locateSrc.includes("name: 'geolocation'"), 'permission query is geolocati
 assert(locateSrc.includes("state === 'granted'"), 'granted permission locates');
 assert(locateSrc.includes("state === 'denied'"), 'denied permission never locates');
 assert(locateSrc.includes("installed && state !== 'denied'"), 'installed apps locate unless OS geolocation is denied');
-assert(locateSrc.includes('if (ios) return false'), 'iOS silent locate waits for a granted Permissions API answer');
+assert(locateSrc.includes('if (remembered) return true'), 'a remembered grant locates even when the Permissions API says prompt');
+assert(locateSrc.includes('if (ios) return false'), 'iOS without a remembered grant does not use the installed eager locate');
 const permissionsSrc = readFileSync(new URL('../src/lib/permissions.js', import.meta.url), 'utf8');
-assert(permissionsSrc.includes('isIosLocationClient'), 'the permission broker treats iOS separately');
-assert(permissionsSrc.includes('!isIosLocationClient() && hasRememberedGeoGrant()'), 'iOS does not treat a remembered grant as ready for a watch');
+assert(permissionsSrc.includes("locationState === 'granted' || hasRememberedGeoGrant()"), 'a remembered grant is ready for a watch');
 assert(locateSrc.includes("addEventListener('pageshow'"), 'pageshow retriggers auto-locate after PWA restore');
 assert(locateSrc.includes("nt-welcome-closed"), 'welcome close retriggers auto-locate');
 assert(locateSrc.includes('isReturningForStartupLocate'), 'startup locate requires a returning commuter');

@@ -9,10 +9,10 @@
  * prompt/unknown as granted after that returning gate. A Chrome tab still
  * requires query=granted (or nt_geo_granted) and will not overwrite a station
  * the commuter set, except the one-shot installed startup refresh.
- * iPhone and iPad can ask again on a new visit. Safari also reports prompt
- * until this page has used GPS, even when the last grant is still valid.
- * Silent locate there waits for a tap, and that tap reuses a grant that is
- * still valid instead of opening the sheet on every launch.
+ * iPhone and iPad report prompt at the start of a visit even when the last
+ * grant is still valid. A remembered grant still locates on entry, the same
+ * way a tap reuses that grant. An iPhone that has never allowed location does
+ * not get a startup sheet just because the home-screen app looks installed.
  */
 import { $currentRouteId, $globalStationIndex } from '../store.js';
 import { MAX_RADIUS_KM } from './config.js';
@@ -368,20 +368,20 @@ export async function geolocationPermissionState() {
  * True when startup/silent locate may call getCurrentPosition.
  * Installed clients try unless OS geolocation is denied. Browser tabs stay
  * granted-or-remembered so a regular tab does not open a permission sheet.
- * iOS calls GPS on startup only after the Permissions API says granted.
  * Safari reports prompt at the start of a visit even when the last grant is
- * still valid, and a startup call is what reopens the sheet when that grant
- * has ended. A tap still calls GPS and reuses a grant that is still valid.
+ * still valid, so a remembered grant still locates on iPhone and iPad.
+ * An iOS client that has never allowed location does not use the installed
+ * eager path, which would open the system sheet on entry.
  * @param {{ state?: string, remembered?: boolean, installed?: boolean, ios?: boolean }} [opts]
  */
 export async function geolocationAlreadyGranted(opts = {}) {
     const state = opts.state != null ? opts.state : await geolocationPermissionState();
     if (state === 'granted') return true;
     if (state === 'denied') return false;
-    const ios = opts.ios != null ? !!opts.ios : isIosLocationClient();
-    if (ios) return false;
     const remembered = opts.remembered != null ? !!opts.remembered : hasRememberedGeoGrant();
     if (remembered) return true;
+    const ios = opts.ios != null ? !!opts.ios : isIosLocationClient();
+    if (ios) return false;
     const installed = opts.installed != null ? !!opts.installed : isInstalledAppClient();
     // Installed PWA / Play TWA: Permissions API is often missing (unknown) or
     // stuck on prompt after the OS already granted location. Eagerly try.

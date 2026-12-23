@@ -1,5 +1,9 @@
 # Changelog
 
+## V11_12.24.1
+
+- Opening Next Train on iPhone finds the nearest station when location was already allowed.
+
 ## V11_12.23.2
 
 - Opening Next Train on iPhone no longer asks for location.

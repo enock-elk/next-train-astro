@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.24.1': [
+        'On iPhone and iPad, startup locate runs again when this phone already allowed location. Safari still reports prompt at the start of a visit, so the remembered grant is what lets entry locate reuse that permission. An iPhone that has never allowed location does not get a startup sheet from the installed-app path. Android and desktop keep the earlier granted-or-remembered locate. No database read. Commuter What\'s New lists nearest-station locate on iPhone. forceShow stays false.',
+    ],
     'V11_12.23.2': [
         'On iPhone and iPad, startup locate and the map watch call GPS only when the Permissions API says location is granted. Safari reports prompt at the start of a visit even when the last grant is still valid, and the startup call was reopening the system sheet every session. A tap still calls GPS and reuses a grant that is still valid. Android and desktop keep the earlier granted-or-remembered locate. No database read. Commuter What\'s New lists the iPhone location visit. forceShow stays false.',
     ],

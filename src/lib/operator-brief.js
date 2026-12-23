@@ -607,6 +607,101 @@ export function summarizeScheduleOverride(config) {
     });
 }
 
+const SCHEDULE_COPY_REGIONS = [
+    ['gauteng', 'Gauteng'],
+    ['westerncape', 'Western Cape'],
+    ['kzn', 'KwaZulu-Natal'],
+    ['easterncape', 'Eastern Cape'],
+];
+
+/** Parse a Firebase schedule stamp such as "12/23/2026, 2:11:16 PM". */
+export function parseScheduleStamp(value) {
+    const text = String(value || '').trim();
+    const match = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),\s+(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)$/i);
+    if (!match) return null;
+    let hour = Number(match[4]);
+    const minute = Number(match[5]);
+    const second = Number(match[6]);
+    const ampm = match[7].toUpperCase();
+    if (ampm === 'PM' && hour < 12) hour += 12;
+    if (ampm === 'AM' && hour === 12) hour = 0;
+    const stamp = Date.UTC(Number(match[3]), Number(match[1]) - 1, Number(match[2]), hour, minute, second);
+    return Number.isFinite(stamp) ? stamp : null;
+}
+
+function stampLabel(value) {
+    const text = String(value || '').trim();
+    return text || 'missing';
+}
+
+export function summarizeScheduleCopies(copies) {
+    if (!copies || typeof copies !== 'object') return null;
+    const firebase = copies.firebase && typeof copies.firebase === 'object' ? copies.firebase : {};
+    const cloudflare = copies.cloudflare && typeof copies.cloudflare === 'object' ? copies.cloudflare : {};
+    const github = copies.github && typeof copies.github === 'object' ? copies.github : {};
+    const issues = [];
+    const facts = [];
+    for (const [key, label] of SCHEDULE_COPY_REGIONS) {
+        const fb = firebase[key];
+        const cf = cloudflare[key];
+        const gh = github[key];
+        facts.push({
+            label,
+            value: `Firebase ${stampLabel(fb)}. Cloudflare ${stampLabel(cf)}. GitHub ${stampLabel(gh)}.`,
+        });
+        const fbTime = parseScheduleStamp(fb);
+        const cfTime = parseScheduleStamp(cf);
+        const ghTime = parseScheduleStamp(gh);
+        if (!fbTime) {
+            issues.push(`${label}: Firebase stamp could not be read.`);
+            continue;
+        }
+        if (!cfTime) issues.push(`${label}: Cloudflare stamp could not be read. Firebase is ${stampLabel(fb)}.`);
+        else if (fbTime > cfTime) {
+            issues.push(`${label}: Firebase ${stampLabel(fb)} is ahead of Cloudflare ${stampLabel(cf)}. Purge the cache.`);
+        }
+        if (!ghTime) issues.push(`${label}: GitHub fallback stamp could not be read. Firebase is ${stampLabel(fb)}.`);
+        else if (fbTime > ghTime) {
+            issues.push(`${label}: Firebase ${stampLabel(fb)} is ahead of the GitHub fallback ${stampLabel(gh)}. Update the fallback dump.`);
+        }
+    }
+    const kempton = copies.kemptonWeekday && typeof copies.kemptonWeekday === 'object' ? copies.kemptonWeekday : null;
+    if (kempton) {
+        for (const [key, label] of [['pta_to_kemp_weekday', 'Pretoria to Kempton Park weekday'], ['kemp_to_pta_weekday', 'Kempton Park to Pretoria weekday']]) {
+            const stations = Array.isArray(kempton[key]) ? kempton[key].map((name) => String(name || '').toUpperCase()) : [];
+            if (!stations.length) issues.push(`${label} sheet could not be read.`);
+            else if (!stations.some((name) => name.includes('PRETORIA'))) {
+                issues.push(`${label} sheet does not list Pretoria. First stop is ${stations[0] || 'missing'}.`);
+            }
+        }
+    }
+    return { issues, facts, behind: issues.length > 0 };
+}
+
+function scheduleCopyCard(copies) {
+    const summary = summarizeScheduleCopies(copies);
+    if (!summary) return null;
+    if (!summary.behind) {
+        return {
+            id: 'schedule-copies',
+            kicker: 'Schedules',
+            tone: 'calm',
+            title: 'Schedule copies match',
+            body: 'Firebase, Cloudflare, and the GitHub fallback carry the same region stamps.',
+            facts: summary.facts,
+        };
+    }
+    return {
+        id: 'schedule-copies',
+        kicker: 'Schedules',
+        tone: 'watch',
+        title: summary.issues.length === 1 ? '1 schedule copy is behind' : `${summary.issues.length} schedule copies need a fix`,
+        body: summary.issues[0],
+        details: summary.issues,
+        facts: summary.facts,
+    };
+}
+
 function hoursLeft(expiresAt, now) {
     const ms = Number(expiresAt) - now;
     if (!Number.isFinite(ms)) return null;
@@ -866,12 +961,14 @@ export function buildOperatorBrief(input = {}) {
     const crashes = summarizeCrashes(input.crashes, now);
     const features = summarizeFeatures(input.features);
     const sheets = summarizeScheduleOverride(input.scheduleOverride);
+    const copies = scheduleCopyCard(input.scheduleCopies);
     const expiring = summarizeExpiring(input.expiring, now);
     const ahead = upcomingOpsNotes(now);
     const rail = railCard(input.disruptions);
     const cards = [
         ...ahead,
         ...(rail ? [rail] : []),
+        ...(copies ? [copies] : []),
         expiryCard(expiring),
         tripCard(trips),
         failCard(fails),
@@ -895,6 +992,7 @@ export function buildOperatorBrief(input = {}) {
         },
         features: features.map((item) => ({ label: item.label, scope: item.scope })),
         sheets,
+        scheduleCopies: summarizeScheduleCopies(input.scheduleCopies),
         analytics: 'These counts are first-party logs already stored for operators. Google Analytics and Clarity are not included.',
     };
     return {

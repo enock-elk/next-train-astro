@@ -1,5 +1,7 @@
 # Changelog
 
+## V11_12.23.2 — no release notes
+
 ## V11_12.23.1
 
 - A downloaded timetable keeps the usual sheet layout.

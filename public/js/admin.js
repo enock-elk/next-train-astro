@@ -7860,10 +7860,52 @@ const Admin = {
         return out.slice(0, 8);
     },
 
+    fetchScheduleCopies: async () => {
+        const regions = ['gauteng', 'westerncape', 'kzn', 'easterncape'];
+        const firebaseBase = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+        const cacheBases = ['https://cache.nexttrain.co.za/', 'https://nexttrain-cache.enock.workers.dev/'];
+        const githubBase = 'https://nexttrain.co.za/data/';
+        const readJson = async (url) => {
+            const res = await fetch(url, { cache: 'no-store' }).catch(() => null);
+            if (!res || !res.ok) return null;
+            return res.json().catch(() => null);
+        };
+        const firebase = {};
+        const cloudflare = {};
+        const github = {};
+        const kemptonWeekday = {};
+        const stationNames = (rows) => (Array.isArray(rows) ? rows : [])
+            .map((row) => String(row?.STATION || '').trim())
+            .filter((name) => name && !/^last updated/i.test(name) && name.toUpperCase() !== 'STATION');
+        await Promise.all(regions.map(async (region) => {
+            firebase[region] = await readJson(`${firebaseBase}schedules/${region}/lastUpdated.json`);
+            let sheet = null;
+            for (const base of cacheBases) {
+                sheet = await readJson(`${base}schedules/${region}.json`);
+                if (sheet && typeof sheet === 'object') break;
+            }
+            cloudflare[region] = sheet && typeof sheet === 'object' ? sheet.lastUpdated || '' : '';
+            if (region === 'gauteng' && sheet && typeof sheet === 'object') {
+                kemptonWeekday.pta_to_kemp_weekday = stationNames(sheet.pta_to_kemp_weekday);
+                kemptonWeekday.kemp_to_pta_weekday = stationNames(sheet.kemp_to_pta_weekday);
+            }
+        }));
+        const stamps = await readJson(`${githubBase}schedule-stamps.json`);
+        if (stamps && typeof stamps === 'object') {
+            regions.forEach((region) => { github[region] = stamps[region] || ''; });
+        } else {
+            const dump = await readJson(`${githubBase}full-database.json`);
+            regions.forEach((region) => {
+                github[region] = dump?.[region]?.lastUpdated || '';
+            });
+        }
+        return { firebase, cloudflare, github, kemptonWeekday };
+    },
+
     gatherOperatorBrief: async () => {
         const api = window.ntOperatorBrief;
         const dynamicBase = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
-        const [trips, pairs, users, fails, fares, crashes, featuresRes, sheetRes, disruptions] = await Promise.all([
+        const [trips, pairs, users, fails, fares, crashes, featuresRes, sheetRes, disruptions, scheduleCopies] = await Promise.all([
             Admin.fetchBriefNode('sys_logs/trip_plans', 40).catch(() => ({})),
             (async () => {
                 const dynamicEndpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
@@ -7896,6 +7938,7 @@ const Admin = {
                 const data = await res.json().catch(() => null);
                 return Admin.liveBriefDisruptions(data);
             })(),
+            Admin.fetchScheduleCopies().catch(() => null),
         ]);
         const tripRows = [];
         Object.values(trips || {}).forEach((batch) => {
@@ -7924,6 +7967,7 @@ const Admin = {
             scheduleOverride,
             expiring: Admin._gsmItems || [],
             disruptions,
+            scheduleCopies,
         });
     },
 

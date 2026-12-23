@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.23.2': [
+        'The operator brief compares Firebase, Cloudflare, and the GitHub fallback schedule stamps when an operator opens it. Firebase ahead of Cloudflare asks for a cache purge. Firebase ahead of GitHub asks for a fallback dump update. Opening the brief reads four Firebase lastUpdated stamps, the four Cloudflare region files (about 545 KB), and schedule-stamps.json. The same Gauteng file is checked for Pretoria on the weekday Kempton sheets. If that stamp file is missing, it reads the fallback dump once. No timer. SEO builds use Firebase when the Cloudflare region stamp is behind, and they keep Western Cape public holiday sheets from the fallback dump when Firebase no longer serves that nest. The GitHub fallback dump now matches the 23 December Gauteng sheets. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.23.1': [
         'A signed-in Community post uses the saved sign-in token first, and asks for a fresh token only if that send is refused. A missing token or a refused post is written to the About black box as NT Community, with the HTTP status and a plain reason. No token, host, or database path. A signed-in account with no token is told to try again, not to sign in again. Community does not open a guest session while a signed-in account is still restoring. Fare cards, the timetable download, and scaled festive sheets from V11_12.22.4 ship in this build. The phone still reads config/festive once when the app opens, and again at most every 3 minutes while it is visible. No short timer. Deploy firebase-database.rules.json and publish the preview worker. Commuter What\'s New lists the timetable download. forceShow stays false.',
     ],

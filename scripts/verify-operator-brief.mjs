@@ -21,7 +21,9 @@ import {
     localBriefNote,
     localCrashReading,
     parseBriefText,
+    parseScheduleStamp,
     scrubOperatorText,
+    summarizeScheduleCopies,
     upcomingOpsNotes,
 } from '../src/lib/operator-brief.js';
 
@@ -108,6 +110,49 @@ ok(brief.cards.some((card) => card.body.includes('R4')), 'a fare gap is stated i
 ok(brief.cards.some((card) => card.title.includes('48 hours')), 'an alert due inside two days is listed');
 ok(brief.cards.some((card) => card.body.includes('Map') && card.body.includes('KZN')), 'a feature switch names its region');
 ok(!JSON.stringify(brief.digest).includes('@'), 'the digest has no email from this sample');
+ok(parseScheduleStamp('12/23/2026, 2:11:16 PM') > parseScheduleStamp('11/17/2026, 8:48:38 AM'), 'a later Firebase stamp parses ahead of an older dump stamp');
+const behindCopies = summarizeScheduleCopies({
+    firebase: { gauteng: '12/23/2026, 2:11:16 PM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+    cloudflare: { gauteng: '12/23/2026, 2:11:16 PM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+    github: { gauteng: '11/17/2026, 8:48:38 AM', westerncape: '9/23/2026, 7:09:05 PM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+});
+ok(behindCopies.behind && behindCopies.issues.some((line) => line.includes('Gauteng') && line.includes('GitHub fallback')), 'Firebase ahead of the GitHub fallback is flagged');
+ok(behindCopies.issues.some((line) => line.includes('Western Cape') && line.includes('GitHub fallback')), 'a stale Western Cape fallback is flagged');
+const cacheBehind = summarizeScheduleCopies({
+    firebase: { gauteng: '12/23/2026, 2:11:16 PM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+    cloudflare: { gauteng: '11/17/2026, 8:48:38 AM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+    github: { gauteng: '12/23/2026, 2:11:16 PM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+});
+ok(cacheBehind.issues.some((line) => line.includes('ahead of Cloudflare') && line.includes('Purge')), 'Firebase ahead of Cloudflare asks for a cache purge');
+const matched = buildOperatorBrief({
+    now: thursdayEvening,
+    scheduleCopies: {
+        firebase: { gauteng: '12/23/2026, 2:11:16 PM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+        cloudflare: { gauteng: '12/23/2026, 2:11:16 PM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+        github: { gauteng: '12/23/2026, 2:11:16 PM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+    },
+});
+ok(matched.cards.some((card) => card.id === 'schedule-copies' && card.tone === 'calm'), 'matching schedule stamps stay a calm card');
+const staleBrief = buildOperatorBrief({
+    now: thursdayEvening,
+    scheduleCopies: {
+        firebase: { gauteng: '12/23/2026, 2:11:16 PM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+        cloudflare: { gauteng: '12/23/2026, 2:11:16 PM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+        github: { gauteng: '11/17/2026, 8:48:38 AM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+    },
+});
+ok(staleBrief.cards.some((card) => card.id === 'schedule-copies' && card.tone === 'watch'), 'a stale GitHub stamp is a watch card');
+ok(staleBrief.cards.some((card) => card.id === 'schedule-copies' && card.body.includes('GitHub fallback')), 'a stale GitHub stamp names the fallback dump');
+const brokenKempton = summarizeScheduleCopies({
+    firebase: { gauteng: '12/23/2026, 2:11:16 PM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+    cloudflare: { gauteng: '12/23/2026, 2:11:16 PM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+    github: { gauteng: '12/23/2026, 2:11:16 PM', westerncape: '12/22/2026, 1:57:23 AM', kzn: '10/6/2026, 11:07:18 PM', easterncape: '9/11/2026, 4:31:43 AM' },
+    kemptonWeekday: {
+        pta_to_kemp_weekday: ['ELANDSFONTEIN', 'KEMPTON PARK', 'LERALLA'],
+        kemp_to_pta_weekday: ['ELANDSFONTEIN', 'KEMPTON PARK', 'LERALLA'],
+    },
+});
+ok(brokenKempton.issues.some((line) => line.includes('does not list Pretoria')), 'a Kempton weekday sheet without Pretoria is flagged');
 
 const dirty = scrubOperatorText('Write to enockelk@gmail.com or 0788227993. Bearer abc.def');
 ok(dirty.includes('[email]') && dirty.includes('[phone]') && dirty.includes('[token]'), 'emails, phones, and tokens are removed');
@@ -209,6 +254,9 @@ ok(hub.includes('await waitOutUpdateToast(updateToastStarted)'), 'a quick downlo
 ok(hub.includes("persist: true"), 'the update toast stays until the download concludes');
 const admin = readFileSync(join(ROOT, 'public/js/admin.js'), 'utf8');
 ok(admin.includes('ensureOperatorBriefSlot'), 'Dev Hub paints the brief button');
+ok(admin.includes('fetchScheduleCopies'), 'the brief reads schedule stamps when an operator opens it');
+ok(admin.includes('schedule-stamps.json'), 'the brief prefers the small GitHub stamp file');
+ok(admin.includes('schedules/${region}.json'), 'Cloudflare is checked from the cached region file');
 ok(admin.includes('Admin.placeBelowBrief(telPanel)'), 'Live Telemetry sits under the brief');
 ok(!admin.includes('insertBefore(telPanel, container.firstElementChild)'), 'the grid does not pin telemetry above the brief');
 ok(admin.includes("Admin.replyWorkerUrl()}/brief`"), 'Explain and the note call the reply worker');

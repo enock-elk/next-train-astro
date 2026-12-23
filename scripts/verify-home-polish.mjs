@@ -221,7 +221,12 @@ assert(hub.includes('changelogDotVisible'), 'What’s New dot follows a detailed
 assert(changelogDotVisible('', 'V11_12.23.1') === true, 'an unseen timetable download listing shows the dot on that build');
 assert(changelogDotVisible('V11_12.23.1', 'V11_12.23.1') === false, 'opening the timetable download listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.22.1') === false, 'an older build does not light the dot for a later card');
-assert(changelogDotVisible('', APP_VERSION) === true, 'this build has a timetable download What’s New card, so the dot stays on until it is opened');
+assert(changelogDotVisible('', 'V11_12.23.2') === true, 'an unseen iPhone location listing shows the dot on that build');
+assert(changelogDotVisible('V11_12.23.2', 'V11_12.23.2') === false, 'opening the iPhone location listing clears the dot');
+assert(changelogDotVisible('', APP_VERSION) === true, 'this build has an iPhone location What’s New card, so the dot stays on until it is opened');
+assert(wn('V11_12.23.2').title === 'Location on iPhone', 'iPhone location What\'s New names the visit');
+assert(wn('V11_12.23.2').features.some((f) => f.includes('no longer asks for location')), 'iPhone location What\'s New says opening the app no longer asks');
+assert(wn('V11_12.23.2').forceShow === false, 'iPhone location What\'s New does not auto-open');
 assert(wn('V11_12.23.1').title === 'Timetable download', 'timetable download What\'s New names the sheet');
 assert(wn('V11_12.23.1').features.some((f) => f.includes('usual sheet layout')), 'timetable download What\'s New mentions the sheet layout');
 assert(wn('V11_12.23.1').forceShow === false, 'timetable download What\'s New does not auto-open');

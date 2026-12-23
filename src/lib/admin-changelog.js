@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.23.2': [
+        'On iPhone and iPad, startup locate and the map watch call GPS only when the Permissions API says location is granted. Safari reports prompt at the start of a visit even when the last grant is still valid, and the startup call was reopening the system sheet every session. A tap still calls GPS and reuses a grant that is still valid. Android and desktop keep the earlier granted-or-remembered locate. No database read. Commuter What\'s New lists the iPhone location visit. forceShow stays false.',
+    ],
     'V11_12.23.1': [
         'A signed-in Community post uses the saved sign-in token first, and asks for a fresh token only if that send is refused. A missing token or a refused post is written to the About black box as NT Community, with the HTTP status and a plain reason. No token, host, or database path. A signed-in account with no token is told to try again, not to sign in again. Community does not open a guest session while a signed-in account is still restoring. Fare cards, the timetable download, and scaled festive sheets from V11_12.22.4 ship in this build. The phone still reads config/festive once when the app opens, and again at most every 3 minutes while it is visible. No short timer. Deploy firebase-database.rules.json and publish the preview worker. Commuter What\'s New lists the timetable download. forceShow stays false.',
     ],

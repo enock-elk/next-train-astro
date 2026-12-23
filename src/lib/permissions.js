@@ -10,7 +10,7 @@
  * this module loads. The website does not ask for background location,
  * notifications, a barometer, a step counter, or activity recognition.
  */
-import { geolocationPermissionState, hasRememberedGeoGrant, rememberGeolocationGranted } from './auto-locate.js';
+import { geolocationPermissionState, hasRememberedGeoGrant, isIosLocationClient, rememberGeolocationGranted } from './auto-locate.js';
 import { requestMotionPermission } from './motion-fusion.js';
 
 const SENTENCE = {
@@ -139,7 +139,10 @@ function syncLocationState() {
         return 'unsupported';
     }
     if (locationDenied || locationState === 'denied') return 'denied';
-    if (locationState === 'granted' || hasRememberedGeoGrant()) return 'granted';
+    if (locationState === 'granted') return 'granted';
+    // iOS can show the system sheet again when a new visit calls GPS.
+    // A remembered grant must not start a watch or skip the tap path.
+    if (!isIosLocationClient() && hasRememberedGeoGrant()) return 'granted';
     if (locationState === 'prompt') return 'prompt';
     return 'prompt';
 }

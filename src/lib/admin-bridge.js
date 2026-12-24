@@ -64,28 +64,124 @@ async function operatorWorker(user, path, body) {
     return { res, data };
 }
 
+function escapeOperatorHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    }[ch]));
+}
+
+function operatorSheetHost() {
+    let sheet = document.getElementById('operator-2fa-sheet');
+    if (!sheet) {
+        sheet = document.createElement('div');
+        sheet.id = 'operator-2fa-sheet';
+        sheet.className = 'fixed inset-0 z-[220] hidden flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm';
+        document.body.appendChild(sheet);
+    }
+    return sheet;
+}
+
+function groupSecret(secret) {
+    return String(secret || '').replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim();
+}
+
+async function copyOperatorText(text, okMessage) {
+    const value = String(text || '').trim();
+    if (!value) return;
+    try {
+        if (!navigator.clipboard?.writeText) throw new Error('no clipboard');
+        await navigator.clipboard.writeText(value);
+        showToast(okMessage, 'success');
+    } catch {
+        showToast('Press and hold the key to copy.', 'info');
+    }
+}
+
+async function paintOperatorQr(host, otpauth) {
+    if (!host || !otpauth) return;
+    try {
+        const { operatorQrSvg } = await import('./operator-qr.js');
+        host.innerHTML = operatorQrSvg(otpauth);
+        const svg = host.querySelector('svg');
+        if (svg) {
+            svg.setAttribute('width', '168');
+            svg.setAttribute('height', '168');
+            svg.setAttribute('aria-hidden', 'true');
+        }
+    } catch {
+        host.replaceChildren();
+    }
+}
+
+function askOperatorSetup(started) {
+    return new Promise((resolve) => {
+        const sheet = operatorSheetHost();
+        const secret = String(started?.secret || '').replace(/\s+/g, '');
+        const otpauth = String(started?.otpauth || '');
+        sheet.innerHTML = `
+            <div class="nt-confirm-card flex w-full max-w-sm max-h-[90dvh] flex-col overflow-hidden">
+                <div class="min-h-0 flex-1 overflow-y-auto px-5 pt-5">
+                    <div class="text-center">
+                        <div class="nt-confirm-icon mx-auto mb-3" aria-hidden="true">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                        </div>
+                        <h3 class="nt-type-title mb-2">Set up authenticator</h3>
+                        <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">Scan this QR code with your authenticator app.</p>
+                    </div>
+                    <div id="operator-2fa-qr" class="mx-auto mb-3 flex h-[168px] w-[168px] items-center justify-center overflow-hidden rounded-xl bg-white"></div>
+                    <p class="mb-2 text-center text-sm text-gray-500 dark:text-gray-400">Can't scan the QR code? Enter this key in the app.</p>
+                    <p id="operator-2fa-secret" class="mb-2 break-all text-center font-mono text-sm tracking-wide">${escapeOperatorHtml(groupSecret(secret))}</p>
+                    <button type="button" data-2fa="copy-key" class="nt-btn-neutral mb-2 w-full">Copy key</button>
+                    <p class="mb-3 text-center text-xs text-gray-500 dark:text-gray-400">If the app asks for a key type, choose Time based.</p>
+                </div>
+                <div class="flex gap-3 px-5 pb-5 pt-2">
+                    <button type="button" data-2fa="cancel" class="flex-1 nt-btn-neutral focus:outline-none">Cancel</button>
+                    <button type="button" data-2fa="go" class="flex-1 nt-btn-primary focus:outline-none">Next</button>
+                </div>
+            </div>`;
+        sheet.classList.remove('hidden');
+        paintOperatorQr(document.getElementById('operator-2fa-qr'), otpauth);
+        const finish = (value) => {
+            sheet.classList.add('hidden');
+            sheet.onclick = null;
+            resolve(value);
+        };
+        sheet.onclick = (event) => {
+            const action = event.target?.closest?.('[data-2fa]')?.getAttribute('data-2fa');
+            if (action === 'copy-key') copyOperatorText(secret, 'Key copied.');
+            if (action === 'cancel' || event.target === sheet) finish('');
+            if (action === 'go') finish('continue');
+        };
+    });
+}
+
 function askOperatorCode(message) {
     return new Promise((resolve) => {
-        let sheet = document.getElementById('operator-2fa-sheet');
-        if (!sheet) {
-            sheet = document.createElement('div');
-            sheet.id = 'operator-2fa-sheet';
-            sheet.className = 'fixed inset-0 z-[220] hidden flex items-end justify-center bg-black/50 p-3';
-            document.body.appendChild(sheet);
-        }
+        const sheet = operatorSheetHost();
         sheet.innerHTML = `
-            <div class="w-full max-w-md rounded-2xl bg-white p-4 shadow-2xl dark:bg-gray-800">
-                <h3 class="text-base font-black text-gray-900 dark:text-white">Authenticator code</h3>
-                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">${message}</p>
-                <input id="operator-2fa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" class="mt-3 h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-white" placeholder="6-digit code">
-                <div class="mt-3 grid grid-cols-2 gap-2">
-                    <button type="button" data-2fa="cancel" class="min-h-[2.75rem] rounded-xl bg-gray-100 text-sm font-bold text-gray-900 dark:bg-gray-700 dark:text-white">Cancel</button>
-                    <button type="button" data-2fa="go" class="min-h-[2.75rem] rounded-xl bg-blue-600 text-sm font-bold text-white">Continue</button>
+            <div class="nt-confirm-card w-full max-w-sm p-6">
+                <div class="text-center">
+                    <div class="nt-confirm-icon mx-auto mb-4" aria-hidden="true">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                    </div>
+                    <h3 class="nt-type-title mb-2">Enter authenticator code</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">${escapeOperatorHtml(message)}</p>
+                </div>
+                <input id="operator-2fa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" class="mb-4 h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-center text-sm tracking-[0.3em] text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-white" placeholder="6-digit code">
+                <div class="flex gap-3">
+                    <button type="button" data-2fa="cancel" class="flex-1 nt-btn-neutral focus:outline-none">Cancel</button>
+                    <button type="button" data-2fa="go" class="flex-1 nt-btn-primary focus:outline-none">Verify</button>
                 </div>
             </div>`;
         sheet.classList.remove('hidden');
         const finish = (value) => {
             sheet.classList.add('hidden');
+            sheet.onclick = null;
+            sheet.onkeydown = null;
             resolve(value);
         };
         sheet.onclick = (event) => {
@@ -93,25 +189,68 @@ function askOperatorCode(message) {
             if (action === 'cancel' || event.target === sheet) finish('');
             if (action === 'go') finish(document.getElementById('operator-2fa-code')?.value || '');
         };
+        sheet.onkeydown = (event) => {
+            if (event.key === 'Enter') finish(document.getElementById('operator-2fa-code')?.value || '');
+        };
         document.getElementById('operator-2fa-code')?.focus();
     });
+}
+
+function askOperatorRecovery(recovery) {
+    const codes = Array.isArray(recovery) ? recovery.filter(Boolean) : [];
+    if (!codes.length) return Promise.resolve();
+    const recoveryText = codes.join('\n');
+    return new Promise((resolve) => {
+        const sheet = operatorSheetHost();
+        sheet.innerHTML = `
+            <div class="nt-confirm-card w-full max-w-sm p-6">
+                <div class="text-center">
+                    <div class="nt-confirm-icon mx-auto mb-4" aria-hidden="true">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                    </div>
+                    <h3 class="nt-type-title mb-2">Save backup codes</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Each code works once if you cannot open the authenticator.</p>
+                </div>
+                <p class="mb-3 whitespace-pre-wrap text-center font-mono text-xs">${escapeOperatorHtml(recoveryText)}</p>
+                <button type="button" data-2fa="copy-recovery" class="nt-btn-neutral mb-3 w-full">Copy codes</button>
+                <button type="button" data-2fa="go" class="nt-btn-primary w-full focus:outline-none">Done</button>
+            </div>`;
+        sheet.classList.remove('hidden');
+        const finish = () => {
+            sheet.classList.add('hidden');
+            sheet.onclick = null;
+            resolve();
+        };
+        sheet.onclick = (event) => {
+            const action = event.target?.closest?.('[data-2fa]')?.getAttribute('data-2fa');
+            if (action === 'copy-recovery') copyOperatorText(recoveryText, 'Backup codes copied.');
+            if (action === 'go') finish();
+        };
+    });
+}
+
+async function startOperatorEnroll(user, fresh = false) {
+    const started = await operatorWorker(user, '/operator/2fa/enroll', fresh ? { fresh: true } : {});
+    if (!started.res.ok) throw new Error(started.data.error || 'Could not start authenticator setup.');
+    return started.data;
 }
 
 async function ensureOperatorSecondFactor(user) {
     const status = await operatorWorker(user, '/operator/2fa');
     if (!status.res.ok) throw new Error(status.data.error || 'Could not check the authenticator.');
+    let recovery = [];
     if (!status.data.enrolled) {
-        const started = await operatorWorker(user, '/operator/2fa/enroll', {});
-        if (!started.res.ok) throw new Error(started.data.error || 'Could not start authenticator setup.');
-        const recovery = Array.isArray(started.data.recovery) ? started.data.recovery.join('  ') : '';
-        window.prompt('Add this key to your authenticator app, then tap OK.', started.data.secret || '');
-        if (recovery) window.prompt('Save these recovery codes. Each one works once.', recovery);
+        const started = await startOperatorEnroll(user);
+        recovery = Array.isArray(started.recovery) ? started.recovery : [];
+        const action = await askOperatorSetup(started);
+        if (!action) return false;
     }
     const code = await askOperatorCode('Enter the 6-digit code from your authenticator app.');
     if (!code) return false;
     const verified = await operatorWorker(user, '/operator/2fa/verify', { code });
     if (!verified.res.ok) throw new Error(verified.data.error || 'That code did not match.');
     await user.getIdToken(true);
+    if (recovery.length) await askOperatorRecovery(recovery);
     return true;
 }
 

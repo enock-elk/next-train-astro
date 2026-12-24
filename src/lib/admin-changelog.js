@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.24.10': [
+        'Authenticator setup follows the usual authenticator steps. Scan the QR code, or copy the key if the code cannot be scanned. Next asks for the 6-digit code, then Verify. Backup codes show after that, with Copy. An unfinished setup keeps the same key until it is confirmed. Deploy nexttrain-community. No database read on a commuter phone. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.24.9': [
         'State Monitor keeps the red count on the card and drops the number from the title. Dev Hub tiles now read Accounts and Bans, Incident Manager, Grid Order, System Diagnostics, and Special Events. No database read. No commuter What\'s New. forceShow stays false.',
     ],

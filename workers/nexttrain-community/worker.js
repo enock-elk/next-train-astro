@@ -2092,17 +2092,19 @@ async function handleOperator2faStatus(request, env) {
 async function handleOperator2faEnroll(request, env) {
     try {
         const user = await googleOperatorUser(request, env);
+        const body = await request.json().catch(() => ({}));
         const prior = await rtdbGet(env, `operator_2fa/${user.uid}`).catch(() => null);
         if (prior?.secret && prior?.confirmedAt) {
             return json(env, request, 409, { ok: false, error: 'Authenticator already set. Enter the current code.' });
         }
-        const secret = randomBase32();
+        const reuse = !!(prior?.secret && !prior?.confirmedAt && body?.fresh !== true);
+        const secret = reuse ? prior.secret : randomBase32();
         const recovery = makeRecoveryCodes();
         const recoveryHashes = await Promise.all(recovery.map((code) => hashRecoveryCode(code)));
         await rtdbWrite(env, `operator_2fa/${user.uid}`, {
             secret,
             recoveryHashes,
-            createdAt: Date.now(),
+            createdAt: reuse ? (prior.createdAt || Date.now()) : Date.now(),
             confirmedAt: null,
         });
         return json(env, request, 200, {

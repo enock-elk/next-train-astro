@@ -65,6 +65,20 @@ ok(!hubModals.includes('id="admin-password"'), 'operator sheet has no password f
     ok(!loginBlock.includes('No password needed.') && !loginBlock.includes('Sign in with the Google account'), 'operator sheet does not explain the Google step');
 }
 ok(bridge.includes('startGoogleSignIn') && bridge.includes('preloadGoogleIdentity'), 'operator Google sign-in can stay in the app');
+ok(!bridge.includes('window.prompt('), 'authenticator setup does not use a browser prompt');
+ok(bridge.includes('Copy key') && bridge.includes('copyOperatorText'), 'authenticator setup can copy the key');
+ok(bridge.includes('Scan this QR code with your authenticator app.'), 'authenticator setup starts with the QR code');
+ok(bridge.includes("Can't scan the QR code? Enter this key in the app."), 'authenticator setup offers the key when the QR cannot be scanned');
+ok(bridge.includes('>Next</button>') && bridge.includes('>Verify</button>'), 'authenticator setup uses Next, then Verify');
+ok(bridge.includes('Save backup codes') && bridge.includes('Copy codes'), 'backup codes are shown after the authenticator is verified');
+ok(bridge.includes('Time based'), 'authenticator setup says the code is time based');
+ok(bridge.includes("import('./operator-qr.js')"), 'authenticator setup draws the QR only when setup opens');
+ok(!bridge.includes('qrcode-generator'), 'the QR encoder stays out of the admin bridge boot chunk');
+ok(bridge.includes('nt-confirm-card'), 'authenticator sheets use the confirm card');
+{
+    const community = readFileSync(join(ROOT, 'workers/nexttrain-community/worker.js'), 'utf8');
+    ok(community.includes('body?.fresh !== true') && community.includes('reuse ? prior.secret'), 'an unfinished authenticator setup keeps the same key');
+}
 ok(bridge.includes('async function unlockDevHubFromFiveTap'), 'five taps can reuse a signed-in operator session');
 ok(bridge.includes('Five taps on the About page, and nothing else'), 'Dev Hub does not open without the five taps');
 ok(bridge.includes("getElementById('about-story-mark')") && !bridge.includes("getElementById('app-title')"), 'the five taps sit on the About portrait');

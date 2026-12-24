@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.3': [
+        'After a passed authenticator code, that device is trusted for 48 hours. Opening Dev Hub again on the same device does not ask for the code during that time. A different device still asks. Deploy nexttrain-community. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.25.2': [
         'After a passed authenticator code, that device is trusted for 12 hours. Opening Dev Hub again on the same device does not ask for the code during that time. A different device still asks. Deploy nexttrain-community. No commuter What\'s New. forceShow stays false.',
     ],

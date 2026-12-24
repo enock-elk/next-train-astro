@@ -80,6 +80,8 @@ ok(bridge.includes('nt-confirm-card'), 'authenticator sheets use the confirm car
     ok(community.includes('body?.fresh !== true') && community.includes('reuse ? prior.secret'), 'an unfinished authenticator setup keeps the same key');
     ok(community.includes('operator_2fa_ok/') && community.includes('claims.nt2faUntil = until'), 'a passed authenticator code writes the operator session and keeps other claims');
     ok(community.includes('operatorDeviceUntil') && community.includes('rememberOperatorDevice'), 'a trusted device can skip the authenticator for the session period');
+    const factor = readFileSync(join(ROOT, 'workers/operator-2fa.js'), 'utf8');
+    ok(factor.includes('48 * 60 * 60 * 1000'), 'a passed authenticator code trusts the device for 48 hours');
 }
 ok(bridge.includes('status.data.until') && bridge.includes('operatorDeviceId'), 'Dev Hub asks for the authenticator only when this device is not still trusted');
 ok(bridge.includes('async function unlockDevHubFromFiveTap'), 'five taps can reuse a signed-in operator session');

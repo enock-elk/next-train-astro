@@ -1,5 +1,9 @@
 # Changelog
 
+## V11_12.25.3
+
+- A passed authenticator code trusts that device for 48 hours.
+
 ## V11_12.25.2
 
 - A passed authenticator code trusts that device for 12 hours.

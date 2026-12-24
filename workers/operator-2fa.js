@@ -5,7 +5,7 @@
 
 const STEP_SEC = 30;
 const DIGITS = 6;
-const SESSION_MS = 12 * 60 * 60 * 1000;
+const SESSION_MS = 48 * 60 * 60 * 1000;
 
 export function operatorSecondFactorOk(idToken) {
     const claims = decodeJwtPayload(idToken);

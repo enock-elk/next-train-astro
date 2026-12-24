@@ -72,6 +72,10 @@ export function formatThreadDateLabel(ts, now = Date.now()) {
  */
 export function resolveOperatingDayType(calendarDow, holidayType, region) {
     if (calendarDow === 0) return 'sunday';
+    // A Saturday keeps Saturday sheets. A Sunday holiday mark is for a Sunday, or a weekday with no service.
+    if (calendarDow === 6 && holidayType === 'sunday') {
+        holidayType = (region || 'GP') === 'WC' ? 'public_holiday' : 'saturday';
+    }
     if (holidayType === 'sunday') return 'sunday';
     if (holidayType === 'public_holiday' || holidayType === 'saturday') {
         if ((region || 'GP') === 'WC') return 'public_holiday';

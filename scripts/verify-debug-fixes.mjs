@@ -132,6 +132,10 @@ assert(simUsesSpecificDate() === true, 'Specific Date sim still uses #sim-date')
 assert(resolveOperatingDayType(0, null, 'GP') === 'sunday', 'calendar Sunday → sunday');
 assert(resolveOperatingDayType(1, null, 'GP') === 'weekday', 'calendar Monday → weekday');
 assert(resolveOperatingDayType(5, null, 'GP') === 'weekday', 'calendar Friday → weekday');
+assert(resolveOperatingDayType(6, 'sunday', 'GP') === 'saturday', 'a Saturday holiday marked Sunday still uses Saturday sheets');
+assert(resolveOperatingDayType(6, 'sunday', 'WC') === 'public_holiday', 'a Western Cape Saturday holiday marked Sunday uses the public holiday sheet');
+assert(resolveOperatingDayType(5, 'sunday', 'GP') === 'sunday', 'a weekday holiday marked Sunday stays no service');
+assert(resolveOperatingDayType(0, 'saturday', 'GP') === 'sunday', 'calendar Sunday stays Sunday');
 
 // Region picker: only open when no route is active after the same swap generation.
 function shouldOpenRoutePicker({ swapGen, currentGen, currentRouteId }) {

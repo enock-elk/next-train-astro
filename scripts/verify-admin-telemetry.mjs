@@ -615,6 +615,8 @@ ok(!workerJs.includes('ZmI0MWI3') && !workerJs.includes('cleverwebserver.com/das
 ok(workerJs.includes("url.pathname === '/admin/ads'") && workerJs.includes('CLEVER_SCRIPT_ID'), 'ad stats are an admin route that reads the worker secret');
 ok(adminJs.includes("adPanel.id = 'ad-revenue-panel'") && adminJs.includes('loadAdRevenue'), 'live telemetry draws its own ad revenue search');
 ok(adminJs.includes('id="ad-revenue-range"') && adminJs.includes('adRevenueRangeChoices') && !adminJs.includes('data-ad-preset='), 'ad revenue uses one range menu instead of month pills');
+ok(adminJs.includes('id="ut-accounts-trend"') && adminJs.includes('loadAccountTrend') && adminJs.includes('account_directory.json?${auth}'), 'accounts can search a new-account trend from the directory');
+ok(adminJs.includes('id="ut-accounts-busiest"') && adminJs.includes('data-account-bucket="DAU"'), 'accounts show the busiest day and a daily, weekly, and monthly chart');
 const novChoices = adRevenueRangeChoices('2026-11-28');
 ok(novChoices[0].label === 'All' && novChoices[1].label === 'This month' && novChoices[2].label === 'Last month', 'the ad menu starts with All, this month, and last month');
 ok(novChoices.at(-1).label === 'May 2026' && !novChoices.some((row) => row.label === 'November 2026' || row.label === 'October 2026'), 'named months stop at May 2026 and leave this month and last month unlabelled');

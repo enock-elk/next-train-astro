@@ -225,10 +225,15 @@ assert(changelogDotVisible('', 'V11_12.23.2') === false, 'an older iPhone locati
 assert(changelogDotVisible('V11_12.23.2', 'V11_12.23.2') === false, 'opening the iPhone location listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.24.1') === false, 'an older iPhone nearest-station build does not light the later card');
 assert(changelogDotVisible('V11_12.24.1', 'V11_12.24.1') === false, 'opening the iPhone nearest-station listing clears the dot');
-assert(changelogDotVisible('', 'V11_12.24.2') === true, 'an unseen wider Trip Planner listing shows the dot on that build');
+assert(changelogDotVisible('', 'V11_12.24.2') === false, 'an older wider Trip Planner build does not light the Saturday holiday card');
 assert(changelogDotVisible('V11_12.24.2', 'V11_12.24.2') === false, 'opening the wider Trip Planner listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.24.3') === false, 'a community notice build with no new What’s New card does not light the dot');
-assert(changelogDotVisible('', APP_VERSION) === false, 'this build has no new What’s New card, so the dot stays off');
+assert(changelogDotVisible('', 'V11_12.24.4') === true, 'an unseen Saturday holiday listing shows the dot on that build');
+assert(changelogDotVisible('V11_12.24.4', 'V11_12.24.4') === false, 'opening the Saturday holiday listing clears the dot');
+assert(changelogDotVisible('', APP_VERSION) === true, 'this build lights the dot until the Saturday holiday listing is opened');
+assert(wn('V11_12.24.4').title === 'Saturday holiday', 'Saturday holiday What\'s New names the day');
+assert(wn('V11_12.24.4').features.some((f) => f.includes('falls on Saturday')), 'Saturday holiday What\'s New says the Saturday timetable is used');
+assert(wn('V11_12.24.4').forceShow === false, 'Saturday holiday What\'s New does not auto-open');
 assert(wn('V11_12.24.2').title === 'Wider Trip Planner', 'wider Trip Planner What\'s New names the page');
 assert(wn('V11_12.24.2').features.some((f) => f.includes('closer to the screen edges')), 'wider Trip Planner What\'s New says the cards sit closer to the edges');
 assert(wn('V11_12.24.2').forceShow === false, 'wider Trip Planner What\'s New does not auto-open');

@@ -335,7 +335,7 @@ export function upcomingOpsNotes(now = Date.now()) {
         const holidayType = SPECIAL_DATES[holidayKey];
         const holidayName = HOLIDAY_NAMES[holidayKey];
         if (holidayType && holidayName) {
-            const noService = holidayType === 'sunday';
+            const noService = holidayType === 'sunday' && day.weekday !== 'Sat';
             notes.push({
                 id: `hol-${day.key}`,
                 kicker: 'Ahead',

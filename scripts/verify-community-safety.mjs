@@ -315,6 +315,8 @@ assert.match(communityJs, /focusFeedbackReaction/, 'a feedback notice can open t
 assert.doesNotMatch(communityJs, /reactionInboxSeen/, 'a reaction notice does not rely on a memory-only seen flag');
 const noticeView = readFileSync(new URL('../src/components/CommunityView.astro', import.meta.url), 'utf8');
 assert.match(noticeView, /id="community-notice-pill"/, 'Community shows a notice pill');
+assert.match(noticeView, /community-feed-slot[\s\S]*id="community-notice-pill"/, 'the notice pill sits inside the chat view');
+assert.doesNotMatch(noticeView, /community-typing[\s\S]{0,180}id="community-notice-pill"/, 'the notice pill stays out of the room header');
 assert.match(noticeView, /id="community-notice-sheet"/, 'Community shows a For you sheet');
 assert.match(noticeView, /For you/, 'the notice sheet is titled For you');
 assert.equal(noticeSummary([{ kind: 'reply', name: 'Thandi', snippet: 'On my way' }]).title, 'Thandi replied to you');

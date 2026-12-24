@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.24.4': [
+        'User Accounts can search a date range and see new accounts, the total, the daily average, and the busiest day, with a trend graph, Daily, Weekly, and Monthly, Landscape, and Export. Opening Accounts reads the full account directory once for that trend, on top of the existing newest 200, the key list, users, and deletions. One operator open. No timer, and no extra read on a commuter phone. A Saturday holiday marked Sunday keeps Saturday sheets, or the Western Cape public holiday sheet. A weekday marked Sunday stays no service. The Community notice pill floats at the top of the chat. Deploy firebase-database.rules.json before reply notices can be written. Commuter What\'s New lists the Saturday holiday timetable. forceShow stays false.',
+    ],
     'V11_12.24.3': [
         'Community replies and reactions on your own messages stay on a For you pill and sheet until you open them. A quoted reply writes reply_inbox for the author. A signed-in phone reads reply_inbox once with the existing reaction inbox, on the same 5 minute unread pass. An empty inbox is a few bytes. Twelve of those reads in an hour stay well under a few hundred kilobytes. Reaction counts are read only when the sheet opens. No new timer and no live listener. Deploy firebase-database.rules.json before this app build so a quoted reply notice can be written. No commuter What\'s New. forceShow stays false.',
     ],

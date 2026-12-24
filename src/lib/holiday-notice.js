@@ -10,7 +10,7 @@
  * legacy path.
  */
 import { SPECIAL_DATES, HOLIDAY_NAMES } from './config.js';
-import { safeStorage, scheduleDayTypeLabel } from './utils.js';
+import { safeStorage, scheduleDayTypeLabel, resolveOperatingDayType } from './utils.js';
 import { openSmoothModal, closeSmoothModal, canAutoOpenHomeNotices } from './ui.js';
 import { isReloadPending, isSettledForAutoNotices } from './session-stability.js';
 import { $userRegion, $currentRouteId } from '../store.js';
@@ -92,7 +92,8 @@ export function getUpcomingUnseenHolidays(now = new Date()) {
         // Legacy path through Women's Day Observed; approval gate from 11 Aug 2026 (per region).
         if (!canShowHolidayNotice(iso, region, now)) continue;
 
-        const dayType = resolveHolidayDayType(key, region, y) || SPECIAL_DATES?.[key] || 'public_holiday';
+        const holidayType = resolveHolidayDayType(key, region, y) || SPECIAL_DATES?.[key] || 'public_holiday';
+        const dayType = resolveOperatingDayType(d.getDay(), holidayType, region);
 
         let seenKey;
         let phase;

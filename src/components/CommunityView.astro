@@ -264,36 +264,38 @@
     overflow: hidden;
   }
   .community-notice-pill {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.1rem;
+    position: absolute;
+    top: 0.55rem;
+    left: 50%;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: calc(100% - 2rem);
     min-width: 0;
-    width: calc(100% - 2rem);
-    margin: 0.35rem 1rem 0.15rem;
-    padding: 0.55rem 0.75rem;
+    margin: 0;
+    padding: 0.42rem 0.95rem;
     border: 1px solid var(--nt-border, #e5e7eb);
-    border-radius: 0.9rem;
+    border-radius: 999px;
     background: var(--nt-surface, #fff);
     color: var(--nt-text, #111827);
-    text-align: left;
-    box-shadow: var(--nt-shadow-card, 0 1px 2px rgba(15, 23, 42, 0.06));
+    text-align: center;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.16);
+    transform: translateX(-50%);
   }
   .community-notice-pill.hidden { display: none; }
   .community-notice-pill-title {
     max-width: 100%;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 800;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
-  }
-  .community-notice-pill-preview {
-    max-width: 100%;
+    line-height: 1.2;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.72rem;
-    color: var(--nt-text-muted, #6b7280);
+  }
+  .community-notice-pill-preview { display: none; }
+  .community-feed-slot:has(.community-notice-pill:not(.hidden)) .community-feed-scroll {
+    padding-top: 2.7rem;
   }
   /* The shared sheet rule locks height to the full screen, so a bottom offset alone still covers the bar. */
   #nt-shell #community-notice-sheet.fixed {
@@ -427,10 +429,6 @@
             </div>
             <h2 id="community-route-title" class="sr-only">Route feed</h2>
             <p id="community-typing" class="px-4 text-[10px] text-blue-600 dark:text-blue-400 font-medium hidden truncate"></p>
-            <button type="button" id="community-notice-pill" class="community-notice-pill hidden" aria-live="polite">
-                <span id="community-notice-pill-title" class="community-notice-pill-title"></span>
-                <span id="community-notice-pill-preview" class="community-notice-pill-preview hidden"></span>
-            </button>
 
             <div id="community-guest-hint" class="hidden relative mx-4 pr-9 text-[11px] text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/50 rounded-xl px-3 py-2">
                 <p class="leading-snug">Anyone can read. <button type="button" id="community-signin-cta" class="font-bold underline focus:outline-none">Sign in</button> to post or reply.</p>
@@ -472,6 +470,10 @@
 
         <!-- Wallpaper lives on the pane so IME / composer resize does not retile it -->
         <div class="community-feed-slot relative z-[1] flex flex-1 basis-0 min-h-[8rem] min-h-0 flex-col">
+            <button type="button" id="community-notice-pill" class="community-notice-pill hidden" aria-live="polite">
+                <span id="community-notice-pill-title" class="community-notice-pill-title"></span>
+                <span id="community-notice-pill-preview" class="community-notice-pill-preview hidden"></span>
+            </button>
             <div class="community-feed-scroll relative z-[1] flex-1 basis-0 min-h-0 overflow-y-auto px-3 sm:px-4 pt-3 pb-4 custom-scrollbar bg-transparent is-parking">
                 <div id="community-older-loading" class="community-older-loading" role="status" aria-live="polite" hidden>
                     <span class="community-older-spin" aria-hidden="true"></span>

@@ -1,5 +1,11 @@
 # Changelog
 
+## V11_12.24.4
+
+- A public holiday that falls on Saturday uses the Saturday timetable.
+- User Accounts can search a date range and see the new-account trend.
+- The Community notice pill sits at the top of the chat.
+
 ## V11_12.24.3
 
 - Community reply and reaction notices stay until the message is opened.

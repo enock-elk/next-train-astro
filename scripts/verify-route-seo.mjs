@@ -407,6 +407,10 @@ if (!gridPathSa.includes('d=sa') || gridPathSa.includes('dir=')) {
   if (pubs.some((row) => !row.a && !row.b)) fail('public holiday timetable rows must have at least one direction');
   const womens = days.find((d) => d.md === '08-09');
   if (!womens || womens.runs) fail("National Women's Day 2026 must be no service");
+  const goodwill = days.find((d) => d.md === '12-26');
+  if (!goodwill || !goodwill.runs || goodwill.dayType !== 'public_holiday') {
+    fail('Day of Goodwill 2026 falls on Saturday and must use the Western Cape Public Holiday timetable');
+  }
 
   const wcHol = wcRoutesWithHolidaySheets();
   if (wcHol.length < 5) fail(`expected several WC routes with *_pub sheets, got ${wcHol.length}`);

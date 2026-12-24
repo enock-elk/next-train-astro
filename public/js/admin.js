@@ -7201,6 +7201,17 @@ const Admin = {
     },
 
     _wideChartSvg: (which) => {
+        if (which === 'accounts') {
+            const chart = Admin._accountChart;
+            const bucket = Admin._accountBucket === 'WAU' || Admin._accountBucket === 'MAU' ? Admin._accountBucket : 'DAU';
+            const plot = chart?.plot || Admin._clusterAdDays(chart?.labels, chart?.series, bucket);
+            if (!plot?.series?.length) return '';
+            return Admin._buildLineGraphSVG(plot.series, plot.labels.map((day) => Admin._adAxisLabel(day)), 'New accounts', plot.series.length - 1, false, null, {
+                metricWord: 'New accounts',
+                gradTag: 'accountsWide',
+                wide: true,
+            });
+        }
         if (which === 'ads') {
             const chart = Admin._adChart;
             const bucket = Admin._adBucket === 'WAU' || Admin._adBucket === 'MAU' ? Admin._adBucket : 'DAU';
@@ -7290,9 +7301,10 @@ const Admin = {
 
     offerChartExport: async (which) => {
         const ads = which === 'ads';
+        const accounts = which === 'accounts';
         const format = await Admin.secureChoice(
             'Download export',
-            ads ? 'Export the ad period on screen.' : 'Export the graph on screen.',
+            ads ? 'Export the ad period on screen.' : (accounts ? 'Export the new accounts on screen.' : 'Export the graph on screen.'),
             [
                 { id: 'graph', label: 'Graph (.png)', primary: true },
                 { id: 'csv', label: 'Excel (.csv)' },
@@ -7301,15 +7313,16 @@ const Admin = {
         if (!format) return;
         if (format === 'csv') {
             if (ads) Admin.exportAdRevenueSheet();
+            else if (accounts) Admin.exportAccountTrendSheet();
             else Admin.exportUserChartSheet();
             return;
         }
         const chart = ads ? Admin._adChart : Admin._lastChart;
         const adParts = Admin._adTitleParts();
         Admin.exportTrendGraph({
-            wideSource: ads ? 'ads' : 'users',
-            title: ads ? adParts.heading : (chart?.title || 'Telemetry'),
-            detail: ads ? (adParts.range || 'Viewable impressions') : 'Activity on this graph',
+            wideSource: ads ? 'ads' : (accounts ? 'accounts' : 'users'),
+            title: ads ? adParts.heading : (accounts ? 'New accounts' : (chart?.title || 'Telemetry')),
+            detail: ads ? (adParts.range || 'Viewable impressions') : (accounts ? (document.getElementById('ut-accounts-trend-note')?.textContent || 'New accounts') : 'Activity on this graph'),
         });
     },
 
@@ -7320,7 +7333,7 @@ const Admin = {
         const svg = Admin._wideChartSvg(which);
         if (!svg) {
             if (typeof showToast === 'function') {
-                showToast(which === 'ads' ? 'No impressions in this period.' : 'The graph is still loading.', 'info');
+                showToast(which === 'ads' ? 'No impressions in this period.' : (which === 'accounts' ? 'No new accounts in this period.' : 'The graph is still loading.'), 'info');
             }
             return;
         }
@@ -17346,6 +17359,58 @@ const Admin = {
                         <p id="ut-accounts-count" class="text-2xl font-black text-blue-800 dark:text-blue-200 leading-none mt-0.5">—</p>
                         <p id="ut-accounts-count-sub" class="text-[10px] text-blue-700/80 dark:text-blue-300/80 mt-1">People who created an account. Guests stay off this list.</p>
                     </div>
+                    <div id="ut-accounts-trend" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-gray-900/50 px-3 py-2.5 mb-2 space-y-3">
+                        <div class="flex items-center justify-between px-1 gap-2">
+                            <span class="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">New accounts</span>
+                            <span class="flex items-center gap-2 min-w-0">
+                                <button type="button" id="ut-accounts-landscape" class="text-sm text-gray-400 hover:text-blue-500 focus:outline-none px-1 shrink-0" title="Landscape" aria-label="Open new accounts landscape">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" stroke-width="2"></rect></svg>
+                                </button>
+                                <button type="button" id="ut-accounts-export" class="text-sm text-gray-400 hover:text-blue-500 focus:outline-none px-1 shrink-0" title="Export" aria-label="Export new accounts">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                </button>
+                                <button type="button" id="ut-accounts-expand" class="text-sm text-gray-400 hover:text-blue-500 focus:outline-none px-1 shrink-0" title="Full Screen" aria-label="Open new accounts full screen">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                                </button>
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input id="ut-accounts-start" type="date" class="w-full h-10 px-2 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[12px] font-semibold text-gray-800 dark:text-gray-100 focus:outline-none" aria-label="From">
+                            <input id="ut-accounts-end" type="date" class="w-full h-10 px-2 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[12px] font-semibold text-gray-800 dark:text-gray-100 focus:outline-none" aria-label="To">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="relative min-w-0 flex-1" id="ut-accounts-range">
+                                <button type="button" id="ut-accounts-range-btn" class="w-full h-10 px-2 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[12px] font-semibold text-gray-800 dark:text-gray-100 flex items-center justify-between gap-2 focus:outline-none" aria-haspopup="listbox" aria-expanded="false" aria-controls="ut-accounts-range-list">
+                                    <span id="ut-accounts-range-label" class="truncate">This month</span>
+                                    <svg class="w-4 h-4 text-gray-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <ul id="ut-accounts-range-list" class="absolute z-[200] left-0 right-0 mt-1 hidden max-h-60 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl text-left" role="listbox"></ul>
+                            </div>
+                            <button type="button" id="ut-accounts-search" class="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white border border-blue-600 text-[10px] font-bold uppercase tracking-wide focus:outline-none shrink-0">Search</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-center">
+                                <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">New</span>
+                                <span id="ut-accounts-new" class="text-2xl font-black text-gray-800 dark:text-gray-200">--</span>
+                            </div>
+                            <div class="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-center">
+                                <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Total</span>
+                                <span id="ut-accounts-total" class="text-2xl font-black text-gray-800 dark:text-gray-200">--</span>
+                            </div>
+                            <div class="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-center">
+                                <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Per day</span>
+                                <span id="ut-accounts-per-day" class="text-lg font-black text-gray-800 dark:text-gray-200">--</span>
+                            </div>
+                            <div class="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-center">
+                                <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Busiest day</span>
+                                <span id="ut-accounts-busiest" class="text-lg font-black text-gray-800 dark:text-gray-200">--</span>
+                            </div>
+                        </div>
+                        <div id="ut-accounts-chart" class="h-28 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden flex items-center justify-center cursor-pointer hover:border-blue-300">
+                            <span class="text-xs text-gray-400">Loading graph...</span>
+                        </div>
+                        <p id="ut-accounts-trend-note" class="text-[10px] text-gray-400"></p>
+                    </div>
                     <div id="ut-accounts-insights" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-gray-900/50 px-3 py-2.5 mb-2 space-y-2">
                         <p class="text-[10px] font-black uppercase tracking-widest text-slate-500">Insights</p>
                         <p class="text-[9px] font-black uppercase tracking-widest text-slate-400">Region share</p>
@@ -17658,6 +17723,7 @@ const Admin = {
                 Admin._accountAuth = auth;
                 Admin._accountSecret = secret;
                 Admin.paintAccountDirectory();
+                Admin.loadAccountTrend().catch(() => Admin.paintAccountTrend());
                 Admin.attachAccountSignals(secret, dynamicEndpoint).catch(() => {});
             } catch (e) {
                 list.innerHTML = `<p class="text-xs text-red-500 text-center py-3">${(typeof escapeHTML === 'function' ? escapeHTML(e?.message || 'Could not load accounts') : 'Could not load accounts')}</p>`;
@@ -17805,6 +17871,255 @@ const Admin = {
             } finally {
                 Admin._accountLoadingMore = false;
             }
+        };
+
+        Admin._accountDay = (ms) => {
+            const n = Number(ms) || 0;
+            if (!n) return '';
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Africa/Johannesburg',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+            }).formatToParts(new Date(n));
+            const pick = (type) => parts.find((part) => part.type === type)?.value || '';
+            return `${pick('year')}-${pick('month')}-${pick('day')}`;
+        };
+
+        Admin._accountDaysBetween = (start, end) => {
+            const days = [];
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end) || start > end) return days;
+            const cursor = new Date(`${start}T12:00:00Z`);
+            const last = new Date(`${end}T12:00:00Z`);
+            while (cursor <= last && days.length < 800) {
+                days.push(cursor.toISOString().slice(0, 10));
+                cursor.setUTCDate(cursor.getUTCDate() + 1);
+            }
+            return days;
+        };
+
+        Admin.loadAccountTrend = async () => {
+            const endpoint = Admin._accountEndpoint;
+            const auth = Admin._accountAuth;
+            const hidden = Admin._deletedAccountUids instanceof Set ? Admin._deletedAccountUids : new Set();
+            let rows = Array.isArray(Admin._accountRows) ? Admin._accountRows : [];
+            if (endpoint && auth) {
+                try {
+                    const res = await fetch(`${endpoint}account_directory.json?${auth}`);
+                    if (res.ok) {
+                        const data = (await res.json()) || {};
+                        rows = Object.entries(data)
+                            .filter(([uid, row]) => row && typeof row === 'object' && !hidden.has(uid))
+                            .map(([uid, row]) => ({
+                                uid,
+                                createdAt: Number(row.createdAt) || Number(row.accountCreatedAt) || 0,
+                                region: String(row.region || '').toUpperCase(),
+                                provider: String(row.provider || ''),
+                            }));
+                    }
+                } catch { /* the loaded page still paints a trend */ }
+            }
+            Admin._accountTrendRows = rows;
+            if (!Admin._accountRangeReady) {
+                const today = Admin.johannesburgDayOffset(0);
+                const startInput = document.getElementById('ut-accounts-start');
+                const endInput = document.getElementById('ut-accounts-end');
+                if (startInput && !startInput.value) startInput.value = `${today.slice(0, 8)}01`;
+                if (endInput && !endInput.value) endInput.value = today;
+                Admin._accountRangeId = 'month';
+                Admin._accountRangeReady = true;
+            }
+            Admin.paintAccountTrend();
+        };
+
+        Admin.paintAccountTrend = () => {
+            const rows = Array.isArray(Admin._accountTrendRows) ? Admin._accountTrendRows : (Array.isArray(Admin._accountRows) ? Admin._accountRows : []);
+            const start = String(document.getElementById('ut-accounts-start')?.value || '');
+            const end = String(document.getElementById('ut-accounts-end')?.value || '');
+            const days = Admin._accountDaysBetween(start, end);
+            const counts = Object.fromEntries(days.map((day) => [day, 0]));
+            let firstDay = '';
+            rows.forEach((row) => {
+                const day = Admin._accountDay(row.createdAt || row.joinedAt);
+                if (!day) return;
+                if (!firstDay || day < firstDay) firstDay = day;
+                if (counts[day] != null) counts[day] += 1;
+            });
+            Admin._accountFirstDay = firstDay;
+            const series = days.map((day) => counts[day] || 0);
+            const created = series.reduce((sum, n) => sum + n, 0);
+            let busiestDay = '';
+            let busiestCount = 0;
+            days.forEach((day, index) => {
+                if (series[index] > busiestCount) {
+                    busiestCount = series[index];
+                    busiestDay = day;
+                }
+            });
+            const setText = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = value;
+            };
+            setText('ut-accounts-new', days.length ? String(created) : '--');
+            setText('ut-accounts-total', String(Number.isFinite(Admin._accountTotal) ? Admin._accountTotal : rows.length));
+            setText('ut-accounts-per-day', days.length ? (created / days.length).toFixed(created % days.length ? 1 : 0) : '--');
+            setText('ut-accounts-busiest', busiestDay ? `${busiestDay.slice(8)}/${busiestDay.slice(5, 7)} · ${busiestCount}` : '--');
+            const note = document.getElementById('ut-accounts-trend-note');
+            if (note) note.textContent = days.length ? `${created} new account${created === 1 ? '' : 's'} from ${start} to ${end}.` : 'Pick a from date and a to date.';
+            const bucket = Admin._accountBucket === 'WAU' || Admin._accountBucket === 'MAU' ? Admin._accountBucket : 'DAU';
+            Admin._accountBucket = bucket;
+            const plot = Admin._clusterAdDays(days, series, bucket);
+            Admin._accountChart = { labels: days, series, plot };
+            const mini = document.getElementById('ut-accounts-chart');
+            if (mini) {
+                mini.innerHTML = series.length
+                    ? Admin._buildLineGraphSVG(series, days.map((day) => Admin._adAxisLabel(day)), 'New accounts', series.length - 1, true, null, { metricWord: 'New accounts', gradTag: 'accountsMini' })
+                    : '<span class="text-xs text-gray-400">No days in this period.</span>';
+            }
+            const full = document.getElementById('ut-accounts-chart-svg');
+            if (full && document.getElementById('ut-accounts-chart-panel')) {
+                full.innerHTML = plot.series.length
+                    ? Admin._buildLineGraphSVG(plot.series, plot.labels.map((day) => Admin._adAxisLabel(day)), 'New accounts', plot.series.length - 1, false, null, { metricWord: 'New accounts', gradTag: 'accountsFull' })
+                    : '<span class="text-xs text-gray-400">No days in this period.</span>';
+            }
+            const heading = document.getElementById('ut-accounts-chart-range');
+            if (heading) heading.textContent = days.length ? `${start} to ${end}` : '';
+            document.querySelectorAll('[data-account-bucket]').forEach((btn) => {
+                const on = btn.getAttribute('data-account-bucket') === bucket;
+                btn.classList.toggle('is-on', on);
+                btn.classList.toggle('nt-chart-tool-primary', on);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        };
+
+        Admin.bindAccountTrend = () => {
+            if (Admin._accountTrendBound) return;
+            Admin._accountTrendBound = true;
+            const startInput = document.getElementById('ut-accounts-start');
+            const endInput = document.getElementById('ut-accounts-end');
+            const rangeBtn = document.getElementById('ut-accounts-range-btn');
+            const rangeList = document.getElementById('ut-accounts-range-list');
+            const rangeLabel = document.getElementById('ut-accounts-range-label');
+            const paintRange = (selected) => {
+                const today = Admin.johannesburgDayOffset(0);
+                const choices = window.ntAdRange?.adRevenueRangeChoices?.(today) || [
+                    { id: 'all', label: 'All' },
+                    { id: 'month', label: 'This month' },
+                    { id: 'last', label: 'Last month' },
+                ];
+                if (rangeLabel) rangeLabel.textContent = choices.find((row) => row.id === selected)?.label || 'Custom';
+                if (!rangeList) return;
+                rangeList.innerHTML = choices.map((row) => {
+                    const on = row.id === selected;
+                    return `<li><button type="button" class="w-full text-left px-3 py-2 text-[12px] font-semibold ${on ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-200' : 'text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700'}" role="option" aria-selected="${on ? 'true' : 'false'}" data-account-range="${row.id}">${row.label}</button></li>`;
+                }).join('');
+            };
+            const applyRange = (id) => {
+                const today = Admin.johannesburgDayOffset(0);
+                let bounds = window.ntAdRange?.adRevenueRangeBounds?.(id, today, Admin._accountFirstDay || '');
+                if (!bounds && id === 'month') bounds = { start: `${today.slice(0, 8)}01`, end: today };
+                if (!bounds && id === 'all') bounds = { start: Admin._accountFirstDay || '2026-01-01', end: today };
+                if (!bounds && id === 'last') {
+                    const year = Number(today.slice(0, 4));
+                    const month = Number(today.slice(5, 7));
+                    const end = new Date(Date.UTC(year, month - 1, 0)).toISOString().slice(0, 10);
+                    const start = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10);
+                    bounds = { start, end };
+                }
+                if (!bounds) return;
+                Admin._accountRangeId = id;
+                if (startInput) startInput.value = bounds.start;
+                if (endInput) endInput.value = bounds.end;
+                paintRange(id);
+                Admin.paintAccountTrend();
+            };
+            paintRange(Admin._accountRangeId || 'month');
+            rangeBtn?.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!rangeList) return;
+                const open = rangeList.classList.toggle('hidden') === false;
+                rangeBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+            rangeList?.addEventListener('click', (event) => {
+                const id = event.target?.closest?.('[data-account-range]')?.getAttribute('data-account-range');
+                if (!id) return;
+                event.preventDefault();
+                rangeList.classList.add('hidden');
+                rangeBtn?.setAttribute('aria-expanded', 'false');
+                applyRange(id);
+            });
+            document.getElementById('ut-accounts-search')?.addEventListener('click', () => {
+                Admin._accountRangeId = 'custom';
+                if (rangeLabel) rangeLabel.textContent = 'Custom';
+                rangeList?.classList.add('hidden');
+                rangeBtn?.setAttribute('aria-expanded', 'false');
+                Admin.paintAccountTrend();
+            });
+            const openFull = () => Admin.openAccountTrendChart();
+            document.getElementById('ut-accounts-expand')?.addEventListener('click', openFull);
+            document.getElementById('ut-accounts-chart')?.addEventListener('click', openFull);
+            document.getElementById('ut-accounts-landscape')?.addEventListener('click', () => Admin.openGraphLandscape('accounts'));
+            document.getElementById('ut-accounts-export')?.addEventListener('click', () => Admin.offerChartExport('accounts'));
+        };
+        Admin.bindAccountTrend();
+
+        Admin.openAccountTrendChart = () => {
+            const host = document.getElementById('admin-modules-container') || document.body;
+            let panel = document.getElementById('ut-accounts-chart-panel');
+            if (!panel) {
+                panel = document.createElement('div');
+                panel.id = 'ut-accounts-chart-panel';
+                panel.dataset.adminSubview = 'true';
+                panel.style.display = 'none';
+                panel.className = 'bg-gray-50 dark:bg-gray-900 min-h-[calc(100dvh-5.5rem)] h-[calc(100dvh-5.5rem)]';
+                panel.innerHTML = `
+                    <button id="ut-accounts-chart-header-btn" class="hidden" type="button"><span>New accounts</span></button>
+                    <div class="h-full min-h-0 flex flex-col overflow-hidden bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl">
+                        <div class="flex-grow p-2 sm:p-4 flex flex-col min-h-0">
+                            <div id="ut-accounts-chart-svg" class="w-full flex-1 min-h-0"></div>
+                            <h3 class="text-base font-black text-gray-900 dark:text-white text-center shrink-0 leading-tight">
+                                <span class="block">New accounts</span>
+                                <span id="ut-accounts-chart-range" class="block mt-1 text-sm font-semibold text-gray-600 dark:text-gray-300"></span>
+                            </h3>
+                        </div>
+                        <div class="nt-chart-toolbar" role="toolbar" aria-label="New accounts">
+                            <div class="nt-chart-toolbar-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+                                <button type="button" class="nt-chart-tool nt-chart-tool-primary is-on" data-account-bucket="DAU" aria-pressed="true"><span>Daily</span></button>
+                                <button type="button" class="nt-chart-tool" data-account-bucket="WAU" aria-pressed="false"><span>Weekly</span></button>
+                                <button type="button" class="nt-chart-tool" data-account-bucket="MAU" aria-pressed="false"><span>Monthly</span></button>
+                            </div>
+                            <div class="nt-chart-toolbar-pair">
+                                <button type="button" id="ut-accounts-chart-landscape" class="nt-chart-tool"><span>Landscape</span></button>
+                                <button type="button" id="ut-accounts-chart-export" class="nt-chart-tool"><span>Export</span></button>
+                            </div>
+                        </div>
+                    </div>`;
+                host.appendChild(panel);
+                panel.querySelector('.nt-chart-toolbar')?.addEventListener('click', (event) => {
+                    const bucket = event.target?.closest?.('[data-account-bucket]')?.getAttribute('data-account-bucket');
+                    if (!bucket) return;
+                    Admin._accountBucket = bucket;
+                    Admin.paintAccountTrend();
+                });
+                document.getElementById('ut-accounts-chart-landscape')?.addEventListener('click', () => Admin.openGraphLandscape('accounts'));
+                document.getElementById('ut-accounts-chart-export')?.addEventListener('click', () => Admin.offerChartExport('accounts'));
+            }
+            Admin.paintAccountTrend();
+            Admin.deepLinkToPanel('ut-accounts-chart-panel');
+        };
+
+        Admin.exportAccountTrendSheet = () => {
+            const chart = Admin._accountChart;
+            const labels = Array.isArray(chart?.labels) ? chart.labels : [];
+            const series = Array.isArray(chart?.series) ? chart.series : [];
+            const lines = ['Date,New accounts'].concat(labels.map((day, index) => `${day},${series[index] || 0}`));
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'next-train-new-accounts.csv';
+            link.click();
+            URL.revokeObjectURL(link.href);
         };
 
         Admin.paintAccountDirectory = () => {

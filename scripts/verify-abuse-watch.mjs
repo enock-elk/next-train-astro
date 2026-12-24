@@ -10,8 +10,10 @@ import {
     acceptProbe,
     acceptSchedule,
     acceptSheet,
+    clientPlace,
     emptyBucket,
     hashNet,
+    nearestStation,
     isRegionSchedule,
     isSheetImage,
     readAbuseSummary,
@@ -138,10 +140,16 @@ const purge = emptyBucket();
 acceptProbe(purge, { kind: 'purge', net: 'llll2222', country: 'ZA' });
 ok(summarizeAbuse([purge]).probes.status === 'watch', 'one purge guess is Watch');
 const operatorQuiet = emptyBucket();
-for (let i = 0; i < 4; i += 1) acceptProbe(operatorQuiet, { kind: 'operator', net: 'mmmm3333', country: 'ZA' });
+const pretoria = { ip: '203.0.113.9', city: 'Pretoria', region: 'Gauteng', country: 'ZA', org: 'Vodacom', asn: 29975, link: 'mobile provider', station: 'PRETORIA', stationKm: 1.2 };
+for (let i = 0; i < 4; i += 1) acceptProbe(operatorQuiet, { kind: 'operator', net: 'mmmm3333', country: 'ZA', place: pretoria });
 ok(summarizeAbuse([operatorQuiet]).probes.status === 'quiet', 'four refused operator checks stay quiet');
-acceptProbe(operatorQuiet, { kind: 'operator', net: 'mmmm3333', country: 'ZA' });
+acceptProbe(operatorQuiet, { kind: 'operator', net: 'mmmm3333', country: 'ZA', place: pretoria });
 ok(summarizeAbuse([operatorQuiet]).probes.operator.watch[0].count === 5, 'five refused operator checks is Watch');
+ok(summarizeAbuse([operatorQuiet]).probes.operator.watch[0].city === 'Pretoria', 'a lock watch keeps the town');
+ok(summarizeAbuse([operatorQuiet]).probes.operator.watch[0].ip === '203.0.113.9', 'a lock watch keeps the address for the operator');
+ok(summarizeAbuse([operatorQuiet]).probes.operator.watch[0].station === 'PRETORIA', 'a lock watch names the nearest station');
+ok(nearestStation(-25.75864361043285, 28.189866445989118)?.name === 'PRETORIA', 'Pretoria station is the nearest pin to its own coordinates');
+ok(nearestStation(51.5, -0.12) === null, 'a network far from the railway has no nearest station');
 const tracks = emptyBucket();
 for (let i = 0; i < 3; i += 1) acceptProbe(tracks, { kind: 'tracks', net: 'nnnn4444', country: '' });
 ok(summarizeAbuse([tracks]).probes.tracks.watch[0].count === 3, 'three refused map files is Watch');
@@ -169,16 +177,19 @@ const fakeKv = {
 const env = { ABUSE_LOG: fakeKv, ABUSE_IP_SALT: 'test-salt' };
 const request = new Request('https://nexttrain-telemetry.enock.workers.dev/abuse/dev', {
     method: 'POST',
-    headers: { 'CF-Connecting-IP': '203.0.113.9' },
+    headers: { 'CF-Connecting-IP': '203.0.113.9', 'User-Agent': 'Mozilla/5.0 TestPhone' },
     body: JSON.stringify({ kind: 'refused', email: 'nope@example.com' }),
 });
-Object.defineProperty(request, 'cf', { value: { country: 'US' } });
+Object.defineProperty(request, 'cf', { value: { country: 'ZA', city: 'Pretoria', region: 'Gauteng', latitude: '-25.7586', longitude: '28.1899', asOrganization: 'Vodacom', asn: 29975, colo: 'JNB' } });
 await recordDevReport(env, request, { kind: 'refused', email: 'nope@example.com' });
 const summary = await readAbuseSummary(env, Date.now());
 ok(summary.dev.refused.some((row) => row.email === 'nope@example.com'), 'the summary reads the hour just written');
-ok(!JSON.stringify(summary).includes('203.0.113.9'), 'the summary does not contain the raw address');
+ok(summary.dev.refused.some((row) => row.ip === '203.0.113.9' && row.city === 'Pretoria' && row.station === 'PRETORIA'), 'the operator summary names the address, town, and nearest station');
+ok(clientPlace(request).link === 'mobile provider', 'a mobile network is named as a mobile provider');
 const hashed = await hashNet('203.0.113.9', 'test-salt');
 ok(hashed.length === 8, 'a network is an 8 character hash');
+ok(admin.includes('nearest station'), 'Security names the nearest station');
+ok(admin.includes('Wi-Fi or mobile data'), 'Security says these requests do not report Wi-Fi or mobile data');
 
 if (failures.length) {
     console.error('verify-abuse-watch failed:\n - ' + failures.join('\n - '));

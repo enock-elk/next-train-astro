@@ -3001,6 +3001,34 @@ const Admin = {
         return c > 99 ? '99+' : String(c);
     },
 
+    watchPlaceText: (row) => {
+        const bits = [];
+        if (row?.ip) bits.push(String(row.ip));
+        const town = [row?.city, row?.region].filter(Boolean).join(', ');
+        if (town) bits.push(town);
+        if (row?.postal) bits.push(String(row.postal));
+        if (row?.country) bits.push(String(row.country));
+        if (row?.org) bits.push(row.asn ? `${row.org} (AS${row.asn})` : String(row.org));
+        else if (row?.asn) bits.push(`AS${row.asn}`);
+        if (row?.link) bits.push(String(row.link));
+        if (row?.station) {
+            const name = String(row.station).toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
+            const km = Number(row.stationKm);
+            bits.push(Number.isFinite(km) ? `nearest station ${name}, about ${km} km` : `nearest station ${name}`);
+        }
+        if (row?.path) bits.push(String(row.path));
+        const routes = [...new Set((Array.isArray(row?.saved) ? row.saved : []).map((file) => {
+            const name = String(file?.path || '').split('/').pop() || '';
+            return name.replace(/\.(jpe?g|png|webp)$/i, '').replace(/-(weekday|saturday|sunday|weekend|holiday|inbound|outbound|combined|grid|departures).*$/i, '');
+        }).filter(Boolean))];
+        if (routes.length) bits.push(`route ${routes.slice(0, 3).join(', ')}`);
+        if (row?.colo) bits.push(`edge ${row.colo}`);
+        if (row?.timezone) bits.push(String(row.timezone));
+        if (row?.ua) bits.push(String(row.ua));
+        if (!row?.ip && row?.net) bits.push(`network ${row.net}`);
+        return bits.join(' · ');
+    },
+
     panelViewKey: 'nt_admin_panel_view',
 
     readAdminPanelView: () => {
@@ -31281,10 +31309,12 @@ const Admin = {
                 const lines = [`${Number(dev.attempts || 0)} checks did not open Dev Hub.`];
                 refused.forEach((row) => {
                     const when = securityWhen(row.at);
-                    lines.push(`${securityEsc(row.email)} · ${Number(row.count || 1)} refused${row.country ? ` · ${securityEsc(row.country)}` : ''}${row.net ? ` · network ${securityEsc(row.net)}` : ''}${when ? ` · last ${securityEsc(when)}` : ''}`);
+                    const place = Admin.watchPlaceText(row);
+                    lines.push(`${securityEsc(row.email)} · ${Number(row.count || 1)} refused${place ? ` · ${securityEsc(place)}` : ''}${when ? ` · last ${securityEsc(when)}` : ''}`);
                 });
                 devWatch.forEach((row) => {
-                    lines.push(`Network ${securityEsc(row.net)} · ${securityEsc(row.country || 'unknown')} · ${Number(row.count || 0)} checks`);
+                    const place = Admin.watchPlaceText(row);
+                    lines.push(`${securityEsc(place || `network ${row.net}`)} · ${Number(row.count || 0)} checks`);
                 });
                 blocks.push(`<section><p class="font-bold">Dev panel</p>${lines.map((line) => `<p>${line}</p>`).join('')}</section>`);
             }
@@ -31293,7 +31323,7 @@ const Admin = {
             if (sheets.status === 'watch') {
                 const parts = [`${Number(sheets.total || 0)} printed-sheet views.`];
                 sheetWatch.forEach((row) => {
-                    parts.push(`<p>Network ${securityEsc(row.net)} · ${securityEsc(row.country || 'unknown')} · ${Number(row.files || 0)} files in 10 minutes · ${Number(row.requests || 0)} requests · ${Number(row.repeats || 0)} of one image · ${Number(row.corridorFiles || 0)} images of one route</p>`);
+                    parts.push(`<p>${securityEsc(Admin.watchPlaceText(row) || `network ${row.net}`)} · ${Number(row.files || 0)} files in 10 minutes · ${Number(row.requests || 0)} requests · ${Number(row.repeats || 0)} of one image · ${Number(row.corridorFiles || 0)} images of one route</p>`);
                     const saved = Array.isArray(row.saved) ? row.saved : [];
                     if (!saved.length) parts.push('<p>The file names for this watch are not in the summary yet.</p>');
                     saved.forEach((file) => {
@@ -31317,7 +31347,7 @@ const Admin = {
                     if (!watch.length && !Number(slot.total || 0)) return;
                     parts.push(`<p>${title}: ${Number(slot.total || 0)}</p>`);
                     watch.forEach((row) => {
-                        parts.push(`<p>Network ${securityEsc(row.net)} · ${securityEsc(row.country || 'unknown')} · ${Number(row.count || 0)}</p>`);
+                        parts.push(`<p>${securityEsc(Admin.watchPlaceText(row) || `network ${row.net}`)} · ${Number(row.count || 0)}</p>`);
                     });
                 });
                 blocks.push(`<section><p class="font-bold">Locks</p>${parts.join('')}</section>`);
@@ -31326,14 +31356,15 @@ const Admin = {
             if (schedules.status === 'watch') {
                 const parts = [`${Number(schedules.total || 0)} live-time reads. ${Number(schedules.blocked || 0)} blocked.`];
                 (Array.isArray(schedules.watch) ? schedules.watch : []).forEach((row) => {
-                    parts.push(`<p>Network ${securityEsc(row.net)} · ${securityEsc(row.country || 'unknown')} · ${Number(row.count || 0)} reads in one hour</p>`);
+                    parts.push(`<p>${securityEsc(Admin.watchPlaceText(row) || `network ${row.net}`)} · ${Number(row.count || 0)} reads in one hour</p>`);
                 });
                 (Array.isArray(schedules.blockedWatch) ? schedules.blockedWatch : []).forEach((row) => {
-                    parts.push(`<p>Network ${securityEsc(row.net)} · ${securityEsc(row.country || 'unknown')} · ${Number(row.count || 0)} refused</p>`);
+                    parts.push(`<p>${securityEsc(Admin.watchPlaceText(row) || `network ${row.net}`)} · ${Number(row.count || 0)} refused</p>`);
                 });
                 blocks.push(`<section><p class="font-bold">Live times</p>${parts.join('')}</section>`);
             }
             if (payload?.unseen) blocks.push(`<p class="text-[11px] text-slate-500">${securityEsc(payload.unseen)}</p>`);
+            blocks.push('<p class="text-[11px] text-slate-500">Town and nearest station come from the network location. These requests do not say whether the phone is on Wi-Fi or mobile data. A mobile provider is named when the network belongs to one.</p>');
             return blocks.join('') || '<p>Something suspicious showed up. Open Security for the details.</p>';
         };
         const showModal = (payload) => new Promise((resolve) => {
@@ -31352,7 +31383,7 @@ const Admin = {
                             <svg class="h-6 w-6 text-amber-700 dark:text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l7 4v5c0 4.2-2.8 7.4-7 8.5C7.8 19.4 5 16.2 5 12V7l7-4z"></path></svg>
                         </div>
                         <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2 tracking-tight">Check Security</h3>
-                        <div class="text-left text-sm text-gray-600 dark:text-gray-300 mb-2 leading-relaxed max-h-64 overflow-y-auto space-y-3">${securityDetailHtml(payload)}</div>
+                        <div class="min-w-0 text-left text-sm text-gray-600 dark:text-gray-300 mb-2 leading-relaxed max-h-64 overflow-y-auto space-y-3 [overflow-wrap:anywhere]">${securityDetailHtml(payload)}</div>
                         <div class="flex space-x-3 mt-6">
                             <button type="button" id="asw-cancel" class="flex-1 bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold py-3 px-4 rounded-xl text-sm">Cancel</button>
                             <button type="button" id="asw-open" class="flex-1 bg-amber-600 text-white font-bold py-3 px-4 rounded-xl text-sm">Open Security</button>
@@ -31460,7 +31491,7 @@ const Admin = {
                         <svg id="abuse-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                     </button>
                     <div id="abuse-body" class="p-3 hidden">
-                        <div id="abuse-lines" class="space-y-2 text-[11px] leading-snug text-slate-700 dark:text-slate-300">Open to load the last 3 days.</div>
+                        <div id="abuse-lines" class="min-w-0 space-y-2 text-[11px] leading-snug text-slate-700 dark:text-slate-300 [overflow-wrap:anywhere]">Open to load the last 3 days.</div>
                     </div>
                 </div>
                 
@@ -32430,13 +32461,14 @@ const Admin = {
             const refused = Array.isArray(dev.refused) ? dev.refused : [];
             const refusedText = refused.map((row) => {
                 const when = abuseWhen(row.at);
-                return `${abuseEsc(row.email)} ${Number(row.count || 1)} time${Number(row.count) === 1 ? '' : 's'}${row.country ? ` · ${abuseEsc(row.country)}` : ''}${row.net ? ` · network ${abuseEsc(row.net)}` : ''}${when ? `, last ${abuseEsc(when)}` : ''}`;
+                const place = Admin.watchPlaceText(row);
+                return `${abuseEsc(row.email)} ${Number(row.count || 1)} time${Number(row.count) === 1 ? '' : 's'}${place ? ` · ${abuseEsc(place)}` : ''}${when ? `, last ${abuseEsc(when)}` : ''}`;
             }).join('. ');
             const devWatch = Array.isArray(dev.watch) ? dev.watch : [];
-            const devWatchText = devWatch.map((row) => `network ${abuseEsc(row.net)} · ${abuseEsc(row.country || 'unknown')} · ${Number(row.count || 0)} checks`).join('. ');
+            const devWatchText = devWatch.map((row) => `${abuseEsc(Admin.watchPlaceText(row) || `network ${row.net}`)} · ${Number(row.count || 0)} checks`).join('. ');
             const sheetWatch = Array.isArray(sheets.watch) ? sheets.watch : [];
             const sheetText = sheetWatch.map((row) => {
-                const bits = [`${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)}`];
+                const bits = [abuseEsc(Admin.watchPlaceText(row) || `${row.country || 'unknown'} · ${row.net}`)];
                 if (Number(row.repeats) >= 6) bits.push(`${Number(row.repeats)} of one image`);
                 if (Number(row.corridorFiles) >= 4) bits.push(`${Number(row.corridorFiles)} images of one route`);
                 bits.push(`${Number(row.files || 0)} files · ${Number(row.requests || 0)} requests`);
@@ -32452,12 +32484,12 @@ const Admin = {
             }).join('. ');
             const probes = payload?.probes || {};
             const probeCount = (slot) => Number(slot?.total || 0);
-            const probeWatchText = (slot) => (Array.isArray(slot?.watch) ? slot.watch : []).map((row) => `network ${abuseEsc(row.net)} · ${abuseEsc(row.country || 'unknown')} · ${Number(row.count || 0)}`).join('. ');
+            const probeWatchText = (slot) => (Array.isArray(slot?.watch) ? slot.watch : []).map((row) => `${abuseEsc(Admin.watchPlaceText(row) || `network ${row.net}`)} · ${Number(row.count || 0)}`).join('. ');
             const probeText = `${probeCount(probes.purge)} purge guesses${probeWatchText(probes.purge) ? `. ${probeWatchText(probes.purge)}` : ''}. ${probeCount(probes.operator)} operator checks refused${probeWatchText(probes.operator) ? `. ${probeWatchText(probes.operator)}` : ''}. ${probeCount(probes.tracks)} map files refused${probeWatchText(probes.tracks) ? `. ${probeWatchText(probes.tracks)}` : ''}.`;
             const scheduleWatch = Array.isArray(schedules.watch) ? schedules.watch : [];
-            const scheduleText = scheduleWatch.map((row) => `${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)} · ${Number(row.count || 0)} reads in one hour`).join('. ');
+            const scheduleText = scheduleWatch.map((row) => `${abuseEsc(Admin.watchPlaceText(row) || `${row.country || 'unknown'} · ${row.net}`)} · ${Number(row.count || 0)} reads in one hour`).join('. ');
             const blockedWatch = Array.isArray(schedules.blockedWatch) ? schedules.blockedWatch : [];
-            const blockedText = blockedWatch.map((row) => `${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)} · ${Number(row.count || 0)} refused`).join('. ');
+            const blockedText = blockedWatch.map((row) => `${abuseEsc(Admin.watchPlaceText(row) || `${row.country || 'unknown'} · ${row.net}`)} · ${Number(row.count || 0)} refused`).join('. ');
             const note = payload?.ready === false
                 ? `<p class="text-amber-800 dark:text-amber-200">${abuseEsc(payload.note || 'The edge log is not connected yet.')}</p>`
                 : '';
@@ -32468,6 +32500,7 @@ const Admin = {
                 ${line('Locks.', probes.status, probeText)}
                 ${line('Live times.', schedules.status, `${Number(schedules.total || 0)} reads. ${Number(schedules.blocked || 0)} blocked.${scheduleText ? ` ${scheduleText}.` : ''}${blockedText ? ` ${blockedText}.` : ''}`)}
                 <p class="text-[10px] text-slate-500 dark:text-slate-400">${abuseEsc(payload?.unseen || '')}</p>
+                <p class="text-[10px] text-slate-500 dark:text-slate-400">Town and nearest station come from the network location. These requests do not say whether the phone is on Wi-Fi or mobile data. A mobile provider is named when the network belongs to one.</p>
             `;
         };
         const loadAbuse = async () => {

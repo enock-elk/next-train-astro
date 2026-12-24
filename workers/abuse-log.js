@@ -1,7 +1,11 @@
 /**
- * Hourly abuse buckets in KV. A raw IP is never stored.
- * The same salt must be set on the telemetry, edge, and cache workers.
+ * Hourly abuse buckets in KV. The network key stays a hash.
+ * The operator summary may also show the address, town, and provider
+ * Cloudflare already saw on that request. Those fields stay on the
+ * operator route. The same salt must be set on the telemetry, edge,
+ * and cache workers.
  */
+import { STATION_PINS } from '../src/lib/station-pins.js';
 
 export const ABUSE_TTL_SECONDS = 96 * 60 * 60;
 export const ABUSE_WINDOW_HOURS = 72;
@@ -58,18 +62,95 @@ export function clientCountry(request) {
     return /^[A-Z]{2}$/.test(country) ? country : '';
 }
 
+function clipPlace(value, max) {
+    return String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function kmBetween(lat1, lon1, lat2, lon2) {
+    const toRad = (deg) => deg * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2
+        + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/** Nearest timed station to the network location, only when that point is near the railway. */
+export function nearestStation(lat, lon) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    let best = null;
+    for (const [name, pair] of Object.entries(STATION_PINS)) {
+        const km = kmBetween(lat, lon, pair[0], pair[1]);
+        if (!best || km < best.km) best = { name, km };
+    }
+    if (!best || best.km > 80) return null;
+    return { name: best.name, km: Math.round(best.km * 10) / 10 };
+}
+
+const MOBILE_PROVIDER = /\b(vodacom|mtn|cell\s*c|telkom mobile|rain|liquid telecom)\b/i;
+
+export function clientPlace(request) {
+    const cf = request?.cf || {};
+    const ip = clientIp(request);
+    const lat = Number(cf.latitude);
+    const lon = Number(cf.longitude);
+    const org = clipPlace(cf.asOrganization, 80);
+    const place = {
+        ip: ip && ip !== 'unknown' ? ip.slice(0, 64) : '',
+        city: clipPlace(cf.city, 60),
+        region: clipPlace(cf.region, 60),
+        regionCode: clipPlace(cf.regionCode, 8).toUpperCase(),
+        country: clientCountry(request),
+        postal: clipPlace(cf.postalCode, 16),
+        timezone: clipPlace(cf.timezone, 40),
+        asn: Number(cf.asn) > 0 ? Math.round(Number(cf.asn)) : 0,
+        org,
+        link: org && MOBILE_PROVIDER.test(org) ? 'mobile provider' : '',
+        colo: clipPlace(cf.colo, 8).toUpperCase(),
+        ua: clipPlace(request?.headers?.get?.('User-Agent'), 140),
+        station: '',
+        stationKm: null,
+    };
+    const near = nearestStation(lat, lon);
+    if (near) {
+        place.station = near.name;
+        place.stationKm = near.km;
+    }
+    return place;
+}
+
+const PLACE_KEYS = ['ip', 'city', 'region', 'regionCode', 'country', 'postal', 'timezone', 'asn', 'org', 'link', 'colo', 'ua', 'station', 'stationKm'];
+
+export function pickPlace(slot) {
+    const place = {};
+    for (const key of PLACE_KEYS) {
+        if (slot?.[key] !== undefined && slot?.[key] !== '' && slot?.[key] !== null) place[key] = slot[key];
+    }
+    return place;
+}
+
+function applyPlace(slot, place) {
+    if (!slot || !place) return;
+    for (const key of PLACE_KEYS) {
+        const value = place[key];
+        if (value === undefined || value === '' || value === null) continue;
+        slot[key] = value;
+    }
+}
+
 export async function hashNet(ip, salt) {
     const data = new TextEncoder().encode(`${salt || 'nexttrain-abuse-v1'}\n${ip || 'unknown'}`);
     const digest = await crypto.subtle.digest('SHA-256', data);
     return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 8);
 }
 
-function touchNet(map, net, country) {
+function touchNet(map, net, country, place) {
     if (!map[net]) {
         if (Object.keys(map).length >= NET_CAP) return null;
         map[net] = { count: 0, country: country || '' };
     }
     if (country && !map[net].country) map[net].country = country;
+    applyPlace(map[net], place);
     map[net].count += 1;
     return map[net];
 }
@@ -78,7 +159,7 @@ export function isOperatorEmail(email) {
     return OPERATOR_EMAILS.includes(String(email || '').trim().toLowerCase());
 }
 
-export function acceptDevReport(bucket, { kind, email, net, country, now }) {
+export function acceptDevReport(bucket, { kind, email, net, country, now, place }) {
     const posts = Number(bucket.devPosts[net] || 0);
     if (posts >= DEV_POSTS_PER_HOUR) return { accepted: false };
     bucket.devPosts[net] = posts + 1;
@@ -90,18 +171,21 @@ export function acceptDevReport(bucket, { kind, email, net, country, now }) {
             row.count += 1;
             row.at = now;
             if (country) row.country = country;
+            applyPlace(row, place);
         } else {
             if (!Array.isArray(bucket.refused)) bucket.refused = [];
             if (bucket.refused.length >= REFUSED_CAP) {
                 bucket.refused.sort((a, b) => a.at - b.at);
                 bucket.refused.shift();
             }
-            bucket.refused.push({ email: clean, at: now, count: 1, country: country || '', net });
+            const created = { email: clean, at: now, count: 1, country: country || '', net };
+            applyPlace(created, place);
+            bucket.refused.push(created);
         }
         return { accepted: true, stored: true };
     }
     bucket.devAttempts += 1;
-    touchNet(bucket.devByNet, net, country);
+    touchNet(bucket.devByNet, net, country, place);
     return { accepted: true };
 }
 
@@ -111,13 +195,14 @@ export function isSheetImage(pathname) {
     return /\.(jpe?g|png|webp)$/i.test(path);
 }
 
-export function acceptSheet(bucket, { net, country, path, now }) {
+export function acceptSheet(bucket, { net, country, path, now, place }) {
     bucket.sheets.total += 1;
     if (!bucket.sheets.byNet[net] && Object.keys(bucket.sheets.byNet).length >= NET_CAP) return;
     if (!bucket.sheets.byNet[net]) bucket.sheets.byNet[net] = { count: 0, country: country || '', hits: [] };
     const slot = bucket.sheets.byNet[net];
     slot.count += 1;
     if (country) slot.country = country;
+    applyPlace(slot, place);
     const hits = Array.isArray(slot.hits) ? slot.hits : [];
     hits.push({ t: now, p: String(path || '').slice(0, 160) });
     if (hits.length > 120) hits.splice(0, hits.length - 120);
@@ -128,14 +213,15 @@ export function isRegionSchedule(pathname) {
     return /^\/schedules\/[a-z]+\.json$/i.test(String(pathname || ''));
 }
 
-export function acceptSchedule(bucket, { net, country }) {
+export function acceptSchedule(bucket, { net, country, place, path }) {
     bucket.schedules.total += 1;
-    touchNet(bucket.schedules.byNet, net, country);
+    const slot = touchNet(bucket.schedules.byNet, net, country, place);
+    if (slot && path) slot.path = String(path).slice(0, 80);
 }
 
-export function acceptBlocked(bucket, { net, country }) {
+export function acceptBlocked(bucket, { net, country, place }) {
     bucket.blocked.total += 1;
-    touchNet(bucket.blocked.byNet, net, country);
+    touchNet(bucket.blocked.byNet, net, country, place);
 }
 
 const SHEET_STOP = /^(weekday|saturday|sunday|weekend|holiday|public|inbound|outbound|combined|grid|departures|early|later|amended)$/i;
@@ -216,19 +302,19 @@ export function sheetBurst(slot) {
     const corridorFiles = sheetCorridorCount(slot.hits);
     if (files >= SHEET_DISTINCT_10M || requests >= SHEET_HOUR_WATCH
         || repeats >= SHEET_REPEAT_WATCH || corridorFiles >= SHEET_CORRIDOR_WATCH) {
-        return { files, requests, repeats, corridorFiles, country: slot.country || '', saved: sheetFileList(slot.hits) };
+        return { files, requests, repeats, corridorFiles, country: slot.country || '', saved: sheetFileList(slot.hits), ...pickPlace(slot) };
     }
     return null;
 }
 
-export function acceptProbe(bucket, { kind, net, country }) {
+export function acceptProbe(bucket, { kind, net, country, place }) {
     const name = kind === 'purge' || kind === 'operator' || kind === 'tracks' ? kind : '';
     if (!name) return;
     if (!bucket.probes || typeof bucket.probes !== 'object') bucket.probes = {};
     if (!bucket.probes[name]) bucket.probes[name] = { total: 0, byNet: {} };
     const slot = bucket.probes[name];
     slot.total += 1;
-    touchNet(slot.byNet, net, country);
+    touchNet(slot.byNet, net, country, place);
 }
 
 function netsOver(byNet, limit, above) {
@@ -236,7 +322,7 @@ function netsOver(byNet, limit, above) {
     for (const [net, slot] of Object.entries(byNet || {})) {
         const count = Number(slot?.count || 0);
         if (above ? count > limit : count >= limit) {
-            rows.push({ net, count, country: slot.country || '' });
+            rows.push({ net, count, country: slot.country || '', path: slot.path || '', ...pickPlace(slot) });
         }
     }
     return rows;
@@ -268,6 +354,7 @@ export function summarizeAbuse(buckets) {
                 prev.at = Number(row.at || 0);
                 prev.country = row.country || prev.country;
                 prev.net = row.net || prev.net;
+                Object.assign(prev, pickPlace(row));
             }
             refusedByEmail.set(row.email, prev);
         }
@@ -276,7 +363,7 @@ export function summarizeAbuse(buckets) {
             if (count < DEV_UNLOCKS_WATCH) continue;
             devWatch = true;
             const prev = devWatchNets.get(net);
-            if (!prev || count > prev.count) devWatchNets.set(net, { net, count, country: slot.country || '' });
+            if (!prev || count > prev.count) devWatchNets.set(net, { net, count, country: slot.country || '', ...pickPlace(slot) });
         }
         for (const [net, slot] of Object.entries(bucket?.sheets?.byNet || {})) {
             const burst = sheetBurst(slot);
@@ -386,13 +473,14 @@ async function withBucket(env, now, change) {
 export async function recordDevReport(env, request, body) {
     const now = Date.now();
     const net = await hashNet(clientIp(request), env?.ABUSE_IP_SALT);
-    const country = clientCountry(request);
+    const place = clientPlace(request);
     const kind = body?.kind === 'refused' ? 'refused' : 'unlock';
     const saved = await withBucket(env, now, (bucket) => acceptDevReport(bucket, {
         kind,
         email: body?.email,
         net,
-        country,
+        country: place.country,
+        place,
         now,
     }));
     return saved || { accepted: false, ready: false };
@@ -402,29 +490,35 @@ export async function recordSheetView(env, request, pathname) {
     if (!isSheetImage(pathname)) return;
     const now = Date.now();
     const net = await hashNet(clientIp(request), env?.ABUSE_IP_SALT);
+    const place = clientPlace(request);
     await withBucket(env, now, (bucket) => {
-        acceptSheet(bucket, { net, country: clientCountry(request), path: pathname, now });
+        acceptSheet(bucket, { net, country: place.country, path: pathname, now, place });
     });
 }
 
 export async function recordScheduleRead(env, request) {
     const net = await hashNet(clientIp(request), env?.ABUSE_IP_SALT);
+    const place = clientPlace(request);
+    let path = '';
+    try { path = new URL(request.url).pathname; } catch { path = ''; }
     await withBucket(env, Date.now(), (bucket) => {
-        acceptSchedule(bucket, { net, country: clientCountry(request) });
+        acceptSchedule(bucket, { net, country: place.country, place, path });
     });
 }
 
 export async function recordProbe(env, request, kind) {
     const net = await hashNet(clientIp(request), env?.ABUSE_IP_SALT);
+    const place = clientPlace(request);
     await withBucket(env, Date.now(), (bucket) => {
-        acceptProbe(bucket, { kind, net, country: clientCountry(request) });
+        acceptProbe(bucket, { kind, net, country: place.country, place });
     });
 }
 
 export async function recordBlocked(env, request) {
     const net = await hashNet(clientIp(request), env?.ABUSE_IP_SALT);
+    const place = clientPlace(request);
     await withBucket(env, Date.now(), (bucket) => {
-        acceptBlocked(bucket, { net, country: clientCountry(request) });
+        acceptBlocked(bucket, { net, country: place.country, place });
     });
 }
 

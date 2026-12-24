@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.5': [
+        'Each Security watch names the address, town, province, country, network provider, and nearest station when Cloudflare already saw those on the request. A mobile provider is named when the network belongs to one. These requests do not say Wi-Fi or mobile data, and the phone is not asked for GPS. A printed-sheet watch also names the route on the files. Opening Security still reads one summary. A commuter phone does not. Publish nexttrain-telemetry, nexttrain-edge, and nexttrain-cache. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.25.4': [
         'Five taps show Checking operator sign-in, Checking authenticator, Authenticating the code, or Opening Dev Hub until the next sheet is ready. The authenticator field has a paste button. System Diagnostics and System Controls can switch between the list and a tile grid. That choice is saved on the operator profile. Opening Dev Hub reads that one preference. Changing it writes once. A commuter phone does not. The no-service note names the line and today, and does not name Sunday or Saturday. A shared notice card uses one heading, and its pictures fill the frame. No commuter What\'s New for the operator tools. forceShow stays false.',
     ],

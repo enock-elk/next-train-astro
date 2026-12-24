@@ -1,5 +1,9 @@
 # Changelog
 
+## V11_12.25.5
+
+- Each Security watch names the address, town, provider, and nearest station when the request already carried those.
+
 ## V11_12.25.4
 
 - Five taps show the current operator step until Dev Hub or the authenticator sheet opens.

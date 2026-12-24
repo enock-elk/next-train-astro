@@ -232,7 +232,7 @@ assert(changelogDotVisible('', 'V11_12.24.4') === false, 'an older Saturday holi
 assert(changelogDotVisible('V11_12.24.4', 'V11_12.24.4') === false, 'opening the Saturday holiday listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.24.12') === false, 'an older next available day build does not light the later card');
 assert(changelogDotVisible('V11_12.24.12', 'V11_12.24.12') === false, 'opening the next available day listing clears the dot');
-assert(changelogDotVisible('', APP_VERSION) === true, 'the no-service note lights What’s New for this build');
+assert(changelogDotVisible('', APP_VERSION) === false, 'an operator Security build with no new What’s New card does not light the dot');
 assert(changelogDotVisible('V11_12.25.4', 'V11_12.25.4') === false, 'opening the no-service listing clears the dot');
 assert(wn('V11_12.25.4').features.some((f) => f.includes('no service')), 'no-service What’s New says the note for today');
 assert(wn('V11_12.25.4').forceShow === false, 'no-service What’s New does not auto-open');

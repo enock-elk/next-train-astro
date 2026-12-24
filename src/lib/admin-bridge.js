@@ -41,9 +41,24 @@ function currentAllowlistedUser() {
  * network unless the token expired). linked providers on the account do not
  * count: a password session on a Google-linked account is still a password session.
  */
+const OPERATOR_FACTOR_KEY = 'nt_operator_factor_until';
+
+function rememberedFactorUntil() {
+    const until = Number(window.__ntOperatorFactorUntil || sessionStorage.getItem(OPERATOR_FACTOR_KEY));
+    return Number.isFinite(until) ? until : 0;
+}
+
+function rememberOperatorFactor(until) {
+    const value = Number(until);
+    if (!Number.isFinite(value) || value <= Date.now()) return;
+    window.__ntOperatorFactorUntil = value;
+    try { sessionStorage.setItem(OPERATOR_FACTOR_KEY, String(value)); } catch { /* the token claim is enough when it arrives */ }
+}
+
 function secondFactorFresh(res) {
-    const until = Number(res?.claims?.nt2faUntil);
-    return Number.isFinite(until) && until > Date.now();
+    const claim = Number(res?.claims?.nt2faUntil);
+    if (Number.isFinite(claim) && claim > Date.now()) return true;
+    return rememberedFactorUntil() > Date.now();
 }
 
 function operatorWorkerBase() {
@@ -249,6 +264,7 @@ async function ensureOperatorSecondFactor(user) {
     if (!code) return false;
     const verified = await operatorWorker(user, '/operator/2fa/verify', { code });
     if (!verified.res.ok) throw new Error(verified.data.error || 'That code did not match.');
+    rememberOperatorFactor(verified.data.until);
     await user.getIdToken(true);
     if (recovery.length) await askOperatorRecovery(recovery);
     return true;
@@ -375,10 +391,14 @@ async function dismissOperatorSheetAndOpenHub(user) {
     const run = (async () => {
         if (!(await isGoogleOperatorSession(user))) return false;
         try {
-            if (!(await ensureOperatorSecondFactor(user))) return false;
+            if (!(await ensureOperatorSecondFactor(user))) return 'cancelled';
         } catch (error) {
             showToast(error?.message || 'The authenticator check did not finish.', 'error');
-            return false;
+            return 'authenticator';
+        }
+        if (!(await isVerifiedOperatorSession(user))) {
+            const status = await operatorWorker(user, '/operator/2fa').catch(() => null);
+            if (status?.data?.until) rememberOperatorFactor(status.data.until);
         }
         if (!(await isVerifiedOperatorSession(user))) return false;
         const sheet = document.getElementById('login-modal');
@@ -424,7 +444,13 @@ async function unlockDevHubFromFiveTap() {
         await bootFirebase();
         watchOperatorSession();
         const user = window.firebaseAuth?.currentUser;
-        if (await dismissOperatorSheetAndOpenHub(user)) return;
+        const opened = await dismissOperatorSheetAndOpenHub(user);
+        if (opened === true) return;
+        if (opened === 'cancelled' || opened === 'authenticator') {
+            bindBridgeLoginControls();
+            openLoginModal();
+            return;
+        }
         bindBridgeLoginControls();
         openLoginModal();
         reportDevProbe('unlock');
@@ -532,6 +558,7 @@ function bindBridgeLoginControls() {
                 return;
             }
             const opened = await dismissOperatorSheetAndOpenHub(user);
+            if (opened === 'cancelled' || opened === 'authenticator') return;
             if (!opened) showToast('This Google account is not verified for operator access.', 'error');
         } catch (error) {
             const code = error?.code || 'unknown';
@@ -539,7 +566,10 @@ function bindBridgeLoginControls() {
                 // Google's account bar can report a cancel after it has already signed the operator in.
                 await new Promise((resolve) => setTimeout(resolve, 600));
                 const signedIn = window.firebaseAuth?.currentUser;
-                if (signedIn && await dismissOperatorSheetAndOpenHub(signedIn)) return;
+                if (signedIn) {
+                    const opened = await dismissOperatorSheetAndOpenHub(signedIn);
+                    if (opened === true || opened === 'cancelled' || opened === 'authenticator') return;
+                }
                 return;
             }
             if (code === 'nt/google-chooser-next' || code === 'nt/google-not-ready' || code === 'nt/redirect-stayed') {
@@ -625,7 +655,7 @@ function settleOperatorRedirect() {
             return;
         }
         const opened = await dismissOperatorSheetAndOpenHub(result.user);
-        if (opened) return;
+        if (opened === true || opened === 'cancelled' || opened === 'authenticator') return;
         try { await window.firebaseSignOut?.(window.firebaseAuth); } catch { /* ignore */ }
         applyAdminAuthedChrome(false);
         noteGoogleAccountChooserNeeded();

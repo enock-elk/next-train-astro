@@ -162,18 +162,99 @@ export function clearBlackBoxLogs() {
     renderBlackBoxLogs();
 }
 
-export function copyBlackBoxLogs() {
+const LOG_WINDOWS = [
+    { id: 'hour', label: 'Last hour', ms: 60 * 60 * 1000 },
+    { id: 'day', label: 'Last 24 hours', ms: 24 * 60 * 60 * 1000 },
+    { id: '3d', label: 'Last 3 days', ms: 3 * 24 * 60 * 60 * 1000 },
+    { id: '7d', label: 'Last 7 days', ms: 7 * 24 * 60 * 60 * 1000 },
+    { id: 'all', label: 'All time', ms: 0 },
+];
+
+function logsInWindow(logs, windowMs) {
+    const rows = Array.isArray(logs) ? logs : [];
+    if (!windowMs) return rows;
+    const since = Date.now() - windowMs;
+    return rows.filter((row) => Number(row?.t) >= since);
+}
+
+export function copyBlackBoxLogs(windowMs = 0, label = 'Full log copied') {
     let parsed = [];
     try { parsed = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch { parsed = []; }
     const payload = JSON.stringify({
         deviceId: getDeviceId(),
         appVersion: APP_VERSION,
         exportedAt: Date.now(),
-        logs: cleanEntries(parsed),
+        logs: cleanEntries(logsInWindow(parsed, windowMs)),
     }, null, 2);
     navigator.clipboard?.writeText(payload).then(() => {
-        showToast('Full log copied', 'success');
+        showToast(label, 'success');
     }).catch(() => showToast('Copy failed', 'error'));
+}
+
+function askBlackBoxCopyWindow() {
+    let sheet = document.getElementById('bb-copy-window');
+    if (!sheet) {
+        sheet = document.createElement('div');
+        sheet.id = 'bb-copy-window';
+        sheet.className = 'fixed inset-0 z-[10000] hidden flex items-center justify-center bg-black/70 p-4';
+        document.body.appendChild(sheet);
+    }
+    sheet.innerHTML = `
+        <div class="nt-confirm-card w-full max-w-sm p-5">
+            <h3 class="nt-type-title mb-2 text-center">Copy logs</h3>
+            <p class="mb-3 text-center text-sm text-gray-500 dark:text-gray-400">Choose how far back to copy.</p>
+            <div class="space-y-2">
+                ${LOG_WINDOWS.map((row) => `<button type="button" data-bb-window="${row.id}" class="nt-btn-neutral w-full">${row.label}</button>`).join('')}
+            </div>
+            <button type="button" data-bb-window="cancel" class="nt-btn-neutral mt-3 w-full">Cancel</button>
+        </div>`;
+    sheet.classList.remove('hidden');
+    sheet.onclick = (event) => {
+        const id = event.target?.closest?.('[data-bb-window]')?.getAttribute('data-bb-window');
+        if (!id) {
+            if (event.target === sheet) sheet.classList.add('hidden');
+            return;
+        }
+        sheet.classList.add('hidden');
+        sheet.onclick = null;
+        if (id === 'cancel') return;
+        const picked = LOG_WINDOWS.find((row) => row.id === id);
+        if (!picked) return;
+        copyBlackBoxLogs(picked.ms, picked.id === 'all' ? 'Full log copied' : `${picked.label} copied`);
+    };
+}
+
+function bindBlackBoxCopy() {
+    const btn = document.getElementById('bb-copy-btn');
+    if (!btn || btn.dataset.copyBound === '1') return;
+    btn.dataset.copyBound = '1';
+    let timer = null;
+    let held = false;
+    const clear = () => {
+        if (timer) clearTimeout(timer);
+        timer = null;
+    };
+    btn.addEventListener('pointerdown', (event) => {
+        if (event.button) return;
+        held = false;
+        clear();
+        timer = setTimeout(() => {
+            held = true;
+            askBlackBoxCopyWindow();
+        }, 480);
+    });
+    btn.addEventListener('pointerup', clear);
+    btn.addEventListener('pointercancel', clear);
+    btn.addEventListener('pointerleave', clear);
+    btn.addEventListener('click', (event) => {
+        if (!held) {
+            copyBlackBoxLogs();
+            return;
+        }
+        held = false;
+        event.preventDefault();
+        event.stopPropagation();
+    });
 }
 
 /**
@@ -361,7 +442,7 @@ export function setupBlackBoxLogger() {
     window.sendBlackBoxLogsToCloud = sendBlackBoxLogsToCloud;
 
     document.getElementById('bb-clear-btn')?.addEventListener('click', clearBlackBoxLogs);
-    document.getElementById('bb-copy-btn')?.addEventListener('click', copyBlackBoxLogs);
+    bindBlackBoxCopy();
     document.getElementById('bb-send-btn')?.addEventListener('click', sendBlackBoxLogsToCloud);
     document.getElementById('bb-close-btn')?.addEventListener('click', closeBlackBoxToAbout);
 

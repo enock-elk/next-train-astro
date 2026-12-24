@@ -78,6 +78,7 @@ ok(bridge.includes('nt-confirm-card'), 'authenticator sheets use the confirm car
 {
     const community = readFileSync(join(ROOT, 'workers/nexttrain-community/worker.js'), 'utf8');
     ok(community.includes('body?.fresh !== true') && community.includes('reuse ? prior.secret'), 'an unfinished authenticator setup keeps the same key');
+    ok(community.includes('operator_2fa_ok/') && community.includes('claims.nt2faUntil = until'), 'a passed authenticator code writes the operator session and keeps other claims');
 }
 ok(bridge.includes('async function unlockDevHubFromFiveTap'), 'five taps can reuse a signed-in operator session');
 ok(bridge.includes('Five taps on the About page, and nothing else'), 'Dev Hub does not open without the five taps');
@@ -163,7 +164,7 @@ ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page stil
 
 const rules = readFileSync(join(ROOT, 'firebase-database.rules.json'), 'utf8');
 const operatorPair = "auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'";
-const gatedPair = `((${operatorPair}) && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.nt2faUntil > now)`;
+const gatedPair = `((${operatorPair}) && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && (auth.token.nt2faUntil > now || root.child('operator_2fa_ok').child(auth.uid).child('until').val() > now))`;
 const pairCount = rules.split(operatorPair).length - 1;
 ok(pairCount > 0 && pairCount === rules.split(gatedPair).length - 1, `every operator rule needs a Google session (${rules.split(gatedPair).length - 1}/${pairCount})`);
 ok((rules.match(/enockelk@gmail\.com/g) || []).length === pairCount, 'no operator email clause outside the gated pair');

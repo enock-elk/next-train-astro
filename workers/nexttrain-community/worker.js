@@ -1989,7 +1989,43 @@ export function buildDeletedAccountRecord({ uid, profile, directory, pub, prior,
     record.joinedAt = joined;
     record.requestedAt = Number(prior?.requestedAt) || now;
     record.deletedAt = now;
+    record.retainUntil = now + AUDIT_KEEP_MS;
     return record;
+}
+
+const AUDIT_KEEP_MS = 36 * 30 * 24 * 60 * 60 * 1000;
+
+async function clearDeletedAccountLiveBits(env, uid, deviceIds) {
+    const updates = {};
+    const ids = Object.keys(deviceIds || {}).filter((id) => isSafeRtdbKey(id)).slice(0, 12);
+    for (const id of ids) {
+        const sub = await rtdbGet(env, `push_subscriptions/${id}`).catch(() => null);
+        if (!sub || !sub.uid || sub.uid === uid) updates[`push_subscriptions/${id}`] = null;
+        updates[`devices/${id}/presence`] = null;
+    }
+    if (Object.keys(updates).length) await rtdbUpdate(env, updates);
+}
+
+async function deidentifyExpiredDeletions(env) {
+    const rows = await rtdbGet(env, 'account_deletions').catch(() => null);
+    if (!rows || typeof rows !== 'object') return { checked: 0, cleared: 0 };
+    const now = Date.now();
+    const updates = {};
+    let checked = 0;
+    Object.entries(rows).forEach(([uid, row]) => {
+        if (!row || typeof row !== 'object' || !isSafeRtdbKey(uid)) return;
+        checked += 1;
+        if (row.legalHold === true || row.deidentifiedAt) return;
+        const deletedAt = Number(row.deletedAt) || 0;
+        const retainUntil = Number(row.retainUntil) || (deletedAt ? deletedAt + AUDIT_KEEP_MS : 0);
+        if (!retainUntil || retainUntil > now) return;
+        ['email', 'displayName', 'providerName', 'deviceId', 'deviceIds', 'retainedNames', 'aliases'].forEach((key) => {
+            updates[`account_deletions/${uid}/${key}`] = null;
+        });
+        updates[`account_deletions/${uid}/deidentifiedAt`] = now;
+    });
+    if (Object.keys(updates).length) await rtdbUpdate(env, updates);
+    return { checked, cleared: Object.keys(updates).length ? Object.keys(rows).length : 0 };
 }
 
 async function readAccountPieces(env, uid) {
@@ -2035,7 +2071,7 @@ async function sendAccountDeletedEmail(env, to) {
                 from: String(env.ACCOUNT_MAIL_FROM || 'Next Train <accounts@nexttrain.co.za>'),
                 to: [address],
                 subject: 'Your Next Train account was deleted',
-                text: 'Your Next Train account was deleted and removed from the active account list. If you sign in again with the same account, Next Train restores it.',
+                text: 'Your Next Train account was closed in the app and removed from the active account list. A restricted operator record is kept for safety and dispute review, then removed. If you sign in again with the same account, Next Train restores it.',
             }),
         });
         return res.ok;
@@ -2065,25 +2101,58 @@ async function googleOperatorUser(request, env) {
     return { ...user, email };
 }
 
-async function setOperatorClaim(env, uid, until) {
-    const access = await getGoogleAccessToken(
+async function identityAccess(env) {
+    return getGoogleAccessToken(
         env.FIREBASE_CLIENT_EMAIL,
         env.FIREBASE_PRIVATE_KEY,
         'https://www.googleapis.com/auth/identitytoolkit',
     );
+}
+
+/** Keep any other Auth claims. A replace would drop them. */
+async function setOperatorClaim(env, uid, until) {
+    const access = await identityAccess(env);
+    const headers = { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' };
+    const lookup = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ localId: [uid] }),
+    });
+    const found = await lookup.json().catch(() => ({}));
+    if (!lookup.ok) return false;
+    let claims = {};
+    try { claims = JSON.parse(found.users?.[0]?.customAttributes || '{}') || {}; } catch { claims = {}; }
+    if (!claims || typeof claims !== 'object' || Array.isArray(claims)) claims = {};
+    claims.nt2faUntil = until;
     const res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:update', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ localId: uid, customAttributes: JSON.stringify({ nt2faUntil: until }) }),
+        headers,
+        body: JSON.stringify({ localId: uid, customAttributes: JSON.stringify(claims) }),
     });
-    if (!res.ok) throw new Error('Could not finish the authenticator check');
+    if (!res.ok) {
+        const detail = await res.text().catch(() => '');
+        console.error('operator claim', res.status, detail.slice(0, 160));
+        return false;
+    }
+    return true;
+}
+
+async function operatorFactorUntil(env, uid) {
+    const row = await rtdbGet(env, `operator_2fa_ok/${uid}`).catch(() => null);
+    const until = Number(row?.until);
+    return Number.isFinite(until) && until > Date.now() ? until : 0;
 }
 
 async function handleOperator2faStatus(request, env) {
     try {
         const user = await googleOperatorUser(request, env);
         const row = await rtdbGet(env, `operator_2fa/${user.uid}`).catch(() => null);
-        return json(env, request, 200, { ok: true, enrolled: !!(row && row.secret && row.confirmedAt) });
+        const until = await operatorFactorUntil(env, user.uid);
+        return json(env, request, 200, {
+            ok: true,
+            enrolled: !!(row && row.secret && row.confirmedAt),
+            until,
+        });
     } catch (e) {
         return json(env, request, e.status || 401, { ok: false, error: e.message || 'Unauthorized' });
     }
@@ -2137,8 +2206,9 @@ async function handleOperator2faVerify(request, env) {
         if (!ok) return json(env, request, 401, { ok: false, error: 'That code did not match.' });
         if (!row.confirmedAt) await rtdbWrite(env, `operator_2fa/${user.uid}/confirmedAt`, Date.now());
         const until = secondFactorUntil();
-        await setOperatorClaim(env, user.uid, until);
-        return json(env, request, 200, { ok: true, until });
+        await rtdbWrite(env, `operator_2fa_ok/${user.uid}`, { until });
+        const claimed = await setOperatorClaim(env, user.uid, until);
+        return json(env, request, 200, { ok: true, until, claimed });
     } catch (e) {
         return json(env, request, e.status || 500, { ok: false, error: e.message || 'Could not check that code' });
     }
@@ -2164,6 +2234,7 @@ async function handleAccountDelete(request, env) {
             [`account_directory/${uid}`]: null,
             [`public_profile/${uid}`]: null,
         });
+        await clearDeletedAccountLiveBits(env, uid, record.deviceIds || {}).catch(() => {});
         const emailed = await sendAccountDeletedEmail(env, record.email || email);
         return json(env, request, 200, { ok: true, uid, email: record.email || '', createdAt: record.createdAt, emailed });
     } catch (e) {
@@ -3434,6 +3505,9 @@ export default {
             await sweepAbandonedRidePings(env).then((result) => {
                 console.log(JSON.stringify({ event: 'abandoned_ride_sweep', ...result }));
             }).catch((e) => console.error('Abandoned ride sweep failed', String(e?.message || e).slice(0, 180)));
+            await deidentifyExpiredDeletions(env).then((result) => {
+                console.log(JSON.stringify({ event: 'deletion_audit_sweep', ...result }));
+            }).catch((e) => console.error('Deletion audit sweep failed', String(e?.message || e).slice(0, 180)));
         }
         await runScheduledAlerts(env).catch((e) => console.error('Scheduled alert run failed', e));
         await seedCommunityIndex(env).catch((e) => console.error('Community index seed failed', e));

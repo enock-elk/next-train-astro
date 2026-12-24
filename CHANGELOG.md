@@ -1,5 +1,11 @@
 # Changelog
 
+## V11_12.24.11
+
+- Operator authenticator sign-in stores the 12-hour session even if the Auth claim write is late, and the database rules accept that session.
+- Hold Copy All on the black box to copy a shorter log window. A tap still copies all time.
+- Account delete closes the live profile and keeps a restricted operator record for 36 months.
+
 ## V11_12.24.4
 
 - A public holiday that falls on Saturday uses the Saturday timetable.

@@ -636,7 +636,7 @@ assert(hubModals.includes('Continue with Facebook'), 'guest Facebook sign-in');
 assert(hubModals.includes('id="account-facebook-btn"'), 'Facebook button id');
 assert(hubModals.includes('Delete account'), 'signed-in delete row');
 assert(hubModals.includes('id="account-delete-confirm"'), 'delete confirm sheet');
-assert(hubModals.includes('This sends a deletion request.'), 'delete confirm is commuter-facing');
+assert(hubModals.includes('This closes the account in the app.'), 'delete confirm is commuter-facing');
 assert(!hubModals.includes('id="account-operator-delete-note"'), 'Account panel does not mention operator logins');
 assert(!/for the operators/.test(hubModals.slice(hubModals.indexOf('id="account-modal"'), hubModals.indexOf('id="nt-admin-chrome-template"'))), 'Account panel does not mention operators');
 assert(hubModals.includes('id="account-guest-points-wrap"'), 'guest points row can be hidden after sign-out');

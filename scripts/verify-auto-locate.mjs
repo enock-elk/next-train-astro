@@ -255,6 +255,8 @@ assert(!/highly anonymized/i.test(privacy), 'privacy does not call Clarity/GA4 h
 assert(/Trip Planner/i.test(privacy) && /device id/i.test(privacy), 'privacy describes trip-plan device id');
 assert(/last time the app was open/i.test(privacy), 'privacy mentions last-open ops fields');
 assert(/do not store GPS on the account/i.test(privacy), 'privacy forbids GPS on the account');
+assert(/restricted operator record/i.test(privacy) && /36 months/i.test(privacy), 'privacy says a deleted account keeps a restricted operator record for 36 months');
+assert(/Signing in again with the same Google or Facebook account restores/i.test(privacy), 'privacy says signing in again restores the same account');
 
 const terms = LEGAL_TEXTS.terms;
 assert(!/anonymous service diagnostics/i.test(terms), 'terms do not label trip diagnostics as anonymous');

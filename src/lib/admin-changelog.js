@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.24.11': [
+        'A passed authenticator code now finishes operator sign-in even when the Auth claim write was refused. The worker stores the 12-hour session, and the database rules accept that session or the claim. Hold Copy All on the black box to copy the last hour, 24 hours, 3 days, 7 days, or all time. A tap still copies all time. Account delete closes the live profile, clears that account\'s push registration and presence, and keeps the operator deletion record for 36 months. Opening a deleted record is logged. The hourly worker reads the deletion list once. A commuter phone does not. Deploy firebase-database.rules.json and nexttrain-community. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.24.10': [
         'Authenticator setup follows the usual authenticator steps. Scan the QR code, or copy the key if the code cannot be scanned. Next asks for the 6-digit code, then Verify. Backup codes show after that, with Copy. An unfinished setup keeps the same key until it is confirmed. Deploy nexttrain-community. No database read on a commuter phone. No commuter What\'s New. forceShow stays false.',
     ],

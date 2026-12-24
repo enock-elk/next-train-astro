@@ -16970,7 +16970,7 @@ const Admin = {
             ? openRows.map((row) => card(row, `${emailBtn(row)}<button type="button" data-ad-delete="${esc(row.uid)}" data-ad-device="${esc(row.deviceId || '')}" class="text-[10px] font-black uppercase tracking-wider text-white bg-rose-700 hover:bg-rose-800 px-3 py-1.5 rounded-lg">Delete data</button>`)).join('')
             : '<p class="text-xs text-gray-400 text-center py-3">No open deletion requests.</p>';
         const deletedHtml = deletedRows.length
-            ? deletedRows.map((row) => card(row, emailBtn(row))).join('')
+            ? deletedRows.map((row) => card(row, `${emailBtn(row)}<button type="button" data-ad-open="${esc(row.uid)}" class="text-[10px] font-black uppercase tracking-wider text-white bg-slate-700 hover:bg-slate-800 px-3 py-1.5 rounded-lg">Open record</button>`)).join('')
             : '<p class="text-xs text-gray-400 text-center py-3">No deleted accounts yet.</p>';
         list.innerHTML = `
             <p class="text-[10px] font-black uppercase tracking-wider text-gray-400 px-1 mb-1">Open requests</p>
@@ -16991,7 +16991,69 @@ const Admin = {
                 btn.getAttribute('data-ad-device') || '',
             ));
         });
+        list.querySelectorAll('[data-ad-open]').forEach((btn) => {
+            btn.addEventListener('click', () => Admin.openDeletedAccountRecord(btn.getAttribute('data-ad-open') || ''));
+        });
         Admin.promptDeletionDrafts(openRows);
+    },
+
+    openDeletedAccountRecord: async (uid) => {
+        const id = String(uid || '').trim();
+        if (!id) return;
+        const secret = await Admin.getAuthKey();
+        if (!secret) return;
+        const base = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+        const auth = `?auth=${encodeURIComponent(secret)}`;
+        try {
+            const res = await fetch(`${base}account_deletions/${encodeURIComponent(id)}.json${auth}`);
+            const row = res.ok ? await res.json() : null;
+            if (!row) throw new Error('missing');
+            const operatorUid = window.firebaseAuth?.currentUser?.uid || '';
+            if (operatorUid) {
+                fetch(`${base}operator_audit_views.json${auth}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ uid: id, at: Date.now(), operatorUid }),
+                }).catch(() => {});
+            }
+            const names = row.retainedNames && typeof row.retainedNames === 'object'
+                ? Object.keys(row.retainedNames).join(', ')
+                : '';
+            const devices = row.deviceIds && typeof row.deviceIds === 'object'
+                ? Object.keys(row.deviceIds).join(', ')
+                : (row.deviceId || '');
+            const lines = [
+                row.displayName || 'No name',
+                row.email || 'No email',
+                id,
+                devices ? `Devices: ${devices}` : '',
+                names ? `Names: ${names}` : '',
+                row.deletedAt ? `Deleted ${Admin.formatDate(row.deletedAt)}` : '',
+                row.returnedAt ? `Signed in again ${Admin.formatDate(row.returnedAt)}` : '',
+                row.retainUntil ? `Kept until ${Admin.formatDate(row.retainUntil)}` : '',
+                row.deidentifiedAt ? `Personal fields removed ${Admin.formatDate(row.deidentifiedAt)}` : '',
+            ].filter(Boolean);
+            let sheet = document.getElementById('deleted-account-record');
+            if (!sheet) {
+                sheet = document.createElement('div');
+                sheet.id = 'deleted-account-record';
+                sheet.className = 'fixed inset-0 z-[240] flex items-center justify-center bg-black/70 p-4';
+                document.body.appendChild(sheet);
+            }
+            const escLine = (value) => String(value || '').replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+            }[ch]));
+            sheet.innerHTML = `
+                <div class="nt-confirm-card w-full max-w-sm p-5">
+                    <h3 class="nt-type-title mb-2 text-center">Deleted account</h3>
+                    <p class="whitespace-pre-wrap break-words text-sm text-gray-600 dark:text-gray-300">${escLine(lines.join('\n'))}</p>
+                    <button type="button" id="deleted-account-record-close" class="nt-btn-primary mt-4 w-full">Close</button>
+                </div>`;
+            sheet.classList.remove('hidden');
+            sheet.querySelector('#deleted-account-record-close')?.addEventListener('click', () => sheet.classList.add('hidden'));
+        } catch {
+            if (typeof showToast === 'function') showToast('Could not open that deleted account', 'error');
+        }
     },
 
     purgeAccountDeletion: async (uid, deviceId = '') => {
@@ -17132,7 +17194,7 @@ const Admin = {
         },
         'account-deletions': {
             title: 'Deletion requests',
-            body: 'A person who deletes their own account leaves the active list and stays here, on the same user ID. Open requests are the ones still waiting. Deleted accounts keep the name, email, and the original created time. Draft email opens the same letter. Sending it from enock@nexttrain.co.za is the mailbox on this phone.',
+            body: 'A person who deletes their own account leaves the active list and stays here, on the same user ID. Open record shows the retained name, email, devices, and dates, and logs that view. Personal fields are removed after 36 months unless a hold is set. Draft email opens the same letter. Sending it from enock@nexttrain.co.za is the mailbox on this phone.',
         },
         'live-share': {
             title: 'Live sharing',

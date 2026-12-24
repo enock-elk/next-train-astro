@@ -7,7 +7,7 @@ import { $currentRouteId, $userRegion, $schedules, $fullDatabase, $globalExclusi
 import { loadAllSchedules, ensureRoutePinnedForRegion, processRouteDataFromDBAsync } from './logic.js';
 import { showToast, triggerHaptic, openSmoothModal, closeSmoothModal, switchTab, toggleDropdownScrim, yieldToPaint } from './ui.js';
 import { simulateNextActiveService, routeHasSaturdayService, routeHasSundayService, scheduleHasService, openTrainMarkSheet, openProvisionalTrainSheet } from './live-board.js';
-import { effectiveRouteSheetMode, operatingCalendarIso, scaledSheetReady } from './route-sheets.js';
+import { effectiveRouteSheetMode, operatingCalendarIso, periodSheetReady, scaledSheetReady } from './route-sheets.js';
 import {
     buildRouteShareUrl,
     parseRouteDeepLinkParams,
@@ -613,11 +613,9 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
             hasServiceToday = scheduleHasService(scheds[slot]) || routeHasSaturdayService(scheds);
         } else if (currentDayType === 'sunday') {
             const sundayAsOf = targetDayIdx === 0 ? null : operatingCalendarIso();
-            if (scaledSheetReady(route, sundayAsOf)) {
-                const dir = direction.toLowerCase();
-                hasServiceToday = scheduleHasService(scheds[`scaled_to_${dir}`])
-                    || scheduleHasService(scheds.scaled_to_a)
-                    || scheduleHasService(scheds.scaled_to_b);
+            if (periodSheetReady(route, sundayAsOf)) {
+                const slot = scheduleCacheSlot('sunday', route.region, direction.toLowerCase(), route, sundayAsOf);
+                hasServiceToday = scheduleHasService(scheds[slot]);
             } else {
                 const mode = effectiveRouteSheetMode(route, 'sunday', sundayAsOf);
                 if (mode === 'sunday' || mode === 'special') {
@@ -654,26 +652,36 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
 
     // Sunday uses this route's Sunday or Special tab when that tab has times.
     // An open scaled window uses the _scaled tab instead, on every day type.
-    const scaledOn = scaledSheetReady(route);
-    const gridMode = scaledOn ? 'scaled' : effectiveRouteSheetMode(route, selectedDay);
-    const sheetDayType = scaledOn
+    const periodSheet = periodSheetReady(route);
+    const scaledOn = periodSheet === 'scaled' || scaledSheetReady(route);
+    const periodOn = !!periodSheet;
+    const gridMode = periodSheet || effectiveRouteSheetMode(route, selectedDay);
+    const sheetDayType = periodSheet === 'scaled'
         ? 'scaled'
-        : ((gridMode === 'special' || gridMode === 'sunday')
-            ? gridMode
-            : (selectedDay === 'sunday'
-                ? 'sunday'
-                : normalizeScheduleSheetDay(selectedDay, route.region)));
+        : (periodSheet === 'sun' || gridMode === 'sunday'
+            ? 'sunday'
+            : (periodSheet === 'sat'
+                ? 'saturday'
+                : (periodSheet === 'pub'
+                    ? 'public_holiday'
+                    : (periodSheet === 'weekday'
+                        ? 'weekday'
+                        : ((gridMode === 'special' || gridMode === 'sunday')
+                            ? gridMode
+                            : (selectedDay === 'sunday'
+                                ? 'sunday'
+                                : normalizeScheduleSheetDay(selectedDay, route.region)))))));
     const sheetKey = scheduleCacheSlot(
         selectedDay,
         route.region,
         direction.toLowerCase(),
-        (scaledOn || gridMode === 'sunday' || gridMode === 'special') ? route : null
+        (periodOn || scaledOn || gridMode === 'sunday' || gridMode === 'special') ? route : null
     );
-    const noSatService = !scaledOn && sheetDayType === 'saturday' && !routeHasSaturdayService(scheds);
-    const noPubService = !scaledOn && sheetDayType === 'public_holiday'
+    const noSatService = !periodOn && sheetDayType === 'saturday' && !routeHasSaturdayService(scheds);
+    const noPubService = !periodOn && sheetDayType === 'public_holiday'
         && !scheduleHasService(scheds[sheetKey])
         && !routeHasSaturdayService(scheds);
-    const noSunService = !scaledOn && selectedDay === 'sunday' && gridMode !== 'sunday' && gridMode !== 'special';
+    const noSunService = !periodOn && selectedDay === 'sunday' && gridMode !== 'sunday' && gridMode !== 'special';
     const noServiceSheet = noSatService || noPubService || noSunService;
     // Station list for no-weekend routes comes from the matching weekday sheet
     const weekdaySheetKey = `weekday_to_${direction.toLowerCase()}`;

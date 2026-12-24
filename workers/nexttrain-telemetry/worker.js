@@ -35,6 +35,7 @@ import { dispatchProductionDeploy, getDeployStatus } from './deploy-github.js';
 import { sentryStatusFromResult, safeSentryDetail } from './region-presence.js';
 import { handleRegionPresence, readRegionalSplit } from './region-store.js';
 import { emptySummary, readAbuseSummary, recordDevReport, recordProbe } from '../abuse-log.js';
+import { operatorSecondFactorOk } from '../operator-2fa.js';
 
 function gaGaveUp(err) {
     return /timeout|aborted|deadline/i.test(String(err?.message || err || ''));
@@ -165,6 +166,7 @@ function idTokenSession(idToken) {
 
 /** OPERATOR_SIGN_IN "google" (the default) requires a Google session; "any" is the rollout escape hatch. */
 function operatorSessionOk(env, idToken) {
+    if (!operatorSecondFactorOk(idToken)) return false;
     if (String(env?.OPERATOR_SIGN_IN || 'google').trim().toLowerCase() === 'any') return true;
     const session = idTokenSession(idToken);
     return session.provider === 'google.com' && session.emailVerified;

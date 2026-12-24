@@ -10,7 +10,7 @@
  * Other routes stay on their normal day. An empty tab does not replace the board.
  */
 import { DYNAMIC_BASE_URL, ROUTES } from './config.js';
-import { scaledWindowActive } from './festive-notice.js';
+import { normalizePeriodSheet, regionPeriodSheet } from './festive-notice.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const META_KEYS = new Set(['STATION', 'COORDINATES', 'KM_MARK', 'row_index', 'lastUpdated', 'headers', 'rows']);
@@ -204,19 +204,84 @@ export function familyHasTrains(db, route, family) {
         || rawSheetHasTrains(db, extraSheetKey(route, family, 'b'));
 }
 
+function periodFamilyHasTimes(db, route, sheet) {
+    if (!db || !route) return false;
+    if (sheet === 'scaled') return familyHasTrains(db, route, 'scaled');
+    if (sheet === 'sun') return familyHasTrains(db, route, 'sunday');
+    if (sheet === 'sat') {
+        return rawSheetHasTrains(db, route.sheetKeys?.saturday_to_a) || rawSheetHasTrains(db, route.sheetKeys?.saturday_to_b);
+    }
+    if (sheet === 'pub') {
+        return rawSheetHasTrains(db, route.sheetKeys?.pub_to_a) || rawSheetHasTrains(db, route.sheetKeys?.pub_to_b);
+    }
+    if (sheet === 'weekday') {
+        return rawSheetHasTrains(db, route.sheetKeys?.weekday_to_a) || rawSheetHasTrains(db, route.sheetKeys?.weekday_to_b);
+    }
+    return false;
+}
+
+function routePeriodCovers(period, asOf) {
+    if (!period || period.active !== true) return false;
+    const start = Number(period.start);
+    const end = Number(period.end);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return false;
+    const iso = operatingCalendarIso(asOf);
+    const dayStart = Date.parse(`${iso}T00:00:00+02:00`);
+    if (!Number.isFinite(dayStart)) return false;
+    const dayEnd = dayStart + (24 * 60 * 60 * 1000) - 1;
+    return dayStart <= end && dayEnd >= start;
+}
+
+/** Route period wins over the region period. Empty means no period applies. */
+export function chosenPeriodSheet(route, asOf = null) {
+    const id = typeof route === 'string' ? route : route?.id;
+    const routeObj = route && typeof route === 'object' && route.sheetKeys ? route : ROUTES[id];
+    if (!routeObj) return '';
+    const when = asOf != null ? asOf : asOfOverride;
+    const period = routeRow(id)?.period;
+    if (routePeriodCovers(period, when)) {
+        return normalizePeriodSheet(routeObj.region, period.sheet);
+    }
+    return regionPeriodSheet(routeObj.region, when);
+}
+
+/**
+ * Period sheet to paint. Empty when no period is open, or when the chosen key has no times.
+ * A missing timetable download does not swap the board.
+ */
+export function periodSheetReady(route, asOf = null) {
+    const id = typeof route === 'string' ? route : route?.id;
+    const routeObj = route && typeof route === 'object' && route.sheetKeys ? route : ROUTES[id];
+    if (!routeObj) return '';
+    const when = asOf != null ? asOf : asOfOverride;
+    const sheet = chosenPeriodSheet(routeObj, when);
+    if (!sheet) return '';
+    const db = readDatabase();
+    if (!db) return '';
+    return periodFamilyHasTimes(db, routeObj, sheet) ? sheet : '';
+}
+
+/** Key the open period asked for, when that key has no times. */
+export function periodSheetMiss(route, asOf = null) {
+    const id = typeof route === 'string' ? route : route?.id;
+    const routeObj = route && typeof route === 'object' && route.sheetKeys ? route : ROUTES[id];
+    if (!routeObj) return '';
+    const when = asOf != null ? asOf : asOfOverride;
+    const sheet = chosenPeriodSheet(routeObj, when);
+    if (!sheet || periodSheetReady(routeObj, when)) return '';
+    if (sheet === 'scaled') return extraSheetKey(routeObj, 'scaled', 'a');
+    if (sheet === 'sun') return extraSheetKey(routeObj, 'sunday', 'a');
+    if (sheet === 'sat') return routeObj.sheetKeys?.saturday_to_a || '';
+    if (sheet === 'pub') return routeObj.sheetKeys?.pub_to_a || '';
+    return routeObj.sheetKeys?.weekday_to_a || '';
+}
+
 /**
  * Scaled sheet replaces the normal day key while the region window is open
  * and that route's _scaled tab has times. A missing tab keeps the usual sheet.
  */
 export function scaledSheetReady(route, asOf = null) {
-    const id = typeof route === 'string' ? route : route?.id;
-    const routeObj = route && typeof route === 'object' && route.sheetKeys ? route : ROUTES[id];
-    if (!routeObj) return false;
-    const when = asOf != null ? asOf : asOfOverride;
-    if (!scaledWindowActive(routeObj.region, when)) return false;
-    const db = readDatabase();
-    if (!db) return false;
-    return familyHasTrains(db, routeObj, 'scaled');
+    return periodSheetReady(route, asOf) === 'scaled';
 }
 
 /**

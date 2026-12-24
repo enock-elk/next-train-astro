@@ -29556,7 +29556,8 @@ const Admin = {
                 const row = draft[id] || {};
                 const sundayOn = !!row.sunday?.active;
                 const specialOn = !!row.special?.active;
-                if (!sundayOn && !specialOn) return;
+                const period = row.period && row.period.active ? row.period : null;
+                if (!sundayOn && !specialOn && !period) return;
                 routes[id] = {
                     sunday: {
                         active: sundayOn,
@@ -29571,6 +29572,7 @@ const Admin = {
                         body: String(row.special?.body || row.sunday?.body || '').trim(),
                     },
                 };
+                if (period) routes[id].period = period;
             });
             const payload = {
                 updatedAt: Date.now(),
@@ -33080,6 +33082,27 @@ const Admin = {
                     </div>
                 </div>
                 <div class="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                    <button type="button" id="route-period-header" class="w-full px-3 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white flex items-center justify-between focus:outline-none">
+                        <span>Route period</span>
+                        <svg id="route-period-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="route-period-body" class="hidden px-3 pb-3 space-y-3">
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400 leading-snug">A route period wins over the region period. If that sheet has no times, the usual day sheet stays.</p>
+                        <select id="route-period-route" class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-white"></select>
+                        <input type="datetime-local" id="route-period-start" class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-white" aria-label="Route period start">
+                        <input type="datetime-local" id="route-period-end" class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-white" aria-label="Route period end">
+                        <select id="route-period-sheet" class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-white">
+                            <option value="scaled">Scaled</option>
+                            <option value="sat">Saturday</option>
+                            <option value="sun">Sunday</option>
+                            <option value="weekday">Weekday</option>
+                            <option value="pub">Public holiday</option>
+                        </select>
+                        <button type="button" id="route-period-save" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm focus:outline-none">Save route period</button>
+                        <button type="button" id="route-period-clear" class="w-full bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 font-semibold py-3 rounded-xl text-sm focus:outline-none">Clear route period</button>
+                    </div>
+                </div>
+                <div class="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
                     <button type="button" id="festive-notice-header" class="w-full px-3 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white flex items-center justify-between focus:outline-none">
                         <span>Festive notice</span>
                         <svg id="festive-notice-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -34176,6 +34199,11 @@ const Admin = {
                     <label class="block text-[11px] font-semibold text-gray-600 dark:text-gray-300">Scaled end
                         <input type="datetime-local" data-festive-scaled-end="${code}" value="${festiveLocalValue(row.scaledEnd)}" class="mt-1 w-full h-11 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-white">
                     </label>
+                    <label class="block text-[11px] font-semibold text-gray-600 dark:text-gray-300">Sheet during this period
+                        <select data-festive-sheet="${code}" class="mt-1 w-full h-11 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-white">
+                            ${[['scaled', 'Scaled'], ['sat', 'Saturday'], ['sun', 'Sunday'], ['weekday', 'Weekday'], ['pub', 'Public holiday']].filter(([value]) => code === 'WC' || value !== 'pub').map(([value, label]) => `<option value="${value}"${(row.sheet || 'scaled') === value ? ' selected' : ''}>${label}</option>`).join('')}
+                        </select>
+                    </label>
                 </div>`;
             }).join('');
         };
@@ -34191,6 +34219,7 @@ const Admin = {
                     if (code !== 'WC' && banner === 'sheet') banner = 'off';
                     festiveDraft[code] = {
                         banner,
+                        sheet: saved.sheet || '',
                         scaledStart: Number(saved.scaledStart) || '',
                         scaledEnd: Number(saved.scaledEnd) || '',
                     };
@@ -34213,7 +34242,8 @@ const Admin = {
                     const code = sel.getAttribute('data-festive-region');
                     const startRaw = festiveNoticeRegions.querySelector(`[data-festive-scaled-start="${code}"]`)?.value || '';
                     const endRaw = festiveNoticeRegions.querySelector(`[data-festive-scaled-end="${code}"]`)?.value || '';
-                    festiveDraft[code] = { banner: sel.value, scaledStart: startRaw, scaledEnd: endRaw, startRaw, endRaw };
+                    const sheet = festiveNoticeRegions.querySelector(`[data-festive-sheet="${code}"]`)?.value || 'scaled';
+                    festiveDraft[code] = { banner: sel.value, sheet, scaledStart: startRaw, scaledEnd: endRaw, startRaw, endRaw };
                 });
                 const secret = await Admin.getAuthKey();
                 if (!secret) {
@@ -34228,7 +34258,8 @@ const Admin = {
                     if (code !== 'WC' && banner === 'sheet') banner = 'off';
                     const startRaw = String(row.startRaw || '').trim();
                     const endRaw = String(row.endRaw || '').trim();
-                    const next = { banner };
+                    const sheet = ['scaled', 'sat', 'sun', 'weekday', 'pub'].includes(row.sheet) ? row.sheet : 'scaled';
+                    const next = { banner, sheet: code === 'WC' || sheet !== 'pub' ? sheet : 'scaled' };
                     if (startRaw || endRaw) {
                         const scaledStart = festiveLocalToMs(startRaw);
                         const scaledEnd = festiveLocalToMs(endRaw);
@@ -34266,6 +34297,78 @@ const Admin = {
                 }
             };
         }
+        const routePeriodHeader = document.getElementById('route-period-header');
+        const routePeriodBody = document.getElementById('route-period-body');
+        const routePeriodChevron = document.getElementById('route-period-chevron');
+        const routePeriodRoute = document.getElementById('route-period-route');
+        const fillRoutePeriodRoutes = () => {
+            if (!routePeriodRoute || typeof ROUTES === 'undefined') return;
+            routePeriodRoute.innerHTML = Object.values(ROUTES)
+                .filter((route) => route && route.isActive !== false && route.id)
+                .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
+                .map((route) => `<option value="${route.id}">${String(route.name || route.id).replace(/</g, '')}</option>`)
+                .join('');
+        };
+        const loadRoutePeriod = async () => {
+            fillRoutePeriodRoutes();
+            const id = routePeriodRoute?.value;
+            if (!id) return;
+            try {
+                const endpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+                const res = await fetch(`${endpoint}config/route_sheets/routes/${encodeURIComponent(id)}/period.json`);
+                const period = res.ok ? await res.json() : null;
+                const startEl = document.getElementById('route-period-start');
+                const endEl = document.getElementById('route-period-end');
+                const sheetEl = document.getElementById('route-period-sheet');
+                if (startEl) startEl.value = festiveLocalValue(period?.start);
+                if (endEl) endEl.value = festiveLocalValue(period?.end);
+                if (sheetEl) sheetEl.value = period?.sheet || 'scaled';
+            } catch { /* the fields stay as they are */ }
+        };
+        if (routePeriodHeader && routePeriodBody) {
+            routePeriodHeader.onclick = () => {
+                const open = routePeriodBody.classList.toggle('hidden') === false;
+                routePeriodChevron?.classList.toggle('-rotate-90', !open);
+                if (open) loadRoutePeriod();
+            };
+        }
+        routePeriodRoute?.addEventListener('change', () => loadRoutePeriod());
+        const writeRoutePeriod = async (clear) => {
+            const id = routePeriodRoute?.value;
+            const secret = await Admin.getAuthKey();
+            if (!id || !secret) {
+                if (typeof showToast === 'function') showToast('Authentication required', 'error');
+                return;
+            }
+            const start = festiveLocalToMs(document.getElementById('route-period-start')?.value || '');
+            const end = festiveLocalToMs(document.getElementById('route-period-end')?.value || '');
+            const sheet = document.getElementById('route-period-sheet')?.value || 'scaled';
+            const region = ROUTES?.[id]?.region || '';
+            if (!clear && (!start || !end || end <= start)) {
+                if (typeof showToast === 'function') showToast('A route period needs a start and an end.', 'error');
+                return;
+            }
+            if (!clear && sheet === 'pub' && region !== 'WC') {
+                if (typeof showToast === 'function') showToast('Public holiday sheets are Western Cape only.', 'error');
+                return;
+            }
+            try {
+                const endpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+                const res = await window.guardianFetch(`${endpoint}config/route_sheets/routes/${encodeURIComponent(id)}/period.json?auth=${secret}`, {
+                    method: clear ? 'DELETE' : 'PUT',
+                    body: clear ? undefined : JSON.stringify({ active: true, start, end, sheet }),
+                }, 10000);
+                if (!res.ok) throw new Error('Save failed');
+                if (typeof showToast === 'function') showToast(clear ? 'Route period cleared' : 'Route period saved', 'success');
+                if (typeof window.fetchRouteSheets === 'function') {
+                    try { await window.fetchRouteSheets(true); } catch { /* ignore */ }
+                }
+            } catch {
+                if (typeof showToast === 'function') showToast('Failed to save route period', 'error');
+            }
+        };
+        document.getElementById('route-period-save')?.addEventListener('click', () => writeRoutePeriod(false));
+        document.getElementById('route-period-clear')?.addEventListener('click', () => writeRoutePeriod(true));
         const championsHeader = document.getElementById('champions-header');
         const championsBody = document.getElementById('champions-body');
         const championsChevron = document.getElementById('champions-chevron');

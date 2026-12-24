@@ -17,6 +17,7 @@ import { bootFirebase } from './firebase-boot.js';
 import { applyAdminAuthedChrome } from './admin-chrome.js';
 import { noteGoogleAccountChooserNeeded, preloadGoogleIdentity, startGoogleSignIn } from './google-sign-in.js';
 import { peekAuthReturn, takeAuthRedirect } from './auth-return.js';
+import { COMMUNITY_WORKER_FALLBACK_URL, COMMUNITY_WORKER_URL } from './config.js';
 
 export const OPERATOR_SIGN_IN_PROVIDER = 'google.com';
 
@@ -40,21 +41,108 @@ function currentAllowlistedUser() {
  * network unless the token expired). linked providers on the account do not
  * count: a password session on a Google-linked account is still a password session.
  */
+function secondFactorFresh(res) {
+    const until = Number(res?.claims?.nt2faUntil);
+    return Number.isFinite(until) && until > Date.now();
+}
+
+function operatorWorkerBase() {
+    return COMMUNITY_WORKER_URL || COMMUNITY_WORKER_FALLBACK_URL;
+}
+
+async function operatorWorker(user, path, body) {
+    const token = await user.getIdToken();
+    const res = await fetch(`${operatorWorkerBase()}${path}`, {
+        method: body ? 'POST' : 'GET',
+        headers: {
+            Authorization: `Bearer ${token}`,
+            ...(body ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    return { res, data };
+}
+
+function askOperatorCode(message) {
+    return new Promise((resolve) => {
+        let sheet = document.getElementById('operator-2fa-sheet');
+        if (!sheet) {
+            sheet = document.createElement('div');
+            sheet.id = 'operator-2fa-sheet';
+            sheet.className = 'fixed inset-0 z-[220] hidden flex items-end justify-center bg-black/50 p-3';
+            document.body.appendChild(sheet);
+        }
+        sheet.innerHTML = `
+            <div class="w-full max-w-md rounded-2xl bg-white p-4 shadow-2xl dark:bg-gray-800">
+                <h3 class="text-base font-black text-gray-900 dark:text-white">Authenticator code</h3>
+                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">${message}</p>
+                <input id="operator-2fa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" class="mt-3 h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-white" placeholder="6-digit code">
+                <div class="mt-3 grid grid-cols-2 gap-2">
+                    <button type="button" data-2fa="cancel" class="min-h-[2.75rem] rounded-xl bg-gray-100 text-sm font-bold text-gray-900 dark:bg-gray-700 dark:text-white">Cancel</button>
+                    <button type="button" data-2fa="go" class="min-h-[2.75rem] rounded-xl bg-blue-600 text-sm font-bold text-white">Continue</button>
+                </div>
+            </div>`;
+        sheet.classList.remove('hidden');
+        const finish = (value) => {
+            sheet.classList.add('hidden');
+            resolve(value);
+        };
+        sheet.onclick = (event) => {
+            const action = event.target?.closest?.('[data-2fa]')?.getAttribute('data-2fa');
+            if (action === 'cancel' || event.target === sheet) finish('');
+            if (action === 'go') finish(document.getElementById('operator-2fa-code')?.value || '');
+        };
+        document.getElementById('operator-2fa-code')?.focus();
+    });
+}
+
+async function ensureOperatorSecondFactor(user) {
+    const status = await operatorWorker(user, '/operator/2fa');
+    if (!status.res.ok) throw new Error(status.data.error || 'Could not check the authenticator.');
+    if (!status.data.enrolled) {
+        const started = await operatorWorker(user, '/operator/2fa/enroll', {});
+        if (!started.res.ok) throw new Error(started.data.error || 'Could not start authenticator setup.');
+        const recovery = Array.isArray(started.data.recovery) ? started.data.recovery.join('  ') : '';
+        window.prompt('Add this key to your authenticator app, then tap OK.', started.data.secret || '');
+        if (recovery) window.prompt('Save these recovery codes. Each one works once.', recovery);
+    }
+    const code = await askOperatorCode('Enter the 6-digit code from your authenticator app.');
+    if (!code) return false;
+    const verified = await operatorWorker(user, '/operator/2fa/verify', { code });
+    if (!verified.res.ok) throw new Error(verified.data.error || 'That code did not match.');
+    await user.getIdToken(true);
+    return true;
+}
+
 function tokenIsGoogleOperator(res, user) {
     const provider = res?.signInProvider || res?.claims?.firebase?.sign_in_provider || '';
     const verified = res?.claims?.email_verified === true || user?.emailVerified === true;
     return provider === OPERATOR_SIGN_IN_PROVIDER && verified;
 }
 
-export async function isVerifiedOperatorSession(user = currentAllowlistedUser()) {
+async function isGoogleOperatorSession(user = currentAllowlistedUser()) {
     if (!user || user.isAnonymous || !isAdminEmail(user.email)) return false;
     try {
         const cached = await user.getIdTokenResult();
         if (tokenIsGoogleOperator(cached, user)) return true;
-        // The first token can still be the previous session. One refresh reads the Google sign-in.
         const fresh = await user.getIdTokenResult(true);
         const live = window.firebaseAuth?.currentUser?.uid === user.uid ? window.firebaseAuth.currentUser : user;
         return tokenIsGoogleOperator(fresh, live);
+    } catch {
+        return false;
+    }
+}
+
+export async function isVerifiedOperatorSession(user = currentAllowlistedUser()) {
+    if (!user || user.isAnonymous || !isAdminEmail(user.email)) return false;
+    try {
+        const cached = await user.getIdTokenResult();
+        if (tokenIsGoogleOperator(cached, user) && secondFactorFresh(cached)) return true;
+        // The first token can still be the previous session. One refresh reads the Google sign-in.
+        const fresh = await user.getIdTokenResult(true);
+        const live = window.firebaseAuth?.currentUser?.uid === user.uid ? window.firebaseAuth.currentUser : user;
+        return tokenIsGoogleOperator(fresh, live) && secondFactorFresh(fresh);
     } catch {
         return false;
     }
@@ -146,6 +234,13 @@ let _operatorEntry = null;
 async function dismissOperatorSheetAndOpenHub(user) {
     if (_operatorEntry) return _operatorEntry;
     const run = (async () => {
+        if (!(await isGoogleOperatorSession(user))) return false;
+        try {
+            if (!(await ensureOperatorSecondFactor(user))) return false;
+        } catch (error) {
+            showToast(error?.message || 'The authenticator check did not finish.', 'error');
+            return false;
+        }
         if (!(await isVerifiedOperatorSession(user))) return false;
         const sheet = document.getElementById('login-modal');
         if (sheet && !sheet.classList.contains('hidden')) closeSmoothModal('login-modal', true);

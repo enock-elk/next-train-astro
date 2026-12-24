@@ -84,6 +84,27 @@ export function scaledWindowActive(region, asOf = null) {
     return range.start <= end && range.end >= start;
 }
 
+const PERIOD_SHEETS = new Set(['scaled', 'sat', 'sun', 'pub', 'weekday']);
+
+export function normalizePeriodSheet(region, value) {
+    const sheet = String(value || '').trim();
+    if (!PERIOD_SHEETS.has(sheet)) return '';
+    if (sheet === 'pub' && String(region || '').toUpperCase() !== 'WC') return '';
+    return sheet;
+}
+
+/**
+ * Sheet family for an open region period.
+ * A window with no sheet named still means scaled, so an older festive window keeps working.
+ */
+export function regionPeriodSheet(region, asOf = null) {
+    if (!scaledWindowActive(region, asOf)) return '';
+    const code = String(region || '').toUpperCase();
+    const raw = String(cachedConfig?.regions?.[code]?.sheet || '').trim();
+    if (!raw) return 'scaled';
+    return normalizePeriodSheet(code, raw);
+}
+
 export function onFestiveNoticeChange(fn) {
     if (typeof fn !== 'function') return () => {};
     listeners.add(fn);

@@ -4,10 +4,13 @@
  */
 import { ROUTES } from '../src/lib/config.js';
 import {
+    chosenPeriodSheet,
     configuredRouteSheetMode,
     effectiveRouteSheetMode,
     extraSheetKey,
     normalizeRouteSheetDates,
+    periodSheetMiss,
+    periodSheetReady,
     routeSheetEntryApplies,
     setCachedRouteSheets,
     setRouteSheetDatabaseReader,
@@ -129,6 +132,35 @@ setRouteSheetDatabaseReader(() => ({
 assert(routeSheetKeyForDay(ROUTES['ct-kraai'], 'sunday', 'b', '2026-12-27') === 'ct_to_kraai_scaled', 'an open scaled window replaces the Sunday key');
 assert(scheduleCacheSlot('weekday', 'WC', 'a', ROUTES['ct-kraai'], '2026-12-27') === 'scaled_to_a', 'an open scaled window uses the scaled cache slot');
 assert(routeSheetKeyForDay(ROUTES['ct-kraai'], 'weekday', 'b', '2026-12-20') === 'ct_to_kraai_weekday', 'before the scaled window the weekday key stays');
+setCachedFestiveNotice({ regions: { WC: { banner: 'off', sheet: 'sat', scaledStart, scaledEnd } } });
+setRouteSheetDatabaseReader(() => ({
+    kraai_to_ct_sat: [{ STATION: 'KRAAIFONTEIN', '2500': '07:00' }],
+    ct_to_kraai_sat: [{ STATION: 'CAPE TOWN', '2501': '07:30' }],
+}));
+assert(periodSheetReady(ROUTES['ct-kraai'], '2026-12-27') === 'sat', 'a region period can point at the Saturday sheet');
+assert(routeSheetKeyForDay(ROUTES['ct-kraai'], 'sunday', 'b', '2026-12-27') === 'ct_to_kraai_sat', 'the Saturday period replaces the Sunday key');
+setCachedRouteSheets({
+    routes: {
+        'ct-kraai': { period: { active: true, start: scaledStart, end: scaledEnd, sheet: 'weekday' } },
+    },
+});
+setRouteSheetDatabaseReader(() => ({
+    kraai_to_ct_weekday: [{ STATION: 'KRAAIFONTEIN', '2500': '06:10' }],
+    ct_to_kraai_weekday: [{ STATION: 'CAPE TOWN', '2501': '06:40' }],
+    kraai_to_ct_sat: [{ STATION: 'KRAAIFONTEIN', '2500': '07:00' }],
+}));
+assert(chosenPeriodSheet(ROUTES['ct-kraai'], '2026-12-27') === 'weekday', 'a route period wins over the region period');
+assert(routeSheetKeyForDay(ROUTES['ct-kraai'], 'sunday', 'b', '2026-12-27') === 'ct_to_kraai_weekday', 'the route period key is used');
+setCachedFestiveNotice({ regions: { WC: { banner: 'off', sheet: 'scaled', scaledStart, scaledEnd } } });
+setCachedRouteSheets(null);
+setRouteSheetDatabaseReader(() => ({
+    ct_to_kraai_weekday: [{ STATION: 'CAPE TOWN', '2501': '05:00' }],
+}));
+assert(periodSheetReady(ROUTES['ct-kraai'], '2026-12-27') === '', 'an empty scaled tab does not swap the board');
+assert(periodSheetMiss(ROUTES['ct-kraai'], '2026-12-27') === 'kraai_to_ct_scaled', 'the empty period key is named');
+assert(routeSheetKeyForDay(ROUTES['ct-kraai'], 'weekday', 'b', '2026-12-27') === 'ct_to_kraai_weekday', 'an empty period sheet keeps the weekday key');
+setCachedFestiveNotice({ regions: { GP: { banner: 'off', sheet: 'pub', scaledStart, scaledEnd } } });
+assert(chosenPeriodSheet(ROUTES['pta-pien'], '2026-12-27') === '', 'Gauteng cannot be pointed at a public-holiday sheet');
 setCachedFestiveNotice(null);
 
 setCachedRouteSheets(null);

@@ -35,6 +35,15 @@ import {
 } from '../../src/lib/community-policy.js';
 import { jpegThumbnail } from './jpeg-thumb.js';
 import { planAbandonedRideDeletes } from '../../src/lib/ride-sweep.js';
+import {
+    hashRecoveryCode,
+    makeRecoveryCodes,
+    operatorSecondFactorOk,
+    otpauthUrl,
+    randomBase32,
+    secondFactorUntil,
+    totpOk,
+} from '../operator-2fa.js';
 
 const BODY_MAX = COMMUNITY_BODY_MAX;
 const ADMIN_EMAILS = new Set(['enockelk@gmail.com', 'thandeka05nxumalo@gmail.com']);
@@ -259,6 +268,7 @@ function idTokenSession(idToken) {
 
 /** OPERATOR_SIGN_IN "google" (the default) requires a Google session; "any" is the rollout escape hatch. */
 function operatorSessionOk(env, idToken) {
+    if (!operatorSecondFactorOk(idToken)) return false;
     if (String(env?.OPERATOR_SIGN_IN || 'google').trim().toLowerCase() === 'any') return true;
     const session = idTokenSession(idToken);
     return session.provider === 'google.com' && session.emailVerified;
@@ -2010,6 +2020,128 @@ async function bearerUser(request, env) {
     }
 }
 
+async function sendAccountDeletedEmail(env, to) {
+    const address = String(to || '').trim();
+    const key = String(env?.RESEND_API_KEY || '').trim();
+    if (!address || !address.includes('@') || !key) return false;
+    try {
+        const res = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${key}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                from: String(env.ACCOUNT_MAIL_FROM || 'Next Train <accounts@nexttrain.co.za>'),
+                to: [address],
+                subject: 'Your Next Train account was deleted',
+                text: 'Your Next Train account was deleted and removed from the active account list. If you sign in again with the same account, Next Train restores it.',
+            }),
+        });
+        return res.ok;
+    } catch {
+        return false;
+    }
+}
+
+async function googleOperatorUser(request, env) {
+    const user = await bearerUser(request, env);
+    const email = String(user.email || '').trim().toLowerCase();
+    if (!ADMIN_EMAILS.has(email)) {
+        const error = new Error('Operators only');
+        error.status = 403;
+        throw error;
+    }
+    const header = request.headers.get('Authorization') || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+    const session = idTokenSession(token);
+    const googleOk = String(env?.OPERATOR_SIGN_IN || 'google').trim().toLowerCase() === 'any'
+        || (session.provider === 'google.com' && session.emailVerified);
+    if (!googleOk) {
+        const error = new Error('Operators sign in with Google');
+        error.status = 403;
+        throw error;
+    }
+    return { ...user, email };
+}
+
+async function setOperatorClaim(env, uid, until) {
+    const access = await getGoogleAccessToken(
+        env.FIREBASE_CLIENT_EMAIL,
+        env.FIREBASE_PRIVATE_KEY,
+        'https://www.googleapis.com/auth/identitytoolkit',
+    );
+    const res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:update', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ localId: uid, customAttributes: JSON.stringify({ nt2faUntil: until }) }),
+    });
+    if (!res.ok) throw new Error('Could not finish the authenticator check');
+}
+
+async function handleOperator2faStatus(request, env) {
+    try {
+        const user = await googleOperatorUser(request, env);
+        const row = await rtdbGet(env, `operator_2fa/${user.uid}`).catch(() => null);
+        return json(env, request, 200, { ok: true, enrolled: !!(row && row.secret && row.confirmedAt) });
+    } catch (e) {
+        return json(env, request, e.status || 401, { ok: false, error: e.message || 'Unauthorized' });
+    }
+}
+
+async function handleOperator2faEnroll(request, env) {
+    try {
+        const user = await googleOperatorUser(request, env);
+        const prior = await rtdbGet(env, `operator_2fa/${user.uid}`).catch(() => null);
+        if (prior?.secret && prior?.confirmedAt) {
+            return json(env, request, 409, { ok: false, error: 'Authenticator already set. Enter the current code.' });
+        }
+        const secret = randomBase32();
+        const recovery = makeRecoveryCodes();
+        const recoveryHashes = await Promise.all(recovery.map((code) => hashRecoveryCode(code)));
+        await rtdbWrite(env, `operator_2fa/${user.uid}`, {
+            secret,
+            recoveryHashes,
+            createdAt: Date.now(),
+            confirmedAt: null,
+        });
+        return json(env, request, 200, {
+            ok: true,
+            secret,
+            otpauth: otpauthUrl(user.email, secret),
+            recovery,
+        });
+    } catch (e) {
+        return json(env, request, e.status || 500, { ok: false, error: e.message || 'Could not start authenticator setup' });
+    }
+}
+
+async function handleOperator2faVerify(request, env) {
+    try {
+        const user = await googleOperatorUser(request, env);
+        const body = await request.json().catch(() => ({}));
+        const row = await rtdbGet(env, `operator_2fa/${user.uid}`).catch(() => null);
+        if (!row?.secret) return json(env, request, 400, { ok: false, error: 'Set up the authenticator first.' });
+        const code = String(body.code || '').trim();
+        let ok = await totpOk(row.secret, code);
+        if (!ok && code) {
+            const hash = await hashRecoveryCode(code);
+            const hashes = Array.isArray(row.recoveryHashes) ? row.recoveryHashes : [];
+            if (hashes.includes(hash)) {
+                ok = true;
+                await rtdbWrite(env, `operator_2fa/${user.uid}/recoveryHashes`, hashes.filter((item) => item !== hash));
+            }
+        }
+        if (!ok) return json(env, request, 401, { ok: false, error: 'That code did not match.' });
+        if (!row.confirmedAt) await rtdbWrite(env, `operator_2fa/${user.uid}/confirmedAt`, Date.now());
+        const until = secondFactorUntil();
+        await setOperatorClaim(env, user.uid, until);
+        return json(env, request, 200, { ok: true, until });
+    } catch (e) {
+        return json(env, request, e.status || 500, { ok: false, error: e.message || 'Could not check that code' });
+    }
+}
+
 /** Move one account off the live list. The Firebase Auth user, and its uid, stay. */
 async function handleAccountDelete(request, env) {
     let user;
@@ -2030,7 +2162,8 @@ async function handleAccountDelete(request, env) {
             [`account_directory/${uid}`]: null,
             [`public_profile/${uid}`]: null,
         });
-        return json(env, request, 200, { ok: true, uid, email: record.email || '', createdAt: record.createdAt });
+        const emailed = await sendAccountDeletedEmail(env, record.email || email);
+        return json(env, request, 200, { ok: true, uid, email: record.email || '', createdAt: record.createdAt, emailed });
     } catch (e) {
         return json(env, request, 500, { ok: false, error: e.message || 'Could not delete that account.' });
     }
@@ -3212,6 +3345,15 @@ export default {
         }
         if (request.method === 'POST' && url.pathname === '/admin/account-name') {
             return handleAdminAccountName(request, env);
+        }
+        if (request.method === 'GET' && url.pathname === '/operator/2fa') {
+            return handleOperator2faStatus(request, env);
+        }
+        if (request.method === 'POST' && url.pathname === '/operator/2fa/enroll') {
+            return handleOperator2faEnroll(request, env);
+        }
+        if (request.method === 'POST' && url.pathname === '/operator/2fa/verify') {
+            return handleOperator2faVerify(request, env);
         }
         if (request.method === 'POST' && url.pathname === '/account/delete') {
             return handleAccountDelete(request, env);

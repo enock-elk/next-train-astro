@@ -149,7 +149,7 @@ ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page stil
 
 const rules = readFileSync(join(ROOT, 'firebase-database.rules.json'), 'utf8');
 const operatorPair = "auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'";
-const gatedPair = `((${operatorPair}) && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true)`;
+const gatedPair = `((${operatorPair}) && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.nt2faUntil is Number && auth.token.nt2faUntil > now)`;
 const pairCount = rules.split(operatorPair).length - 1;
 ok(pairCount > 0 && pairCount === rules.split(gatedPair).length - 1, `every operator rule needs a Google session (${rules.split(gatedPair).length - 1}/${pairCount})`);
 ok((rules.match(/enockelk@gmail\.com/g) || []).length === pairCount, 'no operator email clause outside the gated pair');
@@ -159,15 +159,20 @@ for (const name of ['nexttrain-community', 'nexttrain-reply', 'nexttrain-telemet
     ok(src.includes('function operatorSessionOk(env, idToken)') && src.includes("session.provider === 'google.com' && session.emailVerified"), `${name} checks the session provider`);
     ok((src.match(/operatorSessionOk\(env, (idToken|token)\)/g) || []).length >= 1, `${name} applies the provider check to operators`);
     const helpers = src.slice(src.indexOf('function idTokenSession(idToken)'), src.indexOf('\n}\n', src.indexOf('function operatorSessionOk(env, idToken)')) + 3);
-    const sessionOk = new Function(`${helpers}\nreturn operatorSessionOk;`)();
+    const { operatorSecondFactorOk } = await import('../workers/operator-2fa.js');
+    const sessionOk = new Function('operatorSecondFactorOk', `${helpers}\nreturn operatorSessionOk;`)(operatorSecondFactorOk);
     const fakeToken = (claims) => `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.y`;
-    const google = fakeToken({ email_verified: true, firebase: { sign_in_provider: 'google.com' } });
-    const password = fakeToken({ email_verified: true, firebase: { sign_in_provider: 'password' } });
-    const unverified = fakeToken({ email_verified: false, firebase: { sign_in_provider: 'google.com' } });
-    ok(sessionOk({}, google) && sessionOk({ OPERATOR_SIGN_IN: 'google' }, google), `${name} accepts a verified Google session`);
+    const until = Date.now() + 60_000;
+    const google = fakeToken({ email_verified: true, nt2faUntil: until, firebase: { sign_in_provider: 'google.com' } });
+    const googleOnly = fakeToken({ email_verified: true, firebase: { sign_in_provider: 'google.com' } });
+    const password = fakeToken({ email_verified: true, nt2faUntil: until, firebase: { sign_in_provider: 'password' } });
+    const unverified = fakeToken({ email_verified: false, nt2faUntil: until, firebase: { sign_in_provider: 'google.com' } });
+    ok(sessionOk({}, google) && sessionOk({ OPERATOR_SIGN_IN: 'google' }, google), `${name} accepts a verified Google session with a current authenticator check`);
+    ok(!sessionOk({}, googleOnly), `${name} refuses a Google session that has not passed the authenticator`);
     ok(!sessionOk({}, password) && !sessionOk({ OPERATOR_SIGN_IN: 'google' }, password), `${name} refuses a password session by default`);
     ok(!sessionOk({}, unverified) && !sessionOk({}, 'not-a-jwt'), `${name} refuses an unverified or malformed token`);
     ok(sessionOk({ OPERATOR_SIGN_IN: 'any' }, password), `${name} OPERATOR_SIGN_IN=any keeps the rollout escape hatch`);
+    ok(!sessionOk({ OPERATOR_SIGN_IN: 'any' }, fakeToken({ email_verified: true, firebase: { sign_in_provider: 'password' } })), `${name} still needs the authenticator when the Google check is relaxed`);
     const wrangler = readFileSync(join(ROOT, `workers/${name}/wrangler.jsonc`), 'utf8');
     ok(/"OPERATOR_SIGN_IN":\s*"(any|google)"/.test(wrangler), `${name} declares OPERATOR_SIGN_IN`);
 }

@@ -40,6 +40,7 @@
  * It may download photo and PDF URLs from this thread when they are on Firebase Storage.
  * The brief digest is posted by the operator. The worker does not read sys_logs.
  */
+import { operatorSecondFactorOk } from '../operator-2fa.js';
 import {
     applyDraftGuard,
     buildGeminiRequest,
@@ -146,6 +147,7 @@ function idTokenSession(idToken) {
 
 /** OPERATOR_SIGN_IN "google" (the default) requires a Google session; "any" is the rollout escape hatch. */
 function operatorSessionOk(env, idToken) {
+    if (!operatorSecondFactorOk(idToken)) return false;
     if (String(env?.OPERATOR_SIGN_IN || 'google').trim().toLowerCase() === 'any') return true;
     const session = idTokenSession(idToken);
     return session.provider === 'google.com' && session.emailVerified;

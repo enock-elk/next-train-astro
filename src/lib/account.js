@@ -1345,8 +1345,6 @@ export async function requestAccountDeletion() {
     if (!user || user.isAnonymous) {
         throw new Error('Sign in first.');
     }
-    const now = Date.now();
-    const draft = deletionRequestDraft(user);
     const token = await accountIdToken(user);
     if (token) {
         try {
@@ -1363,55 +1361,15 @@ export async function requestAccountDeletion() {
                 trackAnalyticsEvent('account_delete', { location: 'account_delete' });
                 await signOutAccount();
                 closeAccountModal();
-                return { removed: true };
+                return { removed: true, emailed: data.emailed === true };
             }
-        } catch { /* the request stays on the operator queue */ }
-    }
-    const deviceId = getDeviceId();
-    let existing = null;
-    try {
-        const snap = await window.firebaseDbGet(window.firebaseDbRef(window.firebaseDb, `users/${user.uid}`));
-        existing = snap.exists() ? (snap.val() || {}) : null;
-    } catch { existing = null; }
-    const record = {
-        uid: user.uid,
-        email: user.email || existing?.email || null,
-        displayName: state.displayName || user.displayName || existing?.displayName || null,
-        deviceId,
-        deviceIds: {
-            ...(existing?.deviceIds && typeof existing.deviceIds === 'object' ? existing.deviceIds : {}),
-            ...(deviceId ? { [deviceId]: true } : {}),
-        },
-        retainedNames: retainedNamesFrom(existing, { name: state.displayName || user.displayName, at: now }),
-        requestedAt: now,
-        status: 'pending',
-        reason: 'user_request',
-    };
-    let wrote = false;
-    try {
-        await window.firebaseDbUpdate(window.firebaseDbRef(window.firebaseDb, `users/${user.uid}`), {
-            deletionRequestedAt: now,
-            deletionRequestedEmail: user.email || null,
-            deletionRequestedReason: 'user_request',
-            deletionResolvedAt: null,
-        });
-        wrote = true;
-    } catch (e) {
-        console.warn('Account deletion flag deferred', e?.message || e);
-    }
-    try {
-        if (typeof window.firebaseDbSet === 'function') {
-            await window.firebaseDbSet(window.firebaseDbRef(window.firebaseDb, `account_deletions/${user.uid}`), record);
-            wrote = true;
+            throw new Error(data.error || 'Could not delete this account. Try again.');
+        } catch (err) {
+            if (err && err.message && !/fetch|network|Failed to fetch/i.test(err.message)) throw err;
+            throw new Error('Could not delete this account. Try again.');
         }
-    } catch (e) {
-        console.warn('Account deletion queue deferred', e?.message || e);
     }
-    trackAnalyticsEvent('account_delete', { location: 'account_delete' });
-    await signOutAccount();
-    closeAccountModal();
-    if (!wrote) openDeletionMail(draft);
-    return { removed: false };
+    throw new Error('Could not delete this account. Try again.');
 }
 
 export async function signInWithEmail(email, password) {
@@ -3092,7 +3050,7 @@ export function bindAccountUi() {
         try {
             const result = await requestAccountDeletion();
             if (typeof window.showToast === 'function') {
-                window.showToast(result?.removed ? 'Account deleted' : 'Deletion request sent');
+                window.showToast(result?.emailed ? 'Account deleted. A confirmation email is on its way.' : 'Account deleted');
             }
         } catch (e) {
             showErr(e?.message || 'Could not send the deletion request.');

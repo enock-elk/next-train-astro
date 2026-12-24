@@ -17,7 +17,7 @@ import {
     currentDayIndex as logicCurrentDayIndex,
 } from './logic.js';
 import { getLookaheadDayInfo, isTrainExcluded, isWeekdayPatternExcluded, realTrainTerminus, siblingCorridorRouteId, siblingSheetKey } from './live-board.js';
-import { effectiveRouteSheetMode, extraSheetKey, isoIsCalendarSunday, operatingCalendarIso, pushRouteSheetAsOf, scaledSheetReady } from './route-sheets.js';
+import { effectiveRouteSheetMode, extraSheetKey, isoIsCalendarSunday, operatingCalendarIso, periodSheetReady, pushRouteSheetAsOf, scaledSheetReady } from './route-sheets.js';
 import { getRuntimeGridOrderRecord } from './grid-order.js';
 import {
     classifySaturdayPlaceholderTrip,
@@ -541,10 +541,35 @@ export function findAllLegsBetween(stationA, stationB, routeSet, dayType, contex
 
 export function getDirectionsForRoute(route, dayType, asOf = null) {
     if (!route?.sheetKeys) return [];
-    if (scaledSheetReady(route, asOf)) {
+    const period = periodSheetReady(route, asOf);
+    if (period === 'scaled' || scaledSheetReady(route, asOf)) {
         return [
             { key: extraSheetKey(route, 'scaled', 'a') },
             { key: extraSheetKey(route, 'scaled', 'b') },
+        ].filter((d) => !!d.key);
+    }
+    if (period === 'sun') {
+        return [
+            { key: extraSheetKey(route, 'sunday', 'a') },
+            { key: extraSheetKey(route, 'sunday', 'b') },
+        ].filter((d) => !!d.key);
+    }
+    if (period === 'sat') {
+        return [
+            { key: route.sheetKeys.saturday_to_a },
+            { key: route.sheetKeys.saturday_to_b },
+        ].filter((d) => !!d.key);
+    }
+    if (period === 'pub') {
+        return [
+            { key: route.sheetKeys.pub_to_a || route.sheetKeys.saturday_to_a },
+            { key: route.sheetKeys.pub_to_b || route.sheetKeys.saturday_to_b },
+        ].filter((d) => !!d.key);
+    }
+    if (period === 'weekday') {
+        return [
+            { key: route.sheetKeys.weekday_to_a },
+            { key: route.sheetKeys.weekday_to_b },
         ].filter((d) => !!d.key);
     }
     const mode = effectiveRouteSheetMode(route, dayType, asOf);

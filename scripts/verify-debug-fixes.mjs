@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { DEFAULT_EXCLUSIONS, APP_VERSION } from '../src/lib/config.js';
-import { simUsesSpecificDate, resolveOperatingDayType, resolvePlannerStationInput, plannerStationDisplayName, commuterStationName, sheetStationTitle, timetableStationName, stationLabelsMatch, stationQueryHits, formatThreadDateLabel, formatAppTime, routePrimaryGridDirection, exclusionAppliesToSurface, gridNoticeShowsOnDay, STATION_ALIASES, pruneExclusionsTree } from '../src/lib/utils.js';
+import { simUsesSpecificDate, resolveOperatingDayType, scheduleDayTypeLabel, resolvePlannerStationInput, plannerStationDisplayName, commuterStationName, sheetStationTitle, timetableStationName, stationLabelsMatch, stationQueryHits, formatThreadDateLabel, formatAppTime, routePrimaryGridDirection, exclusionAppliesToSurface, gridNoticeShowsOnDay, STATION_ALIASES, pruneExclusionsTree } from '../src/lib/utils.js';
 
 let failed = 0;
 function assert(cond, msg) {
@@ -132,10 +132,14 @@ assert(simUsesSpecificDate() === true, 'Specific Date sim still uses #sim-date')
 assert(resolveOperatingDayType(0, null, 'GP') === 'sunday', 'calendar Sunday → sunday');
 assert(resolveOperatingDayType(1, null, 'GP') === 'weekday', 'calendar Monday → weekday');
 assert(resolveOperatingDayType(5, null, 'GP') === 'weekday', 'calendar Friday → weekday');
-assert(resolveOperatingDayType(6, 'sunday', 'GP') === 'saturday', 'a Saturday holiday marked Sunday still uses Saturday sheets');
-assert(resolveOperatingDayType(6, 'sunday', 'WC') === 'public_holiday', 'a Western Cape Saturday holiday marked Sunday uses the public holiday sheet');
+assert(resolveOperatingDayType(6, 'sunday', 'GP') === 'sunday', 'a Saturday holiday marked Sunday stays no service');
+assert(resolveOperatingDayType(6, 'sunday', 'WC') === 'sunday', 'a Western Cape Saturday holiday marked Sunday stays no service');
 assert(resolveOperatingDayType(5, 'sunday', 'GP') === 'sunday', 'a weekday holiday marked Sunday stays no service');
 assert(resolveOperatingDayType(0, 'saturday', 'GP') === 'sunday', 'calendar Sunday stays Sunday');
+assert(scheduleDayTypeLabel('sunday') === 'No service', 'no-service label does not name Sunday');
+assert(scheduleDayTypeLabel('saturday') === 'Saturday Schedule', 'Saturday label names the Saturday Schedule');
+assert(scheduleDayTypeLabel('public_holiday') === 'Public Holiday Schedule', 'public holiday label names the Public Holiday Schedule');
+assert(scheduleDayTypeLabel('weekday') === 'Weekday Schedule', 'weekday label names the Weekday Schedule');
 
 // Region picker: only open when no route is active after the same swap generation.
 function shouldOpenRoutePicker({ swapGen, currentGen, currentRouteId }) {

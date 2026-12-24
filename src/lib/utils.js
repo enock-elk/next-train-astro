@@ -67,15 +67,12 @@ export function formatThreadDateLabel(ts, now = Date.now()) {
 
 /**
  * Resolve operating day type from calendar DOW + optional holiday schedule type.
- * Calendar Sunday always wins. WC remaps holiday saturday/public_holiday → public_holiday.
+ * Calendar Sunday always wins. A Sunday holiday mark stays no service on a Saturday too.
+ * WC remaps holiday saturday/public_holiday → public_holiday.
  * Non-WC holidays keep saturday behaviour (including approval value public_holiday).
  */
 export function resolveOperatingDayType(calendarDow, holidayType, region) {
     if (calendarDow === 0) return 'sunday';
-    // A Saturday keeps Saturday sheets. A Sunday holiday mark is for a Sunday, or a weekday with no service.
-    if (calendarDow === 6 && holidayType === 'sunday') {
-        holidayType = (region || 'GP') === 'WC' ? 'public_holiday' : 'saturday';
-    }
     if (holidayType === 'sunday') return 'sunday';
     if (holidayType === 'public_holiday' || holidayType === 'saturday') {
         if ((region || 'GP') === 'WC') return 'public_holiday';
@@ -176,10 +173,10 @@ export function routeSheetKeyForDay(route, dayType, ab = 'a', asOf = null) {
 }
 
 export function scheduleDayTypeLabel(dayType) {
-    if (dayType === 'sunday') return 'No Sunday service';
-    if (dayType === 'public_holiday') return 'Public holiday timetable';
-    if (dayType === 'saturday') return 'Saturday / public-holiday timetable';
-    if (dayType === 'weekday') return 'Weekday timetable';
+    if (dayType === 'sunday') return 'No service';
+    if (dayType === 'public_holiday') return 'Public Holiday Schedule';
+    if (dayType === 'saturday') return 'Saturday Schedule';
+    if (dayType === 'weekday') return 'Weekday Schedule';
     return 'Special schedule';
 }
 

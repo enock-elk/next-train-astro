@@ -62,12 +62,10 @@ for (const [id, route] of Object.entries(ROUTES)) {
         if (routeId && routeRegions && routeRegions[routeId]) region = routeRegions[routeId];
         var holidayType = (SPECIAL_DATES && SPECIAL_DATES[key]) || null;
         var dayType = day === 0 ? 'sunday'
-          : (day === 6 && holidayType === 'sunday'
-            ? (region === 'WC' ? 'public_holiday' : 'saturday')
           : (holidayType === 'sunday' ? 'sunday'
           : ((holidayType === 'saturday' || holidayType === 'public_holiday')
             ? (region === 'WC' ? 'public_holiday' : 'saturday')
-            : (holidayType === 'weekday' ? 'weekday' : (day === 6 ? 'saturday' : 'weekday')))));
+            : (holidayType === 'weekday' ? 'weekday' : (day === 6 ? 'saturday' : 'weekday'))));
         var holidayName = HOLIDAY_NAMES && HOLIDAY_NAMES[key];
         var satClosed = !!(routeId && SATURDAY_PLACEHOLDER_ROUTES && SATURDAY_PLACEHOLDER_ROUTES.indexOf(routeId) !== -1)
           && dayType !== 'sunday' && dayType !== 'weekday';
@@ -77,7 +75,9 @@ for (const [id, route] of Object.entries(ROUTES)) {
           : (dayType === 'saturday' ? 'Saturday Schedule' : 'Weekday Schedule'));
         if (holidayName) {
           type = dayType === 'sunday' ? (holidayName + ' · No service')
-            : (dayType === 'public_holiday' ? (holidayName + ' · Public Holiday') : (holidayName + ' Schedule'));
+            : (dayType === 'public_holiday' ? (holidayName + ' · Public Holiday Schedule')
+            : (dayType === 'saturday' ? (holidayName + ' · Saturday Schedule')
+            : (holidayName + ' · Weekday Schedule')));
         }
         if (satClosed) type = holidayName ? (holidayName + ' · No service') : 'No service';
         el.classList.toggle('nt-day-quiet', quiet);

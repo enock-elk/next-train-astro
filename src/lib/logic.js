@@ -190,9 +190,12 @@ export function describeHeaderDayNote({
     if (publicHoliday) {
         const sheet = resolveScheduleSheetFamily(dayType === 'public_holiday' ? 'public_holiday' : 'saturday', region);
         const using = sheet === 'public_holiday'
-            ? 'The Western Cape uses its public holiday timetable today.'
-            : 'This public holiday uses the Saturday timetable.';
-        return { title: holiday || 'Public Holiday', body: holiday ? `${holiday}. ${using}` : using };
+            ? 'The Western Cape uses its Public Holiday Schedule today.'
+            : 'This public holiday uses the Saturday Schedule.';
+        return {
+            title: sheet === 'public_holiday' ? 'Public Holiday Schedule' : 'Saturday Schedule',
+            body: holiday ? `${holiday}. ${using}` : using,
+        };
     }
     if (dayType === 'saturday') {
         const running = 'Saturday trains are running on this line today.';
@@ -258,8 +261,10 @@ export function paintHeaderDayLabel(opts = {}) {
         displayType = dayType === 'sunday'
             ? `${HOLIDAY_NAMES[dateKey]} · No service`
             : (dayType === 'public_holiday'
-                ? `${HOLIDAY_NAMES[dateKey]} · Public Holiday`
-                : `${HOLIDAY_NAMES[dateKey]} Schedule`);
+                ? `${HOLIDAY_NAMES[dateKey]} · Public Holiday Schedule`
+                : (dayType === 'saturday'
+                    ? `${HOLIDAY_NAMES[dateKey]} · Saturday Schedule`
+                    : `${HOLIDAY_NAMES[dateKey]} · Weekday Schedule`));
     }
     // Forced schedule title becomes the day name chip (e.g. Election Day).
     if (overrideDayName && !noService) {

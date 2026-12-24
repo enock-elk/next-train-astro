@@ -563,9 +563,7 @@ export function listWcPublicHolidayDays(year = 2026) {
             const mapped = SPECIAL_DATES[md];
             const iso = `${year}-${md}`;
             const label = formatHolidayDisplay(year, md);
-            const [yy, mm, dd] = iso.split('-').map(Number);
-            const fallsOnSaturday = new Date(yy, mm - 1, dd).getDay() === 6;
-            if (mapped === 'sunday' && !fallsOnSaturday) {
+            if (mapped === 'sunday') {
                 return {
                     md,
                     iso,

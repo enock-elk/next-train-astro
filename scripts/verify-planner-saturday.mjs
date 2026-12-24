@@ -61,7 +61,7 @@ if (!ui.includes('enterFeedbackReplyMode')) fail('Saturday Reply must enter feed
 if (ui.includes('Sundays & Public Holidays')) fail('train sheet must not claim a Sunday timetable');
 const liveBoard = readFileSync(join(ROOT, 'src/lib/live-board.js'), 'utf8');
 if (!liveBoard.includes("return 'Public Holidays'")) fail('public holiday train sheet says Public Holidays');
-if (!ui.includes('Public Holiday schedule')) fail('holiday notice must be able to name the Public Holiday schedule');
+if (!ui.includes('Public Holiday Schedule')) fail('holiday notice must be able to name the Public Holiday Schedule');
 if (!ui.includes('openPlannerTrainSheet')) fail('planner must open a train-sheet modal');
 if (!ui.includes('planner-train-name-btn')) fail('planner results must underline the train name');
 if (!ui.includes('planner-notice-details-row')) fail('Details must sit on its own row');
@@ -140,11 +140,11 @@ if (!presence.includes('It’s a live room count, so you can tell when the line 
 if (!logic.includes("replace(/\\s*<->\\s*/g, ' to ')") || !logic.includes('lineServiceName(routeId)')) {
     fail('no-service note still names the line');
 }
-if (!logic.includes('This public holiday uses the Saturday timetable.')) {
-    fail('public holiday note must name the Saturday timetable outside the Western Cape');
+if (!logic.includes('This public holiday uses the Saturday Schedule.')) {
+    fail('public holiday note must name the Saturday Schedule outside the Western Cape');
 }
-if (!logic.includes('The Western Cape uses its public holiday timetable today.')) {
-    fail('Western Cape public holiday note must name that timetable');
+if (!logic.includes('The Western Cape uses its Public Holiday Schedule today.')) {
+    fail('Western Cape public holiday note must name that schedule');
 }
 if (!logic.includes('appliedScheduleOverrideNote')) {
     fail('an applied force uses the admin message on the day note');

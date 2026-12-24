@@ -232,8 +232,12 @@ assert(changelogDotVisible('', 'V11_12.24.4') === false, 'an older Saturday holi
 assert(changelogDotVisible('V11_12.24.4', 'V11_12.24.4') === false, 'opening the Saturday holiday listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.24.12') === false, 'an older next available day build does not light the later card');
 assert(changelogDotVisible('V11_12.24.12', 'V11_12.24.12') === false, 'opening the next available day listing clears the dot');
-assert(changelogDotVisible('', APP_VERSION) === true, 'the no-service note lights What’s New for this build');
+assert(changelogDotVisible('', 'V11_12.25.4') === false, 'an older no-service build does not light the later card');
 assert(changelogDotVisible('V11_12.25.4', 'V11_12.25.4') === false, 'opening the no-service listing clears the dot');
+assert(changelogDotVisible('', APP_VERSION) === true, 'the holiday schedule note lights What’s New for this build');
+assert(changelogDotVisible('V11_12.25.5', 'V11_12.25.5') === false, 'opening the holiday schedule listing clears the dot');
+assert(wn('V11_12.25.5').features.some((f) => f.includes('No service')), 'holiday What’s New says No service');
+assert(wn('V11_12.25.5').forceShow === false, 'holiday What’s New does not auto-open');
 assert(wn('V11_12.25.4').features.some((f) => f.includes('no service')), 'no-service What’s New says the note for today');
 assert(wn('V11_12.25.4').forceShow === false, 'no-service What’s New does not auto-open');
 assert(wn('V11_12.24.12').title === 'Next available day', 'next available day What\'s New names the day');

@@ -1,5 +1,10 @@
 # Changelog
 
+## V11_12.25.5
+
+- A holiday marked no service stays no service when the date falls on Saturday.
+- The holiday notice, day chip, Today's schedule, and planner name No service, Saturday Schedule, Public Holiday Schedule, or Weekday Schedule.
+
 ## V11_12.25.4
 
 - Five taps show the current operator step until Dev Hub or the authenticator sheet opens.

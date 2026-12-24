@@ -408,8 +408,8 @@ if (!gridPathSa.includes('d=sa') || gridPathSa.includes('dir=')) {
   const womens = days.find((d) => d.md === '08-09');
   if (!womens || womens.runs) fail("National Women's Day 2026 must be no service");
   const goodwill = days.find((d) => d.md === '12-26');
-  if (!goodwill || !goodwill.runs || goodwill.dayType !== 'public_holiday') {
-    fail('Day of Goodwill 2026 falls on Saturday and must use the Western Cape Public Holiday timetable');
+  if (!goodwill || goodwill.runs || goodwill.dayType !== 'sunday') {
+    fail('Day of Goodwill must be listed as no Metrorail service');
   }
 
   const wcHol = wcRoutesWithHolidaySheets();

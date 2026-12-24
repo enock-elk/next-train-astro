@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.5': [
+        'A holiday marked Sunday stays no service when the date falls on Saturday. The holiday notice, the day chip, Today\'s schedule, and the planner name No service, Saturday Schedule, Public Holiday Schedule, or Weekday Schedule. The Western Cape public holiday list treats a Sunday holiday as no trains, including Day of Goodwill. No extra database read. Commuter What\'s New lists the holiday schedule names. forceShow stays false.',
+    ],
     'V11_12.25.4': [
         'Five taps show Checking operator sign-in, Checking authenticator, Authenticating the code, or Opening Dev Hub until the next sheet is ready. The authenticator field has a paste button. System Diagnostics and System Controls can switch between the list and a tile grid. That choice is saved on the operator profile. Opening Dev Hub reads that one preference. Changing it writes once. A commuter phone does not. The no-service note names the line and today, and does not name Sunday or Saturday. A shared notice card uses one heading, and its pictures fill the frame. No commuter What\'s New for the operator tools. forceShow stays false.',
     ],

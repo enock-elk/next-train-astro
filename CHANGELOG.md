@@ -1,5 +1,10 @@
 # Changelog
 
+## V11_12.24.12
+
+- See next available day is the bottom of the All trains departed notice.
+- After the last Show Next Train, a sheet offers the next available day.
+
 ## V11_12.24.11
 
 - Operator authenticator sign-in stores the 12-hour session even if the Auth claim write is late, and the database rules accept that session.

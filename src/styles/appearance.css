@@ -1750,6 +1750,10 @@ html.dark .nt-brief-fact dd {
   margin-top: 0.35rem !important;
   margin-bottom: 0.35rem !important;
 }
+.planner-notice-action .planner-next-day-cta {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
 #planner-results-list > .planner-notice {
   margin-bottom: 0;
 }

@@ -228,9 +228,15 @@ assert(changelogDotVisible('V11_12.24.1', 'V11_12.24.1') === false, 'opening the
 assert(changelogDotVisible('', 'V11_12.24.2') === false, 'an older wider Trip Planner build does not light the Saturday holiday card');
 assert(changelogDotVisible('V11_12.24.2', 'V11_12.24.2') === false, 'opening the wider Trip Planner listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.24.3') === false, 'a community notice build with no new What’s New card does not light the dot');
-assert(changelogDotVisible('', 'V11_12.24.4') === true, 'an unseen Saturday holiday listing shows the dot on that build');
+assert(changelogDotVisible('', 'V11_12.24.4') === false, 'an older Saturday holiday build does not light the later card');
 assert(changelogDotVisible('V11_12.24.4', 'V11_12.24.4') === false, 'opening the Saturday holiday listing clears the dot');
-assert(changelogDotVisible('', APP_VERSION) === true, 'this build lights the dot until the Saturday holiday listing is opened');
+assert(changelogDotVisible('', 'V11_12.24.12') === true, 'an unseen next available day listing shows the dot on that build');
+assert(changelogDotVisible('V11_12.24.12', 'V11_12.24.12') === false, 'opening the next available day listing clears the dot');
+assert(changelogDotVisible('', APP_VERSION) === true, 'this build lights the dot until the next available day listing is opened');
+assert(wn('V11_12.24.12').title === 'Next available day', 'next available day What\'s New names the day');
+assert(wn('V11_12.24.12').features.some((f) => f.includes('part of that notice')), 'next available day What\'s New says the button is part of the notice');
+assert(wn('V11_12.24.12').features.some((f) => f.includes('Show Next Train offers')), 'next available day What\'s New says the last train offers the next day');
+assert(wn('V11_12.24.12').forceShow === false, 'next available day What\'s New does not auto-open');
 assert(wn('V11_12.24.4').title === 'Saturday holiday', 'Saturday holiday What\'s New names the day');
 assert(wn('V11_12.24.4').features.some((f) => f.includes('falls on Saturday')), 'Saturday holiday What\'s New says the Saturday timetable is used');
 assert(wn('V11_12.24.4').forceShow === false, 'Saturday holiday What\'s New does not auto-open');

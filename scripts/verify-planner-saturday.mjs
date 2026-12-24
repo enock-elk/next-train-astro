@@ -95,10 +95,26 @@ if (ui.includes("switchTab('map'")) fail('Open Network Map must not switch to th
 if (!ui.includes('__ntOpenNetworkMapSheet')) fail('Open Network Map opens the sidenav GPS network map sheet');
 {
     const departedFn = ui.slice(ui.indexOf('export function renderAllDepartedResult'));
-    const ctaAt = departedFn.indexOf('${nextDayCta}');
+    const noticeAt = departedFn.indexOf('actionHtml:');
+    const ctaAt = departedFn.indexOf('planner-next-day-cta');
     const cardAt = departedFn.indexOf('PlannerRenderer.buildCard');
-    if (ctaAt < 0 || cardAt < 0 || ctaAt > cardAt) {
-        fail('See Next Available Day must sit above the departed banner stack');
+    if (noticeAt < 0 || ctaAt < 0 || cardAt < 0 || ctaAt > cardAt || noticeAt > ctaAt) {
+        fail('See next available day must sit inside the All trains departed notice');
+    }
+    if (departedFn.includes('${nextDayCta}')) {
+        fail('See next available day must not sit as its own block between the notices');
+    }
+}
+if (!ui.includes('showNextPlannerTrain') || !ui.includes('offerNextAvailableDay')) {
+    fail('the last Show Next Train must offer the next available day');
+}
+{
+    const nextFn = ui.slice(ui.indexOf('export function showNextPlannerTrain'), ui.indexOf('export function selectCustomTrip'));
+    if (nextFn.includes('executeManualRollover(origin') && nextFn.indexOf('data-next-day="go"') < 0) {
+        fail('the last Show Next Train must prompt before the next day');
+    }
+    if (!nextFn.includes('offerNextAvailableDay()') || !nextFn.includes('data-next-day="go"')) {
+        fail('the last Show Next Train must wait for the next-day prompt');
     }
 }
 if (ui.includes('pr-14')) fail('planner notice must not reserve pr-14 on phones');

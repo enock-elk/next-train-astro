@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.24.12': [
+        'See next available day is the bottom of the All trains departed notice. After the last Show Next Train, a sheet offers that same next day. No new database read. Commuter What\'s New lists both. forceShow stays false.',
+    ],
     'V11_12.24.11': [
         'A passed authenticator code now finishes operator sign-in even when the Auth claim write was refused. The worker stores the 12-hour session, and the database rules accept that session or the claim. Hold Copy All on the black box to copy the last hour, 24 hours, 3 days, 7 days, or all time. A tap still copies all time. Account delete closes the live profile, clears that account\'s push registration and presence, and keeps the operator deletion record for 36 months. Opening a deleted record is logged. The hourly worker reads the deletion list once. A commuter phone does not. Deploy firebase-database.rules.json and nexttrain-community. No commuter What\'s New. forceShow stays false.',
     ],

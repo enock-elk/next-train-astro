@@ -1233,6 +1233,7 @@ function buildPlannerNotice({
     title = '',
     bodyHtml = '',
     footerHtml = '',
+    actionHtml = '',
     icon = 'alert',
     interactive = null, // { onclickAttr, detailsLabel }
 }) {
@@ -1308,6 +1309,7 @@ function buildPlannerNotice({
                 ${detailsHtml ? `<div class="planner-notice-details-row mt-auto pt-3">${detailsHtml}</div>` : ''}
             </div>
         </div>
+        ${actionHtml ? `<div class="planner-notice-action px-3 pb-3">${actionHtml}</div>` : ''}
     `;
 
     const shellClass = `planner-notice planner-notice-${tone in tones ? tone : 'schedule'} group w-full text-left mb-3 overflow-hidden`;
@@ -1712,6 +1714,56 @@ export function toggleCustomTimeDropdown(e) {
             if (selected) selected.scrollIntoView({ block: 'nearest' });
         }, 10);
     }
+}
+
+export function showNextPlannerTrain() {
+    const index = Number(window._plannerCurrentTripIndex);
+    const next = (Number.isFinite(index) ? index : 0) + 1;
+    if (currentTripOptions && next < currentTripOptions.length) {
+        selectCustomTrip(next);
+        return;
+    }
+    offerNextAvailableDay();
+}
+
+function offerNextAvailableDay() {
+    const trip = currentTripOptions?.[Number(window._plannerCurrentTripIndex) || 0] || currentTripOptions?.[0];
+    const origin = String(trip?.from || '').replace(/ STATION/gi, '').trim();
+    const dest = String(trip?.to || '').replace(/ STATION/gi, '').trim();
+    if (!origin || !dest) return;
+    let sheet = document.getElementById('planner-next-day-sheet');
+    if (!sheet) {
+        sheet = document.createElement('div');
+        sheet.id = 'planner-next-day-sheet';
+        sheet.className = 'fixed inset-0 bg-black bg-opacity-70 z-[140] hidden flex items-center justify-center p-4 backdrop-blur-sm';
+        document.body.appendChild(sheet);
+    }
+    sheet.innerHTML = `
+        <div class="nt-confirm-card w-full max-w-sm p-6">
+            <div class="text-center">
+                <div class="nt-confirm-icon mx-auto mb-4" aria-hidden="true">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                </div>
+                <h3 class="nt-type-title mb-2">See next available day</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">There are no more trains for this trip today.</p>
+            </div>
+            <div class="flex gap-3">
+                <button type="button" data-next-day="cancel" class="flex-1 nt-btn-neutral focus:outline-none">Cancel</button>
+                <button type="button" data-next-day="go" class="flex-1 nt-btn-primary focus:outline-none">See next day</button>
+            </div>
+        </div>`;
+    sheet.onclick = (event) => {
+        const action = event.target?.closest?.('[data-next-day]')?.getAttribute('data-next-day');
+        if (action === 'cancel' || event.target === sheet) {
+            closeSmoothModal('planner-next-day-sheet');
+            return;
+        }
+        if (action === 'go') {
+            closeSmoothModal('planner-next-day-sheet');
+            executeManualRollover(origin, dest);
+        }
+    };
+    openSmoothModal('planner-next-day-sheet');
 }
 
 export function selectCustomTrip(idx) {
@@ -3662,7 +3714,7 @@ export const PlannerRenderer = {
             stateBadge = `
                 <div class="flex flex-col items-start min-w-0">
                     <p class="nt-eyebrow">Departed</p>
-                    <button type="button" onclick="if(typeof window._plannerCurrentTripIndex !== 'undefined' && typeof window._selectCustomTrip === 'function') window._selectCustomTrip(window._plannerCurrentTripIndex + 1);" class="planner-departed-next nt-btn-tonal nt-btn-sm mt-1 whitespace-nowrap focus:outline-none">
+                    <button type="button" onclick="if(typeof window.showNextPlannerTrain === 'function') window.showNextPlannerTrain();" class="planner-departed-next nt-btn-tonal nt-btn-sm mt-1 whitespace-nowrap focus:outline-none">
                         Show Next Train <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
                     </button>
                 </div>
@@ -5623,6 +5675,7 @@ if (typeof window !== 'undefined') {
     window.planFromAlternateOrigin = planFromAlternateOrigin;
     window._toggleCustomTimeDropdown = toggleCustomTimeDropdown;
     window._selectCustomTrip = selectCustomTrip;
+    window.showNextPlannerTrain = showNextPlannerTrain;
     window._toggleMainDayDropdown = toggleMainDayDropdown;
     window._selectMainDay = selectMainDay;
     window.replayPlannerSearch = replayPlannerSearch;
@@ -6222,7 +6275,6 @@ export function renderAllDepartedResult(container, trips, selectedIndex = 0) {
     const safeO = origin.replace(/'/g, "\\'");
     const safeD = dest.replace(/'/g, "\\'");
 
-    // Notice only — CTA must stay a sibling outside the notice card chrome.
     const festiveNotice = buildFestiveScheduleNotice(selectedTrip);
     const departedNotice = buildPlannerNotice({
         tone: 'schedule',
@@ -6230,19 +6282,14 @@ export function renderAllDepartedResult(container, trips, selectedIndex = 0) {
         bodyHtml: `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">There are no more scheduled trains for today.</p>
             <p>Review past trips below, or check the next available schedule.</p>`,
         icon: 'moon',
-        footerHtml: '',
-    });
-
-    const nextDayCta = `
-        <button type="button" onclick="executeManualRollover('${safeO}', '${safeD}')" class="planner-next-day-cta w-full mb-3 nt-btn-primary focus:outline-none">
+        actionHtml: `<button type="button" onclick="executeManualRollover('${safeO}', '${safeD}')" class="planner-next-day-cta w-full nt-btn-primary focus:outline-none">
             See next available day
             <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
-        </button>
-    `;
+        </button>`,
+    });
 
     container.innerHTML = `
         ${stackPlannerNotices(festiveNotice, buildHolidayNoticeHtml(selectedTrip), departedNotice)}
-        ${nextDayCta}
         ${PlannerRenderer.buildCard(selectedTrip, false, trips, selectedIndex)}
         <div id="planner-crowd-delay-slot"></div>
     `;

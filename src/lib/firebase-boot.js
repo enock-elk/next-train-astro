@@ -55,9 +55,18 @@ import {
     isSupported as isMessagingSupported,
 } from 'firebase/messaging';
 
+/**
+ * iPhone finishes Google with a redirect. Safari drops the result when the
+ * helper is on another host, so nexttrain.co.za serves the helper itself.
+ * Other hosts keep auth.nexttrain.co.za.
+ */
+export function firebaseAuthDomain(hostname = typeof location === 'undefined' ? '' : location.hostname) {
+    return hostname === 'nexttrain.co.za' ? 'nexttrain.co.za' : 'auth.nexttrain.co.za';
+}
+
 const firebaseConfig = {
     apiKey: 'AIzaSyAU303BRMrH3A5n5zbJH4MVwWdkfznqxMY',
-    authDomain: 'auth.nexttrain.co.za',
+    authDomain: firebaseAuthDomain(),
     databaseURL: 'https://metrorail-next-train-default-rtdb.firebaseio.com/',
     projectId: 'metrorail-next-train',
     storageBucket: 'metrorail-next-train.firebasestorage.app',
@@ -102,7 +111,7 @@ export async function bootFirebase() {
         window.firebaseFacebookProvider = FacebookAuthProvider;
         // Apple stays off until a Services ID is on the Firebase Apple provider
         // and Dev Hub turns the switch on. The redirect is
-        // https://auth.nexttrain.co.za/__/auth/handler
+        // https://<authDomain>/__/auth/handler
         window.firebaseOAuthProvider = OAuthProvider;
         window.firebaseUpdateProfile = updateProfile;
         window.firebaseSendEmailVerification = sendEmailVerification;

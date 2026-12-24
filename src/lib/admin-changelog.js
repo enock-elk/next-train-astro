@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.24.5': [
+        'On nexttrain.co.za, Google sign-in uses the helper on that same host. An iPhone leaves for Google and comes back, and Safari can finish the session. The operator sheet opens Dev Hub after a finished choice. Other hosts still use auth.nexttrain.co.za. Before Deploy production, add https://nexttrain.co.za/__/auth/handler to the Google web client redirect URIs, and deploy the nexttrain-auth worker. No database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.24.4': [
         'User Accounts can search a date range and see new accounts, the total, the daily average, and the busiest day, with a trend graph, Daily, Weekly, and Monthly, Landscape, and Export. Opening Accounts reads the full account directory once for that trend, on top of the existing newest 200, the key list, users, and deletions. One operator open. No timer, and no extra read on a commuter phone. A Saturday holiday marked Sunday keeps Saturday sheets, or the Western Cape public holiday sheet. A weekday marked Sunday stays no service. The Community notice pill floats at the top of the chat. Deploy firebase-database.rules.json before reply notices can be written. Commuter What\'s New lists the Saturday holiday timetable. forceShow stays false.',
     ],

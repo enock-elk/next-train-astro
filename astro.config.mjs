@@ -78,6 +78,8 @@ export default defineConfig({
         ],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [
+          // /_astro and /__/auth. The auth helper must stay a network page,
+          // or an iPhone Google return paints the home board instead.
           /^\/_/,
           /\/og\//,
           /help\.html/,

@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nexttrain-auth",
+  "main": "worker.js",
+  "compatibility_date": "2026-08-12",
+  "workers_dev": false,
+  "observability": {
+    "enabled": false
+  },
+  "routes": [
+    { "pattern": "nexttrain.co.za/__/auth/*", "zone_name": "nexttrain.co.za" },
+    { "pattern": "nexttrain.co.za/__/firebase/init.json", "zone_name": "nexttrain.co.za" }
+  ]
+}

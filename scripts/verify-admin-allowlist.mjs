@@ -7,6 +7,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN_EMAILS, isAdminEmail, ROUTES } from '../src/lib/config.js';
 import { authReturnUrl, clearAuthReturn, iosUsesRedirectSignIn, peekAuthReturn, rememberAuthReturn } from '../src/lib/auth-return.js';
+import { firebaseAuthDomain } from '../src/lib/firebase-boot.js';
+import { isAuthHelperPath, rewriteAuthCookie, rewriteAuthLocation, rewriteInitConfig } from '../workers/nexttrain-auth/worker.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const failures = [];
@@ -91,6 +93,18 @@ ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page stil
     ok(account.includes("surface: 'account'") && account.includes('settleAccountRedirect'), 'a finished account sign-in reopens Account');
     const boot = readFileSync(join(ROOT, 'src/lib/firebase-boot.js'), 'utf8');
     ok(boot.includes('signInWithRedirect') && boot.includes('getRedirectResult') && boot.includes('window.firebaseGetRedirectResult'), 'Firebase can finish a same-window sign-in');
+    ok(firebaseAuthDomain('nexttrain.co.za') === 'nexttrain.co.za', 'nexttrain.co.za finishes Google on its own host');
+    ok(firebaseAuthDomain('lab.nexttrain.co.za') === 'auth.nexttrain.co.za' && firebaseAuthDomain('localhost') === 'auth.nexttrain.co.za', 'other hosts keep the Firebase auth host');
+    ok(isAuthHelperPath('/__/auth/handler') && isAuthHelperPath('/__/auth/iframe') && isAuthHelperPath('/__/firebase/init.json'), 'the auth helper paths stay on the app host');
+    ok(!isAuthHelperPath('/__/auth') && !isAuthHelperPath('/index.html'), 'the auth helper does not take over the app');
+    ok(rewriteAuthLocation('https://metrorail-next-train.firebaseapp.com/__/auth/handler?x=1', 'https://nexttrain.co.za') === 'https://nexttrain.co.za/__/auth/handler?x=1', 'a helper redirect stays on nexttrain.co.za');
+    ok(rewriteAuthLocation('https://accounts.google.com/o/oauth2/auth', 'https://nexttrain.co.za') === 'https://accounts.google.com/o/oauth2/auth', 'the Google redirect is left alone');
+    ok(rewriteAuthCookie('sid=1; Domain=auth.nexttrain.co.za; Path=/; Secure') === 'sid=1; Path=/; Secure', 'a helper cookie is kept on the app host');
+    ok(rewriteInitConfig({ authDomain: 'metrorail-next-train.firebaseapp.com', apiKey: 'k' }, 'nexttrain.co.za').authDomain === 'nexttrain.co.za', 'the helper config names the app host');
+    const authWorker = readFileSync(join(ROOT, 'workers/nexttrain-auth/wrangler.jsonc'), 'utf8');
+    ok(authWorker.includes('nexttrain.co.za/__/auth/*') && authWorker.includes('nexttrain.co.za/__/firebase/init.json'), 'the auth worker is routed on the live host');
+    const astro = readFileSync(join(ROOT, 'astro.config.mjs'), 'utf8');
+    ok(astro.includes('/^\\/_/'), 'the service worker leaves the auth helper on the network');
     const shield = readFileSync(join(ROOT, 'src/lib/ui.js'), 'utf8');
     ok(shield.includes('"auth/network-request-failed"'), 'a failed sign-in does not reload the home board');
     ok(authReturnUrl('https://nexttrain.co.za/#login', 'operator') === '/?ntAuth=operator', 'operator return drops the hash and names the sheet');

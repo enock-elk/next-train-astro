@@ -223,9 +223,14 @@ assert(changelogDotVisible('V11_12.23.1', 'V11_12.23.1') === false, 'opening the
 assert(changelogDotVisible('', 'V11_12.22.1') === false, 'an older build does not light the dot for a later card');
 assert(changelogDotVisible('', 'V11_12.23.2') === false, 'an older iPhone location build does not light the later card');
 assert(changelogDotVisible('V11_12.23.2', 'V11_12.23.2') === false, 'opening the iPhone location listing clears the dot');
-assert(changelogDotVisible('', 'V11_12.24.1') === true, 'an unseen iPhone nearest-station listing shows the dot on that build');
+assert(changelogDotVisible('', 'V11_12.24.1') === false, 'an older iPhone nearest-station build does not light the later card');
 assert(changelogDotVisible('V11_12.24.1', 'V11_12.24.1') === false, 'opening the iPhone nearest-station listing clears the dot');
-assert(changelogDotVisible('', APP_VERSION) === true, 'this build has an iPhone nearest-station What’s New card, so the dot stays on until it is opened');
+assert(changelogDotVisible('', 'V11_12.24.2') === true, 'an unseen wider Trip Planner listing shows the dot on that build');
+assert(changelogDotVisible('V11_12.24.2', 'V11_12.24.2') === false, 'opening the wider Trip Planner listing clears the dot');
+assert(changelogDotVisible('', APP_VERSION) === true, 'this build has a wider Trip Planner What’s New card, so the dot stays on until it is opened');
+assert(wn('V11_12.24.2').title === 'Wider Trip Planner', 'wider Trip Planner What\'s New names the page');
+assert(wn('V11_12.24.2').features.some((f) => f.includes('closer to the screen edges')), 'wider Trip Planner What\'s New says the cards sit closer to the edges');
+assert(wn('V11_12.24.2').forceShow === false, 'wider Trip Planner What\'s New does not auto-open');
 assert(wn('V11_12.24.1').title === 'Nearest station on iPhone', 'iPhone nearest-station What\'s New names the visit');
 assert(wn('V11_12.24.1').features.some((f) => f.includes('nearest station')), 'iPhone nearest-station What\'s New says opening the app finds the station');
 assert(wn('V11_12.24.1').forceShow === false, 'iPhone nearest-station What\'s New does not auto-open');

@@ -330,6 +330,7 @@ assert(plannerUi.includes('right-2 top-1/2'), 'planner From/To chevron matches b
 assert(plannerUi.includes('text-gray-700 dark:text-gray-200 ml-1 mb-1">Travel day'), 'Travel day label uses primary text contrast in sentence case');
 
 const planner = readFileSync(new URL('../src/components/TripPlanner.astro', import.meta.url), 'utf8');
+assert(planner.includes('id="view-trip-planner" class="view-section px-2 pt-4 pb-6'), 'planner uses narrower side padding so the journey card can widen');
 assert(planner.includes('planner-title-block text-center mb-3'), 'planner title block uses the same mb-3 as the board route pill');
 assert(planner.includes('id="planner-from-chevron"'), 'planner From has a matching chevron');
 assert(planner.includes('id="planner-from-chevron"') && planner.includes('absolute right-2 top-1/2'), 'planner From chevron is right-2 like the board');

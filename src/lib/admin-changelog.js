@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.24.2': [
+        'Trip Planner side padding drops from 1rem to 0.5rem so the results card uses more of the screen width. Top and bottom padding stay the same. Next Train, Map, and Community keep their own spacing. No database read. Commuter What\'s New lists the wider Trip Planner. forceShow stays false.',
+    ],
     'V11_12.24.1': [
         'On iPhone and iPad, startup locate runs again when this phone already allowed location. Safari still reports prompt at the start of a visit, so the remembered grant is what lets entry locate reuse that permission. An iPhone that has never allowed location does not get a startup sheet from the installed-app path. Android and desktop keep the earlier granted-or-remembered locate. No database read. Commuter What\'s New lists nearest-station locate on iPhone. forceShow stays false.',
     ],

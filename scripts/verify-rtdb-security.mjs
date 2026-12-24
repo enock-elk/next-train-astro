@@ -66,7 +66,9 @@ assert.match(rules.account_directory.$uid['.validate'], /newData\.hasChild\('cre
 assert.equal(rules.inbox.$deviceId['.read'], true, 'inbox stays readable without a new auth gate so Messages on older shells still load');
 assert.match(rules.inbox.$deviceId.$messageId['.write'], /newData\.child\('from'\)\.val\(\) === data\.child\('from'\)\.val\(\)/, 'a feedback edit cannot change who sent it');
 assert.match(rules.reply_inbox.$authorUid['.read'], /auth\.uid === \$authorUid/, 'a reply notice is readable only by the post author');
-assert.match(rules.reply_inbox.$authorUid.$replyId['.validate'], /replies'\)\.child\(\$replyId\)/, 'a reply notice can be written only for a reply that exists');
+assert.match(rules.reply_inbox.$authorUid.$replyId['.validate'], /posts'\)\.child\(\$replyId\)\.child\('uid'\)/, 'a reply notice can be written only for a quoted reply that exists');
+assert.match(rules.reply_inbox.$authorUid.$replyId['.validate'], /replyTo'\)\.child\('postId'\)\.val\(\) === newData\.child\('postId'\)\.val\(\)/, 'a reply notice must quote the author message');
+assert.doesNotMatch(rules.reply_inbox.$authorUid.$replyId['.validate'], /replies'\)\.child\(\$replyId\)/, 'a reply notice follows the quoted message, not the old reply thread');
 assert.match(rules.reply_inbox.$authorUid.$replyId['.validate'], /!newData\.hasChild\('email'\)/, 'a reply notice cannot store an email');
 assert.match(rules.reply_inbox.$authorUid.$replyId['.validate'], /!newData\.hasChild\('deviceId'\)/, 'a reply notice cannot store a phone id');
 assert.match(

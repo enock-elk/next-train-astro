@@ -263,6 +263,103 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  .community-notice-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    min-width: 0;
+    width: calc(100% - 2rem);
+    margin: 0.35rem 1rem 0.15rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--nt-border, #e5e7eb);
+    border-radius: 0.9rem;
+    background: var(--nt-surface, #fff);
+    color: var(--nt-text, #111827);
+    text-align: left;
+    box-shadow: var(--nt-shadow-card, 0 1px 2px rgba(15, 23, 42, 0.06));
+  }
+  .community-notice-pill.hidden { display: none; }
+  .community-notice-pill-title {
+    max-width: 100%;
+    font-size: 0.8rem;
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .community-notice-pill-preview {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.72rem;
+    color: var(--nt-text-muted, #6b7280);
+  }
+  /* The shared sheet rule locks height to the full screen, so a bottom offset alone still covers the bar. */
+  #nt-shell #community-notice-sheet.fixed {
+    height: auto;
+    max-height: none;
+    bottom: calc(var(--nt-nav-h, 3.6rem) + var(--nt-sys-bottom, env(safe-area-inset-bottom, 0px)));
+  }
+  .community-notice-card {
+    background: var(--nt-surface, #fff);
+    color: var(--nt-text, #111827);
+    border-top: 1px solid var(--nt-border, #e5e7eb);
+  }
+  .community-notice-head {
+    border-bottom: 1px solid var(--nt-border-subtle, #f3f4f6);
+  }
+  .community-notice-read-all { color: var(--nt-accent, var(--nt-primary, #2563eb)); }
+  #community-notice-close { color: var(--nt-text-muted, #6b7280); }
+  .community-notice-row {
+    display: flex;
+    width: 100%;
+    gap: 0.7rem;
+    padding: 0.8rem 1rem;
+    border: 0;
+    border-bottom: 1px solid var(--nt-border-subtle, #f3f4f6);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+  }
+  .community-notice-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 999px;
+    flex: 0 0 auto;
+    background: color-mix(in srgb, var(--nt-accent, var(--nt-primary, #2563eb)) 16%, var(--nt-surface, #fff));
+    color: var(--nt-accent, var(--nt-primary, #2563eb));
+    font-size: 0.85rem;
+    font-weight: 800;
+  }
+  .community-notice-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 0.15rem; }
+  .community-notice-top { display: flex; align-items: baseline; gap: 0.5rem; }
+  .community-notice-title { min-width: 0; flex: 1; font-size: 0.84rem; font-weight: 800; overflow-wrap: anywhere; }
+  .community-notice-age { flex: 0 0 auto; font-size: 0.68rem; color: var(--nt-text-muted, #6b7280); }
+  .community-notice-snippet {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    color: var(--nt-text-muted, #6b7280);
+  }
+  .community-notice-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.68rem;
+    color: var(--nt-text-muted, #6b7280);
+  }
+  .community-notice-close-foot {
+    border: 1px solid var(--nt-border, #e5e7eb);
+    background: color-mix(in srgb, var(--nt-text, #111827) 6%, var(--nt-surface, #fff));
+    color: var(--nt-text, #111827);
+  }
+
   .community-bubble.nt-community-force-flash,
   .community-bubble.nt-quote-flash {
         animation: nt-quote-flash 1.4s ease-out 1;
@@ -330,6 +427,10 @@
             </div>
             <h2 id="community-route-title" class="sr-only">Route feed</h2>
             <p id="community-typing" class="px-4 text-[10px] text-blue-600 dark:text-blue-400 font-medium hidden truncate"></p>
+            <button type="button" id="community-notice-pill" class="community-notice-pill hidden" aria-live="polite">
+                <span id="community-notice-pill-title" class="community-notice-pill-title"></span>
+                <span id="community-notice-pill-preview" class="community-notice-pill-preview hidden"></span>
+            </button>
 
             <div id="community-guest-hint" class="hidden relative mx-4 pr-9 text-[11px] text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/50 rounded-xl px-3 py-2">
                 <p class="leading-snug">Anyone can read. <button type="button" id="community-signin-cta" class="font-bold underline focus:outline-none">Sign in</button> to post or reply.</p>
@@ -480,6 +581,21 @@
             <input id="community-attach-url" type="url" inputmode="url" maxlength="400" class="flex-1 min-w-0 min-h-[2.25rem] rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs px-2 text-gray-900 dark:text-white focus:outline-none" placeholder="https link or image address" />
             <button type="button" id="community-attach-add" class="shrink-0 px-3 rounded-xl bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-xs font-bold focus:outline-none">Add</button>
         </div>
+    </div>
+</div>
+
+<div id="community-notice-sheet" class="nt-sheet-above-nav fixed inset-x-0 top-0 z-[145] hidden flex flex-col justify-end bg-black/50" role="dialog" aria-modal="true" aria-labelledby="community-notice-title">
+    <div class="community-notice-card flex max-h-[min(78vh,36rem)] w-full flex-col rounded-t-2xl shadow-2xl">
+        <div data-sheet-grab class="flex justify-center pt-2 pb-1" aria-hidden="true"><span class="h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-600"></span></div>
+        <div class="community-notice-head flex items-center gap-2 px-4 py-3">
+            <h3 id="community-notice-title" class="flex-1 text-sm font-black">For you</h3>
+            <button type="button" id="community-notice-read-all" class="community-notice-read-all text-xs font-bold focus:outline-none">Mark all read</button>
+            <button type="button" id="community-notice-close" class="rounded-full p-2 focus:outline-none" aria-label="Close">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div id="community-notice-list" class="min-h-0 flex-1 overflow-y-auto"></div>
+        <button type="button" id="community-notice-close-foot" class="community-notice-close-foot mx-4 mb-4 mt-2 min-h-[2.75rem] rounded-xl text-sm font-bold focus:outline-none">Close</button>
     </div>
 </div>
 

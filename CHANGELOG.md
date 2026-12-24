@@ -1,5 +1,10 @@
 # Changelog
 
+## V11_12.24.3
+
+- Community reply and reaction notices stay until the message is opened.
+- A quoted reply can notify the author after the database rules are deployed.
+
 ## V11_12.24.2
 
 - Trip Planner side padding drops from 1rem to 0.5rem so the journey card uses more of the screen width.

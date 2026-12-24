@@ -227,7 +227,8 @@ assert(changelogDotVisible('', 'V11_12.24.1') === false, 'an older iPhone neares
 assert(changelogDotVisible('V11_12.24.1', 'V11_12.24.1') === false, 'opening the iPhone nearest-station listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.24.2') === true, 'an unseen wider Trip Planner listing shows the dot on that build');
 assert(changelogDotVisible('V11_12.24.2', 'V11_12.24.2') === false, 'opening the wider Trip Planner listing clears the dot');
-assert(changelogDotVisible('', APP_VERSION) === true, 'this build has a wider Trip Planner What’s New card, so the dot stays on until it is opened');
+assert(changelogDotVisible('', 'V11_12.24.3') === false, 'a community notice build with no new What’s New card does not light the dot');
+assert(changelogDotVisible('', APP_VERSION) === false, 'this build has no new What’s New card, so the dot stays off');
 assert(wn('V11_12.24.2').title === 'Wider Trip Planner', 'wider Trip Planner What\'s New names the page');
 assert(wn('V11_12.24.2').features.some((f) => f.includes('closer to the screen edges')), 'wider Trip Planner What\'s New says the cards sit closer to the edges');
 assert(wn('V11_12.24.2').forceShow === false, 'wider Trip Planner What\'s New does not auto-open');

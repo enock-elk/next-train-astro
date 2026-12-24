@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.24.3': [
+        'Community replies and reactions on your own messages stay on a For you pill and sheet until you open them. A quoted reply writes reply_inbox for the author. A signed-in phone reads reply_inbox once with the existing reaction inbox, on the same 5 minute unread pass. An empty inbox is a few bytes. Twelve of those reads in an hour stay well under a few hundred kilobytes. Reaction counts are read only when the sheet opens. No new timer and no live listener. Deploy firebase-database.rules.json before this app build so a quoted reply notice can be written. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.24.2': [
         'Trip Planner side padding drops from 1rem to 0.5rem so the results card uses more of the screen width. Top and bottom padding stay the same. Next Train, Map, and Community keep their own spacing. No database read. Commuter What\'s New lists the wider Trip Planner. forceShow stays false.',
     ],

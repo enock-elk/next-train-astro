@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { partitionReactionInbox, readReactionInboxAck, rememberReactionInboxAck, reactionNoticeLine } from '../src/lib/community.js';
+import { groupNoticeRows, mergeCommunityNotices, noticeSummary } from '../src/lib/community-notices.js';
 import { checkContentSafety } from '../src/lib/content-safety.js';
 import { routeBlockedByCommunity } from '../src/lib/features.js';
 import { sanitizeBody, hasFirebaseAdminEnv, communityPublicPointsNext } from '../workers/nexttrain-community/worker.js';
@@ -283,7 +284,7 @@ assert.equal(nextEntry.fresh[0][0], 'postB');
 const openRoom = partitionReactionInbox({
     postA: { at: 300, from: 'someone', routeId: 'pta-kempton', name: 'Thandeka' },
 }, { uid: reactionUid, viewingRouteId: 'pta-kempton', acked: {} });
-assert.deepEqual(openRoom.here, ['postA'], 'the open room clears a reaction without a toast');
+assert.deepEqual(openRoom.here, ['postA'], 'the older partition still names the open room');
 assert.equal(openRoom.fresh.length, 0);
 const feedbackOpen = partitionReactionInbox({
     msgA: { at: 400, from: 'admin', kind: 'feedback', name: 'Enock' },
@@ -304,13 +305,49 @@ const capped = readReactionInboxAck('reaction-ack-cap');
 assert.equal(capped.p0, undefined, 'an old reaction ack can drop off this phone');
 assert.equal(capped.p40, 41);
 assert.equal(Object.keys(capped).length, 40);
-assert.match(communityJs, /if \(shown !== true\) return;/, 'a reaction toast is stored only after it is shown');
-assert.match(communityJs, /rememberReactionInboxAck\(uid, updates\)/, 'a shown reaction is remembered on this phone');
-assert.match(communityJs, /clearReactionInboxRows\(uid, communityFresh\)/, 'a shown reaction is deleted from the inbox');
-assert.match(communityJs, /inbox_react_notice/, 'an admin feedback reaction joins the same toast');
-assert.match(communityJs, /focusFeedbackReaction/, 'a reaction toast opens that feedback message');
-assert.match(communityJs, /if \(rest\.length\) presentReactionToasts\(rest\)/, 'a second reacted message waits for the next tap');
-assert.doesNotMatch(communityJs, /reactionInboxSeen/, 'a reaction toast does not rely on a memory-only seen flag');
+assert.match(communityJs, /collectCommunityNotices/, 'reaction and reply notices are collected onto this phone');
+assert.match(communityJs, /writeReplyInbox\(routeId, payload\)/, 'a quoted reply writes a reply notice');
+assert.match(communityJs, /reply_inbox\/\$\{encodeURIComponent\(author\)\}/, 'a reply notice is stored for the quoted author');
+assert.doesNotMatch(communityJs, /clearReactionInboxForRoute/, 'opening a room does not clear every reaction notice');
+assert.doesNotMatch(communityJs, /presentReactionToasts/, 'reaction notices no longer chain short toasts');
+assert.match(communityJs, /inbox_react_notice/, 'an admin feedback reaction joins the same notices');
+assert.match(communityJs, /focusFeedbackReaction/, 'a feedback notice can open that feedback message');
+assert.doesNotMatch(communityJs, /reactionInboxSeen/, 'a reaction notice does not rely on a memory-only seen flag');
+const noticeView = readFileSync(new URL('../src/components/CommunityView.astro', import.meta.url), 'utf8');
+assert.match(noticeView, /id="community-notice-pill"/, 'Community shows a notice pill');
+assert.match(noticeView, /id="community-notice-sheet"/, 'Community shows a For you sheet');
+assert.match(noticeView, /For you/, 'the notice sheet is titled For you');
+assert.equal(noticeSummary([{ kind: 'reply', name: 'Thandi', snippet: 'On my way' }]).title, 'Thandi replied to you');
+assert.equal(noticeSummary([{ kind: 'reaction', name: 'Sipho' }]).title, 'Sipho reacted to your message');
+assert.equal(noticeSummary([
+    { kind: 'reply', name: 'Thandi' },
+    { kind: 'reply', name: 'Lebo' },
+    { kind: 'reply', name: 'Asha' },
+]).title, '3 new replies');
+assert.equal(noticeSummary([
+    { kind: 'reply', name: 'Thandi' },
+    { kind: 'reply', name: 'Lebo' },
+    { kind: 'reaction', name: 'Sipho' },
+]).title, '2 replies and 1 reaction');
+assert.equal(noticeSummary([
+    { kind: 'reply', name: 'Thandi' },
+    { kind: 'reply', name: 'Lebo' },
+    { kind: 'reaction', name: 'Sipho' },
+    { kind: 'reaction', name: 'Asha' },
+]).title, '2 replies and 2 reactions');
+assert.equal(noticeSummary([
+    { kind: 'reply', name: 'Thandi' },
+    { kind: 'reaction', name: 'Sipho' },
+], { remaining: true }).title, '2 more for you');
+const merged = mergeCommunityNotices(
+    [{ id: 'reply:a', kind: 'reply', postId: 'a', at: 1 }],
+    [{ id: 'reply:b', kind: 'reply', postId: 'b', at: 2 }],
+);
+assert.equal(merged.length, 2, 'a new reply notice stays beside an earlier one');
+assert.equal(groupNoticeRows([
+    { id: 'reaction:p1', kind: 'reaction', routeId: 'pta-kempton', postId: 'p1', at: 4, name: 'Sipho' },
+    { id: 'reply:r1', kind: 'reply', routeId: 'pta-kempton', postId: 'r1', at: 5, name: 'Thandi' },
+]).length, 2, 'a reply and a reaction stay separate rows');
 assert.match(communityJs, /firebaseGetIdToken\(user, forceRefresh === true\)/, 'a community post uses the saved sign-in token first');
 assert.doesNotMatch(communityJs, /firebaseGetIdToken\(window\.firebaseAuth\.currentUser, true\)/, 'a community post does not force a token refresh on every send');
 assert.match(communityJs, /NT Community:/, 'a refused community post is written to the black box');

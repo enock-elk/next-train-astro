@@ -6,6 +6,7 @@
  *   route_community/{routeId}/posts/{postId}/replies/{replyId}
  *   route_community/{routeId}/post_reactions/{postId}/{uid} = { emoji, at }
  *   reaction_inbox/{authorUid}/{postId} = { emoji, at, from, routeId, name }
+ *   reply_inbox/{authorUid}/{replyId} = { at, from, routeId, postId, name, snippet }
  *   community_deleted/{routeId}/{messageId}  admin-only copy of a removed message
  *   community_index/{routeId}/{messageId} = { t, u, p? }  public timestamps, no message text
  *   moderation_queue/{reportId}
@@ -46,6 +47,12 @@ import {
     startRateLimitCountdown,
 } from './trust.js';
 import { joinCommunityPresence, leaveCommunityPresence, signalCommunityTyping } from './community-presence.js';
+import {
+    bindCommunityNotices,
+    collectCommunityNotices,
+    paintCommunityNotices,
+    watchVisibleNotices,
+} from './community-notices.js';
 import { FEATURE_KEYS, fetchFeatures, isFeatureEnabled, isCommunityOpenInRegion, isCommunityTabKilled, isListedCommunityRoute } from './features.js';
 import {
     awardCommunityMarks,
@@ -1745,6 +1752,7 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
                     await publishAcceptedCommunityPoints(postId);
                 }
                 if (isAdminAuthed()) markCommunityRouteSeen(routeId);
+                void writeReplyInbox(routeId, payload);
                 return { ok: true, post: data.post || payload };
             }
             if (data.shadowSilenced) {
@@ -1803,6 +1811,7 @@ export async function submitCommunityPost(body, routeId = $currentRouteId.get(),
         await publishAcceptedCommunityPoints(postId);
         import('./account.js').then((m) => m.recordAccountActivity?.('community_post', { routeId })).catch(() => {});
         if (isAdminAuthed()) markCommunityRouteSeen(routeId);
+        void writeReplyInbox(routeId, payload);
         return { ok: true, post: payload };
     } catch (e) {
         const message = safeCommunityWriteError(e?.message);
@@ -2251,6 +2260,38 @@ function ownPostReactionAdded(routeId, postId, prev, next) {
     });
 }
 
+/** Tell the quoted author. The reply is already saved, so a refused notice stays quiet. */
+async function writeReplyInbox(routeId, payload) {
+    const quotedId = String(payload?.replyTo?.postId || '');
+    const replyId = String(payload?.postId || '');
+    if (!routeId || !quotedId || !replyId) return;
+    const acct = $account.get();
+    if (acct?.status !== 'signed-in' || !acct.uid) return;
+    const author = String(payload?.replyTo?.uid || findCachedPost(quotedId)?.uid || '');
+    if (!author || author === acct.uid) return;
+    const q = await authQuery();
+    if (!q) return;
+    const name = communitySendName(acct).slice(0, 80);
+    const snippet = String(payload?.body || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    try {
+        await fetch(
+            `${DYNAMIC_BASE_URL}reply_inbox/${encodeURIComponent(author)}/${encodeURIComponent(replyId)}.json${q}`,
+            {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    at: Date.now(),
+                    from: acct.uid,
+                    routeId,
+                    postId: quotedId,
+                    ...(name ? { name } : {}),
+                    ...(snippet ? { snippet } : {}),
+                }),
+            },
+        );
+    } catch { /* the reply itself is already saved */ }
+}
+
 async function writeReactionInbox(routeId, postId, emojiId, removing) {
     const acct = $account.get();
     if (acct?.status !== 'signed-in' || !acct.uid) return;
@@ -2280,35 +2321,6 @@ async function writeReactionInbox(routeId, postId, emojiId, removing) {
     } catch { /* the reaction on the message is already saved */ }
 }
 
-async function clearReactionInboxRows(uid, postIds) {
-    const q = await authQuery();
-    if (!q || !uid || !postIds?.length) return;
-    await Promise.all(postIds.map((id) => fetch(
-        `${DYNAMIC_BASE_URL}reaction_inbox/${encodeURIComponent(uid)}/${encodeURIComponent(id)}.json${q}`,
-        { method: 'DELETE' }
-    ).catch(() => {})));
-}
-
-async function clearReactionInboxForRoute(routeId) {
-    const acct = $account.get();
-    if (!routeId || acct?.status !== 'signed-in' || !acct.uid) return;
-    const q = await authQuery();
-    if (!q) return;
-    try {
-        if (reactionInboxStopped) return;
-        const res = await fetch(`${DYNAMIC_BASE_URL}reaction_inbox/${encodeURIComponent(acct.uid)}.json${q}`);
-        if (res.status === 401 || res.status === 403) reactionInboxStopped = true;
-        if (!res.ok) return;
-        const data = await res.json();
-        const entries = Object.entries(data && typeof data === 'object' ? data : {})
-            .filter(([, row]) => row && row.routeId === routeId);
-        const updates = {};
-        entries.forEach(([id, row]) => { updates[id] = reactionRowAt(row); });
-        rememberReactionInboxAck(acct.uid, updates);
-        await clearReactionInboxRows(acct.uid, entries.map(([id]) => id));
-    } catch { /* the next unread pass can try again */ }
-}
-
 let reactionInboxFlight = null;
 let reactionInboxStopped = false;
 
@@ -2318,11 +2330,6 @@ async function pullOwnReactionInbox() {
         reactionInboxFlight = null;
     });
     return reactionInboxFlight;
-}
-
-function feedbackThreadIsOpen() {
-    const el = typeof document !== 'undefined' ? document.getElementById('messages-thread-modal') : null;
-    return !!(el && !el.classList.contains('hidden'));
 }
 
 async function readFeedbackReactionNotices(deviceId) {
@@ -2352,87 +2359,20 @@ async function clearFeedbackReactionRows(deviceId, ids) {
     ).catch(() => {})));
 }
 
-function openReactionTarget(id, row) {
-    if (row?.kind === 'feedback') {
-        focusFeedbackReaction(row.messageId || id).catch(() => {});
-        return;
-    }
-    queueCommunityFocus(row?.routeId, id);
-    if (typeof window.switchTab === 'function') window.switchTab('community');
-}
-
-/** One toast. A tap opens the newest message, then the toast offers the next. */
-function presentReactionToasts(rows) {
-    const ordered = rows.slice().sort((a, b) => reactionRowAt(b[1]) - reactionRowAt(a[1]));
-    if (!ordered.length) return false;
-    return showToast(reactionNoticeLine(ordered.map(([, row]) => row)), 'info', 7000, '', {
-        action: true,
-        onClick: () => {
-            const [first, ...rest] = ordered;
-            openReactionTarget(first[0], first[1]);
-            if (rest.length) presentReactionToasts(rest);
-        },
-    }) === true;
-}
-
 async function pullOwnReactionInboxNow() {
     const acct = $account.get();
     const uid = acct?.status === 'signed-in' && acct.uid ? acct.uid : '';
     const deviceId = getDeviceId();
-    const ackKey = uid || (deviceId && deviceId !== 'unknown' ? deviceId : '');
-    if (!ackKey) return;
-    const data = {};
-    if (uid) {
-        const q = await authQuery();
-        if (q) {
-            try {
-                const res = reactionInboxStopped
-                    ? null
-                    : await fetch(`${DYNAMIC_BASE_URL}reaction_inbox/${encodeURIComponent(uid)}.json${q}`);
-                if (res && (res.status === 401 || res.status === 403)) reactionInboxStopped = true;
-                if (res?.ok) {
-                    const community = await res.json();
-                    if (community && typeof community === 'object' && !Array.isArray(community)) {
-                        Object.assign(data, community);
-                    }
-                }
-            } catch { /* a feedback notice can still toast */ }
-        }
+    if (!uid && (!deviceId || deviceId === 'unknown')) return;
+    if (uid && reactionInboxStopped) {
+        paintCommunityNotices();
+        return;
     }
-    const feedback = await readFeedbackReactionNotices(deviceId);
-    Object.entries(feedback).forEach(([id, row]) => {
-        if (!data[id]) data[id] = row;
-    });
-    if (!Object.keys(data).length) return;
-    const { here, fresh, stale } = partitionReactionInbox(data, {
+    await collectCommunityNotices({
         uid,
-        viewingRouteId: viewingCommunityRouteId(),
-        acked: readReactionInboxAck(ackKey),
-        feedbackOpen: feedbackThreadIsOpen(),
+        deviceId,
+        readFeedback: readFeedbackReactionNotices,
     });
-    const quiet = [...here, ...stale];
-    const clearQuiet = (ids) => {
-        const communityIds = ids.filter((id) => data[id]?.kind !== 'feedback');
-        const feedbackIds = ids.filter((id) => data[id]?.kind === 'feedback');
-        if (uid && communityIds.length) void clearReactionInboxRows(uid, communityIds);
-        if (feedbackIds.length) void clearFeedbackReactionRows(deviceId, feedbackIds);
-    };
-    if (quiet.length) {
-        const updates = {};
-        quiet.forEach((id) => { updates[id] = reactionRowAt(data[id]); });
-        rememberReactionInboxAck(ackKey, updates);
-        clearQuiet(quiet);
-    }
-    if (!fresh.length) return;
-    const shown = presentReactionToasts(fresh);
-    if (shown !== true) return;
-    const updates = {};
-    fresh.forEach(([id, row]) => { updates[id] = reactionRowAt(row); });
-    rememberReactionInboxAck(ackKey, updates);
-    const communityFresh = fresh.filter(([, row]) => row?.kind !== 'feedback').map(([id]) => id);
-    const feedbackFresh = fresh.filter(([, row]) => row?.kind === 'feedback').map(([id]) => id);
-    if (uid && communityFresh.length) void clearReactionInboxRows(uid, communityFresh);
-    if (feedbackFresh.length) void clearFeedbackReactionRows(deviceId, feedbackFresh);
 }
 
 function summarizeReactions(postId) {
@@ -3626,7 +3566,6 @@ let feedAuthorMeta = new Map();
 let communityFeedPinned = true;
 /** Last post id we already followed to the bottom. Image growth must not count. */
 let communityFollowedTailId = '';
-let reactionInboxClearedRoute = '';
 /** Gap above the bottom at the last scroll, before a later resize. */
 let communityTailGap = 0;
 let communityEasePostId = '';
@@ -4679,6 +4618,7 @@ function applyFeedFilter(routeId) {
         const focusingEmpty = pendingCommunityFocus && pendingCommunityFocus.routeId === routeId && pendingCommunityFocus.postId;
         if (focusingEmpty) void revealCommunityFocus(routeId);
         rememberPaintedCommunityRoute(routeId);
+        watchVisibleNotices();
         return;
     }
     if (emptyEl) emptyEl.classList.add('hidden');
@@ -4719,6 +4659,7 @@ function applyFeedFilter(routeId) {
     if (!feedPaint.changed) {
         easePaintedOwnPost(listEl);
         rememberPaintedCommunityRoute(routeId);
+        watchVisibleNotices();
         return;
     }
     settleDeferredPictures(listEl);
@@ -4755,6 +4696,7 @@ function applyFeedFilter(routeId) {
         }
     }
     rememberPaintedCommunityRoute(routeId);
+    watchVisibleNotices();
     if (profileRepaintRoute === routeId) return;
     const uids = posts.map((p) => p.uid);
     loadPublicProfiles(uids).then((changed) => {
@@ -4914,10 +4856,6 @@ function rememberPaintedCommunityRoute(routeId) {
     const selected = document.getElementById('community-route-select')?.value || '';
     if (selected !== routeId) return;
     paintedCommunityRouteId = routeId;
-    if (reactionInboxClearedRoute !== routeId) {
-        reactionInboxClearedRoute = routeId;
-        void clearReactionInboxForRoute(routeId);
-    }
     if (profileRepaintRoute === routeId) return;
     if (communityRoomSynced !== routeId) return;
     if (feedSilentRepaint && communitySeenArmed === routeId) return;
@@ -5239,12 +5177,16 @@ export async function refreshCommunityUnreadBadge() {
         scheduleUnreadRetry();
         return cachedUnreadTotal();
     }
-    if (indexReadStopped) return cachedUnreadTotal();
+    if (indexReadStopped) {
+        void pullOwnReactionInbox();
+        return cachedUnreadTotal();
+    }
     const routes = regionCommunityRoutes();
     if (!routes.length) {
         cachedUnreadByRoute = {};
         noteUnreadCounted();
         paintCommunityUnreadBadge(0);
+        void pullOwnReactionInbox();
         return 0;
     }
     const viewing = viewingCommunityRouteId();
@@ -6623,6 +6565,26 @@ async function expandReplies(postId, routeId, container) {
 
 export function bindCommunityUi() {
     if (typeof document === 'undefined') return;
+    bindCommunityNotices({
+        authQuery,
+        routeLabel,
+        postSnippet: (postId) => String(findCachedPost(postId)?.body || '').replace(/\s+/g, ' ').trim().slice(0, 80),
+        clearFeedback: clearFeedbackReactionRows,
+        openFeedback: (messageId) => { focusFeedbackReaction(messageId).catch(() => {}); },
+        switchToCommunity: () => {
+            if (typeof window.switchTab === 'function') window.switchTab('community');
+        },
+        openCommunity: (routeId, postId) => {
+            queueCommunityFocus(routeId, postId);
+            if (typeof window.switchTab === 'function') window.switchTab('community');
+        },
+        placeSheet: (sheet) => {
+            placeSheetAboveNav(sheet);
+            if (!sheet) return;
+            sheet.style.height = 'auto';
+            sheet.style.maxHeight = 'none';
+        },
+    });
     startCommunityUnreadWatch();
     if (window.__ntCommunityBound) return;
     window.__ntCommunityBound = true;
@@ -6948,6 +6910,12 @@ export function bindCommunityUi() {
     const placeOpenSheets = () => {
         placeSheetAboveNav(document.getElementById('community-reactions-modal'));
         placeSheetAboveNav(document.getElementById('community-attach-modal'));
+        const noticeSheet = document.getElementById('community-notice-sheet');
+        placeSheetAboveNav(noticeSheet);
+        if (noticeSheet && !noticeSheet.classList.contains('hidden')) {
+            noticeSheet.style.height = 'auto';
+            noticeSheet.style.maxHeight = 'none';
+        }
     };
     window.visualViewport?.addEventListener('resize', placeOpenSheets, { passive: true });
     window.visualViewport?.addEventListener('scroll', placeOpenSheets, { passive: true });

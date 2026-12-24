@@ -35,6 +35,6 @@
   // Create it once, then put that id in all three wrangler files before publishing:
   // npx wrangler kv namespace create ABUSE_LOG
   "kv_namespaces": [
-    { "binding": "ABUSE_LOG", "id": "ABUSE_LOG_NAMESPACE_ID" }
+    { "binding": "ABUSE_LOG", "id": "6e90db76df5547f6962c83c1d2e372b9" }
   ]
 }

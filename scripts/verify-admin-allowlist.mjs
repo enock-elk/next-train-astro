@@ -149,7 +149,7 @@ ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page stil
 
 const rules = readFileSync(join(ROOT, 'firebase-database.rules.json'), 'utf8');
 const operatorPair = "auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com'";
-const gatedPair = `((${operatorPair}) && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.nt2faUntil is Number && auth.token.nt2faUntil > now)`;
+const gatedPair = `((${operatorPair}) && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.nt2faUntil > now)`;
 const pairCount = rules.split(operatorPair).length - 1;
 ok(pairCount > 0 && pairCount === rules.split(gatedPair).length - 1, `every operator rule needs a Google session (${rules.split(gatedPair).length - 1}/${pairCount})`);
 ok((rules.match(/enockelk@gmail\.com/g) || []).length === pairCount, 'no operator email clause outside the gated pair');

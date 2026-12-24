@@ -164,6 +164,14 @@ assert.match(readFileSync(new URL('../src/components/CommunityView.astro', impor
 assert.match(community, /community-sheet-delete/, 'a message can be deleted from the community tab');
 assert.match(community, /askCommunityDelete\(/, 'author and admin deletes ask before they remove a message');
 assert.match(community, /title: 'Delete this message\?'/, 'a passenger delete asks before it changes the bubble');
+{
+    const noticeView = readFileSync(new URL('../src/components/CommunityView.astro', import.meta.url), 'utf8');
+    const noticeJs = readFileSync(new URL('../src/lib/community-notices.js', import.meta.url), 'utf8');
+    assert.match(noticeView, /id="community-notice-close-foot"/, 'the For you sheet keeps the bottom Close');
+    assert.match(noticeView, /nt-notice-from-pill/, 'the For you sheet opens from the pill');
+    assert.match(noticeJs, /aimNoticeCardAtPill/, 'opening the For you sheet aims the card at the pill');
+    assert.match(noticeJs, /prefers-reduced-motion/, 'the For you sheet skips the motion when the phone asks');
+}
 assert.match(community, /title: 'Deleted by an Admin\?'/, 'an admin tombstone asks first');
 assert.match(community, /title: 'Remove this message\?'/, 'an admin remove asks first');
 assert.match(community, /id="community-delete-modal"|community-delete-modal/, 'delete confirmation is an in-app dialog');

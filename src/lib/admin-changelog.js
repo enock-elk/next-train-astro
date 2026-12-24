@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.24.6': [
+        'The Community For you pill opens its sheet from the pill. The sheet keeps the header X and the bottom Close. No database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.24.5': [
         'On nexttrain.co.za, Google sign-in uses the helper on that same host. An iPhone leaves for Google and comes back, and Safari can finish the session. The operator sheet opens Dev Hub after a finished choice. Other hosts still use auth.nexttrain.co.za. Before Deploy production, add https://nexttrain.co.za/__/auth/handler to the Google web client redirect URIs, and deploy the nexttrain-auth worker. No database read. No commuter What\'s New. forceShow stays false.',
     ],

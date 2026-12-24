@@ -27,6 +27,8 @@ let lastToastKey = '';
 let visibleObserver = null;
 let noticeUserScrolled = false;
 let noticeScrollRoute = '';
+let noticeSheetMotion = 0;
+let noticeSheetCloseTimer = 0;
 
 function storeKey(uid) {
     return `${STORE_PREFIX}${uid}`;
@@ -469,17 +471,99 @@ function openNoticeTarget(row) {
     handlers?.openCommunity?.(row.routeId, row.postId);
 }
 
+function noticeMotionOff() {
+    return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+}
+
+function aimNoticeCardAtPill(sheet) {
+    const card = sheet?.querySelector('.community-notice-card');
+    if (!card) return;
+    const fromPill = sheet.classList.contains('nt-notice-from-pill');
+    const previousTransition = card.style.transition;
+    card.style.transition = 'none';
+    if (fromPill) sheet.classList.remove('nt-notice-from-pill');
+    const pill = document.getElementById('community-notice-pill');
+    if (!pill || pill.classList.contains('hidden')) {
+        card.style.transformOrigin = '50% 100%';
+        sheet.style.setProperty('--nt-notice-from', '0.22');
+    } else {
+        const pillRect = pill.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        if (!cardRect.width || !cardRect.height) {
+            card.style.transformOrigin = '50% 0%';
+            sheet.style.setProperty('--nt-notice-from', '0.18');
+        } else {
+            const x = pillRect.left + pillRect.width / 2 - cardRect.left;
+            const y = pillRect.top + pillRect.height / 2 - cardRect.top;
+            const scale = Math.max(0.12, Math.min(0.34, pillRect.width / cardRect.width));
+            card.style.transformOrigin = `${Math.round(x)}px ${Math.round(y)}px`;
+            sheet.style.setProperty('--nt-notice-from', scale.toFixed(3));
+        }
+    }
+    if (fromPill) sheet.classList.add('nt-notice-from-pill');
+    card.style.transition = previousTransition;
+}
+
+function hideCommunityNoticeSheet(sheet) {
+    if (!sheet) return;
+    sheet.classList.add('hidden');
+    sheet.classList.remove('nt-notice-from-pill');
+    sheet.style.removeProperty('--nt-notice-from');
+    const card = sheet.querySelector('.community-notice-card');
+    if (card) card.style.transformOrigin = '';
+}
+
 export function closeCommunityNoticeSheet() {
-    document.getElementById('community-notice-sheet')?.classList.add('hidden');
+    const sheet = document.getElementById('community-notice-sheet');
+    if (!sheet || sheet.classList.contains('hidden')) return;
+    const motion = ++noticeSheetMotion;
+    if (noticeSheetCloseTimer) {
+        clearTimeout(noticeSheetCloseTimer);
+        noticeSheetCloseTimer = 0;
+    }
+    if (noticeMotionOff()) {
+        hideCommunityNoticeSheet(sheet);
+        return;
+    }
+    aimNoticeCardAtPill(sheet);
+    sheet.classList.add('nt-notice-from-pill');
+    noticeSheetCloseTimer = window.setTimeout(() => {
+        noticeSheetCloseTimer = 0;
+        if (motion !== noticeSheetMotion) return;
+        hideCommunityNoticeSheet(sheet);
+    }, 320);
 }
 
 export async function openCommunityNoticeSheet() {
     const sheet = document.getElementById('community-notice-sheet');
     if (!sheet) return;
+    const motion = ++noticeSheetMotion;
+    if (noticeSheetCloseTimer) {
+        clearTimeout(noticeSheetCloseTimer);
+        noticeSheetCloseTimer = 0;
+    }
+    const reduce = noticeMotionOff();
+    if (!reduce) sheet.classList.add('nt-notice-from-pill');
     sheet.classList.remove('hidden');
     handlers?.placeSheet?.(sheet);
-    requestAnimationFrame(() => handlers?.placeSheet?.(sheet));
     paintNoticeSheet(currentRows());
+    if (!reduce) {
+        const card = sheet.querySelector('.community-notice-card');
+        if (card) card.style.transition = 'none';
+        aimNoticeCardAtPill(sheet);
+        sheet.classList.add('nt-notice-from-pill');
+        void sheet.offsetWidth;
+        if (card) card.style.transition = '';
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                if (motion !== noticeSheetMotion) return;
+                handlers?.placeSheet?.(sheet);
+                sheet.classList.remove('nt-notice-from-pill');
+            });
+        });
+    } else {
+        requestAnimationFrame(() => handlers?.placeSheet?.(sheet));
+    }
     if (sheetEnriching) return;
     sheetEnriching = true;
     try {

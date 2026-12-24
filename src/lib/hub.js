@@ -2755,7 +2755,7 @@ export function renderServiceAlertModal(notice, options = {}) {
     } else if (mode === 'archive') {
         if (typeof options.onRevive === 'function') {
             rightBtn.className = 'flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-sm transition-colors focus:outline-none';
-            rightBtn.textContent = 'Revive / Repost';
+            rightBtn.textContent = 'Revive';
             rightBtn.onclick = () => {
                 triggerHaptic();
                 skipHashClose();

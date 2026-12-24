@@ -1651,6 +1651,27 @@ function freezeExportPaint(root) {
     });
 }
 
+function startCreatingTimetableToast() {
+    let dots = 1;
+    const paint = () => {
+        const message = `Creating your timetable image${'.'.repeat(dots)}`;
+        if (typeof showToast === 'function') {
+            showToast(message, 'info', 0, '', { untilDismiss: true, force: true, refresh: true });
+        }
+    };
+    paint();
+    const timer = window.setInterval(() => {
+        dots = dots === 3 ? 1 : dots + 1;
+        const span = document.querySelector('#toast span');
+        if (span && document.getElementById('toast')?.classList.contains('show')) {
+            span.textContent = `Creating your timetable image${'.'.repeat(dots)}`;
+            return;
+        }
+        paint();
+    }, 420);
+    return () => window.clearInterval(timer);
+}
+
 export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
     if (typeof window === 'undefined') return;
     if (typeof triggerHaptic === 'function') triggerHaptic(); 
@@ -1670,11 +1691,14 @@ export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
         }
     }
 
-    if (typeof showToast === 'function') showToast('Creating your timetable image...', 'info', 4000);
+    const stopCreatingToast = startCreatingTimetableToast();
 
     const activeRouteId = $currentRouteId.get();
     const route = ROUTES[activeRouteId];
-    if (!route) return;
+    if (!route) {
+        stopCreatingToast();
+        return;
+    }
 
     const selectedDay = dayType || 'weekday';
     const exportMode = effectiveRouteSheetMode(route, selectedDay);
@@ -2015,6 +2039,7 @@ export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
                 await downloadImageFile(file);
             } catch (err) {
                 console.error(err);
+                stopCreatingToast();
                 if (typeof showToast === 'function') showToast("Snapshot failed.", "error");
                 if (document.body.contains(exportContainer)) document.body.removeChild(exportContainer);
                 return;
@@ -2025,6 +2050,7 @@ export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
                 ? `<button onclick="triggerNoticeShare()" class="inline-flex items-center gap-1 bg-white text-blue-600 px-2 py-1 rounded text-[10px] font-bold shadow-sm hover:bg-gray-100 transition-colors whitespace-nowrap border border-gray-200"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M16 8l-4-4m0 0L8 8m4-4v12"></path></svg>Share</button>`
                 : '';
 
+            stopCreatingToast();
             if (typeof showToast === 'function') {
                 showToast("Saved to gallery", "success", 8000, shareBtnHTML);
             }
@@ -2041,6 +2067,7 @@ export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
         });
     } catch (e) {
         console.error(e);
+        stopCreatingToast();
         if (typeof showToast === 'function') showToast("Snapshot failed.", "error");
         if(document.body.contains(exportContainer)) document.body.removeChild(exportContainer);
     }

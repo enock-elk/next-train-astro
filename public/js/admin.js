@@ -5097,6 +5097,51 @@ const Admin = {
         return `${Number(match[3])} ${name} ${match[1]}`;
     },
 
+    /** Admin dates: 21 Dec 2026. Short form when a tile is tight: 21 Dec. */
+    _adminDayLabel: (iso, short = false) => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+        if (!match) return '';
+        const name = Admin._adMonths[Number(match[2]) - 1] || '';
+        const day = match[3];
+        return short ? `${day} ${name}` : `${day} ${name} ${match[1]}`;
+    },
+
+    alertPlainText: (html) => {
+        try {
+            const d = document.createElement('div');
+            d.innerHTML = String(html || '');
+            return (d.textContent || '').replace(/\s+/g, ' ').trim();
+        } catch {
+            return String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+    },
+
+    alertListSnippet: (item) => {
+        const title = String(item?.title || '').trim();
+        const body = Admin.alertPlainText(item?.message || item?.text || item?.longExplanation || item?.buttonText || '');
+        const line = [title, body].filter(Boolean).join(' - ');
+        return line.slice(0, 140) || '(no message)';
+    },
+
+    alertSearchHaystack: (item) => {
+        const notice = item?.notice && typeof item.notice === 'object' ? item.notice : item;
+        return [
+            notice?.title,
+            Admin.alertPlainText(notice?.message || notice?.text || ''),
+            Admin.alertPlainText(notice?.longExplanation || ''),
+            notice?.buttonText,
+            notice?.sourceName,
+            item?.title,
+            Admin.alertPlainText(item?.message || ''),
+        ].filter(Boolean).join(' ').toLowerCase();
+    },
+
+    alertMatchesSearch: (item, query) => {
+        const needle = String(query || '').trim().toLowerCase();
+        if (!needle) return true;
+        return Admin.alertSearchHaystack(item).includes(needle);
+    },
+
     _prettyIsoSpan: (start, end) => {
         const a = Admin._prettyIsoDay(start);
         const b = Admin._prettyIsoDay(end);
@@ -9280,7 +9325,11 @@ const Admin = {
         if (panelId === 'delay-reports-panel' && typeof Admin.fetchDelayReports === 'function') Admin.fetchDelayReports();
         if (panelId === 'live-share-panel' && typeof Admin.fetchRideShareLog === 'function') Admin.fetchRideShareLog();
         if (panelId === 'moderation-queue-panel' && typeof Admin.fetchModerationQueue === 'function') Admin.fetchModerationQueue();
-        if (panelId === 'user-trust-panel' && requestedId !== 'account-deletions-panel' && typeof Admin.fetchActiveBans === 'function') Admin.fetchActiveBans();
+        if (panelId === 'user-trust-panel' && requestedId !== 'account-deletions-panel') {
+            if (typeof Admin.setUtTab === 'function') Admin.setUtTab('accounts');
+            else if (typeof Admin.fetchAccountDirectory === 'function') Admin.fetchAccountDirectory();
+            if (typeof Admin.fetchActiveBans === 'function') Admin.fetchActiveBans();
+        }
         if (panelId === 'deadends-panel' && typeof Admin.fetchDeadEnds === 'function') {
             Admin._deSortMode = Admin._deSortMode || 'recent';
             const sortBtn = document.getElementById('de-sort-btn');
@@ -17261,18 +17310,46 @@ const Admin = {
         const list = wrap?.querySelector('.nt-premium-list');
         if (!trigger || !list || trigger.dataset.liftBound === '1') return;
         trigger.dataset.liftBound = '1';
+        const containingOrigin = () => {
+            let node = list.parentElement;
+            while (node && node !== document.documentElement) {
+                const style = getComputedStyle(node);
+                const transformed = style.transform !== 'none'
+                    || style.perspective !== 'none'
+                    || (style.filter && style.filter !== 'none')
+                    || String(style.willChange || '').includes('transform');
+                if (transformed) {
+                    const box = node.getBoundingClientRect();
+                    return { top: box.top, left: box.left };
+                }
+                node = node.parentElement;
+            }
+            return { top: 0, left: 0 };
+        };
         const place = () => {
             if (list.classList.contains('hidden')) return;
             const rect = trigger.getBoundingClientRect();
-            const below = Math.max(160, Math.min(320, window.innerHeight - rect.bottom - 24));
+            const origin = containingOrigin();
+            const spaceBelow = window.innerHeight - rect.bottom - 12;
+            const spaceAbove = rect.top - 12;
+            const openUp = spaceBelow < 148 && spaceAbove > spaceBelow;
+            const room = Math.max(120, Math.min(320, openUp ? spaceAbove : spaceBelow));
             list.style.position = 'fixed';
-            list.style.left = `${Math.max(8, rect.left)}px`;
+            list.style.left = `${Math.max(8, rect.left) - origin.left}px`;
             list.style.width = `${Math.min(rect.width, window.innerWidth - 16)}px`;
-            list.style.top = `${rect.bottom + 4}px`;
-            list.style.maxHeight = `${below}px`;
+            list.style.maxHeight = `${room}px`;
             list.style.zIndex = '260';
+            if (openUp) {
+                list.style.top = 'auto';
+                list.style.bottom = `${window.innerHeight - rect.top + 4 - origin.top}px`;
+            } else {
+                list.style.bottom = 'auto';
+                list.style.top = `${rect.bottom + 4 - origin.top}px`;
+            }
         };
         trigger.addEventListener('click', () => requestAnimationFrame(place));
+        window.addEventListener('resize', place, { passive: true });
+        window.addEventListener('scroll', place, { passive: true, capture: true });
     },
 
     /** In-app menu for admin <select>s. Skips hidden fields and the maintenance menus. */
@@ -17963,9 +18040,12 @@ const Admin = {
             setText('ut-accounts-new', days.length ? String(created) : '--');
             setText('ut-accounts-total', String(Number.isFinite(Admin._accountTotal) ? Admin._accountTotal : rows.length));
             setText('ut-accounts-per-day', days.length ? (created / days.length).toFixed(created % days.length ? 1 : 0) : '--');
-            setText('ut-accounts-busiest', busiestDay ? `${busiestDay.slice(8)}/${busiestDay.slice(5, 7)} · ${busiestCount}` : '--');
+            const busiestLabel = busiestDay ? Admin._adminDayLabel(busiestDay, true) : '';
+            setText('ut-accounts-busiest', busiestDay ? `${busiestLabel} · ${busiestCount}` : '--');
+            const busiestEl = document.getElementById('ut-accounts-busiest');
+            if (busiestEl) busiestEl.title = busiestDay ? Admin._adminDayLabel(busiestDay) : '';
             const note = document.getElementById('ut-accounts-trend-note');
-            if (note) note.textContent = days.length ? `${created} new account${created === 1 ? '' : 's'} from ${start} to ${end}.` : 'Pick a from date and a to date.';
+            if (note) note.textContent = days.length ? `${created} new account${created === 1 ? '' : 's'} from ${Admin._adminDayLabel(start)} to ${Admin._adminDayLabel(end)}.` : 'Pick a from date and a to date.';
             const bucket = Admin._accountBucket === 'WAU' || Admin._accountBucket === 'MAU' ? Admin._accountBucket : 'DAU';
             Admin._accountBucket = bucket;
             const plot = Admin._clusterAdDays(days, series, bucket);
@@ -17983,7 +18063,7 @@ const Admin = {
                     : '<span class="text-xs text-gray-400">No days in this period.</span>';
             }
             const heading = document.getElementById('ut-accounts-chart-range');
-            if (heading) heading.textContent = days.length ? `${start} to ${end}` : '';
+            if (heading) heading.textContent = days.length ? `${Admin._adminDayLabel(start)} to ${Admin._adminDayLabel(end)}` : '';
             document.querySelectorAll('[data-account-bucket]').forEach((btn) => {
                 const on = btn.getAttribute('data-account-bucket') === bucket;
                 btn.classList.toggle('is-on', on);
@@ -18018,7 +18098,7 @@ const Admin = {
                 const today = Admin.johannesburgDayOffset(0);
                 let bounds = window.ntAdRange?.adRevenueRangeBounds?.(id, today, Admin._accountFirstDay || '');
                 if (!bounds && id === 'month') bounds = { start: `${today.slice(0, 8)}01`, end: today };
-                if (!bounds && id === 'all') bounds = { start: Admin._accountFirstDay || '2026-01-01', end: today };
+                if (id === 'all') bounds = { start: '2026-11-01', end: today };
                 if (!bounds && id === 'last') {
                     const year = Number(today.slice(0, 4));
                     const month = Number(today.slice(5, 7));
@@ -23827,6 +23907,7 @@ const Admin = {
                 if (Admin.regionFromAlertTarget(target) !== region) return false;
             }
             if (route && target !== route) return false;
+            if (!Admin.alertMatchesSearch(item, document.getElementById('alert-archive-search')?.value)) return false;
             return true;
         });
     },
@@ -23990,9 +24071,14 @@ const Admin = {
     renderScheduledAlertsList: (items) => {
         const listEl = document.getElementById('alert-schedule-list');
         if (!listEl) return;
-        const rows = Array.isArray(items) ? items : [];
-        if (!rows.length) {
+        const cached = Array.isArray(items) ? items : [];
+        const rows = cached.filter((job) => Admin.alertMatchesSearch(job, document.getElementById('alert-schedule-search')?.value));
+        if (!cached.length) {
             listEl.innerHTML = `<div class="text-center py-6 text-xs text-gray-400">No scheduled alerts. On New Alert, pick Later, Weekly, or Monthly.</div>`;
+            return;
+        }
+        if (!rows.length) {
+            listEl.innerHTML = `<div class="text-center py-6 text-xs text-gray-400">No scheduled alerts match that search.</div>`;
             return;
         }
         listEl.innerHTML = rows.map((job) => {
@@ -24004,15 +24090,7 @@ const Admin = {
                     ? 'to end of day'
                     : Admin.formatScheduleDurationLabel(job.notice?.expiresInMs || 2 * 3600 * 1000));
             const paused = job.enabled === false;
-            const plain = (() => {
-                try {
-                    const d = document.createElement('div');
-                    d.innerHTML = String(job.notice?.message || '')
-                        .replace(/<br\s*\/?>/gi, '\n')
-                        .replace(/<\/(p|div|h[1-4]|li)>/gi, '\n');
-                    return (d.textContent || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]{2,}/g, ' ').trim().slice(0, 220) || '(empty)';
-                } catch { return '(empty)'; }
-            })();
+            const plain = Admin.alertListSnippet(job.notice || job).slice(0, 220) || '(empty)';
             const schedImg = (Array.isArray(job.notice?.imageUrls) && job.notice.imageUrls[0])
                 || job.notice?.imageUrl
                 || ((job.notice?.message || '').match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i) || [])[1]
@@ -24637,6 +24715,7 @@ const Admin = {
                         <span class="text-[10px] font-bold text-gray-500 uppercase" id="alert-active-status">Idle</span>
                         <button type="button" id="alert-active-refresh-btn" class="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded px-2 py-1 text-[10px] font-bold focus:outline-none">Refresh</button>
                     </div>
+                    <input type="search" id="alert-active-search" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white outline-none" placeholder="Search title or message" autocomplete="off">
                     <div id="alert-active-list" class="admin-sheet-list"></div>
                 </div>
 
@@ -24650,6 +24729,7 @@ const Admin = {
                         <span class="text-[10px] font-bold text-gray-500 uppercase" id="alert-schedule-status">Idle</span>
                         <button type="button" id="alert-schedule-refresh-btn" class="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded px-2 py-1 text-[10px] font-bold focus:outline-none">Refresh</button>
                     </div>
+                    <input type="search" id="alert-schedule-search" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white outline-none" placeholder="Search title or message" autocomplete="off">
                     <div id="alert-schedule-list" class="admin-sheet-list"></div>
                 </div>
 
@@ -24659,6 +24739,7 @@ const Admin = {
                         <button type="button" id="alert-archive-refresh-btn" class="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-200 rounded px-2 py-1 text-[10px] font-bold transition-colors shadow-sm focus:outline-none">Refresh</button>
                     </div>
                     <p class="text-[10px] text-gray-500 dark:text-gray-400 leading-snug">Cleared &amp; expired service alerts, poll tallies, and Transit Incident Manager archives.</p>
+                    <input type="search" id="alert-archive-search" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white outline-none" placeholder="Search title or message" autocomplete="off">
                     <div class="space-y-2">
                         <button type="button" id="alert-archive-filters-toggle" class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-[10px] font-black uppercase tracking-wider text-gray-500 focus:outline-none">
                             <span>Filters</span>
@@ -24985,6 +25066,13 @@ const Admin = {
         };
         ['alert-arch-filter-scope', 'alert-arch-filter-region', 'alert-arch-filter-route'].forEach((id) => {
             document.getElementById(id)?.addEventListener('change', refilterArchive);
+        });
+        document.getElementById('alert-archive-search')?.addEventListener('input', refilterArchive);
+        document.getElementById('alert-active-search')?.addEventListener('input', () => {
+            Admin.renderActiveAlertsList(Admin._cachedActiveAlerts || []);
+        });
+        document.getElementById('alert-schedule-search')?.addEventListener('input', () => {
+            Admin.renderScheduledAlertsList(Admin._cachedScheduledAlerts || []);
         });
         const archRouteSel = document.getElementById('alert-arch-filter-route');
         if (archRouteSel && typeof ROUTES !== 'undefined') {
@@ -25354,22 +25442,63 @@ const Admin = {
             if (typeof showToast === 'function') showToast('Schedule loaded for edit.', 'success');
         };
 
-        Admin.reviveArchivedAlert = (item) => {
+        Admin.askRevivePostedAt = (item) => new Promise((resolve) => {
+            const modalId = 'admin-revive-date';
+            let modal = document.getElementById(modalId);
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = modalId;
+                modal.className = 'fixed inset-0 bg-black/80 z-[220] hidden flex items-center justify-center p-4 backdrop-blur-sm';
+                document.body.appendChild(modal);
+            }
+            const oldWhen = item?.postedAt || item?.timestamp;
+            const oldLabel = oldWhen && typeof Admin.formatDate === 'function' ? Admin.formatDate(oldWhen) : 'the original date';
+            modal.innerHTML = `
+                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-sm p-5 border border-gray-200 dark:border-gray-700" role="dialog" aria-modal="true" aria-labelledby="admin-revive-date-title">
+                    <h3 id="admin-revive-date-title" class="text-base font-black text-gray-900 dark:text-white">Revive this alert?</h3>
+                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-300 leading-snug">Keep the old posting date so it looks as if it never expired, or use a new date.</p>
+                    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Old date: ${typeof escapeHTML === 'function' ? escapeHTML(String(oldLabel)) : String(oldLabel).replace(/[<>&]/g, '')}</p>
+                    <div class="mt-4 grid grid-cols-1 gap-2">
+                        <button type="button" data-revive-date="old" class="min-h-[2.75rem] rounded-xl bg-emerald-600 text-white text-sm font-bold focus:outline-none">Old posting date</button>
+                        <button type="button" data-revive-date="new" class="min-h-[2.75rem] rounded-xl bg-blue-600 text-white text-sm font-bold focus:outline-none">New posting date</button>
+                        <button type="button" data-revive-date="cancel" class="min-h-[2.75rem] rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white text-sm font-bold focus:outline-none">Cancel</button>
+                    </div>
+                </div>`;
+            const finish = (value) => {
+                modal.classList.add('hidden');
+                modal.onclick = null;
+                resolve(value);
+            };
+            modal.classList.remove('hidden');
+            modal.onclick = (event) => {
+                if (event.target === modal) finish('');
+                const choice = event.target?.closest?.('[data-revive-date]')?.getAttribute('data-revive-date');
+                if (choice === 'old' || choice === 'new') finish(choice);
+                if (choice === 'cancel') finish('');
+            };
+        });
+
+        Admin.reviveArchivedAlert = async (item) => {
             if (!item) return;
             if (item.kind === 'disruption') {
                 if (typeof showToast === 'function') showToast('Use Transit Incident Manager to revive incidents.', 'info');
                 return;
             }
+            const choice = await Admin.askRevivePostedAt(item);
+            if (choice !== 'old' && choice !== 'new') return;
             const target = item.clearedFrom || item.target || 'all';
             const targets = item.targets?.length ? item.targets : [target];
             Admin._alertRepostDraft = true;
+            Admin._revivePostedAt = choice === 'old' ? (Number(item.postedAt || item.timestamp) || null) : null;
             if (alertTarget) {
                 Admin.setSelectedAlertTargets(targets, { fetch: false });
             }
             existingAlertId = null;
             fillAlertComposeFromItem(item, { mode: 'repost' });
             if (sendBtn) sendBtn.textContent = 'Repost Alert';
-            if (typeof showToast === 'function') showToast('Draft ready - review and tap Repost Alert.', 'success');
+            if (typeof showToast === 'function') {
+                showToast(choice === 'old' ? 'Draft ready. It will keep the old posting date.' : 'Draft ready. It will use a new posting date.', 'success');
+            }
         };
 
         /** GSM Review: open Compose with the live notice content (keeps id for update). */
@@ -25381,6 +25510,7 @@ const Admin = {
             try {
                 Admin._skipAlertFetchOnce = true;
                 Admin._alertRepostDraft = false;
+                Admin._revivePostedAt = null;
                 const selected = Array.isArray(targets) && targets.length ? targets : [target];
                 Admin._alertEditTargets = selected.slice();
                 if (typeof Admin.setSelectedAlertTargets === 'function') {
@@ -25853,10 +25983,12 @@ const Admin = {
             });
             if (isUpdate && Admin._reviewPostedAt) {
                 payload.postedAt = Admin._reviewPostedAt;
+            } else if (isRepost && Admin._revivePostedAt) {
+                payload.postedAt = Admin._revivePostedAt;
             } else if (!isUpdate) {
                 payload.postedAt = nowTs;
             }
-            if (isRepost) payload.repostedAt = nowTs;
+            if (isRepost && !Admin._revivePostedAt) payload.repostedAt = nowTs;
             payload.poll = assembleComposePoll({ closesAt: readPollClosesAt(expiresAtVal) });
 
             const publishAssembled = async () => {
@@ -25887,6 +26019,7 @@ const Admin = {
                     existingAlertId = null;
                     Admin._alertEditTargets = null;
                     Admin._alertRepostDraft = false;
+                    Admin._revivePostedAt = null;
                     Admin._pendingReviewItemId = null;
                     Admin._reviewPostedAt = null;
                     const returnToActive = !!Admin._alertEditFromActive && isUpdate;
@@ -26120,10 +26253,15 @@ const Admin = {
     renderActiveAlertsList: (items) => {
         const listEl = document.getElementById('alert-active-list');
         if (!listEl) return;
-        const rows = Admin.groupAlertCopies(Array.isArray(items) ? items : (Admin._cachedActiveAlerts || []));
-        Admin._cachedActiveAlerts = rows;
-        if (!rows.length) {
+        const cached = Admin.groupAlertCopies(Array.isArray(items) ? items : (Admin._cachedActiveAlerts || []));
+        Admin._cachedActiveAlerts = cached;
+        const rows = cached.filter((item) => Admin.alertMatchesSearch(item, document.getElementById('alert-active-search')?.value));
+        if (!cached.length) {
             listEl.innerHTML = `<div class="text-center py-8 text-xs text-gray-400">No active alerts.</div>`;
+            return;
+        }
+        if (!rows.length) {
+            listEl.innerHTML = `<div class="text-center py-8 text-xs text-gray-400">No active alerts match that search.</div>`;
             return;
         }
         listEl.innerHTML = rows.map((item, idx) => {
@@ -26136,13 +26274,7 @@ const Admin = {
             const sevLabel = sev === 'critical' ? 'Critical' : sev === 'warning' ? 'Warning' : 'Info';
             const when = item.postedAt || item.timestamp;
             const whenStr = when ? Admin.formatDate(when) : '-';
-            const plain = (() => {
-                try {
-                    const d = document.createElement('div');
-                    d.innerHTML = item.message || item.text || '';
-                    return (d.textContent || '').trim().slice(0, 140) || '(no message)';
-                } catch { return '(no message)'; }
-            })();
+            const plain = Admin.alertListSnippet(item);
             const poll = item.pollResults;
             const pollHint = poll && poll.total
                 ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300">Poll - ${poll.total} vote${poll.total === 1 ? '' : 's'}</span>`
@@ -26307,13 +26439,7 @@ const Admin = {
             const reason = item.archiveReason || (item.archivedAt ? 'cleared' : 'archived');
             const when = item.archivedAt || item.postedAt;
             const whenStr = when ? Admin.formatDate(when) : '-';
-            const plain = (() => {
-                try {
-                    const d = document.createElement('div');
-                    d.innerHTML = item.message || item.longExplanation || item.buttonText || '';
-                    return (d.textContent || '').trim().slice(0, 140) || '(no message)';
-                } catch { return '(no message)'; }
-            })();
+            const plain = Admin.alertListSnippet(item);
             const poll = item.pollResults;
             const pollHint = poll && poll.total
                 ? `<span class="text-[9px] font-bold text-purple-600 dark:text-purple-400">Poll - ${poll.total} vote${poll.total === 1 ? '' : 's'}</span>`

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.24.7': [
+        'User Accounts and Bans load when the panel opens. Busiest day uses 21 Dec, and the range note uses 21 Dec 2026. All on the accounts graph starts at 01 Nov 2026. A custom search can still start earlier. Opening Accounts reads the same directory Refresh already reads. No timer. Schedule QA menus stay under the field that opened them. Active, Scheduled, and Archived alerts show the title and can be searched by title or message from the list already loaded. Revive asks for the old posting date or a new one. The archive button says Revive. Privacy and Terms Close uses the same Close style as the other sheets. The timetable export toast cycles one, two, then three dots until the image is saved. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.24.6': [
         'The Community For you pill opens its sheet from the pill. The sheet keeps the header X and the bottom Close. No database read. No commuter What\'s New. forceShow stays false.',
     ],

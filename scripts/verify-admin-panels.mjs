@@ -478,6 +478,12 @@ assert(admin.includes('${deltaSpread} min'), 'delta cards show their minute spre
 assert(!admin.includes('id="sched-qa-region"'), 'Schedule QA has no private region selector');
 assert(admin.includes("getElementById('diag-region-select')"), 'Schedule QA uses Target Region (Matrix & Scan)');
 assert(admin.includes('Uses the Target Region (Matrix &amp; Scan) control above.'), 'Schedule QA points at the shared region control');
+assert(admin.includes("Admin.setUtTab('accounts')"), 'opening User Accounts loads the accounts tab');
+assert(admin.includes("start: '2026-11-01'"), 'accounts All starts on 01 Nov 2026');
+assert(admin.includes('_adminDayLabel'), 'accounts dates use day, short month, year');
+assert(admin.includes('alert-archive-search'), 'archived alerts can be searched by text');
+assert(admin.includes('askRevivePostedAt'), 'revive asks for the old posting date or a new one');
+assert(admin.includes("rightBtn.textContent = 'Revive'") || readFileSync(new URL('../src/lib/hub.js', import.meta.url), 'utf8').includes("rightBtn.textContent = 'Revive'"), 'the archive action says Revive');
 
 const qa = readFileSync(new URL('../src/lib/schedule-qa.js', import.meta.url), 'utf8');
 assert(qa.includes('flattenPublicHolidays'), 'QA flattens WC public_holidays before sheetKeys lookup');

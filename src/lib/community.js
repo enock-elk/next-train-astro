@@ -4359,7 +4359,7 @@ function communityMediaParts(post) {
     const laid = renderSharedMediaHtml(String(post?.body || ''), extras, post?.linkPreview);
     let media = laid.media || '';
     if (laid.imageUrls.length && media) {
-        const layout = laid.imageUrls.length === 1 ? ' is-single' : laid.imageUrls.length === 2 ? ' is-pair' : '';
+        const layout = laid.imageUrls.length === 1 ? ' is-single' : laid.imageUrls.length === 2 ? ' is-pair' : laid.imageUrls.length > 2 ? ' is-many' : '';
         media = media.replace(
             /class="[^"]*"(\s+data-alert-media)/,
             `class="community-msg-images${layout}"$1`,

@@ -2745,7 +2745,7 @@ const Admin = {
             if (media && laid.imageUrls.length) {
                 media = media.replace(
                     /class="[^"]*"(\s+data-alert-media)/,
-                    `class="community-msg-images${laid.imageUrls.length === 1 ? ' is-single' : ''}"$1`
+                    `class="community-msg-images${laid.imageUrls.length === 1 ? ' is-single' : laid.imageUrls.length === 2 ? ' is-pair' : laid.imageUrls.length > 2 ? ' is-many' : ''}"$1`
                 );
             }
             return { body: laid.body || '', media, urls: laid.imageUrls, imageCount: laid.imageUrls.length };
@@ -2786,7 +2786,7 @@ const Admin = {
         if (media && images.length) {
             media = media.replace(
                 /class="[^"]*"(\s+data-alert-media)/,
-                `class="community-msg-images${images.length === 1 ? ' is-single' : ''}"$1`
+                `class="community-msg-images${images.length === 1 ? ' is-single' : images.length === 2 ? ' is-pair' : images.length > 2 ? ' is-many' : ''}"$1`
             );
         }
         return { body: hoisted.body || '', media, urls: images, imageCount: images.length };
@@ -2999,6 +2999,116 @@ const Admin = {
         const c = Number(n) || 0;
         if (c <= 0) return '';
         return c > 99 ? '99+' : String(c);
+    },
+
+    panelViewKey: 'nt_admin_panel_view',
+
+    readAdminPanelView: () => {
+        try { return localStorage.getItem(Admin.panelViewKey) === 'grid' ? 'grid' : 'list'; } catch { return 'list'; }
+    },
+
+    panelViewBarHtml: (panel) => `
+        <div class="admin-panel-view-bar admin-panel-keep">
+            <button type="button" class="admin-panel-back hidden" data-admin-panel-back="${panel}">Back</button>
+            <button type="button" class="admin-panel-view-toggle" data-admin-panel-view="${panel}" aria-label="Switch list and grid"></button>
+        </div>`,
+
+    paintAdminPanelViewToggle: (btn, view) => {
+        if (!btn) return;
+        const grid = view === 'grid';
+        btn.setAttribute('aria-pressed', grid ? 'true' : 'false');
+        btn.title = grid ? 'Grid view - tap for list' : 'List view - tap for grid';
+        btn.innerHTML = grid
+            ? `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>`
+            : `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>`;
+    },
+
+    applyAdminPanelView: () => {
+        const view = Admin.readAdminPanelView();
+        ['diag-body', 'maint-body'].forEach((id) => {
+            const body = document.getElementById(id);
+            if (!body) return;
+            if (!body.querySelector('.admin-panel-view-bar')) {
+                body.insertAdjacentHTML('afterbegin', Admin.panelViewBarHtml(id));
+            }
+            body.classList.toggle('is-grid', view === 'grid');
+            if (view !== 'grid') Admin.closeAdminPanelDrill(body);
+            Admin.paintAdminPanelViewToggle(body.querySelector('[data-admin-panel-view]'), view);
+            Admin.bindAdminPanelGrid(body);
+        });
+    },
+
+    closeAdminPanelDrill: (body) => {
+        if (!body) return;
+        body.classList.remove('is-drilled');
+        body.querySelectorAll('.admin-panel-away').forEach((el) => el.classList.remove('admin-panel-away'));
+        body.querySelector('.admin-panel-back')?.classList.add('hidden');
+    },
+
+    bindAdminPanelGrid: (body) => {
+        if (!body || body.dataset.panelViewBound === '1') return;
+        body.dataset.panelViewBound = '1';
+        body.addEventListener('click', (event) => {
+            const toggle = event.target?.closest?.('[data-admin-panel-view]');
+            if (toggle && body.contains(toggle)) {
+                event.preventDefault();
+                event.stopPropagation();
+                const next = Admin.readAdminPanelView() === 'grid' ? 'list' : 'grid';
+                Admin.saveAdminPanelView(next);
+                return;
+            }
+            const back = event.target?.closest?.('[data-admin-panel-back]');
+            if (back && body.contains(back)) {
+                event.preventDefault();
+                event.stopPropagation();
+                Admin.closeAdminPanelDrill(body);
+                return;
+            }
+            if (!body.classList.contains('is-grid') || body.classList.contains('is-drilled')) return;
+            const header = event.target?.closest?.('button');
+            if (!header || !body.contains(header) || header.closest('.admin-panel-view-bar')) return;
+            const section = header.parentElement;
+            if (!section || section.parentElement !== body || section.classList.contains('admin-panel-keep')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            body.classList.add('is-drilled');
+            [...body.children].forEach((child) => {
+                if (child === section || child.classList.contains('admin-panel-keep')) return;
+                child.classList.add('admin-panel-away');
+            });
+            const panelBody = [...section.children].find((child) => child !== header && child.tagName !== 'BUTTON');
+            panelBody?.classList.remove('hidden');
+            section.querySelector('[id$="-chevron"]')?.classList.remove('-rotate-90');
+            body.querySelector('.admin-panel-back')?.classList.remove('hidden');
+        }, true);
+    },
+
+    loadAdminPanelView: async () => {
+        const uid = window.firebaseAuth?.currentUser?.uid;
+        if (uid && window.firebaseDb && window.firebaseDbGet && window.firebaseDbRef) {
+            try {
+                const snap = await window.firebaseDbGet(window.firebaseDbRef(window.firebaseDb, `users/${uid}/prefs/adminPanelView`));
+                const value = typeof snap?.val === 'function' ? snap.val() : snap;
+                if (value === 'grid' || value === 'list') {
+                    try { localStorage.setItem(Admin.panelViewKey, value); } catch { /* the local copy is enough */ }
+                }
+            } catch { /* the last choice on this phone still applies */ }
+        }
+        Admin.applyAdminPanelView();
+    },
+
+    saveAdminPanelView: async (view) => {
+        const next = view === 'grid' ? 'grid' : 'list';
+        try { localStorage.setItem(Admin.panelViewKey, next); } catch { /* the profile write can still land */ }
+        Admin.applyAdminPanelView();
+        const uid = window.firebaseAuth?.currentUser?.uid;
+        if (!uid || !window.firebaseDb || !window.firebaseDbUpdate || !window.firebaseDbRef) return;
+        try {
+            await window.firebaseDbUpdate(
+                window.firebaseDbRef(window.firebaseDb, `users/${uid}/prefs`),
+                { adminPanelView: next, updatedAt: Date.now() },
+            );
+        } catch { /* this phone still keeps the choice */ }
     },
 
     /** Keep the column-cycle button icon in sync with Admin.gridCols. */
@@ -7527,6 +7637,7 @@ const Admin = {
     // --- 1. INITIALIZATION ---
     init: () => {
         Admin.faceDevDates();
+        Admin.loadAdminPanelView();
         // GUARDIAN FIX: Uncouple UI bindings from Firebase to survive offline/cached race conditions
         if (!Admin._coreEventsBound) {
             Admin.setupLoginAccess();
@@ -7668,6 +7779,7 @@ const Admin = {
             window.__ntPaintUnlockLeft?.(0);
 
                 if (Admin.isAllowlistedAdmin(Admin.currentUser) || window.isSimMode) {
+                    if (typeof showToast === 'function') showToast('Opening Dev Hub', 'info', 12000, '', { persist: true, refresh: true, force: true });
                     if (devModal) {
                         // GUARDIAN FIX: Route-aware modal opening prevents router bleed on back-button
                         if (location.hash !== '#dev') history.pushState({ modal: 'dev' }, '', '#dev');
@@ -7677,6 +7789,7 @@ const Admin = {
                         Admin.renderAdminModules();
                         Admin.initAutoSim();
                     }
+                    if (typeof hideToastIfMessage === 'function') hideToastIfMessage('Opening Dev Hub');
                     if (typeof showToast === 'function') showToast("Developer Session Active", "info");
                 } else if (typeof window.ntOpenOperatorSignIn === 'function') {
                     // Five taps only. The bridge checks the signed-in account
@@ -31299,7 +31412,10 @@ const Admin = {
             alertPanel.parentNode.appendChild(diagPanel);
         }
 
-        if (diagPanel.dataset.loaded === "true") return;
+        if (diagPanel.dataset.loaded === "true") {
+            Admin.applyAdminPanelView();
+            return;
+        }
         diagPanel.dataset.loaded = "true";
 
         diagPanel.className = "bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 p-4 mb-4 relative overflow-hidden transition-all duration-300";
@@ -31349,7 +31465,7 @@ const Admin = {
                 </div>
                 
                 <!-- GUARDIAN PHASE 1: Global Target Region (Controls Both Panels) -->
-                <div class="bg-gray-50 dark:bg-gray-900 p-3 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                <div class="admin-panel-keep bg-gray-50 dark:bg-gray-900 p-3 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
                     <label class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Target Region (Matrix & Scan)</label>
                     <select id="diag-region-select" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-blue-500 outline-none shadow-sm">
                         <option value="CURRENT">Active Region Only</option>
@@ -32797,6 +32913,7 @@ const Admin = {
                 resultsDiv.innerHTML = summary + html;
             }, 400);
         };
+        Admin.applyAdminPanelView();
     },
 
     /**
@@ -33681,6 +33798,7 @@ const Admin = {
         }
         if (maintPanel.dataset.loaded === "true") {
             Admin.collapseSystemControlAccordions();
+            Admin.applyAdminPanelView();
             return;
         }
         maintPanel.dataset.loaded = "true";
@@ -35945,6 +36063,7 @@ const Admin = {
                 }
             };
         }
+        Admin.applyAdminPanelView();
     },
 
     // --- 10. OPERATIONS ROADMAP (JIRA BOARD) ---

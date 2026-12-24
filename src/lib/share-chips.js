@@ -124,7 +124,7 @@ function alertShareFromHref(href) {
 }
 
 function alertShareCardHtml(href, parsed) {
-    return `<button type="button" class="nt-alert-share-card" data-alert-share-href="${escapeAttr(href)}" data-alert-share-source="${escapeAttr(parsed.source)}" data-alert-share-id="${escapeAttr(parsed.id)}" data-alert-share-photo="${parsed.photo || 0}"><span class="nt-alert-share-copy"><span class="nt-alert-share-kicker">Notice</span><span class="nt-alert-share-title">Loading this notice</span></span></button>`;
+    return `<button type="button" class="nt-alert-share-card" data-alert-share-href="${escapeAttr(href)}" data-alert-share-source="${escapeAttr(parsed.source)}" data-alert-share-id="${escapeAttr(parsed.id)}" data-alert-share-photo="${parsed.photo || 0}"><span class="nt-alert-share-copy"><span class="nt-alert-share-title">Loading this notice</span></span></button>`;
 }
 
 function ourShareHost(hostname) {
@@ -351,35 +351,65 @@ export function alertShareImageUrl(images, photo) {
     return (/^https:\/\//i.test(raw) || raw.startsWith('/')) ? raw : '';
 }
 
+function shareNoticeHeading(notice) {
+    const rawTitle = String(notice?.title || '').trim();
+    const plain = noticeQuotePlain(notice);
+    const lines = plain.split('\n').map((row) => row.trim()).filter(Boolean);
+    const generic = !rawTitle || /^notice$/i.test(rawTitle);
+    if (!generic) {
+        const body = lines.filter((line) => line !== rawTitle).slice(0, 3).join('\n');
+        return { kicker: 'Notice', title: rawTitle, body };
+    }
+    const useful = lines.find((line) => !/^notice$/i.test(line)) || '';
+    if (useful) {
+        const body = lines.filter((line) => line !== useful && !/^notice$/i.test(line)).slice(0, 3).join('\n');
+        return { kicker: 'Notice', title: useful, body };
+    }
+    return { kicker: '', title: 'Notice', body: '' };
+}
+
+function alertSharePictureUrls(images, photo) {
+    const list = (Array.isArray(images) ? images : [])
+        .map((url) => String(url || '').trim())
+        .filter((url) => url && !/\.pdf(?:$|\?)/i.test(url) && (/^https:\/\//i.test(url) || url.startsWith('/')));
+    const index = alertPhotoIndex(photo);
+    if (index && list[index - 1]) return [list[index - 1]];
+    return list.slice(0, 4);
+}
+
+function alertSharePictureHtml(urls) {
+    if (!urls.length) return '';
+    const layout = urls.length === 1 ? ' is-single' : urls.length === 2 ? ' is-pair' : ' is-many';
+    return `<span class="nt-alert-share-images${layout}">${urls.map((url) => `<img alt="" src="${escapeAttr(url)}" referrerpolicy="no-referrer">`).join('')}</span>`;
+}
+
 function paintAlertShareCard(el, loaded) {
-    const titleOf = (notice) => {
-        const plain = noticeQuotePlain(notice);
-        const line = plain.split('\n').map((row) => row.trim()).filter(Boolean);
-        return { title: line[0] || 'Notice', body: line.slice(1, 4).join('\n') };
-    };
     if (!loaded?.notice) {
         el.classList.add('is-ended');
-        el.innerHTML = `<span class="nt-alert-share-copy"><span class="nt-alert-share-kicker">Notice</span><span class="nt-alert-share-title">This notice is no longer available</span></span>`;
+        el.innerHTML = `<span class="nt-alert-share-copy"><span class="nt-alert-share-title">This notice is no longer available</span></span>`;
         return;
     }
-    const { title, body } = titleOf(loaded.notice);
+    const { kicker, title, body } = shareNoticeHeading(loaded.notice);
     const images = Array.isArray(loaded.notice.imageUrls) && loaded.notice.imageUrls.length
         ? loaded.notice.imageUrls
         : (loaded.notice.imageUrl ? [loaded.notice.imageUrl] : []);
-    const imageRaw = alertShareImageUrl(images, el.getAttribute('data-alert-share-photo'));
-    const image = /\.pdf(?:$|\?)/i.test(imageRaw) ? '' : imageRaw;
+    const pictures = alertSharePictureUrls(images, el.getAttribute('data-alert-share-photo'));
     const ended = !!loaded.ended;
-    const file = image || !ended ? '' : storedNoticeFile(loaded.notice);
+    const file = pictures.length || !ended ? '' : storedNoticeFile(loaded.notice);
     el.classList.toggle('is-ended', ended);
     el.classList.toggle('is-live', !ended);
     el.dataset.alertShareLive = ended ? '0' : '1';
     if (file) el.setAttribute('data-alert-share-file', file);
     else el.removeAttribute('data-alert-share-file');
-    const picture = image
-        ? `<img alt="" src="${escapeAttr(image)}" referrerpolicy="no-referrer">`
-        : '';
+    const picture = alertSharePictureHtml(pictures);
     const fileLine = file ? `<span class="nt-alert-share-body">Open the attached file</span>` : '';
-    el.innerHTML = `${picture}<span class="nt-alert-share-copy"><span class="nt-alert-share-kicker${ended ? ' is-expired' : ''}">${ended ? 'This alert has expired' : 'Notice'}</span><span class="nt-alert-share-title">${escapeAttr(title)}</span>${body ? `<span class="nt-alert-share-body">${escapeAttr(body)}</span>` : ''}${fileLine}</span>`;
+    const genericPicture = !ended && pictures.length > 0 && /^notice$/i.test(title) && !body;
+    const kickerHtml = ended
+        ? `<span class="nt-alert-share-kicker is-expired">This alert has expired</span>`
+        : ((kicker || genericPicture) ? `<span class="nt-alert-share-kicker">${escapeAttr(kicker || 'Notice')}</span>` : '');
+    const titleHtml = genericPicture ? '' : `<span class="nt-alert-share-title">${escapeAttr(title)}</span>`;
+    const copyHtml = `${kickerHtml}${titleHtml}${body ? `<span class="nt-alert-share-body">${escapeAttr(body)}</span>` : ''}${fileLine}`;
+    el.innerHTML = `${picture}${copyHtml ? `<span class="nt-alert-share-copy">${copyHtml}</span>` : ''}`;
 }
 
 export function hydrateAlertShareCards(root) {

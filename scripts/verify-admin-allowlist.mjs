@@ -84,6 +84,8 @@ ok(bridge.includes('nt-confirm-card'), 'authenticator sheets use the confirm car
     ok(factor.includes('48 * 60 * 60 * 1000'), 'a passed authenticator code trusts the device for 48 hours');
 }
 ok(bridge.includes('status.data.until') && bridge.includes('operatorDeviceId'), 'Dev Hub asks for the authenticator only when this device is not still trusted');
+ok(bridge.includes('Checking operator sign-in') && bridge.includes('Opening Dev Hub') && bridge.includes('Authenticating the code'), 'five taps show the current operator step');
+ok(bridge.includes('data-2fa="paste"') && bridge.includes('pasteOperatorCode'), 'the authenticator field can paste a code');
 ok(bridge.includes('async function unlockDevHubFromFiveTap'), 'five taps can reuse a signed-in operator session');
 ok(bridge.includes('Five taps on the About page, and nothing else'), 'Dev Hub does not open without the five taps');
 ok(bridge.includes("getElementById('about-story-mark')") && !bridge.includes("getElementById('app-title')"), 'the five taps sit on the About portrait');

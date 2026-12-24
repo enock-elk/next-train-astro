@@ -1,5 +1,13 @@
 # Changelog
 
+## V11_12.25.4
+
+- Five taps show the current operator step until Dev Hub or the authenticator sheet opens.
+- The authenticator field has a paste button.
+- System Diagnostics and System Controls can switch between list and grid. The choice is saved on the operator profile.
+- A no-service note names the line and today.
+- A shared notice card uses one heading, and its pictures fill the frame.
+
 ## V11_12.25.3
 
 - A passed authenticator code trusts that device for 48 hours.

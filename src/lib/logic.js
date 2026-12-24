@@ -145,27 +145,15 @@ function lineServiceName(routeId) {
     return raw.replace(/\s*<->\s*/g, ' to ').replace(/\s*↔\s*/g, ' to ').trim();
 }
 
-function saturdayClosedBody(routeId, publicHoliday, holidayName) {
-    const dayWord = String(holidayName || '').trim() || 'public holiday';
-    if (routeId === 'ec-berlin') {
-        return publicHoliday
-            ? `Metrorail Eastern Cape does not have ${dayWord} train service on the East London to Berlin line.`
-            : 'Metrorail Eastern Cape does not have Saturday train service on the East London to Berlin line.';
-    }
-    if (routeId === 'herc-koed') {
-        return publicHoliday
-            ? `Metrorail Gauteng does not have ${dayWord} train service on the Hercules to Koedoespoort line.`
-            : 'Metrorail Gauteng does not have Saturday train service on the Hercules to Koedoespoort line.';
-    }
+function noServiceBody(routeId, holidayName) {
     const name = lineServiceName(routeId);
-    if (publicHoliday) {
-        return name
-            ? `${name} does not have ${dayWord} train service.`
-            : `This line does not have ${dayWord} train service.`;
-    }
-    return name
-        ? `${name} does not have a regular Saturday service.`
-        : 'This line does not have a regular Saturday service.';
+    const line = name ? `${name} has no service today.` : 'This line has no service today.';
+    const holiday = String(holidayName || '').trim();
+    return holiday ? `${holiday}. ${line}` : line;
+}
+
+function saturdayClosedBody(routeId, _publicHoliday, holidayName) {
+    return noServiceBody(routeId, holidayName);
 }
 
 /** Copy for the day-line button. An applied admin force uses that message. */
@@ -193,13 +181,7 @@ export function describeHeaderDayNote({
     }
     const holiday = String(holidayName || '').trim();
     if (dayType === 'sunday') {
-        const regionName = REGIONS[region]?.name || '';
-        const line = lineServiceName(routeId);
-        const who = regionName ? `Metrorail ${regionName}` : 'Metrorail';
-        const body = line
-            ? `${who} does not run regular Sunday trains on the ${line} line.`
-            : `${who} does not run regular Sunday trains on this line.`;
-        return { title: 'No service', body: holiday ? `${holiday}. ${body}` : body };
+        return { title: 'No service', body: noServiceBody(routeId, holiday) };
     }
     const publicHoliday = holidayType === 'public_holiday' || holidayType === 'saturday' || dayType === 'public_holiday';
     if (satClosed) {

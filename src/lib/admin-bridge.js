@@ -12,7 +12,7 @@
  * provider, so this client gate is a courtesy, not the lock.
  */
 import { isAdminEmail } from './config.js';
-import { showToast, openSmoothModal, closeSmoothModal } from './ui.js';
+import { showToast, hideToastIfMessage, openSmoothModal, closeSmoothModal } from './ui.js';
 import { bootFirebase } from './firebase-boot.js';
 import { applyAdminAuthedChrome } from './admin-chrome.js';
 import { noteGoogleAccountChooserNeeded, preloadGoogleIdentity, startGoogleSignIn } from './google-sign-in.js';
@@ -192,6 +192,38 @@ function askOperatorSetup(started) {
     });
 }
 
+const OPERATOR_WAIT_LINES = [
+    'Checking operator sign-in',
+    'Checking authenticator',
+    'Authenticating the code',
+    'Opening Dev Hub',
+];
+
+function paintOperatorWait(message) {
+    showToast(message, 'info', 12000, '', { persist: true, refresh: true, force: true });
+}
+
+function clearOperatorWait() {
+    OPERATOR_WAIT_LINES.forEach((line) => hideToastIfMessage(line));
+}
+
+async function pasteOperatorCode() {
+    const input = document.getElementById('operator-2fa-code');
+    if (!input) return;
+    try {
+        const raw = String(await navigator.clipboard?.readText?.() || '');
+        const digits = raw.replace(/\D/g, '').slice(0, 6);
+        if (!digits) {
+            showToast('No code on the clipboard.', 'info');
+            return;
+        }
+        input.value = digits;
+        input.focus();
+    } catch {
+        showToast('Allow paste, or type the code.', 'info');
+    }
+}
+
 function askOperatorCode(message) {
     return new Promise((resolve) => {
         const sheet = operatorSheetHost();
@@ -204,7 +236,12 @@ function askOperatorCode(message) {
                     <h3 class="nt-type-title mb-2">Enter authenticator code</h3>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">${escapeOperatorHtml(message)}</p>
                 </div>
-                <input id="operator-2fa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" class="mb-4 h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-center text-sm tracking-[0.3em] text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-white" placeholder="6-digit code">
+                <div class="relative mb-4">
+                    <input id="operator-2fa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" class="h-11 w-full rounded-xl border border-gray-200 bg-white px-11 text-center text-sm tracking-[0.3em] text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-white" placeholder="6-digit code">
+                    <button type="button" data-2fa="paste" class="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-gray-500 focus:outline-none dark:text-gray-300" aria-label="Paste code">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                    </button>
+                </div>
                 <div class="flex gap-3">
                     <button type="button" data-2fa="cancel" class="flex-1 nt-btn-neutral focus:outline-none">Cancel</button>
                     <button type="button" data-2fa="go" class="flex-1 nt-btn-primary focus:outline-none">Verify</button>
@@ -219,6 +256,11 @@ function askOperatorCode(message) {
         };
         sheet.onclick = (event) => {
             const action = event.target?.closest?.('[data-2fa]')?.getAttribute('data-2fa');
+            if (action === 'paste') {
+                event.preventDefault();
+                pasteOperatorCode();
+                return;
+            }
             if (action === 'cancel' || event.target === sheet) finish('');
             if (action === 'go') finish(document.getElementById('operator-2fa-code')?.value || '');
         };
@@ -269,6 +311,7 @@ async function startOperatorEnroll(user, fresh = false) {
 }
 
 async function ensureOperatorSecondFactor(user) {
+    paintOperatorWait('Checking authenticator');
     const device = operatorDeviceId();
     const status = await operatorWorker(user, `/operator/2fa?device=${encodeURIComponent(device)}`);
     if (!status.res.ok) throw new Error(status.data.error || 'Could not check the authenticator.');
@@ -279,13 +322,16 @@ async function ensureOperatorSecondFactor(user) {
     }
     let recovery = [];
     if (!status.data.enrolled) {
+        clearOperatorWait();
         const started = await startOperatorEnroll(user);
         recovery = Array.isArray(started.recovery) ? started.recovery : [];
         const action = await askOperatorSetup(started);
         if (!action) return false;
     }
+    clearOperatorWait();
     const code = await askOperatorCode('Enter the 6-digit code from your authenticator app.');
     if (!code) return false;
+    paintOperatorWait('Authenticating the code');
     const verified = await operatorWorker(user, '/operator/2fa/verify', { code, device });
     if (!verified.res.ok) throw new Error(verified.data.error || 'That code did not match.');
     rememberOperatorFactor(verified.data.until);
@@ -396,13 +442,16 @@ export function openDevHubUi() {
 }
 
 async function openAdminEntryAfterAuth() {
+    paintOperatorWait('Opening Dev Hub');
     const admin = await ensureAdminLoaded();
     if (!admin) {
+        clearOperatorWait();
         showToast('Admin tools unavailable', 'error', 2500);
         return false;
     }
     applyAdminAuthedChrome(true);
     openDevHubUi();
+    clearOperatorWait();
     showToast('Developer Session Active', 'info');
     return true;
 }
@@ -413,10 +462,18 @@ let _operatorEntry = null;
 async function dismissOperatorSheetAndOpenHub(user) {
     if (_operatorEntry) return _operatorEntry;
     const run = (async () => {
-        if (!(await isGoogleOperatorSession(user))) return false;
+        paintOperatorWait('Checking operator sign-in');
+        if (!(await isGoogleOperatorSession(user))) {
+            clearOperatorWait();
+            return false;
+        }
         try {
-            if (!(await ensureOperatorSecondFactor(user))) return 'cancelled';
+            if (!(await ensureOperatorSecondFactor(user))) {
+                clearOperatorWait();
+                return 'cancelled';
+            }
         } catch (error) {
+            clearOperatorWait();
             showToast(error?.message || 'The authenticator check did not finish.', 'error');
             return 'authenticator';
         }
@@ -424,7 +481,10 @@ async function dismissOperatorSheetAndOpenHub(user) {
             const status = await operatorWorker(user, '/operator/2fa').catch(() => null);
             if (status?.data?.until) rememberOperatorFactor(status.data.until);
         }
-        if (!(await isVerifiedOperatorSession(user))) return false;
+        if (!(await isVerifiedOperatorSession(user))) {
+            clearOperatorWait();
+            return false;
+        }
         const sheet = document.getElementById('login-modal');
         if (sheet && !sheet.classList.contains('hidden')) closeSmoothModal('login-modal', true);
         window.__ntOperatorVerifiedUid = user.uid;
@@ -464,12 +524,14 @@ async function unlockDevHubFromFiveTap() {
     if (_fiveTapUnlockInFlight) return;
     _fiveTapUnlockInFlight = true;
     try {
+        paintOperatorWait('Checking operator sign-in');
         stampAdminChrome();
         await bootFirebase();
         watchOperatorSession();
         const user = window.firebaseAuth?.currentUser;
         const opened = await dismissOperatorSheetAndOpenHub(user);
         if (opened === true) return;
+        clearOperatorWait();
         if (opened === 'cancelled' || opened === 'authenticator') {
             bindBridgeLoginControls();
             openLoginModal();

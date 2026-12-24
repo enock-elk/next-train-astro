@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.4': [
+        'Five taps show Checking operator sign-in, Checking authenticator, Authenticating the code, or Opening Dev Hub until the next sheet is ready. The authenticator field has a paste button. System Diagnostics and System Controls can switch between the list and a tile grid. That choice is saved on the operator profile. Opening Dev Hub reads that one preference. Changing it writes once. A commuter phone does not. The no-service note names the line and today, and does not name Sunday or Saturday. A shared notice card uses one heading, and its pictures fill the frame. No commuter What\'s New for the operator tools. forceShow stays false.',
+    ],
     'V11_12.25.3': [
         'After a passed authenticator code, that device is trusted for 48 hours. Opening Dev Hub again on the same device does not ask for the code during that time. A different device still asks. Deploy nexttrain-community. No commuter What\'s New. forceShow stays false.',
     ],

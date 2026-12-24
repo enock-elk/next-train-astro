@@ -1786,7 +1786,7 @@ function inboxMediaFromHtml(html, extraUrls = [], linkPreview = null) {
     if (media && laid.imageUrls.length) {
         media = media.replace(
             /class="[^"]*"(\s+data-alert-media)/,
-            `class="community-msg-images${laid.imageUrls.length === 1 ? ' is-single' : ''}"$1`,
+            `class="community-msg-images${laid.imageUrls.length === 1 ? ' is-single' : laid.imageUrls.length === 2 ? ' is-pair' : laid.imageUrls.length > 2 ? ' is-many' : ''}"$1`,
         );
     }
     return { body: laid.body || '', media, imageCount: laid.imageUrls.length };
@@ -2084,7 +2084,7 @@ function renderMessagesThread(list) {
         const media = `${laid.media
             ? laid.media.replace(
                 /class="[^"]*"(\s+data-alert-media)/,
-                `class="community-msg-images${imageCount === 1 ? ' is-single' : ''}"$1`,
+                `class="community-msg-images${imageCount === 1 ? ' is-single' : imageCount === 2 ? ' is-pair' : imageCount > 2 ? ' is-many' : ''}"$1`,
             )
             : ''}${m.suppressLinkPreview ? '' : storedLinkPreviewMarkup(m.linkPreview)}`;
         const clock = inboxClock(m.timestamp);

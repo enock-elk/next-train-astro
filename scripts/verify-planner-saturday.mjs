@@ -126,22 +126,19 @@ const logic = readFileSync(join(ROOT, 'src/lib/logic.js'), 'utf8');
 if (!logic.includes('paintHeaderDayLabel') || !logic.includes('currentRouteSaturdayClosed')) {
     fail('header must show No Service when both Saturday directions are empty');
 }
-if (!logic.includes('does not run regular Sunday trains on the ${line} line.')) {
-    fail('Sunday note must name the region and the line');
+if (!logic.includes('has no service today.')) {
+    fail('no-service note must say the line has no service today');
 }
-if (!logic.includes('Metrorail ${regionName}')) {
-    fail('Sunday note must name the Metrorail region');
+if (logic.includes('does not run regular Sunday trains') || logic.includes('regular Saturday service')) {
+    fail('no-service note must not name Sunday or Saturday');
 }
 const presence = readFileSync(join(ROOT, 'src/lib/community-presence.js'), 'utf8');
 if (presence.includes('not a contact list')) fail('Who’s here must not say it is not a contact list');
 if (!presence.includes('It’s a live room count, so you can tell when the line is quiet or active.')) {
     fail('Who’s here keeps the live room count sentence');
 }
-if (!logic.includes('Metrorail Gauteng does not have Saturday train service on the Hercules to Koedoespoort line.')) {
-    fail('Hercules Saturday note must name that line');
-}
-if (!logic.includes('Metrorail Eastern Cape does not have Saturday train service on the East London to Berlin line.')) {
-    fail('East London Saturday note must name that line');
+if (!logic.includes("replace(/\\s*<->\\s*/g, ' to ')") || !logic.includes('lineServiceName(routeId)')) {
+    fail('no-service note still names the line');
 }
 if (!logic.includes('This public holiday uses the Saturday timetable.')) {
     fail('public holiday note must name the Saturday timetable outside the Western Cape');

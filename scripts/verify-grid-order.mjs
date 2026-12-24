@@ -115,11 +115,11 @@ assert(admin.includes('sched-override-dates'), 'Force schedule type supports mul
 assert(admin.includes('sched-override-date-add'), 'Force schedule type can append calendar dates');
 assert(
   admin.includes('id="grid-order-header-btn" class="w-full text-left text-xs font-bold text-gray-400 uppercase tracking-wider'),
-  'Grid Column Order tile title must use the same muted uppercase as other Dev Hub home tiles'
+  'Grid Order tile title must use the same muted uppercase as other Dev Hub home tiles'
 );
 assert(
   !/grid-order-header-btn"[^>]*>[\s\S]{0,220}text-gray-900/.test(admin),
-  'Grid Column Order tile title must not use dark black text-gray-900'
+  'Grid Order tile title must not use dark black text-gray-900'
 );
 
 const renderer = read('src/lib/renderer.js');

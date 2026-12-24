@@ -8669,7 +8669,7 @@ const Admin = {
             <button id="action-header-btn" type="button" class="w-full text-left text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center justify-center focus:outline-none relative">
                 <span class="flex flex-col items-center">
                     ${Admin.tileIcon('activity', 'text-blue-600 dark:text-blue-400')}
-                    <span class="text-blue-600 dark:text-blue-400">State Monitor (${total})</span>
+                    <span class="text-blue-600 dark:text-blue-400">State Monitor</span>
                 </span>
                 <span class="admin-unread-badge ${total ? '' : 'hidden'}" aria-label="Active items">${total || ''}</span>
                 <svg id="action-chevron" class="w-4 h-4 transform transition-transform -rotate-90 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -17127,7 +17127,7 @@ const Admin = {
             body: 'Station SEO reviews land here as pending. Approve to publish on the station page, or reject to keep them private. Contact stays operator-only.',
         },
         'user-trust': {
-            title: 'User accounts and bans',
+            title: 'Accounts and bans',
             body: 'Accounts, bans, lookup, and deletion requests are in this panel.',
         },
         'account-deletions': {
@@ -17391,7 +17391,7 @@ const Admin = {
             <div id="ut-header-btn" class="w-full text-left text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center justify-center focus:outline-none relative cursor-pointer">
                 <span class="flex flex-col items-center">
                     ${Admin.tileIcon('user', 'text-indigo-500 dark:text-indigo-400')}
-                    <span>User Accounts &amp; Bans</span>
+                    <span>Accounts &amp; Bans</span>
                 </span>
                 <span id="ut-unread-badge" class="admin-unread-badge hidden" aria-label="Pending deletion requests"></span>
                 <svg id="ut-chevron" class="absolute right-3 w-4 h-4 transform transition-transform -rotate-90 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -24738,7 +24738,7 @@ const Admin = {
                         <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider pl-1 shrink-0" id="alert-archive-status">Idle</span>
                         <button type="button" id="alert-archive-refresh-btn" class="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-200 rounded px-2 py-1 text-[10px] font-bold transition-colors shadow-sm focus:outline-none">Refresh</button>
                     </div>
-                    <p class="text-[10px] text-gray-500 dark:text-gray-400 leading-snug">Cleared &amp; expired service alerts, poll tallies, and Transit Incident Manager archives.</p>
+                    <p class="text-[10px] text-gray-500 dark:text-gray-400 leading-snug">Cleared &amp; expired service alerts, poll tallies, and Incident Manager archives.</p>
                     <input type="search" id="alert-archive-search" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white outline-none" placeholder="Search title or message" autocomplete="off">
                     <div class="space-y-2">
                         <button type="button" id="alert-archive-filters-toggle" class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-[10px] font-black uppercase tracking-wider text-gray-500 focus:outline-none">
@@ -25481,7 +25481,7 @@ const Admin = {
         Admin.reviveArchivedAlert = async (item) => {
             if (!item) return;
             if (item.kind === 'disruption') {
-                if (typeof showToast === 'function') showToast('Use Transit Incident Manager to revive incidents.', 'info');
+                if (typeof showToast === 'function') showToast('Use Incident Manager to revive incidents.', 'info');
                 return;
             }
             const choice = await Admin.askRevivePostedAt(item);
@@ -26765,7 +26765,7 @@ const Admin = {
                 if (rId && item.id && typeof Admin.reviveDisruption === 'function') {
                     Admin.reviveDisruption(rId, item.id);
                 } else if (typeof showToast === 'function') {
-                    showToast('Use Transit Incident Manager to revive incidents.', 'info');
+                    showToast('Use Incident Manager to revive incidents.', 'info');
                 }
             });
         }
@@ -26797,7 +26797,7 @@ const Admin = {
             <button id="disr-header-btn" class="w-full text-left text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center justify-center focus:outline-none relative">
                 <span class="flex flex-col items-center">
                     ${Admin.tileIcon('construction', 'text-orange-600 dark:text-orange-400')}
-                    <span>Transit Incident Manager</span>
+                    <span>Incident Manager</span>
                 </span>
                 <svg id="disr-chevron" class="w-4 h-4 transform transition-transform -rotate-90 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>
@@ -27488,7 +27488,7 @@ const Admin = {
             <button id="grid-order-header-btn" class="w-full text-left text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center justify-center focus:outline-none relative">
                 <span class="flex flex-col items-center">
                     ${Admin.tileIcon('columns', 'text-indigo-600 dark:text-indigo-400')}
-                    <span>Grid Column Order</span>
+                    <span>Grid Order</span>
                 </span>
                 <svg id="grid-order-chevron" class="w-4 h-4 transform transition-transform -rotate-90 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>
@@ -29274,7 +29274,7 @@ const Admin = {
             <button id="event-header-btn" class="w-full text-left text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center justify-center focus:outline-none relative">
                 <span class="flex flex-col items-center">
                     ${Admin.tileIcon('star', 'text-amber-500 dark:text-amber-400')}
-                    <span>Special Event Route</span>
+                    <span>Special Events</span>
                 </span>
                 <svg id="event-chevron" class="w-4 h-4 transform transition-transform -rotate-90 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>
@@ -29355,7 +29355,7 @@ const Admin = {
             on.forEach((name) => (sheets ? sheetsBtn : eventBtn)?.classList.add(name));
             off.forEach((name) => (sheets ? eventBtn : sheetsBtn)?.classList.add(name));
             if (header.style.display === 'none' && typeof Admin.paintDrillTitle === 'function') {
-                Admin.paintDrillTitle(sheets ? 'Route sheets' : 'Special Event Route');
+                Admin.paintDrillTitle(sheets ? 'Route sheets' : 'Special Events');
             }
             if (sheets && typeof Admin.loadRouteSheets === 'function') Admin.loadRouteSheets();
         };
@@ -31114,7 +31114,7 @@ const Admin = {
             <button id="diag-header-btn" class="w-full text-left text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center justify-center focus:outline-none relative">
                 <span class="flex flex-col items-center">
                     ${Admin.tileIcon('activity', 'text-teal-500 dark:text-teal-400')}
-                    <span>System Health Diagnostics</span>
+                    <span>System Diagnostics</span>
                 </span>
                 <svg id="diag-chevron" class="w-4 h-4 transform transition-transform -rotate-90 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>

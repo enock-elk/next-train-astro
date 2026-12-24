@@ -32,7 +32,7 @@ Typical daily path:
 1. **State Monitor** — what is live right now  
 2. **Service Alerts** — post / review notices  
 3. **Commuter Feedback** — reply  
-4. **User Accounts & Bans** — lookup / shadow ban  
+4. **Accounts & Bans** — lookup / shadow ban  
 5. **Planner Telemetry** — fails, fare votes, ticket photos  
 6. **System Health** — Build notes for the version chip you see in feedback/crashes  
 7. **System Controls** — deploy / purge / nuke only when shipping
@@ -70,9 +70,9 @@ From Service Alerts hub → **Notifications**: audience (Everyone / region / pin
 
 ---
 
-## 4. User Accounts & Bans
+## 4. Accounts & Bans
 
-**Tile:** User Accounts & Bans
+**Tile:** Accounts & Bans
 
 **Tabs:** Active bans | Lookup
 
@@ -155,17 +155,17 @@ Aggregated routing fails. Expand contributors (full user ids + app version). Dev
 | Tile | Use |
 |------|-----|
 | **Schedule Exceptions** | Load trains; **Ban Train** / **Mark Special**; **Apply Exceptions**. Specials stay on boards/planner; bans hide service. `DEFAULT_EXCLUSIONS` in client stays `{}` — corridor bans live in RTDB `exclusions/`. |
-| **Transit Incident Manager** | CRITICAL/WARNING; stations; badge + notice; days; map; **Deploy Incident** / **Resolve** → `disruptions` |
-| **Special Event Route** | Temporary event corridor → `config/special_event` |
+| **Incident Manager** | CRITICAL/WARNING; stations; badge + notice; days; map; **Deploy Incident** / **Resolve** → `disruptions` |
+| **Special Events** | Temporary event corridor → `config/special_event` |
 | **Route sheets** | Per route, not the whole region. Sunday uses a `_Sun` tab. Special uses a `_Special` tab. Tick the routes and the dates. Empty Special dates stay on until you untick. A ticked route with no times in the tab keeps its normal sheet. → `config/route_sheets` |
 | **Holiday Notices** | Pending / Approved regional holiday day-type sheets, and Force schedule type |
 | **System Controls → Maintenance Mode** | Scoped banners; master pause |
 
 ---
 
-## 9. System Health Diagnostics
+## 9. System Diagnostics
 
-**Tile:** System Health Diagnostics
+**Tile:** System Diagnostics
 
 - **Build notes** — operator changelog keyed by `APP_VERSION` (`src/lib/admin-changelog.js`). Distinct from public What’s New.
 - Cache Propagation Matrix → **Probe Edge Caches**
@@ -214,7 +214,7 @@ Version bumps must sync `APP_VERSION`, `package.json`, `public/app-version.json`
 | **Delay Reports** | Rider delay reports; mark closed |
 | **Live sharing** | Active GPS shares by region; **Stop share** |
 | **Community Monitor** | Moderate route feeds; Approve held posts; Hide/Delete; Shadow ban |
-| **Grid Column Order** | Drag train columns; **Save order** / **Reset to fallback** → `config/grid_order` |
+| **Grid Order** | Drag train columns; **Save order** / **Reset to fallback** → `config/grid_order` |
 | **Operations Roadmap** | Kanban; **New Ticket**; link back to feedback/crash/telemetry |
 
 ---

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.24.9': [
+        'State Monitor keeps the red count on the card and drops the number from the title. Dev Hub tiles now read Accounts and Bans, Incident Manager, Grid Order, System Diagnostics, and Special Events. No database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.24.8': [
         'Holiday Notices can set a region period and a route period. The route period wins. The app then uses the scaled, Saturday, Sunday, public-holiday, or weekday sheet for that window. An empty sheet keeps the usual day. The phone still reads holiday approvals, config/festive, and config/route_sheets on the existing open and visibility checks. Account delete removes the live profile from the active list and keeps the deletion row. A confirmation email sends only when the mail key is set. Operators sign in with Google, then an authenticator code, before Dev Hub opens. Deploy firebase-database.rules.json, nexttrain-community, nexttrain-reply, and nexttrain-telemetry. No commuter What\'s New. forceShow stays false.',
     ],

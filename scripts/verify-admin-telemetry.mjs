@@ -273,6 +273,7 @@ ok(adminJs.includes('100dvh') && adminJs.includes('landscape:'), 'analytics dril
 }
 ok(adminJs.includes('data-gsm-tab'), 'State Monitor has feature tabs');
 ok(adminJs.includes('State Monitor'), 'State Monitor title is State Monitor');
+ok(!adminJs.includes('State Monitor (${total})'), 'State Monitor title leaves the count on the red badge');
 ok(adminJs.includes('gsm-sort'), 'State Monitor has a sort control');
 ok(adminJs.includes("id: 'grid'") && adminJs.includes("id: 'exclusions'"), 'GSM tabs include grid notices and exclusions');
 ok(adminJs.includes("maintModeBody?.classList.add('hidden')"), 'maintenance accordion is forced closed');
@@ -299,7 +300,16 @@ ok(!adminJs.includes('· A-B '), 'Fares list does not show straight-line A-B');
 ok(adminJs.includes('Saved corrections'), 'Fares tab keeps a saved corrections section');
 ok(adminJs.includes('>Refuted ('), 'Fares tab has a refuted accordion');
 ok(adminJs.includes("row.review !== 'refuted'"), 'refuted fare votes stay out of the accuracy percentage');
-ok(adminJs.includes('User Accounts &amp; Bans'), 'the accounts panel is titled User Accounts & Bans');
+ok(adminJs.includes('Accounts &amp; Bans'), 'the accounts panel is titled Accounts & Bans');
+ok(!adminJs.includes('User Accounts &amp; Bans'), 'the accounts panel no longer uses the longer User Accounts title');
+ok(adminJs.includes('<span>Incident Manager</span>'), 'the incidents panel is titled Incident Manager');
+ok(!adminJs.includes('<span>Transit Incident Manager</span>'), 'the incidents panel no longer uses the longer Transit title');
+ok(adminJs.includes('<span>Grid Order</span>'), 'the grid panel is titled Grid Order');
+ok(!adminJs.includes('<span>Grid Column Order</span>'), 'the grid panel no longer uses the longer Grid Column Order title');
+ok(adminJs.includes('<span>System Diagnostics</span>'), 'the diagnostics panel is titled System Diagnostics');
+ok(!adminJs.includes('<span>System Health Diagnostics</span>'), 'the diagnostics panel no longer uses the longer System Health title');
+ok(adminJs.includes('<span>Special Events</span>'), 'the special event panel is titled Special Events');
+ok(!adminJs.includes('<span>Special Event Route</span>'), 'the special event panel no longer uses the longer Special Event Route title');
 ok(adminJs.indexOf('id="ut-tab-accounts"') < adminJs.indexOf('id="ut-tab-lookup"') && adminJs.indexOf('id="ut-tab-lookup"') < adminJs.indexOf('id="ut-tab-bans"') && adminJs.indexOf('id="ut-tab-bans"') < adminJs.indexOf('id="ut-tab-deletions"'), 'account tabs run Account, Lookup, Bans, Deletions');
 ok(adminJs.indexOf('id="ut-pane-bans"') < adminJs.indexOf('id="shadow-ban-default-body"') && adminJs.indexOf('id="shadow-ban-default-body"') < adminJs.indexOf('id="ut-pane-deletions"'), 'default ban mode sits on the Bans tab');
 ok(adminJs.includes('id="ut-accounts-count"'), 'account list shows a total');

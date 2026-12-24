@@ -790,6 +790,8 @@ ok(seen && seen.current === 0.5 && seen.previous === 1 && seen.trend === 'Down',
     ids['ut-accounts-sort'].value = 'joined-desc';
     paint();
     ok(ids['ut-accounts-count'].textContent === '526', 'an empty search restores the full account count');
+    ok(ids['ut-accounts-list'].children[0].innerHTML.includes('community-bubble-marks'), 'an account card uses the points chip');
+    ok(ids['ut-accounts-list'].children[0].innerHTML.includes('<b>GP</b>'), 'an account card bolds the region code');
 }
 
 if (failures.length) {

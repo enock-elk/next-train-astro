@@ -106,6 +106,8 @@ for (let i = 0; i < 25; i += 1) {
 }
 const sheetSummary = summarizeAbuse([sheets]);
 ok(sheetSummary.sheets.status === 'watch' && sheetSummary.sheets.watch[0].files === 25, '25 sheets in 10 minutes is Watch');
+ok(sheetSummary.sheets.watch[0].saved?.[0]?.path?.startsWith('/images/schedules/'), 'a sheet watch names the files');
+ok(summarizeAbuse([unlocks]).dev.watch?.[0]?.net === 'dddd4444', 'a Dev Hub watch names the network');
 
 const spaced = emptyBucket();
 for (let i = 0; i < 25; i += 1) {

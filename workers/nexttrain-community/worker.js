@@ -2056,10 +2056,48 @@ async function bearerUser(request, env) {
     }
 }
 
-async function sendAccountDeletedEmail(env, to) {
+function accountDeletedLetter(name, email) {
+    const hello = String(name || '').trim() ? `Hello ${String(name).trim()},` : 'Hello,';
+    const address = String(email || '').trim();
+    const text = [
+        hello,
+        '',
+        'We closed your Next Train account and removed the live profile.',
+        '',
+        'The request was for:',
+        '',
+        `• ${address}`,
+        '',
+        'What was removed',
+        'The live account row, the public profile, the push registration, and presence.',
+        '',
+        'What is kept',
+        'A restricted operator record is kept for safety, abuse, and dispute review. That record is not used to run the app. After 36 months the personal fields on it are removed, unless a documented hold still applies.',
+        '',
+        'The sign-in itself stays. If you sign in again with the same Google, Facebook, or email account, Next Train restores the same account.',
+        '',
+        'If you did not ask for this, or you want to ask about the retained record, write to admin@nexttrain.co.za.',
+        '',
+        'Thank you for trying out Next Train.',
+    ].join('\n');
+    const esc = (value) => String(value || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const html = `<p>${esc(hello)}</p>
+<p>We closed your Next Train account and removed the live profile.</p>
+<p>The request was for:</p>
+<p>• ${esc(address)}</p>
+<p><strong>What was removed</strong><br>The live account row, the public profile, the push registration, and presence.</p>
+<p><strong>What is kept</strong><br>A restricted operator record is kept for safety, abuse, and dispute review. That record is not used to run the app. After 36 months the personal fields on it are removed, unless a documented hold still applies.</p>
+<p>The sign-in itself stays. If you sign in again with the same Google, Facebook, or email account, Next Train restores the same account.</p>
+<p>If you did not ask for this, or you want to ask about the retained record, write to <a href="mailto:admin@nexttrain.co.za">admin@nexttrain.co.za</a>.</p>
+<p>Thank you for trying out Next Train.</p>`;
+    return { text, html };
+}
+
+async function sendAccountDeletedEmail(env, to, name) {
     const address = String(to || '').trim();
     const key = String(env?.RESEND_API_KEY || '').trim();
     if (!address || !address.includes('@') || !key) return false;
+    const letter = accountDeletedLetter(name, address);
     try {
         const res = await fetch('https://api.resend.com/emails', {
             method: 'POST',
@@ -2069,9 +2107,11 @@ async function sendAccountDeletedEmail(env, to) {
             },
             body: JSON.stringify({
                 from: String(env.ACCOUNT_MAIL_FROM || 'Next Train <accounts@nexttrain.co.za>'),
+                reply_to: 'admin@nexttrain.co.za',
                 to: [address],
                 subject: 'Your Next Train account was deleted',
-                text: 'Your Next Train account was closed in the app and removed from the active account list. A restricted operator record is kept for safety and dispute review, then removed. If you sign in again with the same account, Next Train restores it.',
+                text: letter.text,
+                html: letter.html,
             }),
         });
         return res.ok;
@@ -2235,7 +2275,7 @@ async function handleAccountDelete(request, env) {
             [`public_profile/${uid}`]: null,
         });
         await clearDeletedAccountLiveBits(env, uid, record.deviceIds || {}).catch(() => {});
-        const emailed = await sendAccountDeletedEmail(env, record.email || email);
+        const emailed = await sendAccountDeletedEmail(env, record.email || email, record.displayName || '');
         return json(env, request, 200, { ok: true, uid, email: record.email || '', createdAt: record.createdAt, emailed });
     } catch (e) {
         return json(env, request, 500, { ok: false, error: e.message || 'Could not delete that account.' });

@@ -1,5 +1,11 @@
 # Changelog
 
+## V11_12.25.1
+
+- Accounts Filters marks each active setting. Region share counts every account.
+- Check Security lists the watch, and a printed sheet name opens that file.
+- The account deletion letter says what was removed and what is kept.
+
 ## V11_12.24.12
 
 - See next available day is the bottom of the All trains departed notice.

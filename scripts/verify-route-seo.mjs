@@ -487,7 +487,7 @@ if (!gridPathSa.includes('d=sa') || gridPathSa.includes('dir=')) {
   if (!adminSrc.includes('data-ad-email') || !adminSrc.includes('promptDeletionDrafts') || !adminSrc.includes('Draft email')) {
     fail('a deletion request must offer the admin a draft email');
   }
-  if (!adminSrc.includes('Deleted accounts') || !adminSrc.includes('We have successfully removed the live profile.')) {
+  if (!adminSrc.includes('Deleted accounts') || !adminSrc.includes('A restricted operator record is kept for safety, abuse, and dispute review.') || !adminSrc.includes('admin@nexttrain.co.za')) {
     fail('deleted accounts stay on the deletions tab with one letter');
   }
   if (!adminSrc.includes("mailtoReplyUrl(email, body, subject)") || !adminSrc.includes("body.replace(/\\n/g, '<br>')")) {

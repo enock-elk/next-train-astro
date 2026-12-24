@@ -191,6 +191,23 @@ export function distinctSheetsIn10Minutes(hits) {
     return worst;
 }
 
+export function sheetFileList(hits) {
+    const map = new Map();
+    for (const hit of Array.isArray(hits) ? hits : []) {
+        const path = String(hit?.p || '');
+        if (!path.startsWith('/images/schedules/') || path.includes('..')) continue;
+        const at = Number(hit?.t || 0);
+        const prev = map.get(path) || { path, count: 0, first: at, last: at };
+        prev.count += 1;
+        if (at && (!prev.first || at < prev.first)) prev.first = at;
+        if (at > prev.last) prev.last = at;
+        map.set(path, prev);
+    }
+    return [...map.values()]
+        .sort((a, b) => b.count - a.count || a.path.localeCompare(b.path))
+        .slice(0, 40);
+}
+
 export function sheetBurst(slot) {
     if (!slot) return null;
     const files = distinctSheetsIn10Minutes(slot.hits);
@@ -199,7 +216,7 @@ export function sheetBurst(slot) {
     const corridorFiles = sheetCorridorCount(slot.hits);
     if (files >= SHEET_DISTINCT_10M || requests >= SHEET_HOUR_WATCH
         || repeats >= SHEET_REPEAT_WATCH || corridorFiles >= SHEET_CORRIDOR_WATCH) {
-        return { files, requests, repeats, corridorFiles, country: slot.country || '' };
+        return { files, requests, repeats, corridorFiles, country: slot.country || '', saved: sheetFileList(slot.hits) };
     }
     return null;
 }
@@ -235,6 +252,7 @@ export function summarizeAbuse(buckets) {
     const sheetWatch = new Map();
     const scheduleWatch = new Map();
     const blockedWatch = new Map();
+    const devWatchNets = new Map();
     let devWatch = false;
 
     for (const bucket of list) {
@@ -244,16 +262,21 @@ export function summarizeAbuse(buckets) {
         blockedTotal += Number(bucket?.blocked?.total || 0);
         for (const row of bucket?.refused || []) {
             if (!row?.email || isOperatorEmail(row.email)) continue;
-            const prev = refusedByEmail.get(row.email) || { email: row.email, count: 0, at: 0, country: '' };
+            const prev = refusedByEmail.get(row.email) || { email: row.email, count: 0, at: 0, country: '', net: '' };
             prev.count += Number(row.count || 1);
             if (Number(row.at || 0) >= prev.at) {
                 prev.at = Number(row.at || 0);
                 prev.country = row.country || prev.country;
+                prev.net = row.net || prev.net;
             }
             refusedByEmail.set(row.email, prev);
         }
-        for (const slot of Object.values(bucket?.devByNet || {})) {
-            if (Number(slot?.count || 0) >= DEV_UNLOCKS_WATCH) devWatch = true;
+        for (const [net, slot] of Object.entries(bucket?.devByNet || {})) {
+            const count = Number(slot?.count || 0);
+            if (count < DEV_UNLOCKS_WATCH) continue;
+            devWatch = true;
+            const prev = devWatchNets.get(net);
+            if (!prev || count > prev.count) devWatchNets.set(net, { net, count, country: slot.country || '' });
         }
         for (const [net, slot] of Object.entries(bucket?.sheets?.byNet || {})) {
             const burst = sheetBurst(slot);
@@ -297,7 +320,12 @@ export function summarizeAbuse(buckets) {
     return {
         windowHours: ABUSE_WINDOW_HOURS,
         ready: true,
-        dev: { status: devWatch ? 'watch' : 'quiet', attempts, refused },
+        dev: {
+            status: devWatch ? 'watch' : 'quiet',
+            attempts,
+            refused,
+            watch: [...devWatchNets.values()].sort((a, b) => b.count - a.count),
+        },
         sheets: { status: sheets.length ? 'watch' : 'quiet', total: sheetTotal, watch: sheets },
         probes: {
             status: purge.watch.length || operator.watch.length || tracks.watch.length ? 'watch' : 'quiet',

@@ -79,7 +79,9 @@ ok(bridge.includes('nt-confirm-card'), 'authenticator sheets use the confirm car
     const community = readFileSync(join(ROOT, 'workers/nexttrain-community/worker.js'), 'utf8');
     ok(community.includes('body?.fresh !== true') && community.includes('reuse ? prior.secret'), 'an unfinished authenticator setup keeps the same key');
     ok(community.includes('operator_2fa_ok/') && community.includes('claims.nt2faUntil = until'), 'a passed authenticator code writes the operator session and keeps other claims');
+    ok(community.includes('operatorDeviceUntil') && community.includes('rememberOperatorDevice'), 'a trusted device can skip the authenticator for the session period');
 }
+ok(bridge.includes('status.data.until') && bridge.includes('operatorDeviceId'), 'Dev Hub asks for the authenticator only when this device is not still trusted');
 ok(bridge.includes('async function unlockDevHubFromFiveTap'), 'five taps can reuse a signed-in operator session');
 ok(bridge.includes('Five taps on the About page, and nothing else'), 'Dev Hub does not open without the five taps');
 ok(bridge.includes("getElementById('about-story-mark')") && !bridge.includes("getElementById('app-title')"), 'the five taps sit on the About portrait');

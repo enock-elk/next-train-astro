@@ -42,9 +42,12 @@ function currentAllowlistedUser() {
  * count: a password session on a Google-linked account is still a password session.
  */
 const OPERATOR_FACTOR_KEY = 'nt_operator_factor_until';
+const OPERATOR_DEVICE_KEY = 'nt_operator_device';
 
 function rememberedFactorUntil() {
-    const until = Number(window.__ntOperatorFactorUntil || sessionStorage.getItem(OPERATOR_FACTOR_KEY));
+    let stored = '';
+    try { stored = localStorage.getItem(OPERATOR_FACTOR_KEY) || sessionStorage.getItem(OPERATOR_FACTOR_KEY) || ''; } catch { stored = ''; }
+    const until = Number(window.__ntOperatorFactorUntil || stored);
     return Number.isFinite(until) ? until : 0;
 }
 
@@ -52,7 +55,22 @@ function rememberOperatorFactor(until) {
     const value = Number(until);
     if (!Number.isFinite(value) || value <= Date.now()) return;
     window.__ntOperatorFactorUntil = value;
-    try { sessionStorage.setItem(OPERATOR_FACTOR_KEY, String(value)); } catch { /* the token claim is enough when it arrives */ }
+    try { localStorage.setItem(OPERATOR_FACTOR_KEY, String(value)); } catch { /* the token claim is enough when it arrives */ }
+    try { sessionStorage.setItem(OPERATOR_FACTOR_KEY, String(value)); } catch { /* the local copy is enough */ }
+}
+
+function operatorDeviceId() {
+    try {
+        const existing = String(localStorage.getItem(OPERATOR_DEVICE_KEY) || '');
+        if (/^[A-Za-z0-9_-]{16,80}$/.test(existing)) return existing;
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        const next = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem(OPERATOR_DEVICE_KEY, next);
+        return next;
+    } catch {
+        return '';
+    }
 }
 
 function secondFactorFresh(res) {
@@ -251,8 +269,14 @@ async function startOperatorEnroll(user, fresh = false) {
 }
 
 async function ensureOperatorSecondFactor(user) {
-    const status = await operatorWorker(user, '/operator/2fa');
+    const device = operatorDeviceId();
+    const status = await operatorWorker(user, `/operator/2fa?device=${encodeURIComponent(device)}`);
     if (!status.res.ok) throw new Error(status.data.error || 'Could not check the authenticator.');
+    if (Number(status.data.until) > Date.now()) {
+        rememberOperatorFactor(status.data.until);
+        await user.getIdToken(true);
+        return true;
+    }
     let recovery = [];
     if (!status.data.enrolled) {
         const started = await startOperatorEnroll(user);
@@ -262,7 +286,7 @@ async function ensureOperatorSecondFactor(user) {
     }
     const code = await askOperatorCode('Enter the 6-digit code from your authenticator app.');
     if (!code) return false;
-    const verified = await operatorWorker(user, '/operator/2fa/verify', { code });
+    const verified = await operatorWorker(user, '/operator/2fa/verify', { code, device });
     if (!verified.res.ok) throw new Error(verified.data.error || 'That code did not match.');
     rememberOperatorFactor(verified.data.until);
     await user.getIdToken(true);

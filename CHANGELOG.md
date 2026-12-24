@@ -1,5 +1,9 @@
 # Changelog
 
+## V11_12.25.2
+
+- A passed authenticator code trusts that device for 12 hours.
+
 ## V11_12.25.1
 
 - Accounts Filters marks each active setting. Region share counts every account.

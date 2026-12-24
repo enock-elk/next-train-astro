@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.2': [
+        'After a passed authenticator code, that device is trusted for 12 hours. Opening Dev Hub again on the same device does not ask for the code during that time. A different device still asks. Deploy nexttrain-community. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.25.1': [
         'Accounts Filters shows a red badge for each setting that is not the default. Region share counts every account, including no region, so the bars add up to the total. An account card uses the community points chip, puts GP in bold before the route, and puts Joined and Created on their own lines. The version sits left of the sign-in mark. Check Security lists the watch, and a printed sheet name opens that file. The deletion letter says what was removed, what is kept for 36 months, and that questions go to admin@nexttrain.co.za. Opening Accounts reads the full account directory once for those totals. A commuter phone does not. Deploy nexttrain-telemetry and nexttrain-community. No commuter What\'s New. forceShow stays false.',
     ],

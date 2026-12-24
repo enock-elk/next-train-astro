@@ -2177,17 +2177,39 @@ async function setOperatorClaim(env, uid, until) {
     return true;
 }
 
-async function operatorFactorUntil(env, uid) {
+async function hashOperatorDevice(device) {
+    const clean = String(device || '').trim();
+    if (!/^[A-Za-z0-9_-]{16,80}$/.test(clean)) return '';
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clean));
+    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+
+async function operatorDeviceUntil(env, uid, device) {
+    const hash = await hashOperatorDevice(device);
+    if (!hash) return 0;
     const row = await rtdbGet(env, `operator_2fa_ok/${uid}`).catch(() => null);
-    const until = Number(row?.until);
+    const until = Number(row?.devices?.[hash]);
     return Number.isFinite(until) && until > Date.now() ? until : 0;
+}
+
+async function rememberOperatorDevice(env, uid, device, until) {
+    const hash = await hashOperatorDevice(device);
+    const prior = await rtdbGet(env, `operator_2fa_ok/${uid}`).catch(() => null);
+    const devices = {};
+    const now = Date.now();
+    Object.entries(prior?.devices && typeof prior.devices === 'object' ? prior.devices : {}).forEach(([key, value]) => {
+        if (Number(value) > now) devices[key] = Number(value);
+    });
+    if (hash) devices[hash] = until;
+    await rtdbWrite(env, `operator_2fa_ok/${uid}`, { until, devices });
 }
 
 async function handleOperator2faStatus(request, env) {
     try {
         const user = await googleOperatorUser(request, env);
         const row = await rtdbGet(env, `operator_2fa/${user.uid}`).catch(() => null);
-        const until = await operatorFactorUntil(env, user.uid);
+        const device = new URL(request.url).searchParams.get('device') || '';
+        const until = await operatorDeviceUntil(env, user.uid, device);
         return json(env, request, 200, {
             ok: true,
             enrolled: !!(row && row.secret && row.confirmedAt),
@@ -2246,7 +2268,7 @@ async function handleOperator2faVerify(request, env) {
         if (!ok) return json(env, request, 401, { ok: false, error: 'That code did not match.' });
         if (!row.confirmedAt) await rtdbWrite(env, `operator_2fa/${user.uid}/confirmedAt`, Date.now());
         const until = secondFactorUntil();
-        await rtdbWrite(env, `operator_2fa_ok/${user.uid}`, { until });
+        await rememberOperatorDevice(env, user.uid, body.device, until);
         const claimed = await setOperatorClaim(env, user.uid, until);
         return json(env, request, 200, { ok: true, until, claimed });
     } catch (e) {

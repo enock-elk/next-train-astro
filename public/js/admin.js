@@ -14651,14 +14651,14 @@ const Admin = {
                             </button>
                             <p id="mq-thread-title" class="cm-thread-title"></p>
                             <div id="mq-thread-actions" class="cm-thread-actions hidden" role="toolbar" aria-label="Message options">
-                                <button type="button" class="cm-reply-message" aria-label="Reply"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6M3 10l6-6"/></svg></button>
-                                <button type="button" class="cm-mark-unread" aria-label="Mark unread"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10"/><circle cx="18" cy="16" r="3"/></svg></button>
-                                <button type="button" class="cm-mark-read" aria-label="Mark read"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></button>
-                                <button type="button" class="cm-hide-message" aria-label="Hide"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6A3 3 0 0012 15a3 3 0 002.4-4.4"/><path d="M9.9 5.1A10.8 10.8 0 0112 5c7 0 10 7 10 7a18 18 0 01-3.2 4.4"/><path d="M6.1 6.1C3.7 7.8 2 12 2 12a18 18 0 006.2 6.6"/></svg></button>
-                                <button type="button" class="cm-delete-message" data-mode="purge" aria-label="Remove"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg></button>
-                                <button type="button" class="cm-delete-message" data-mode="tombstone" aria-label="Deleted by an Admin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg></button>
-                                <button type="button" class="cm-shadow-ban" aria-label="Shadow ban"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 19a7 7 0 0114 0"/><path d="M4 4l16 16"/></svg></button>
-                                <button type="button" class="mq-lookup-uid" aria-label="Look up"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"/></svg></button>
+                                <button type="button" class="cm-reply-message" aria-label="Reply"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6M3 10l6-6"/></svg><span>Reply</span></button>
+                                <button type="button" class="cm-mark-unread" aria-label="Mark unread"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10"/><circle cx="18" cy="16" r="3"/></svg><span>Unread</span></button>
+                                <button type="button" class="cm-mark-read" aria-label="Mark read"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg><span>Read</span></button>
+                                <button type="button" class="cm-hide-message" aria-label="Hide"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6A3 3 0 0012 15a3 3 0 002.4-4.4"/><path d="M9.9 5.1A10.8 10.8 0 0112 5c7 0 10 7 10 7a18 18 0 01-3.2 4.4"/><path d="M6.1 6.1C3.7 7.8 2 12 2 12a18 18 0 006.2 6.6"/></svg><span>Hide</span></button>
+                                <button type="button" class="cm-delete-message" data-mode="purge" aria-label="Remove"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg><span>Remove</span></button>
+                                <button type="button" class="cm-delete-message" data-mode="tombstone" aria-label="Deleted by an Admin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg><span>Admin</span></button>
+                                <button type="button" class="cm-shadow-ban" aria-label="Shadow ban"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 19a7 7 0 0114 0"/><path d="M4 4l16 16"/></svg><span>Ban</span></button>
+                                <button type="button" class="mq-lookup-uid" aria-label="Look up"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"/></svg><span>Look up</span></button>
                             </div>
                         </div>
                         <div class="nt-pack-wallpaper cm-thread-wallpaper" aria-hidden="true"></div>
@@ -14681,11 +14681,13 @@ const Admin = {
                                 </label>
                             </div>
                             <div class="cm-composer-bar">
-                                <textarea id="mq-composer-input" class="cm-composer-input" rows="1" maxlength="1300" placeholder="Message" aria-label="Message"></textarea>
-                                <div class="cm-composer-send">
-                                    <button type="button" id="mq-plus" class="cm-plus" aria-label="Suggestions, attachment, and link" aria-expanded="false">+</button>
-                                    <button type="submit" id="mq-post" class="cm-post">Post</button>
+                                <div class="cm-composer-shell">
+                                    <textarea id="mq-composer-input" class="cm-composer-input" rows="1" maxlength="1300" placeholder="Please be kind and respectful." aria-label="Message"></textarea>
+                                    <div class="cm-composer-tools">
+                                        <button type="button" id="mq-plus" class="cm-plus" aria-label="Suggestions, attachment, and link" aria-expanded="false">+</button>
+                                    </div>
                                 </div>
+                                <button type="submit" id="mq-post" class="cm-post" aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg></button>
                             </div>
                         </form>
                         <div id="mq-options-portal" class="cm-options-portal" hidden></div>
@@ -14806,6 +14808,7 @@ const Admin = {
                 threadY = e.changedTouches?.[0]?.screenY || 0;
             }, { passive: true });
             threadEl.addEventListener('touchend', (e) => {
+                if (e.target.closest?.('[data-community-message]')) return;
                 const dx = (e.changedTouches?.[0]?.screenX || 0) - threadX;
                 const dy = (e.changedTouches?.[0]?.screenY || 0) - threadY;
                 if (dx > 56 && Math.abs(dx) > Math.abs(dy)) Admin._mqCloseThread?.();
@@ -16290,6 +16293,48 @@ const Admin = {
                         if (!row || event.target.closest('a, button, .fb-version-chip, img, .cm-link')) return;
                         event.preventDefault();
                         mqHoldArm(row);
+                    });
+                    let mqSwipe = null;
+                    mqScroll.addEventListener('touchstart', (event) => {
+                        if (event.touches.length !== 1) return;
+                        if (event.target.closest('a, button, .fb-version-chip, img, .cm-link, input, textarea')) return;
+                        const row = event.target.closest('[data-community-message]');
+                        if (!row) return;
+                        mqSwipe = { row, x: event.touches[0].clientX, y: event.touches[0].clientY, dx: 0 };
+                    }, { passive: true });
+                    mqScroll.addEventListener('touchmove', (event) => {
+                        if (!mqSwipe || event.touches.length !== 1) return;
+                        const dx = event.touches[0].clientX - mqSwipe.x;
+                        const dy = event.touches[0].clientY - mqSwipe.y;
+                        if (dx > 12 && Math.abs(dx) > Math.abs(dy)) {
+                            mqHoldCancel();
+                            mqSwipe.dx = Math.min(72, dx * 0.55);
+                            mqSwipe.row.style.transform = `translateX(${mqSwipe.dx}px)`;
+                        }
+                    }, { passive: true });
+                    const mqSwipeEnd = () => {
+                        if (!mqSwipe) return;
+                        const row = mqSwipe.row;
+                        const dx = mqSwipe.dx;
+                        row.style.transform = '';
+                        mqSwipe = null;
+                        if (dx < 48) return;
+                        const copy = row.querySelector('.cm-bubble-text')?.cloneNode(true);
+                        copy?.querySelector('.cm-bubble-time')?.remove();
+                        Admin._mqQuote = {
+                            postId: row.getAttribute('data-community-post') || '',
+                            uid: row.getAttribute('data-uid') || '',
+                            displayName: (row.querySelector('.community-bubble-name')?.textContent || 'Passenger').trim(),
+                            body: String(copy?.textContent || '').trim().slice(0, 180),
+                        };
+                        Admin._mqPaintQuote?.();
+                        document.getElementById('mq-composer-input')?.focus();
+                        try { navigator.vibrate?.(12); } catch { /* haptic is optional */ }
+                    };
+                    mqScroll.addEventListener('touchend', mqSwipeEnd);
+                    mqScroll.addEventListener('touchcancel', () => {
+                        if (mqSwipe) mqSwipe.row.style.transform = '';
+                        mqSwipe = null;
                     });
                     mqScroll.addEventListener('click', (event) => {
                         if (mqHoldFired || Date.now() < mqHoldGuard) {
@@ -31368,15 +31413,7 @@ const Admin = {
             Array.isArray(payload?.schedules?.watch) ? payload.schedules.watch.length : 0,
         ].join(':');
         const openSecurity = () => {
-            const diagBody = document.getElementById('diag-body');
-            if (diagBody?.classList.contains('hidden')) {
-                document.getElementById('diag-header-btn')?.click();
-            }
-            const abuseBody = document.getElementById('abuse-body');
-            if (abuseBody?.classList.contains('hidden')) {
-                document.getElementById('abuse-header-btn')?.click();
-            }
-            document.getElementById('abuse-header-btn')?.scrollIntoView({ block: 'center' });
+            Admin.openSecurityFull?.(Admin._securityPayload);
         };
         const securityEsc = (value) => String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         const securityWhen = (at) => {
@@ -31391,69 +31428,93 @@ const Admin = {
             if (!clean.startsWith('/images/schedules/') || clean.includes('..')) return '';
             return `https://nexttrain.co.za${clean}`;
         };
+        const securityRow = (label, value) => {
+            if (value == null || value === '') return '';
+            return `<div class="flex items-start justify-between gap-3 py-1.5 border-b border-slate-200/80 dark:border-slate-700"><span class="text-[11px] text-slate-500 dark:text-slate-400">${securityEsc(label)}</span><span class="text-[12px] font-semibold text-right text-slate-900 dark:text-white break-all">${value}</span></div>`;
+        };
+        const securityFileRows = (files, kind) => (Array.isArray(files) ? files : []).map((file) => {
+            const path = String(file.path || '');
+            const name = securityEsc(path.split('/').pop() || path);
+            const href = kind === 'sheet' ? sheetHref(path) : '';
+            const when = securityWhen(file.last);
+            const label = `${name} · ${Number(file.count || 0)}${when ? ` · ${securityEsc(when)}` : ''}`;
+            const value = href
+                ? `<a class="underline" href="${securityEsc(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`
+                : securityEsc(label);
+            return securityRow(kind === 'sheet' ? 'Timetable sheet' : 'Timetable file', value);
+        }).join('');
+        const securityActorHtml = (actor) => {
+            const watches = Array.isArray(actor?.watches) ? actor.watches : [];
+            const place = [actor.city, actor.region, actor.country].filter(Boolean).join(', ');
+            const rows = [
+                securityRow('Address', securityEsc(actor.ip || 'Not stored on this older watch')),
+                securityRow('Network id', securityEsc(actor.net || '')),
+                securityRow('Place', securityEsc(place || 'Unknown')),
+                securityRow('Network operator', securityEsc(actor.org || 'Unknown')),
+                securityRow('Network number', securityEsc(actor.asn || '')),
+                securityRow('Wi-Fi or mobile', 'The edge cannot see the radio. The operator name is the network that reached us.'),
+                securityRow('Cloudflare site', securityEsc(actor.colo || '')),
+                securityRow('Time zone', securityEsc(actor.timezone || '')),
+                securityRow('Browser', securityEsc(actor.ua || '')),
+                securityRow('Language', securityEsc(actor.lang || '')),
+                securityRow('Page that asked', securityEsc(actor.referer || '')),
+                securityRow('Pinned route', 'Not on the request. The sheet or timetable file is the route record.'),
+                securityRow('First seen', securityEsc(securityWhen(actor.first))),
+                securityRow('Last seen', securityEsc(securityWhen(actor.last))),
+                securityRow('Accounts', securityEsc((actor.emails || []).join(', '))),
+            ].join('');
+            const watchHtml = watches.map((watch) => {
+                const bits = [
+                    securityRow('Watch', securityEsc(watch.title || watch.kind || '')),
+                    securityRow('Count', securityEsc(String(watch.count ?? ''))),
+                    securityRow('When', securityEsc(securityWhen(watch.last || watch.at || watch.first))),
+                ];
+                if (watch.detail) bits.push(securityRow('Account', securityEsc(watch.detail)));
+                if (watch.files) bits.push(securityRow('Files in 10 minutes', securityEsc(String(watch.files))));
+                if (watch.repeats) bits.push(securityRow('Same image', securityEsc(String(watch.repeats))));
+                if (watch.corridorFiles) bits.push(securityRow('Images of one route', securityEsc(String(watch.corridorFiles))));
+                const saved = securityFileRows(watch.saved, 'sheet') + securityFileRows(watch.files, 'schedule');
+                return `<div class="mt-2">${bits.join('')}${saved}</div>`;
+            }).join('');
+            return `<section class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 px-3 py-2 mb-3"><p class="text-[11px] font-black uppercase tracking-wide text-slate-500 mb-1">${securityEsc(actor.ip || actor.net || 'Network')}</p>${rows}<p class="mt-2 text-[11px] font-black uppercase tracking-wide text-amber-700 dark:text-amber-300">Watches</p>${watchHtml || '<p class="text-[12px]">No watch rows.</p>'}</section>`;
+        };
         const securityDetailHtml = (payload) => {
-            const blocks = [];
-            const dev = payload?.dev || {};
-            const refused = Array.isArray(dev.refused) ? dev.refused : [];
-            const devWatch = Array.isArray(dev.watch) ? dev.watch : [];
-            if (dev.status === 'watch') {
-                const lines = [`${Number(dev.attempts || 0)} checks did not open Dev Hub.`];
-                refused.forEach((row) => {
-                    const when = securityWhen(row.at);
-                    lines.push(`${securityEsc(row.email)} · ${Number(row.count || 1)} refused${row.country ? ` · ${securityEsc(row.country)}` : ''}${row.net ? ` · network ${securityEsc(row.net)}` : ''}${when ? ` · last ${securityEsc(when)}` : ''}`);
-                });
-                devWatch.forEach((row) => {
-                    lines.push(`Network ${securityEsc(row.net)} · ${securityEsc(row.country || 'unknown')} · ${Number(row.count || 0)} checks`);
-                });
-                blocks.push(`<section><p class="font-bold">Dev panel</p>${lines.map((line) => `<p>${line}</p>`).join('')}</section>`);
+            const actors = Array.isArray(payload?.actors) ? payload.actors : [];
+            const note = payload?.ready === false ? `<p class="text-amber-800 dark:text-amber-200">${securityEsc(payload.note || 'The edge log is not connected yet.')}</p>` : '';
+            const totals = [
+                securityRow('Dev panel', `${payload?.dev?.status === 'watch' ? 'Watch' : 'Quiet'} · ${Number(payload?.dev?.attempts || 0)} checks`),
+                securityRow('Printed sheets', `${payload?.sheets?.status === 'watch' ? 'Watch' : 'Quiet'} · ${Number(payload?.sheets?.total || 0)} views`),
+                securityRow('Purge guesses', securityEsc(String(Number(payload?.probes?.purge?.total || 0)))),
+                securityRow('Live times', `${Number(payload?.schedules?.total || 0)} reads · ${Number(payload?.schedules?.blocked || 0)} blocked`),
+            ].join('');
+            const people = actors.length
+                ? actors.map(securityActorHtml).join('')
+                : '<p class="text-[12px] text-slate-500">No network is on watch.</p>';
+            return `${note}<section class="mb-3">${totals}</section>${people}${payload?.unseen ? `<p class="text-[11px] text-slate-500">${securityEsc(payload.unseen)}</p>` : ''}`;
+        };
+        Admin.securityDetailHtml = securityDetailHtml;
+        Admin.openSecurityFull = (payload) => {
+            const data = payload || Admin._securityPayload;
+            let modal = document.getElementById('admin-security-full');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'admin-security-full';
+                modal.className = 'fixed inset-0 z-[210] hidden';
+                document.body.appendChild(modal);
             }
-            const sheets = payload?.sheets || {};
-            const sheetWatch = Array.isArray(sheets.watch) ? sheets.watch : [];
-            if (sheets.status === 'watch') {
-                const parts = [`${Number(sheets.total || 0)} printed-sheet views.`];
-                sheetWatch.forEach((row) => {
-                    parts.push(`<p>Network ${securityEsc(row.net)} · ${securityEsc(row.country || 'unknown')} · ${Number(row.files || 0)} files in 10 minutes · ${Number(row.requests || 0)} requests · ${Number(row.repeats || 0)} of one image · ${Number(row.corridorFiles || 0)} images of one route</p>`);
-                    const saved = Array.isArray(row.saved) ? row.saved : [];
-                    if (!saved.length) parts.push('<p>The file names for this watch are not in the summary yet.</p>');
-                    saved.forEach((file) => {
-                        const href = sheetHref(file.path);
-                        const name = securityEsc(String(file.path || '').split('/').pop() || file.path);
-                        const when = securityWhen(file.last);
-                        const label = `${name} · ${Number(file.count || 0)} time${Number(file.count) === 1 ? '' : 's'}${when ? ` · last ${securityEsc(when)}` : ''}`;
-                        parts.push(href
-                            ? `<p><a class="text-blue-600 dark:text-blue-400 underline" href="${securityEsc(href)}" target="_blank" rel="noopener noreferrer">${label}</a></p>`
-                            : `<p>${label}</p>`);
-                    });
-                });
-                blocks.push(`<section><p class="font-bold">Printed sheets</p>${parts.join('')}</section>`);
-            }
-            const probes = payload?.probes || {};
-            if (probes.status === 'watch') {
-                const parts = [];
-                [['purge', 'Purge guesses'], ['operator', 'Operator checks refused'], ['tracks', 'Map files refused']].forEach(([kind, title]) => {
-                    const slot = probes[kind] || {};
-                    const watch = Array.isArray(slot.watch) ? slot.watch : [];
-                    if (!watch.length && !Number(slot.total || 0)) return;
-                    parts.push(`<p>${title}: ${Number(slot.total || 0)}</p>`);
-                    watch.forEach((row) => {
-                        parts.push(`<p>Network ${securityEsc(row.net)} · ${securityEsc(row.country || 'unknown')} · ${Number(row.count || 0)}</p>`);
-                    });
-                });
-                blocks.push(`<section><p class="font-bold">Locks</p>${parts.join('')}</section>`);
-            }
-            const schedules = payload?.schedules || {};
-            if (schedules.status === 'watch') {
-                const parts = [`${Number(schedules.total || 0)} live-time reads. ${Number(schedules.blocked || 0)} blocked.`];
-                (Array.isArray(schedules.watch) ? schedules.watch : []).forEach((row) => {
-                    parts.push(`<p>Network ${securityEsc(row.net)} · ${securityEsc(row.country || 'unknown')} · ${Number(row.count || 0)} reads in one hour</p>`);
-                });
-                (Array.isArray(schedules.blockedWatch) ? schedules.blockedWatch : []).forEach((row) => {
-                    parts.push(`<p>Network ${securityEsc(row.net)} · ${securityEsc(row.country || 'unknown')} · ${Number(row.count || 0)} refused</p>`);
-                });
-                blocks.push(`<section><p class="font-bold">Live times</p>${parts.join('')}</section>`);
-            }
-            if (payload?.unseen) blocks.push(`<p class="text-[11px] text-slate-500">${securityEsc(payload.unseen)}</p>`);
-            return blocks.join('') || '<p>Something suspicious showed up. Open Security for the details.</p>';
+            modal.innerHTML = `
+                <div class="absolute inset-0 bg-black/70" data-security-close></div>
+                <div class="absolute inset-x-0 bottom-0 top-[max(0.5rem,env(safe-area-inset-top))] mx-auto flex w-full max-w-lg flex-col rounded-t-2xl bg-slate-50 dark:bg-slate-950 shadow-2xl">
+                    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
+                        <h3 class="text-base font-black text-slate-900 dark:text-white">Security</h3>
+                        <button type="button" data-security-close class="rounded-full px-3 py-1 text-sm font-bold text-slate-600 dark:text-slate-300">Close</button>
+                    </div>
+                    <div class="flex-1 overflow-y-auto px-3 py-3">${data ? securityDetailHtml(data) : '<p>Open Security again to load the last 3 days.</p>'}</div>
+                </div>`;
+            modal.classList.remove('hidden');
+            modal.querySelectorAll('[data-security-close]').forEach((el) => {
+                el.onclick = () => modal.classList.add('hidden');
+            });
         };
         const showModal = (payload) => new Promise((resolve) => {
             const modalId = 'admin-security-watch';
@@ -31465,13 +31526,13 @@ const Admin = {
                 document.body.appendChild(modal);
             }
             modal.innerHTML = `
-                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-sm p-6 border border-gray-200 dark:border-gray-700">
-                    <div class="text-center">
-                        <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-amber-100 dark:bg-amber-900/30 mb-4">
+                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg p-4 border border-gray-200 dark:border-gray-700 max-h-[88vh] flex flex-col">
+                    <div class="text-center min-h-0 flex flex-col">
+                        <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-amber-100 dark:bg-amber-900/30 mb-3">
                             <svg class="h-6 w-6 text-amber-700 dark:text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l7 4v5c0 4.2-2.8 7.4-7 8.5C7.8 19.4 5 16.2 5 12V7l7-4z"></path></svg>
                         </div>
                         <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2 tracking-tight">Check Security</h3>
-                        <div class="text-left text-sm text-gray-600 dark:text-gray-300 mb-2 leading-relaxed max-h-64 overflow-y-auto space-y-3">${securityDetailHtml(payload)}</div>
+                        <div class="text-left text-sm text-gray-600 dark:text-gray-300 mb-2 leading-relaxed overflow-y-auto min-h-0">${securityDetailHtml(payload)}</div>
                         <div class="flex space-x-3 mt-6">
                             <button type="button" id="asw-cancel" class="flex-1 bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold py-3 px-4 rounded-xl text-sm">Cancel</button>
                             <button type="button" id="asw-open" class="flex-1 bg-amber-600 text-white font-bold py-3 px-4 rounded-xl text-sm">Open Security</button>
@@ -31495,6 +31556,7 @@ const Admin = {
                     headers: { Authorization: `Bearer ${secret}` },
                 });
                 const payload = await res.json().catch(() => null);
+                if (payload) Admin._securityPayload = payload;
                 if (!res.ok || !payload || payload.ready === false) {
                     console.warn('Security could not be checked.');
                     return true;
@@ -32540,54 +32602,26 @@ const Admin = {
             } catch { return ''; }
         };
         const abuseLabel = (status) => status === 'watch' ? 'Watch' : 'Quiet';
-        const paintAbuse = (payload) => {
+            const paintAbuse = (payload) => {
             if (!abuseLines) return;
-            const dev = payload?.dev || {};
-            const sheets = payload?.sheets || {};
-            const schedules = payload?.schedules || {};
-            const line = (title, status, detail) => `<p><span class="font-black uppercase tracking-wide ${status === 'watch' ? 'text-amber-700 dark:text-amber-300' : 'text-slate-500'}">${abuseEsc(abuseLabel(status))}</span> <span class="font-bold">${abuseEsc(title)}</span> ${detail}</p>`;
-            const refused = Array.isArray(dev.refused) ? dev.refused : [];
-            const refusedText = refused.map((row) => {
-                const when = abuseWhen(row.at);
-                return `${abuseEsc(row.email)} ${Number(row.count || 1)} time${Number(row.count) === 1 ? '' : 's'}${row.country ? ` · ${abuseEsc(row.country)}` : ''}${row.net ? ` · network ${abuseEsc(row.net)}` : ''}${when ? `, last ${abuseEsc(when)}` : ''}`;
-            }).join('. ');
-            const devWatch = Array.isArray(dev.watch) ? dev.watch : [];
-            const devWatchText = devWatch.map((row) => `network ${abuseEsc(row.net)} · ${abuseEsc(row.country || 'unknown')} · ${Number(row.count || 0)} checks`).join('. ');
-            const sheetWatch = Array.isArray(sheets.watch) ? sheets.watch : [];
-            const sheetText = sheetWatch.map((row) => {
-                const bits = [`${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)}`];
-                if (Number(row.repeats) >= 6) bits.push(`${Number(row.repeats)} of one image`);
-                if (Number(row.corridorFiles) >= 4) bits.push(`${Number(row.corridorFiles)} images of one route`);
-                bits.push(`${Number(row.files || 0)} files · ${Number(row.requests || 0)} requests`);
-                const saved = Array.isArray(row.saved) ? row.saved : [];
-                const files = saved.map((file) => {
-                    const path = String(file.path || '');
-                    const name = abuseEsc(path.split('/').pop() || path);
-                    const href = path.startsWith('/images/schedules/') && !path.includes('..') ? `https://nexttrain.co.za${path}` : '';
-                    const label = `${name} · ${Number(file.count || 0)}`;
-                    return href ? `<a class="underline" href="${abuseEsc(href)}" target="_blank" rel="noopener noreferrer">${label}</a>` : label;
-                }).join(', ');
-                return `${bits.join(' · ')}${files ? `. ${files}` : ''}`;
-            }).join('. ');
-            const probes = payload?.probes || {};
-            const probeCount = (slot) => Number(slot?.total || 0);
-            const probeWatchText = (slot) => (Array.isArray(slot?.watch) ? slot.watch : []).map((row) => `network ${abuseEsc(row.net)} · ${abuseEsc(row.country || 'unknown')} · ${Number(row.count || 0)}`).join('. ');
-            const probeText = `${probeCount(probes.purge)} purge guesses${probeWatchText(probes.purge) ? `. ${probeWatchText(probes.purge)}` : ''}. ${probeCount(probes.operator)} operator checks refused${probeWatchText(probes.operator) ? `. ${probeWatchText(probes.operator)}` : ''}. ${probeCount(probes.tracks)} map files refused${probeWatchText(probes.tracks) ? `. ${probeWatchText(probes.tracks)}` : ''}.`;
-            const scheduleWatch = Array.isArray(schedules.watch) ? schedules.watch : [];
-            const scheduleText = scheduleWatch.map((row) => `${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)} · ${Number(row.count || 0)} reads in one hour`).join('. ');
-            const blockedWatch = Array.isArray(schedules.blockedWatch) ? schedules.blockedWatch : [];
-            const blockedText = blockedWatch.map((row) => `${abuseEsc(row.country || 'unknown')} · ${abuseEsc(row.net)} · ${Number(row.count || 0)} refused`).join('. ');
+            Admin._securityPayload = payload;
+            const actors = Array.isArray(payload?.actors) ? payload.actors.length : 0;
+            const status = (value) => value === 'watch' ? 'Watch' : 'Quiet';
+            const row = (label, value) => `<div class="flex items-start justify-between gap-3 py-1.5 border-b border-slate-200 dark:border-slate-700"><span>${abuseEsc(label)}</span><span class="font-semibold text-right">${abuseEsc(value)}</span></div>`;
             const note = payload?.ready === false
                 ? `<p class="text-amber-800 dark:text-amber-200">${abuseEsc(payload.note || 'The edge log is not connected yet.')}</p>`
                 : '';
             abuseLines.innerHTML = `
                 ${note}
-                ${line('Dev panel.', dev.status, `${Number(dev.attempts || 0)} checks did not open Dev Hub.${refusedText ? ` ${refusedText}.` : ''}${devWatchText ? ` ${devWatchText}.` : ''}`)}
-                ${line('Printed sheets.', sheets.status, `${Number(sheets.total || 0)} views.${sheetText ? ` ${sheetText}.` : ''}`)}
-                ${line('Locks.', probes.status, probeText)}
-                ${line('Live times.', schedules.status, `${Number(schedules.total || 0)} reads. ${Number(schedules.blocked || 0)} blocked.${scheduleText ? ` ${scheduleText}.` : ''}${blockedText ? ` ${blockedText}.` : ''}`)}
-                <p class="text-[10px] text-slate-500 dark:text-slate-400">${abuseEsc(payload?.unseen || '')}</p>
+                ${row('Dev panel', `${status(payload?.dev?.status)} · ${Number(payload?.dev?.attempts || 0)} checks`)}
+                ${row('Printed sheets', `${status(payload?.sheets?.status)} · ${Number(payload?.sheets?.total || 0)} views`)}
+                ${row('Locks', `${status(payload?.probes?.status)} · ${Number(payload?.probes?.purge?.total || 0)} purge guesses`)}
+                ${row('Live times', `${status(payload?.schedules?.status)} · ${Number(payload?.schedules?.total || 0)} reads`)}
+                ${row('Networks on watch', String(actors))}
+                <button type="button" id="abuse-open-full" class="mt-3 w-full rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold py-2.5">Open Security</button>
+                <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-2">Last 3 days. Each network lists every watch, the address, and the time.</p>
             `;
+            document.getElementById('abuse-open-full')?.addEventListener('click', () => Admin.openSecurityFull?.(payload));
         };
         const loadAbuse = async () => {
             if (abuseLoading || !abuseLines) return;

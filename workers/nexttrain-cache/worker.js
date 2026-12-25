@@ -225,7 +225,7 @@ export default {
     }
 
     if (request.method === 'GET' && isRegionSchedule(url.pathname)) {
-      try { ctx.waitUntil(recordScheduleRead(env, request).catch(() => {})); } catch { /* the file still returns */ }
+      try { ctx.waitUntil(recordScheduleRead(env, request, url.pathname).catch(() => {})); } catch { /* the file still returns */ }
     }
 
     return response;

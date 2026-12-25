@@ -533,7 +533,11 @@ assert.match(community, /communityRoomAllowed/, 'opening a feed checks the room'
 assert.match(community, /rememberRoomVersions/, 'a version chip can come from another loaded message');
 assert.match(communityView, /\.community-composer-tools\s*\{[^}]*position:\s*absolute/, 'community composer buttons sit inside the field');
 assert.match(communityView, /min-height:\s*3\.75rem/, 'the closed community field keeps its height');
-assert.match(css, /\.cm-composer-bar\s*\{[^}]*flex-direction:\s*column/, 'monitor composer text sits above its buttons');
+assert.match(css, /\.cm-composer-bar\s*\{[^}]*flex-direction:\s*row/, 'monitor composer matches the community field and send button');
+assert.match(admin, /Please be kind and respectful\./, 'the monitor composer uses the community placeholder');
+assert.match(admin, /<span>Reply<\/span>/, 'a selected message names the header actions');
+assert.match(css, /community-post-row\.is-selected/, 'a selected monitor message is highlighted');
+assert.match(admin, /mqSwipe/, 'the monitor can swipe a message to quote it');
 assert.match(admin, /threadVersionByUid/, 'the monitor reuses a build from another loaded message');
 assert.match(admin, /admin-lightbox-turn/, 'the timetable viewer can turn a sheet');
 assert.match(admin, /stepSheetGallery/, 'the timetable viewer moves through the current pictures');

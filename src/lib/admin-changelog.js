@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.7': [
+        'Security opens a full view. Each network lists the address, place, network operator, browser, the timetable files, and the time, and every watch that network tripped. The edge still cannot see Wi-Fi versus mobile, or the route pinned on the phone. Watch lines sit a little lower: 6 Dev Hub checks, 20 sheets in 10 minutes, 5 saves of one image, 4 refused operator checks, 2 refused map files, 11 timetable reads, and 24 firewall refusals. One operator read of the edge summary. No database read. Community Monitor highlights the selected message, names the header actions, swipes right to quote, and uses the community composer. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.25.6': [
         'System Controls and System Diagnostics put the list and grid button on the title row, left of Close. Those panels use the same canvas as Dev Hub, and the empty band under the tiles is gone. Dev Hub home shows the operator first name from the account. Opening Dev Hub reads that account name once. Leaving a lower panel restores the Dev Hub scroll position. Closing Dev Mode pops its history entry, so the first Back on About closes About. Holding Copy logs opens the sheet after the finger lifts, so Cancel is not selected. About links the App of the Year Awards post. Commuter What\'s New lists that About link. forceShow stays false.',
     ],

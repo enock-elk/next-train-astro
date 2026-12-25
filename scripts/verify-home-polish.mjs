@@ -234,7 +234,7 @@ assert(changelogDotVisible('', 'V11_12.24.12') === false, 'an older next availab
 assert(changelogDotVisible('V11_12.24.12', 'V11_12.24.12') === false, 'opening the next available day listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.25.4') === false, 'an older no-service build does not light the later card');
 assert(changelogDotVisible('V11_12.25.4', 'V11_12.25.4') === false, 'opening the no-service listing clears the dot');
-assert(changelogDotVisible('', APP_VERSION) === true, 'the About award note lights What’s New for this build');
+assert(changelogDotVisible('', APP_VERSION) === false, 'a Security watch restore with no new What’s New card does not light the dot');
 assert(changelogDotVisible('V11_12.25.6', 'V11_12.25.6') === false, 'opening the About award listing clears the dot');
 assert(wn('V11_12.25.6').features.some((f) => f.includes('App of the Year')), 'About What’s New names the award post');
 assert(wn('V11_12.25.6').forceShow === false, 'About What’s New does not auto-open');

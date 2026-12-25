@@ -7,15 +7,15 @@
 export const ABUSE_TTL_SECONDS = 96 * 60 * 60;
 export const ABUSE_WINDOW_HOURS = 72;
 export const DEV_POSTS_PER_HOUR = 10;
-export const DEV_UNLOCKS_WATCH = 6;
+export const DEV_UNLOCKS_WATCH = 8;
 export const REFUSED_CAP = 20;
-export const SHEET_DISTINCT_10M = 20;
-export const SHEET_HOUR_WATCH = 80;
-export const SHEET_REPEAT_WATCH = 5;
+export const SHEET_DISTINCT_10M = 25;
+export const SHEET_HOUR_WATCH = 100;
+export const SHEET_REPEAT_WATCH = 6;
 export const SHEET_CORRIDOR_WATCH = 4;
-export const PROBE_WATCH = { purge: 1, operator: 4, tracks: 2 };
-export const SCHEDULE_HOUR_WATCH = 10;
-export const BLOCKED_HOUR_WATCH = 24;
+export const PROBE_WATCH = { purge: 1, operator: 5, tracks: 3 };
+export const SCHEDULE_HOUR_WATCH = 12;
+export const BLOCKED_HOUR_WATCH = 30;
 export const NET_CAP = 40;
 export const OPERATOR_EMAILS = ['enockelk@gmail.com', 'thandeka05nxumalo@gmail.com'];
 

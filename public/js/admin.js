@@ -5728,9 +5728,9 @@ const Admin = {
         if (telBody && !telBody.dataset.devibed) {
             telBody.dataset.devibed = "true";
             
-            const metricBoxes = telBody.querySelectorAll('.grid > div');
+            const metricBoxes = telBody.querySelectorAll('#telemetry-metrics-tray > div');
             metricBoxes.forEach(box => {
-                box.className = "bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center shadow-sm transition-colors";
+                box.className = "telemetry-tile bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center shadow-sm transition-colors";
                 const label = box.querySelector('span:first-child');
                 const value = box.querySelector('span:last-child');
                 
@@ -5748,7 +5748,7 @@ const Admin = {
 
             const errorBox = telBody.querySelector('.bg-red-50') || telBody.querySelector('#stat-errors')?.closest('div');
             if (errorBox) {
-                errorBox.className = "bg-gray-50 dark:bg-gray-800/80 p-3 rounded-lg border border-gray-200 dark:border-gray-700 flex items-center justify-between shadow-sm mt-3 transition-colors cursor-pointer hover:border-blue-400 dark:hover:border-blue-500 hover:shadow-md";
+                errorBox.className = "rounded-2xl bg-gray-100/90 dark:bg-gray-900/50 border border-gray-200/80 dark:border-gray-700/70 p-3 flex items-center justify-between transition-colors cursor-pointer hover:border-blue-400 dark:hover:border-blue-500";
                 errorBox.title = 'Sentry events today. Opens Sentry status and the separate 24h app diagnostic list.';
                 errorBox.onclick = () => Admin.openDiagnosticErrorsModal();
                 const label = errorBox.querySelector('span:first-child');
@@ -5767,7 +5767,7 @@ const Admin = {
         if (telBody && !document.getElementById('tel-export-btn')) {
             // GROWTH SPRINT PHASE 6 & 8: Fully Dynamic SVG Line Graph & Range Toggles
             const trendWrapper = document.createElement('div');
-            trendWrapper.className = "mt-4 border-t border-gray-200 dark:border-gray-700 pt-3";
+            trendWrapper.className = "mt-3 pt-1";
             trendWrapper.innerHTML = `
                 <div class="flex items-center justify-between mb-2 px-1">
                     <span id="trend-range-label" class="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">${Admin.telemetryRange} trend</span>
@@ -5780,30 +5780,43 @@ const Admin = {
                 </div>
                 <p id="tel-trend-legend" class="hidden px-1 mt-1 text-[10px] font-semibold text-gray-400"></p>
             `;
-            telBody.appendChild(trendWrapper);
+            (document.getElementById('telemetry-users-block') || telBody).appendChild(trendWrapper);
 
             if (!document.getElementById('ad-revenue-panel')) {
                 const adPanel = document.createElement('div');
                 adPanel.id = 'ad-revenue-panel';
-                adPanel.className = 'mt-4 border-t border-gray-200 dark:border-gray-700 pt-3 space-y-3';
+                adPanel.className = 'rounded-2xl bg-gray-100/90 dark:bg-gray-900/50 border border-gray-200/80 dark:border-gray-700/70 p-3 space-y-3';
                 const field = 'w-full h-10 px-2 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[12px] font-semibold text-gray-800 dark:text-gray-100 focus:outline-none';
                 const pill = 'px-2.5 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[10px] font-bold uppercase tracking-wide text-gray-600 dark:text-gray-300 focus:outline-none';
                 adPanel.innerHTML = `
                     <div class="flex items-center justify-between px-1 gap-2">
-                        <span class="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">Ad revenue</span>
-                        <span class="flex items-center gap-2 min-w-0">
-                            <span id="ad-revenue-sync" class="text-[10px] font-semibold text-gray-400 truncate"></span>
-                            <button type="button" id="ad-revenue-landscape" class="text-sm text-gray-400 hover:text-blue-500 focus:outline-none px-1 shrink-0" title="Landscape" aria-label="Open impressions landscape">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" stroke-width="2"></rect></svg>
-                            </button>
-                            <button type="button" id="ad-revenue-export" class="text-sm text-gray-400 hover:text-blue-500 focus:outline-none px-1 shrink-0" title="Export" aria-label="Export ad revenue">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                            </button>
-                            <button type="button" id="ad-revenue-expand" class="text-sm text-gray-400 hover:text-blue-500 focus:outline-none px-1 shrink-0" title="Full Screen" aria-label="Open impressions full screen">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
-                            </button>
-                        </span>
+                        <span class="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">Ad Revenue</span>
+                        <span id="ad-revenue-sync" class="text-[10px] font-semibold text-gray-400 truncate"></span>
                     </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div id="ad-revenue-value-tile" role="button" tabindex="0" class="telemetry-tile bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-center cursor-pointer hover:border-blue-400" title="Tap to convert to rands">
+                            <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Revenue</span>
+                            <span id="ad-revenue-value" class="text-2xl font-black text-gray-800 dark:text-gray-200">--</span>
+                        </div>
+                        <div class="telemetry-tile bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-center">
+                            <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Impressions</span>
+                            <span id="ad-revenue-hits" class="text-2xl font-black text-gray-800 dark:text-gray-200">--</span>
+                        </div>
+                        <div id="ad-revenue-deal-tile" role="button" tabindex="0" class="telemetry-tile bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-center cursor-pointer hover:border-blue-400" title="Tap to convert the CPM to rands">
+                            <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Deal</span>
+                            <span id="ad-revenue-deal" class="text-lg font-black text-gray-800 dark:text-gray-200">$4 CPM</span>
+                        </div>
+                        <div id="ad-revenue-period-tile" role="button" tabindex="0" class="telemetry-tile bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-center cursor-pointer hover:border-blue-400" title="Average rands each day. Tap for impressions, dollars, and rands.">
+                            <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Per day</span>
+                            <span id="ad-revenue-period" class="text-lg font-black text-gray-800 dark:text-gray-200">--</span>
+                        </div>
+                    </div>
+                    <p id="ad-revenue-fx" class="text-[10px] font-semibold text-gray-400 px-1"></p>
+                    <div id="ad-revenue-chart" class="h-28 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden flex items-center justify-center cursor-pointer hover:border-blue-300">
+                        <span class="text-xs text-gray-400">Loading graph...</span>
+                    </div>
+                    <div id="ad-revenue-devices" class="text-[11px] font-semibold text-gray-500"></div>
+                    <div id="ad-revenue-geos" class="text-[12px] text-gray-600 dark:text-gray-300 space-y-1"></div>
                     <div class="grid grid-cols-2 gap-2">
                         <input id="ad-revenue-start" type="date" class="${field}" aria-label="From">
                         <input id="ad-revenue-end" type="date" class="${field}" aria-label="To">
@@ -5814,37 +5827,15 @@ const Admin = {
                                 <span id="ad-revenue-range-label" class="truncate">This month</span>
                                 <svg class="w-4 h-4 text-gray-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                             </button>
-                            <ul id="ad-revenue-range-list" class="absolute z-[200] left-0 right-0 mt-1 hidden max-h-60 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl text-left" role="listbox"></ul>
+                            <ul id="ad-revenue-range-list" class="absolute z-[200] left-0 right-0 bottom-full mb-1 hidden max-h-60 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl text-left" role="listbox"></ul>
                         </div>
                         <button type="button" id="ad-revenue-search" class="${pill} shrink-0 bg-blue-600 text-white border-blue-600">Search</button>
                     </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div id="ad-revenue-value-tile" role="button" tabindex="0" class="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-center cursor-pointer hover:border-blue-400" title="Tap to convert to rands">
-                            <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Revenue</span>
-                            <span id="ad-revenue-value" class="text-2xl font-black text-gray-800 dark:text-gray-200">--</span>
-                        </div>
-                        <div class="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-center">
-                            <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Impressions</span>
-                            <span id="ad-revenue-hits" class="text-2xl font-black text-gray-800 dark:text-gray-200">--</span>
-                        </div>
-                        <div id="ad-revenue-deal-tile" role="button" tabindex="0" class="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-center cursor-pointer hover:border-blue-400" title="Tap to convert the CPM to rands">
-                            <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Deal</span>
-                            <span id="ad-revenue-deal" class="text-lg font-black text-gray-800 dark:text-gray-200">$4 CPM</span>
-                        </div>
-                        <div id="ad-revenue-period-tile" role="button" tabindex="0" class="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-center cursor-pointer hover:border-blue-400" title="Average rands each day. Tap for impressions, dollars, and rands.">
-                            <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Per day</span>
-                            <span id="ad-revenue-period" class="text-lg font-black text-gray-800 dark:text-gray-200">--</span>
-                        </div>
-                    </div>
-                    <p id="ad-revenue-fx" class="text-[10px] font-semibold text-gray-400 px-1"></p>
-                    <div id="ad-revenue-devices" class="text-[11px] font-semibold text-gray-500"></div>
-                    <div id="ad-revenue-chart" class="h-28 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden flex items-center justify-center cursor-pointer hover:border-blue-300">
-                        <span class="text-xs text-gray-400">Loading graph...</span>
-                    </div>
-                    <div id="ad-revenue-geos" class="text-[12px] text-gray-600 dark:text-gray-300 space-y-1"></div>
                     <p id="ad-revenue-note" class="text-[10px] text-gray-400"></p>
                 `;
-                telBody.appendChild(adPanel);
+                const sentryBlock = document.getElementById('telemetry-sentry-block');
+                if (sentryBlock) sentryBlock.after(adPanel);
+                else telBody.appendChild(adPanel);
                 const today = Admin.johannesburgDayOffset(0);
                 const startInput = document.getElementById('ad-revenue-start');
                 const endInput = document.getElementById('ad-revenue-end');
@@ -5942,9 +5933,6 @@ const Admin = {
                         Admin.openAdPeriodStats();
                     }
                 });
-                document.getElementById('ad-revenue-expand')?.addEventListener('click', () => Admin.openAdImpressions());
-                document.getElementById('ad-revenue-landscape')?.addEventListener('click', () => Admin.openGraphLandscape('ads'));
-                document.getElementById('ad-revenue-export')?.addEventListener('click', () => Admin.offerChartExport('ads'));
                 document.getElementById('ad-revenue-chart')?.addEventListener('click', () => Admin.openAdImpressions());
             }
             
@@ -6227,13 +6215,13 @@ const Admin = {
             // Main Global Export Button (Raw Data Snapshot)
             const exportBtn = document.createElement('button');
             exportBtn.id = 'tel-export-btn';
-            exportBtn.className = "w-full mt-4 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold py-2.5 rounded-lg transition-colors text-[10px] flex items-center justify-center border border-slate-200 dark:border-slate-700 focus:outline-none shadow-sm uppercase tracking-wider";
+            exportBtn.className = "w-full mt-3 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold py-2.5 rounded-lg transition-colors text-[10px] flex items-center justify-center border border-slate-200 dark:border-slate-700 focus:outline-none shadow-sm uppercase tracking-wider";
             exportBtn.innerHTML = `
                 <svg class="w-4 h-4 mr-2 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                 Full Snapshot
             `;
             exportBtn.onclick = Admin.exportTelemetry;
-            telBody.appendChild(exportBtn);
+            (document.getElementById('telemetry-users-block') || telBody).appendChild(exportBtn);
         }
 
         const usersRefresh = document.getElementById('telemetry-users-refresh');

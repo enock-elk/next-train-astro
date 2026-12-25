@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.12': [
+        'Security watch lines go back to yesterday: 8 Dev Hub checks, 25 sheets in 10 minutes, 6 saves of one image, 5 refused operator checks, 3 refused map files, 13 timetable reads, and 30 firewall refusals. An operator testing the app no longer trips the lower lines from this morning. One operator read of the edge summary. No database read. Deploy nexttrain-telemetry. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.25.11': [
         'The live host ignored *.min.js, so production never published the image library and timetable downloads, Full Snapshot, and Overall snapshot could not start. Deploy now force-adds that file. Copy logs keeps the full scrubbed line, and Security has Copy logs for the full console log. No database read. Commuter What\'s New lists the timetable download. forceShow stays false.',
     ],

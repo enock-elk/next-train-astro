@@ -1,5 +1,10 @@
 # Changelog
 
+## V11_12.25.7
+
+- What's New shows each date once, on the newest release of that day.
+- A shared trip opened on a day with no trains looks ahead and keeps the holiday notice.
+
 ## V11_12.25.6
 
 - About links the App of the Year Awards post.

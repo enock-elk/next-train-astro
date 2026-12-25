@@ -31670,15 +31670,33 @@ const Admin = {
             || payload?.sheets?.status === 'watch'
             || payload?.schedules?.status === 'watch'
             || payload?.probes?.status === 'watch';
-        const fingerprint = (payload) => [
-            payload?.dev?.status || '',
-            payload?.sheets?.status || '',
-            payload?.schedules?.status || '',
-            payload?.probes?.status || '',
-            Array.isArray(payload?.dev?.refused) ? payload.dev.refused.length : 0,
-            Array.isArray(payload?.sheets?.watch) ? payload.sheets.watch.length : 0,
-            Array.isArray(payload?.schedules?.watch) ? payload.schedules.watch.length : 0,
-        ].join(':');
+        const VIEWED_KEY = 'nt_security_viewed_v1';
+        const findingKey = (actor) => {
+            const watches = (Array.isArray(actor?.watches) ? actor.watches : [])
+                .map((watch) => [watch.kind || watch.title || '', Number(watch.count || 0), Number(watch.last || watch.at || watch.first || 0)].join(':'))
+                .sort()
+                .join(',');
+            return `${actor?.net || ''}|${actor?.ip || ''}|${watches}`;
+        };
+        const readViewed = () => {
+            try {
+                const raw = JSON.parse(localStorage.getItem(VIEWED_KEY) || '{}');
+                return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+            } catch { return {}; }
+        };
+        const findingViewed = (actor) => !!readViewed()[findingKey(actor)];
+        const markFindingViewed = (actor) => {
+            const key = findingKey(actor);
+            if (!key || key === '||') return;
+            const map = readViewed();
+            map[key] = Date.now();
+            try { localStorage.setItem(VIEWED_KEY, JSON.stringify(map)); } catch { /* the finding can show again */ }
+        };
+        const unviewedActors = (payload) => (Array.isArray(payload?.actors) ? payload.actors : [])
+            .map((actor, index) => ({ actor, index }))
+            .filter((row) => !findingViewed(row.actor));
+        const unviewedMark = (payload) => unviewedActors(payload).map((row) => findingKey(row.actor)).sort().join('|');
+        let watchSnoozed = '';
         const openSecurity = () => {
             Admin.openSecurityFull?.(Admin._securityPayload);
         };
@@ -31742,9 +31760,16 @@ const Admin = {
                 return `<div class="mt-2">${bits.join('')}${saved}</div>`;
             }).join('');
             const actorIndex = Number(actor?._securityIndex || 0);
-            return `<section class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 px-3 py-2 mb-3" data-security-finding="${actorIndex}"><p class="text-[11px] font-black uppercase tracking-wide text-slate-500 mb-1">${securityEsc(actor.ip || actor.net || 'Network')}</p>${rows}<p class="mt-2 text-[11px] font-black uppercase tracking-wide text-amber-700 dark:text-amber-300">Watches</p>${watchHtml || '<p class="text-[12px]">No watch rows.</p>'}<button type="button" class="nt-security-summarise mt-3 w-full rounded-xl bg-slate-900 text-white text-xs font-bold py-2.5 dark:bg-white dark:text-slate-900" data-security-summarise="${actorIndex}">Summarise this finding</button><p class="nt-security-summary hidden mt-2 text-[13px] leading-relaxed text-slate-700 dark:text-slate-200" data-security-summary="${actorIndex}"></p><button type="button" class="nt-security-read hidden mt-2 w-full rounded-xl border border-slate-300 text-xs font-bold py-2 dark:border-slate-600" data-security-read="${actorIndex}">Read aloud</button></section>`;
+            const viewed = findingViewed(actor);
+            const seenLabel = viewed
+                ? '<p class="mt-2 text-[11px] font-black uppercase tracking-wide text-slate-500">Viewed</p>'
+                : '<p class="mt-2 text-[11px] font-black uppercase tracking-wide text-amber-700 dark:text-amber-300">New</p>';
+            const ackBtn = viewed
+                ? ''
+                : `<button type="button" class="nt-security-ack mt-2 w-full rounded-xl border border-slate-300 text-xs font-bold py-2 dark:border-slate-600" data-security-ack="${actorIndex}">Acknowledge</button>`;
+            return `<section class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 px-3 py-2 mb-3" data-security-finding="${actorIndex}"><p class="text-[11px] font-black uppercase tracking-wide text-slate-500 mb-1">${securityEsc(actor.ip || actor.net || 'Network')}</p>${rows}<p class="mt-2 text-[11px] font-black uppercase tracking-wide text-amber-700 dark:text-amber-300">Watches</p>${watchHtml || '<p class="text-[12px]">No watch rows.</p>'}${seenLabel}${ackBtn}<button type="button" class="nt-security-summarise mt-3 w-full rounded-xl bg-slate-900 text-white text-xs font-bold py-2.5 dark:bg-white dark:text-slate-900" data-security-summarise="${actorIndex}">Summarise this finding</button><p class="nt-security-summary hidden mt-2 text-[13px] leading-relaxed text-slate-700 dark:text-slate-200" data-security-summary="${actorIndex}"></p><button type="button" class="nt-security-read hidden mt-2 w-full rounded-xl border border-slate-300 text-xs font-bold py-2 dark:border-slate-600" data-security-read="${actorIndex}">Read aloud</button></section>`;
         };
-        const securityDetailHtml = (payload) => {
+        const securityDetailHtml = (payload, opts = {}) => {
             const actors = Array.isArray(payload?.actors) ? payload.actors : [];
             const note = payload?.ready === false ? `<p class="text-amber-800 dark:text-amber-200">${securityEsc(payload.note || 'The edge log is not connected yet.')}</p>` : '';
             const totals = [
@@ -31753,10 +31778,16 @@ const Admin = {
                 securityRow('Purge guesses', securityEsc(String(Number(payload?.probes?.purge?.total || 0)))),
                 securityRow('Live times', `${Number(payload?.schedules?.total || 0)} reads · ${Number(payload?.schedules?.blocked || 0)} blocked`),
             ].join('');
-            const people = actors.length
-                ? actors.map((actor, index) => securityActorHtml({ ...actor, _securityIndex: index })).join('')
-                : '<p class="text-[12px] text-slate-500">No network is on watch.</p>';
-            return `${note}<section class="mb-3">${totals}</section>${people}${payload?.unseen ? `<p class="text-[11px] text-slate-500">${securityEsc(payload.unseen)}</p>` : ''}`;
+            const listed = opts.onlyUnviewed
+                ? actors.map((actor, index) => ({ actor, index })).filter((row) => !findingViewed(row.actor))
+                : actors.map((actor, index) => ({ actor, index }));
+            const people = listed.length
+                ? listed.map((row) => securityActorHtml({ ...row.actor, _securityIndex: row.index })).join('')
+                : `<p class="text-[12px] text-slate-500">${opts.onlyUnviewed ? 'No new security finding.' : 'No network is on watch.'}</p>`;
+            const ackAll = opts.onlyUnviewed && listed.length
+                ? '<button type="button" class="nt-security-ack-all mb-3 w-full rounded-xl bg-slate-900 text-white text-xs font-bold py-2.5 dark:bg-white dark:text-slate-900" data-security-ack-all>Acknowledge all</button>'
+                : '';
+            return `${note}<section class="mb-3">${totals}</section>${ackAll}${people}${payload?.unseen ? `<p class="text-[11px] text-slate-500">${securityEsc(payload.unseen)}</p>` : ''}`;
         };
         Admin.securityDetailHtml = securityDetailHtml;
         const securityFinding = (index) => {
@@ -31807,10 +31838,37 @@ const Admin = {
             });
             root.querySelectorAll('[data-security-read]').forEach((button) => {
                 button.onclick = () => {
+                    window.ntPrimeOperatorSpeech?.();
                     const index = button.getAttribute('data-security-read') || '0';
                     const note = root.querySelector(`[data-security-summary="${index}"]`);
                     Admin.playAdminSpeech?.(note?.textContent || '');
                 };
+            });
+            const refreshSecurityRoot = () => {
+                const payload = Admin._securityPayload;
+                if (!payload) return;
+                if (root.id === 'admin-security-watch') {
+                    const body = root.querySelector('.overflow-y-auto');
+                    if (body) body.innerHTML = securityDetailHtml(payload, { onlyUnviewed: true });
+                    bindSecurityFindings(root);
+                    if (!unviewedActors(payload).length) {
+                        document.getElementById('asw-cancel')?.click();
+                    }
+                    return;
+                }
+                if (root.id === 'admin-security-full') Admin.openSecurityFull(payload);
+            };
+            root.querySelectorAll('[data-security-ack]').forEach((button) => {
+                button.onclick = () => {
+                    const index = Number(button.getAttribute('data-security-ack') || 0);
+                    const actor = (Admin._securityPayload?.actors || [])[index];
+                    if (actor) markFindingViewed(actor);
+                    refreshSecurityRoot();
+                };
+            });
+            root.querySelector('[data-security-ack-all]')?.addEventListener('click', () => {
+                unviewedActors(Admin._securityPayload).forEach((row) => markFindingViewed(row.actor));
+                refreshSecurityRoot();
             });
         };
         Admin.bindSecurityFindings = bindSecurityFindings;
@@ -31864,7 +31922,7 @@ const Admin = {
                             <svg class="h-6 w-6 text-amber-700 dark:text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l7 4v5c0 4.2-2.8 7.4-7 8.5C7.8 19.4 5 16.2 5 12V7l7-4z"></path></svg>
                         </div>
                         <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2 tracking-tight">Check Security</h3>
-                        <div class="text-left text-sm text-gray-600 dark:text-gray-300 mb-2 leading-relaxed overflow-y-auto min-h-0">${securityDetailHtml(payload)}</div>
+                        <div class="text-left text-sm text-gray-600 dark:text-gray-300 mb-2 leading-relaxed overflow-y-auto min-h-0">${securityDetailHtml(payload, { onlyUnviewed: true })}</div>
                         <div class="flex space-x-3 mt-6">
                             <button type="button" id="asw-cancel" class="flex-1 bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold py-3 px-4 rounded-xl text-sm">Cancel</button>
                             <button type="button" id="asw-open" class="flex-1 bg-amber-600 text-white font-bold py-3 px-4 rounded-xl text-sm">Open Security</button>
@@ -31886,7 +31944,10 @@ const Admin = {
                 modal.classList.add('hidden');
                 resolve(open);
             };
-            document.getElementById('asw-cancel').onclick = () => done(false);
+            document.getElementById('asw-cancel').onclick = () => {
+                watchSnoozed = unviewedMark(payload);
+                done(false);
+            };
             document.getElementById('asw-open').onclick = () => done(true);
         });
         const check = async () => {
@@ -31903,11 +31964,8 @@ const Admin = {
                     return true;
                 }
                 if (!suspicious(payload)) return true;
-                const mark = fingerprint(payload);
-                let seen = '';
-                try { seen = sessionStorage.getItem('nt_security_watch_seen') || ''; } catch { seen = ''; }
-                if (seen === mark) return true;
-                try { sessionStorage.setItem('nt_security_watch_seen', mark); } catch { /* the modal can show again */ }
+                if (!unviewedActors(payload).length) return true;
+                if (watchSnoozed && watchSnoozed === unviewedMark(payload)) return true;
                 console.warn('Security needs a look. Open Security for the details.');
                 const open = await showModal(payload);
                 if (open) openSecurity();
@@ -37470,6 +37528,7 @@ Admin._speakNextChunk = () => {
 };
 
 Admin.playAdminSpeech = (text, opts = {}) => {
+    window.ntPrimeOperatorSpeech?.();
     const words = Admin._speechPlain(text);
     if (words.length < 2) {
         if (typeof showToast === 'function') showToast('Nothing to read.', 'info');

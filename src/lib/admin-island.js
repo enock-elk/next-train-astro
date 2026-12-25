@@ -24,7 +24,7 @@ import {
     stationRowIndexes,
 } from './grid-column-edit.js';
 import { noticeQuotePlain, parseFeedbackAlertQuote, parseQuotedTrip } from './feedback-quote.js';
-import { speakOperatorCopy, stopOperatorSpeech, pauseOperatorSpeech, resumeOperatorSpeech, restartOperatorSpeech, seekOperatorSpeech, operatorSpeechState, listReadAloudArchive, openReadAloudArchive, deleteReadAloudArchive } from './operator-speech.js';
+import { primeOperatorSpeech, speakOperatorCopy, stopOperatorSpeech, pauseOperatorSpeech, resumeOperatorSpeech, restartOperatorSpeech, seekOperatorSpeech, operatorSpeechState, listReadAloudArchive, openReadAloudArchive, deleteReadAloudArchive } from './operator-speech.js';
 import { extraSheetKey, suggestedSheetTab, normalizeRouteSheetDates } from './route-sheets.js';
 import {
     applyDraftGuard,
@@ -227,6 +227,7 @@ export function exposeAdminGlobals() {
     window.formatThreadDateLabel = formatThreadDateLabel;
     window.parseFeedbackAlertQuote = parseFeedbackAlertQuote;
     window.parseQuotedTrip = parseQuotedTrip;
+    window.ntPrimeOperatorSpeech = primeOperatorSpeech;
     window.ntSpeakOperatorCopy = speakOperatorCopy;
     window.ntStopOperatorSpeech = stopOperatorSpeech;
     window.ntPauseOperatorSpeech = pauseOperatorSpeech;

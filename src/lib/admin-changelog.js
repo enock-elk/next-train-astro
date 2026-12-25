@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.16': [
+        'Trip Planner no-service notices name the region, such as Metrorail GP. Check Security marks each finding New or Viewed. Acknowledge keeps that finding from opening Check Security again on this phone, until the count or last seen time changes. Cancel hides the same new findings for this session only. Read aloud on a security summary unlocks the player on the tap, then plays the clip. Viewed marks stay on this phone. One operator read of the edge summary. No database read. Commuter What\'s New lists the regional no-service notice. forceShow stays false.',
+    ],
     'V11_12.25.15': [
         'Trip Planner travel day and results name the public holiday, such as Christmas Day. The no-service notice names that holiday too. If the holiday name is missing, the planner falls back to No service, or to Saturday Schedule, Public Holiday Schedule, or Weekday Schedule when that sheet is the one in place. No database read. Commuter What\'s New lists the holiday name. forceShow stays false.',
     ],

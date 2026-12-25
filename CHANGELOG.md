@@ -1,5 +1,11 @@
 # Changelog
 
+## V11_12.25.16
+
+- Trip Planner no-service notices name the region, such as Metrorail GP.
+- Check Security can acknowledge a finding so a viewed notice stays cleared on this phone.
+- Read aloud on a security summary plays after the tap unlocks the player.
+
 ## V11_12.25.15
 
 - Trip Planner travel day names the public holiday, such as Christmas Day.

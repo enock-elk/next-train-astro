@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.15': [
+        'Trip Planner travel day and results name the public holiday, such as Christmas Day. The no-service notice names that holiday too. If the holiday name is missing, the planner falls back to No service, or to Saturday Schedule, Public Holiday Schedule, or Weekday Schedule when that sheet is the one in place. No database read. Commuter What\'s New lists the holiday name. forceShow stays false.',
+    ],
     'V11_12.25.14': [
         'What\'s New shows each date once, on the newest release of that day, at the top right. Older cards for the same day leave the date off. The public list keeps trains, holidays, fares, routes, and lasting product notes. Layout, look, About, download, and maintenance cards are off that list. No database read. No commuter What\'s New card for this ship. forceShow stays false.',
     ],

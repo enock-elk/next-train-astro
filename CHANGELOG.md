@@ -1,5 +1,10 @@
 # Changelog
 
+## V11_12.25.15
+
+- Trip Planner travel day names the public holiday, such as Christmas Day.
+- Planner results and the no-service notice name that holiday. A missing name falls back to No service, or to the Saturday Schedule when that sheet is running.
+
 ## V11_12.25.14
 
 - What's New shows each date once, on the newest release of that day.

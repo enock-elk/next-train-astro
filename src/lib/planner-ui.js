@@ -1222,16 +1222,41 @@ function getPlannerHolidayContext() {
     if (!scheduleType) return null;
     return {
         dateKey,
-        name: HOLIDAY_NAMES?.[dateKey] || 'Public Holiday',
+        name: String(HOLIDAY_NAMES?.[dateKey] || '').trim(),
         scheduleType,
     };
+}
+
+/** Schedule label for a holiday when the public holiday name is missing. */
+function plannerHolidayFallbackLabel(holiday) {
+    if (!holiday) return '';
+    const region = $userRegion.get() || 'GP';
+    const iso = selectedPlannerDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedPlannerDate)
+        ? selectedPlannerDate
+        : `${new Date().getFullYear()}-${holiday.dateKey}`;
+    const parts = iso.split('-').map(Number);
+    const dow = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1).getDay();
+    const operating = resolveOperatingDayType(dow, holiday.scheduleType, region);
+    if (operating === 'sunday') return dow === 0 ? 'Sunday' : 'No service';
+    if (operating === 'public_holiday') return 'Public Holiday Schedule';
+    if (operating === 'saturday') return 'Saturday Schedule';
+    if (operating === 'weekday') return 'Weekday Schedule';
+    return 'No service';
+}
+
+/** Holiday name when known, otherwise the schedule that is actually in place. */
+function plannerHolidayDisplayLabel(holiday = getPlannerHolidayContext()) {
+    if (!holiday) return '';
+    return holiday.name || plannerHolidayFallbackLabel(holiday);
 }
 
 /** Day the commuter is planning, for copy that must not always say Saturday. */
 function plannerSearchDayLabel() {
     const holiday = getPlannerHolidayContext();
     const day = selectedPlannerDay || getCurrentDayType();
-    if (holiday?.name && (day === 'public_holiday' || day === 'saturday' || !selectedPlannerDay)) return holiday.name;
+    if (holiday && (day === 'public_holiday' || day === 'saturday' || day === 'sunday' || !selectedPlannerDay)) {
+        return plannerHolidayDisplayLabel(holiday);
+    }
     if (day === 'public_holiday') return 'Public Holiday';
     if (day === 'saturday') return 'Saturday';
     if (day === 'sunday') return plannerActiveWeekday() === 0 ? 'Sunday' : 'No service';
@@ -1434,9 +1459,11 @@ function buildHolidayNoticeHtml(trip = null, { absorbSunday = false } = {}) {
     if (!holiday) return '';
     if (absorbSunday && holiday.scheduleType === 'sunday') return '';
 
+    const holidayName = holiday.name;
+    const dayPhrase = holidayName ? escapeHTML(holidayName) : 'this day';
     let bodyHtml;
     if (holiday.scheduleType === 'sunday') {
-        bodyHtml = `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail has <span class="text-blue-700 dark:text-blue-300">no service</span> on ${escapeHTML(holiday.name)}.</p>`;
+        bodyHtml = `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail has <span class="text-blue-700 dark:text-blue-300">no service</span> on ${dayPhrase}.</p>`;
         if (trip?.dayLabel || trip?.dayOffset) {
             bodyHtml += `<p>${showingTrainsForLine(trip)}</p>`;
         }
@@ -1454,15 +1481,17 @@ function buildHolidayNoticeHtml(trip = null, { absorbSunday = false } = {}) {
                 ? 'Saturday Schedule'
                 : (operating === 'sunday' ? '' : 'Weekday Schedule'));
         if (operating === 'sunday' || !sheetLabel) {
-            bodyHtml = `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail has <span class="text-blue-700 dark:text-blue-300">no service</span> on ${escapeHTML(holiday.name)}.</p>`;
+            bodyHtml = `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail has <span class="text-blue-700 dark:text-blue-300">no service</span> on ${dayPhrase}.</p>`;
+        } else if (holidayName) {
+            bodyHtml = `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail is running the <span class="text-blue-700 dark:text-blue-300">${sheetLabel}</span> for ${escapeHTML(holidayName)}.</p>`;
         } else {
-            bodyHtml = `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail is running the <span class="text-blue-700 dark:text-blue-300">${sheetLabel}</span> for ${escapeHTML(holiday.name)}.</p>`;
+            bodyHtml = `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail is running the <span class="text-blue-700 dark:text-blue-300">${sheetLabel}</span>.</p>`;
         }
     }
 
     return buildPlannerNotice({
         tone: 'schedule',
-        title: `Public Holiday · ${holiday.name}`,
+        title: holidayName || plannerHolidayFallbackLabel(holiday),
         bodyHtml,
         icon: 'calendar',
     });
@@ -1565,6 +1594,8 @@ function formatPlannerDateLabel(isoDate) {
 
 function plannerDayDisplayText(value, isoDate = selectedPlannerDate) {
     const satLabel = 'Saturday';
+    const holidayLabel = plannerHolidayDisplayLabel();
+    if (holidayLabel) return holidayLabel;
     if (value === 'specific' || (isoDate && value !== 'weekday' && value !== 'saturday' && value !== 'sunday' && value !== 'public_holiday')) {
         return formatPlannerDateLabel(isoDate) || 'Pick a date…';
     }
@@ -1936,7 +1967,7 @@ export function selectMainDay(e, value, text) {
     if (typeof window !== 'undefined') window.selectedPlannerDay = value;
 
     const display = document.getElementById('main-day-display');
-    if (display) display.textContent = text || plannerDayDisplayText(value);
+    if (display) display.textContent = plannerHolidayDisplayLabel() || text || plannerDayDisplayText(value);
 
     const list = document.getElementById('main-day-list');
     if (list) {
@@ -6023,20 +6054,10 @@ export function swapPlannerResults() {
 }
 
 export function getPlanningDayLabel() {
-    const region = $userRegion.get() || 'GP';
     const holiday = getPlannerHolidayContext();
     if (holiday) {
-        const iso = selectedPlannerDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedPlannerDate)
-            ? selectedPlannerDate
-            : `${new Date().getFullYear()}-${holiday.dateKey}`;
-        const parts = iso.split('-').map(Number);
-        const dow = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1).getDay();
-        const operating = resolveOperatingDayType(dow, holiday.scheduleType, region);
-        if (operating === 'sunday') return `${holiday.name} · No service`;
-        if (operating === 'public_holiday') return `${holiday.name} · Public Holiday Schedule`;
-        if (operating === 'saturday') return `${holiday.name} · Saturday Schedule`;
-        if (operating === 'weekday') return `${holiday.name} · Weekday Schedule`;
-        return `${holiday.name} Schedule`;
+        if (holiday.name) return holiday.name;
+        return plannerHolidayFallbackLabel(holiday);
     }
     const day = selectedPlannerDay || getCurrentDayType();
     if (day === 'sunday') return "No service";
@@ -6065,14 +6086,9 @@ export function updatePlannerHeader(dayLabel, showShare = true) {
             : (selDay === 'public_holiday' ? 'Public Holiday Schedule'
             : (selDay === 'saturday' ? 'Saturday Schedule'
             : (plannerActiveWeekday() === 0 ? 'Sunday' : 'No service')));
-        if (holiday && !dated) {
-            const holidayDow = plannerActiveWeekday();
-            const operating = resolveOperatingDayType(holidayDow, holiday.scheduleType, headerRegion);
-            selText = operating === 'sunday'
-                ? 'No service'
-                : (operating === 'public_holiday' ? 'Public Holiday Schedule' : 'Saturday Schedule');
-        }
-        if (dated) {
+        if (holiday) {
+            selText = plannerHolidayDisplayLabel(holiday);
+        } else if (dated) {
             const dateLabel = formatPlannerDateLabel(selectedPlannerDate);
             if (dateLabel) selText = dateLabel;
         }
@@ -6373,18 +6389,20 @@ export function renderSundayRolloverResult(container, trips, selectedIndex = 0) 
     const holiday = getPlannerHolidayContext();
     const plannedOnSunday = plannerActiveWeekday() === 0;
     const isHolidaySunday = !!(holiday && holiday.scheduleType === 'sunday');
-    syncPlannerDayControls(presentedPlannerDayType(selectedTrip));
+    // Keep the planned holiday on the travel day and results header. Monday trips
+    // are already named in the notice.
+    if (!isHolidaySunday) syncPlannerDayControls(presentedPlannerDayType(selectedTrip));
     const dayLabel = getPlanningDayLabel();
     updatePlannerHeader(dayLabel, true);
 
     // Merge sunday-mapped holiday into this notice (no separate holiday banner).
-    const rolloverTitle = isHolidaySunday
-        ? `No service · ${holiday.name}`
-        : (plannedOnSunday ? 'No Sunday Service' : 'No service');
+    const holidayName = isHolidaySunday ? holiday.name : '';
+    const rolloverTitle = holidayName
+        || (isHolidaySunday ? plannerHolidayFallbackLabel(holiday) : (plannedOnSunday ? 'No Sunday Service' : 'No service'));
 
     // No "tomorrow" line here. The next operating day is usually Monday when the planned day has no trains.
     let bodyHtml = isHolidaySunday
-        ? `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail has <span class="text-blue-700 dark:text-blue-300">no service</span> on ${escapeHTML(holiday.name)}.</p>`
+        ? `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail has <span class="text-blue-700 dark:text-blue-300">no service</span> on ${holidayName ? escapeHTML(holidayName) : 'this day'}.</p>`
         : (plannedOnSunday
             ? `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail does not operate on Sundays.</p>`
             : `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail has <span class="text-blue-700 dark:text-blue-300">no service</span> on this day.</p>`);

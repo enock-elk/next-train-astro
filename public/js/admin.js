@@ -2948,6 +2948,9 @@ const Admin = {
             Admin.closeLightbox();
             return true;
         }
+        ['maint-body', 'diag-body'].forEach((id) => {
+            Admin.closeAdminPanelDrill(document.getElementById(id), { fromPop: true });
+        });
         if (Admin.isGridMode) return false;
         if (fromPopState) {
             const hashLeft = location.hash || '';
@@ -3170,7 +3173,7 @@ const Admin = {
             }
             body.querySelector('[data-admin-panel-view]')?.remove();
             body.classList.toggle('is-grid', view === 'grid');
-            if (view !== 'grid') Admin.closeAdminPanelDrill(body);
+            if (view !== 'grid') Admin.closeAdminPanelDrill(body, { dropHistory: true });
             Admin.bindAdminPanelGrid(body);
         });
         ['diag-body', 'maint-body'].forEach((id) => {
@@ -3208,12 +3211,81 @@ const Admin = {
         setTimeout(apply, 40);
     },
 
-    closeAdminPanelDrill: (body) => {
+    openAdminPanelDrillBody: () => {
+        const maint = document.getElementById('maint-body');
+        if (maint?.classList.contains('is-drilled')) return maint;
+        const diag = document.getElementById('diag-body');
+        if (diag?.classList.contains('is-drilled')) return diag;
+        return null;
+    },
+
+    panelIdForAdminPanelBody: (body) => {
+        if (!body) return '';
+        if (body.id === 'maint-body') return 'maint-panel';
+        if (body.id === 'diag-body') return 'diag-panel';
+        return '';
+    },
+
+    pushAdminPanelDrillHistory: (body) => {
+        const panelId = Admin.panelIdForAdminPanelBody(body);
+        if (!panelId || !body) return;
+        try {
+            if (history.state && history.state.adminPanelDrill === body.id) return;
+            const drillStack = (Admin._drillStack && Admin._drillStack.length) ? Admin._drillStack.slice() : [panelId];
+            history.pushState({
+                ...(history.state && typeof history.state === 'object' ? history.state : {}),
+                adminPanel: panelId,
+                drillStack,
+                adminPanelDrill: body.id,
+            }, '', `#dev-${panelId}`);
+        } catch { /* the section is already open */ }
+    },
+
+    closeAdminPanelDrill: (body, opts = {}) => {
         if (!body) return;
+        const wasDrilled = body.classList.contains('is-drilled');
         body.classList.remove('is-drilled');
         body.querySelectorAll('.admin-panel-away').forEach((el) => el.classList.remove('admin-panel-away'));
         body.querySelector('.admin-panel-back')?.classList.add('hidden');
         body.querySelector('.admin-panel-view-bar')?.classList.add('hidden');
+        if (!wasDrilled || opts.fromPop) return;
+        const drillOnHistory = !!(history.state && history.state.adminPanelDrill === body.id);
+        if (!drillOnHistory) return;
+        if (opts.dropHistory) {
+            try {
+                const next = { ...(history.state && typeof history.state === 'object' ? history.state : {}) };
+                delete next.adminPanelDrill;
+                history.replaceState(next, '', location.hash || '');
+            } catch { /* the section is already closed */ }
+            return;
+        }
+        try { history.back(); } catch { /* the section is already closed */ }
+    },
+
+    /** Device Back, the header arrow, and the in-panel Back all close one grid section first. */
+    closeOpenAdminPanelDrillFromBack: (opts = {}) => {
+        const body = Admin.openAdminPanelDrillBody();
+        if (!body) return false;
+        const panelId = Admin.panelIdForAdminPanelBody(body);
+        const fromPop = !!opts.fromPop;
+        Admin.closeAdminPanelDrill(body, { fromPop });
+        if (panelId === 'maint-panel') Admin.collapseSystemControlAccordions?.();
+        if (!fromPop) return true;
+        const hashPanel = ntAdminDevPanelIdFromHash(location.hash);
+        if (hashPanel === panelId) {
+            Admin.applyAdminPanelView();
+            return true;
+        }
+        Admin._drillStack = [panelId];
+        try {
+            history.pushState(
+                { adminPanel: panelId, drillStack: [panelId] },
+                '',
+                `#dev-${panelId}`
+            );
+        } catch { /* the section is already closed */ }
+        Admin.showDrilledPanel(panelId, { quiet: true });
+        return true;
     },
 
     bindAdminPanelGrid: (body) => {
@@ -3232,7 +3304,7 @@ const Admin = {
             if (back && body.contains(back)) {
                 event.preventDefault();
                 event.stopPropagation();
-                Admin.closeAdminPanelDrill(body);
+                Admin.closeOpenAdminPanelDrillFromBack();
                 return;
             }
             if (!body.classList.contains('is-grid') || body.classList.contains('is-drilled')) return;
@@ -3252,6 +3324,7 @@ const Admin = {
             section.querySelector('[id$="-chevron"]')?.classList.remove('-rotate-90');
             body.querySelector('.admin-panel-back')?.classList.remove('hidden');
             body.querySelector('.admin-panel-view-bar')?.classList.remove('hidden');
+            Admin.pushAdminPanelDrillHistory(body);
         }, true);
     },
 
@@ -9981,6 +10054,7 @@ const Admin = {
             Admin.closeLightbox();
             return true;
         }
+        if (Admin.closeOpenAdminPanelDrillFromBack({ fromPop: fromPopState })) return true;
         const hashPanel = ntAdminDevPanelIdFromHash(location.hash);
         const decision = ntAdminDrillBackAction(Admin._drillStack, hashPanel, fromPopState);
         if (decision.action === 'history-back') {

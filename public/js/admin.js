@@ -1636,6 +1636,26 @@ const Admin = {
         return `<span class="ut-avatar ut-avatar-photo" aria-hidden="true"><span class="ut-avatar-letter">${letter}</span><img src="${Admin.commuterEsc(photo)}" data-full-photo="${full}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
     },
 
+    adminFirstName: (name) => {
+        const first = String(name || '').trim().split(/\s+/)[0] || '';
+        return first.slice(0, 40);
+    },
+
+    adminFirstNameFallback: (user) => {
+        const email = String(user?.email || '').toLowerCase();
+        if (email.includes('enock')) return 'Enock';
+        if (email.includes('thandeka')) return 'Thandeka';
+        return 'Admin';
+    },
+
+    paintAdminSignedInAs: async () => {
+        const el = document.getElementById('admin-signed-in-as');
+        if (!el) return;
+        const ident = typeof Admin.inboxSenderIdentity === 'function' ? await Admin.inboxSenderIdentity() : null;
+        const first = Admin.adminFirstName(ident?.name) || Admin.adminFirstNameFallback(Admin.currentUser);
+        if (document.getElementById('admin-signed-in-as') === el) el.textContent = first;
+    },
+
     /** Account display name and profile photo, not the email's first name. */
     inboxSenderIdentity: async () => {
         const user = Admin.currentUser;
@@ -2915,8 +2935,10 @@ const Admin = {
             devHeaderRow.classList.remove('pb-2', 'mb-3');
         }
         if (toggleBtn) toggleBtn.style.display = '';
+        Admin.syncPanelViewHeaderToggle('');
         if (signoutContainer) signoutContainer.style.display = '';
         document.getElementById('dev-modal')?.classList.remove('nt-mq-flush');
+        Admin.restoreDevHubScroll();
 
         if (window._actionRequiredWasOpen) {
             const actionBody = document.getElementById('action-body');
@@ -2963,6 +2985,7 @@ const Admin = {
         }
         const toggleBtn = document.getElementById('grid-view-toggle');
         if (toggleBtn) toggleBtn.style.display = '';
+        Admin.syncPanelViewHeaderToggle('');
         const signoutContainer = document.getElementById('admin-signout-container');
         if (signoutContainer) signoutContainer.style.display = '';
     },
@@ -2986,10 +3009,43 @@ const Admin = {
             Admin._drillStack = [];
         }
         document.getElementById('dev-modal')?.classList.remove('nt-mq-flush');
+        Admin.syncPanelViewHeaderToggle('');
+        // Pop the #dev entry so About, or the page underneath, stays on the stack.
+        // replaceState('#home') left a dead Back step while About was still open.
+        const hash = location.hash || '';
+        const onDevHash = hash === '#dev' || hash.startsWith('#dev-');
+        if (onDevHash) {
+            // Do not arm the drill lock here. popstate has to close Dev Mode.
+            let hops = 0;
+            const onPop = () => {
+                const now = location.hash || '';
+                const el = document.getElementById('dev-modal');
+                const open = !!(el && !el.classList.contains('hidden'));
+                const stillDev = now === '#dev' || now.startsWith('#dev-');
+                if (!open && stillDev && hops < 4) {
+                    hops += 1;
+                    try { history.back(); } catch (_) {}
+                    return;
+                }
+                window.removeEventListener('popstate', onPop);
+            };
+            window.addEventListener('popstate', onPop);
+            try { history.back(); } catch (_) {}
+            setTimeout(() => {
+                window.removeEventListener('popstate', onPop);
+                const still = location.hash || '';
+                const el = document.getElementById('dev-modal');
+                if (!el || el.classList.contains('hidden')) return;
+                if (still !== '#dev' && !still.startsWith('#dev-')) return;
+                if (typeof closeSmoothModal === 'function') closeSmoothModal('dev-modal', true);
+                else el.classList.add('hidden');
+                const aboutOpen = !document.getElementById('about-modal')?.classList.contains('hidden');
+                try { history.replaceState(aboutOpen ? { modal: 'about-modal' } : { view: 'home' }, '', aboutOpen ? '#about' : '#home'); } catch (_) {}
+            }, 280);
+            return;
+        }
         if (typeof closeSmoothModal === 'function') closeSmoothModal('dev-modal', true);
         else document.getElementById('dev-modal')?.classList.add('hidden');
-        try { history.replaceState({ view: 'home' }, '', '#home'); } catch (_) {}
-        // Arm lock AFTER close so a late popstate cannot re-enter close during normalize
         window._adminDrillBackLock = true;
         setTimeout(() => { window._adminDrillBackLock = false; }, 200);
     },
@@ -3010,8 +3066,34 @@ const Admin = {
     panelViewBarHtml: (panel) => `
         <div class="admin-panel-view-bar admin-panel-keep">
             <button type="button" class="admin-panel-back hidden" data-admin-panel-back="${panel}">Back</button>
-            <button type="button" class="admin-panel-view-toggle" data-admin-panel-view="${panel}" aria-label="Switch list and grid"></button>
         </div>`,
+
+    syncPanelViewHeaderToggle: (panelId) => {
+        const header = document.querySelector('#dev-modal > div > .border-b');
+        const closeBtn = header?.querySelector('button[aria-label="Close Dev Modal"]');
+        let btn = document.getElementById('admin-panel-view-toggle');
+        const show = panelId === 'diag-panel' || panelId === 'maint-panel';
+        if (!show) {
+            btn?.remove();
+            return;
+        }
+        if (!header || !closeBtn) return;
+        if (!btn) {
+            btn = document.createElement('button');
+            btn.id = 'admin-panel-view-toggle';
+            btn.type = 'button';
+            btn.className = 'mr-3 p-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-500 hover:text-blue-500 transition-colors focus:outline-none shadow-sm flex items-center';
+            btn.setAttribute('aria-label', 'Switch list and grid');
+            btn.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                const next = Admin.readAdminPanelView() === 'grid' ? 'list' : 'grid';
+                Admin.saveAdminPanelView(next);
+            });
+            header.insertBefore(btn, closeBtn);
+        }
+        Admin.paintAdminPanelViewToggle(btn, Admin.readAdminPanelView());
+    },
 
     paintAdminPanelViewToggle: (btn, view) => {
         if (!btn) return;
@@ -3031,11 +3113,44 @@ const Admin = {
             if (!body.querySelector('.admin-panel-view-bar')) {
                 body.insertAdjacentHTML('afterbegin', Admin.panelViewBarHtml(id));
             }
+            body.querySelector('[data-admin-panel-view]')?.remove();
             body.classList.toggle('is-grid', view === 'grid');
             if (view !== 'grid') Admin.closeAdminPanelDrill(body);
-            Admin.paintAdminPanelViewToggle(body.querySelector('[data-admin-panel-view]'), view);
             Admin.bindAdminPanelGrid(body);
         });
+        ['diag-body', 'maint-body'].forEach((id) => {
+            const body = document.getElementById(id);
+            const bar = body?.querySelector('.admin-panel-view-bar');
+            const back = bar?.querySelector('.admin-panel-back');
+            if (bar) bar.classList.toggle('hidden', !back || back.classList.contains('hidden'));
+        });
+        Admin.syncPanelViewHeaderToggle(Admin.openAdminPanelViewId());
+    },
+
+    openAdminPanelViewId: () => {
+        if (Admin.isGridMode !== false) return '';
+        const diag = document.getElementById('diag-panel');
+        const maint = document.getElementById('maint-panel');
+        const diagOpen = !!(diag && diag.style.display !== 'none' && document.getElementById('diag-body') && !document.getElementById('diag-body').classList.contains('hidden'));
+        if (diagOpen) return 'diag-panel';
+        const maintOpen = !!(maint && maint.style.display !== 'none' && document.getElementById('maint-body') && !document.getElementById('maint-body').classList.contains('hidden'));
+        return maintOpen ? 'maint-panel' : '';
+    },
+
+    rememberDevHubScroll: () => {
+        const modal = document.getElementById('dev-modal');
+        if (!modal || Admin.isGridMode === false) return;
+        Admin._devHubScrollTop = modal.scrollTop || 0;
+    },
+
+    restoreDevHubScroll: () => {
+        const modal = document.getElementById('dev-modal');
+        const top = Admin._devHubScrollTop;
+        if (!modal || !Number.isFinite(top)) return;
+        const apply = () => { modal.scrollTop = top; };
+        apply();
+        requestAnimationFrame(apply);
+        setTimeout(apply, 40);
     },
 
     closeAdminPanelDrill: (body) => {
@@ -3043,6 +3158,7 @@ const Admin = {
         body.classList.remove('is-drilled');
         body.querySelectorAll('.admin-panel-away').forEach((el) => el.classList.remove('admin-panel-away'));
         body.querySelector('.admin-panel-back')?.classList.add('hidden');
+        body.querySelector('.admin-panel-view-bar')?.classList.add('hidden');
     },
 
     bindAdminPanelGrid: (body) => {
@@ -3080,6 +3196,7 @@ const Admin = {
             panelBody?.classList.remove('hidden');
             section.querySelector('[id$="-chevron"]')?.classList.remove('-rotate-90');
             body.querySelector('.admin-panel-back')?.classList.remove('hidden');
+            body.querySelector('.admin-panel-view-bar')?.classList.remove('hidden');
         }, true);
     },
 
@@ -7700,16 +7817,12 @@ const Admin = {
                 if (sessionChanged) {
                     console.log("Guardian: Admin Authenticated. Analytics blocked.");
 
-                    let displayName = user.email;
-                    if (user.email && user.email.includes('@')) {
-                        const prefix = user.email.split('@')[0];
-                        displayName = prefix.charAt(0).toUpperCase() + prefix.slice(1).toLowerCase();
-                    }
+                    const displayName = Admin.adminFirstName(user.displayName) || Admin.adminFirstNameFallback(user);
 
                     if (signoutContainer) {
                         signoutContainer.innerHTML = `
                             <div class="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-                                <p class="text-xs text-gray-500 mb-2 text-center">Logged in as: <span class="font-bold text-gray-700 dark:text-gray-300">${displayName}</span></p>
+                                <p class="text-xs text-gray-500 mb-2 text-center">Logged in as: <span id="admin-signed-in-as" class="font-bold text-gray-700 dark:text-gray-300">${Admin.commuterEsc(displayName)}</span></p>
                                 <button id="admin-signout-btn" class="w-full bg-gray-200 dark:bg-gray-700 hover:bg-red-100 dark:hover:bg-red-900/30 text-red-600 dark:text-red-400 font-bold py-3 rounded-lg shadow-sm transition-colors text-sm focus:outline-none">
                                     Secure Sign Out
                                 </button>
@@ -7728,6 +7841,7 @@ const Admin = {
                     }
 
                     Admin.syncAllBadges();
+                    Admin.paintAdminSignedInAs();
                 }
 
             } else if (sessionChanged) {
@@ -9331,6 +9445,7 @@ const Admin = {
         if (!targetPanel || !container) return false;
         if (domId === 'telemetry-panel') Admin._primeUsdZar();
         const quiet = !!opts.quiet;
+        Admin.rememberDevHubScroll();
 
         document.getElementById('dev-modal')?.classList.toggle('nt-mq-flush', domId === 'moderation-queue-panel');
         Admin.isGridMode = false;
@@ -9349,7 +9464,7 @@ const Admin = {
             }
             if (!child.dataset.originalClasses) child.dataset.originalClasses = child.className;
             child.classList.remove('rounded-xl', 'border', 'shadow-md', 'p-4', 'mb-4', 'border-gray-200', 'dark:border-gray-700', 'bg-white', 'dark:bg-gray-800', 'overflow-hidden');
-            child.classList.add('!border-none', '!shadow-none', '!rounded-none', '!p-0', '!mb-0', 'bg-gray-50', 'dark:bg-gray-900', 'overflow-visible');
+            child.classList.add('!border-none', '!shadow-none', '!rounded-none', '!p-0', '!mb-0', 'admin-panel-canvas', 'overflow-visible');
             const body = child.querySelector('[id$="-body"]');
             if (body) body.classList.remove('hidden');
             const chev = child.querySelector('[id$="-chevron"]');
@@ -9395,6 +9510,10 @@ const Admin = {
                 }
             }
         }
+        if (domId === 'diag-panel' || domId === 'maint-panel') Admin.applyAdminPanelView();
+        else Admin.syncPanelViewHeaderToggle('');
+        const drilledModal = document.getElementById('dev-modal');
+        if (drilledModal) drilledModal.scrollTop = 0;
 
         if (requestedId === 'account-deletions-panel' && typeof Admin.setUtTab === 'function') {
             Admin.setUtTab('deletions');

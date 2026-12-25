@@ -735,6 +735,17 @@ assert(
     assert(!overlay.dataset.ntFeedbackGallery, 'closing the preview drops the feedback gallery');
 }
 
+assert(admin.includes("admin-panel-view-toggle"), 'System Controls and Diagnostics put the list toggle in the header');
+assert(admin.includes('admin-signed-in-as'), 'Dev Hub home paints the operator first name');
+assert(admin.includes('restoreDevHubScroll'), 'leaving a lower panel restores the Dev Hub scroll');
+assert(admin.includes("history.back()"), 'closing Dev Mode pops its history entry');
+assert(!admin.includes('data-admin-panel-view="${panel}"'), 'the list toggle is not left in the panel body');
+const about = readFileSync(new URL('../src/components/HubModals.astro', import.meta.url), 'utf8');
+assert(about.includes('linkedin.com/posts/fnbappoftheyear-nexttrain-townshipinnovation-ugcPost-7536066593466839042-8zLq'), 'About links the App of the Year post');
+assert(!about.includes('stokveltalk.co.za'), 'About no longer links Stokvel Talk');
+const blackbox = readFileSync(new URL('../src/lib/blackbox.js', import.meta.url), 'utf8');
+assert(blackbox.includes('if (held) askBlackBoxCopyWindow()'), 'Copy logs opens after the hold is released');
+
 assert(admin.includes("data-fb-filter-mode=\"missing\""), 'feedback filter supports Missing mode');
 assert(admin.includes('feedbackFiltersActive'), 'feedback filter tracks Has/Missing as active');
 assert(admin.includes('id="outreach-resolve"'), 'outreach sheet has Resolve after WhatsApp');

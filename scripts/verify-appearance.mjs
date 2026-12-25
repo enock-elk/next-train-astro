@@ -737,7 +737,7 @@ assert(!/html\.nt-keyboard[\s\S]{0,220}calc\(var\(--nt-shell-h/.test(layout), 'C
 assert(layout.includes('border-width: 0 !important'), 'phone in-app drops the card hairline');
 assert(layout.includes('Layout height never follows visualViewport'), 'keyboard does not shrink --nt-app-h');
 assert(layout.includes('body.modal-active #dev-modal > div'), 'admin canvas grows with its lists');
-assert(layout.includes('background-color: #f9fafb'), 'admin overlay canvas is gray-50, not black');
+assert(layout.includes('body.modal-active #dev-modal') && layout.includes('background-color: var(--nt-canvas)'), 'admin overlay canvas follows the pack, not a fixed gray');
 assert(layout.includes('classList.toggle(\'nt-keyboard\''), 'keyboard class is stamped on html');
 assert(layout.includes('var keyboard = !embedded && gap > 140'), 'Android keyboard test is still the gap');
 assert(layout.includes('if (pinch && !editing) keyboard = false'), 'pinch zoom does not hide the bottom bar');

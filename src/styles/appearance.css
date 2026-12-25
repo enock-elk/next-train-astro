@@ -1897,6 +1897,15 @@ html.dark #admin-write-text {
 }
 #dev-modal > div > .border-b {
   border-color: var(--nt-border) !important;
+  background-color: var(--nt-canvas);
+}
+body.modal-active #dev-modal,
+body.modal-active #dev-modal > div {
+  background-color: var(--nt-canvas) !important;
+}
+#dev-modal .admin-panel-canvas {
+  background-color: var(--nt-canvas) !important;
+  min-height: calc(100dvh - 5.5rem);
 }
 #dev-modal h3 {
   color: var(--nt-text);
@@ -3729,6 +3738,9 @@ html.dark .nt-alert-share-card.is-live .nt-alert-share-kicker { color: #93c5fd; 
   justify-content: flex-end;
   gap: 0.5rem;
   grid-column: 1 / -1;
+}
+.admin-panel-view-bar.hidden {
+  display: none;
 }
 .admin-panel-back {
   margin-right: auto;

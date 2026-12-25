@@ -209,7 +209,9 @@ function askBlackBoxCopyWindow() {
             <button type="button" data-bb-window="cancel" class="nt-btn-neutral mt-3 w-full">Cancel</button>
         </div>`;
     sheet.classList.remove('hidden');
+    const openedAt = Date.now();
     sheet.onclick = (event) => {
+        if (Date.now() - openedAt < 450) return;
         const id = event.target?.closest?.('[data-bb-window]')?.getAttribute('data-bb-window');
         if (!id) {
             if (event.target === sheet) sheet.classList.add('hidden');
@@ -240,10 +242,12 @@ function bindBlackBoxCopy() {
         clear();
         timer = setTimeout(() => {
             held = true;
-            askBlackBoxCopyWindow();
         }, 480);
     });
-    btn.addEventListener('pointerup', clear);
+    btn.addEventListener('pointerup', () => {
+        clear();
+        if (held) askBlackBoxCopyWindow();
+    });
     btn.addEventListener('pointercancel', clear);
     btn.addEventListener('pointerleave', clear);
     btn.addEventListener('click', (event) => {

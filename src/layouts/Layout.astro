@@ -1140,24 +1140,24 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
         flex-direction: column;
         align-items: stretch;
         padding: 0;
-        background-color: #f9fafb;
+        background-color: var(--nt-canvas);
       }
       html.dark body.modal-active #dev-modal {
-        background-color: #111827;
+        background-color: var(--nt-canvas);
       }
       body.modal-active #dev-modal > div {
         min-height: 100%;
         height: auto;
         flex-shrink: 0;
         overflow: visible;
-        background-color: #f9fafb;
+        background-color: var(--nt-canvas);
         max-width: none;
         width: 100%;
         border-radius: 0;
         padding-top: max(1.5rem, env(safe-area-inset-top));
       }
       html.dark body.modal-active #dev-modal > div {
-        background-color: #111827;
+        background-color: var(--nt-canvas);
       }
       
       .custom-scrollbar::-webkit-scrollbar { width: 6px; }

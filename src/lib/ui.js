@@ -272,10 +272,10 @@ export function closeSmoothModal(modalId, fromPopState = false) {
     // Dev Mode: skip history.back() when hash is #dev-* (panel) — that overshot to home
     if (!fromPopState) {
         const isDevHash = modalId === 'dev-modal' && ((location.hash || '') === '#dev' || (location.hash || '').startsWith('#dev-'));
-        // Close Dev Mode visually + normalize hash (no history.back race)
+        // Pop #dev so the page underneath, often About, keeps its own Back step.
         if (isDevHash) {
-            fromPopState = true;
-            try { history.replaceState({ view: 'home' }, '', '#home'); } catch { /* ignore */ }
+            try { history.back(); } catch { /* ignore */ }
+            return;
         }
     }
 

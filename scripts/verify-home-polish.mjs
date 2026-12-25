@@ -234,7 +234,10 @@ assert(changelogDotVisible('', 'V11_12.24.12') === false, 'an older next availab
 assert(changelogDotVisible('V11_12.24.12', 'V11_12.24.12') === false, 'opening the next available day listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.25.4') === false, 'an older no-service build does not light the later card');
 assert(changelogDotVisible('V11_12.25.4', 'V11_12.25.4') === false, 'opening the no-service listing clears the dot');
-assert(changelogDotVisible('', APP_VERSION) === true, 'the holiday schedule note lights What’s New for this build');
+assert(changelogDotVisible('', APP_VERSION) === true, 'the About award note lights What’s New for this build');
+assert(changelogDotVisible('V11_12.25.6', 'V11_12.25.6') === false, 'opening the About award listing clears the dot');
+assert(wn('V11_12.25.6').features.some((f) => f.includes('App of the Year')), 'About What’s New names the award post');
+assert(wn('V11_12.25.6').forceShow === false, 'About What’s New does not auto-open');
 assert(changelogDotVisible('V11_12.25.5', 'V11_12.25.5') === false, 'opening the holiday schedule listing clears the dot');
 assert(wn('V11_12.25.5').features.some((f) => f.includes('No service')), 'holiday What’s New says No service');
 assert(wn('V11_12.25.5').forceShow === false, 'holiday What’s New does not auto-open');
@@ -510,7 +513,7 @@ assert(admin.includes('nt-pack-wallpaper'), 'admin thread wallpaper uses the sha
 assert(admin.includes('id="fb-list" class="space-y-3 pr-1"'), 'fb-list grows with its messages');
 assert(admin.includes('min-h-full'), 'admin canvas grows with list content');
 assert(!admin.includes('min-h-screen'), 'admin canvas is not capped to 100vh');
-assert(admin.includes("'!mb-0', 'bg-gray-50', 'dark:bg-gray-900', 'overflow-visible'"), 'drill-down keeps the gray canvas behind lists');
+assert(admin.includes("'!mb-0', 'admin-panel-canvas', 'overflow-visible'"), 'drill-down keeps the pack canvas behind lists');
 assert(!admin.includes("'!mb-0', 'bg-transparent'"), 'drill-down no longer punches through to the black overlay');
 assert(!admin.includes('admin-feedback-styles'), 'feedback panel has no fixed-height sizing override');
 assert(!admin.includes('min-height: min(72dvh, 40rem)'), 'feedback panel reserves no blank minimum height');

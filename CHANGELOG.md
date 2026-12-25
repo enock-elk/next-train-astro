@@ -1,5 +1,12 @@
 # Changelog
 
+## V11_12.25.6
+
+- About links the App of the Year Awards post.
+- System Controls and System Diagnostics keep the list and grid button on the title row.
+- Closing Dev Mode returns to About, and the first Back closes About.
+- Holding Copy logs no longer selects Cancel.
+
 ## V11_12.25.5
 
 - A holiday marked no service stays no service when the date falls on Saturday.

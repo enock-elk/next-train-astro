@@ -472,6 +472,7 @@ assert.match(admin, /id="mq-thread"/, 'a community route opens as its own thread
 assert.match(admin, /mq-showing-thread/, 'the monitor thread hides the route list');
 assert.match(admin, /_mqThreadPushed/, 'opening a monitor route pushes a history entry');
 assert.match(ui, /mq-showing-thread/, 'back from a monitor route closes the thread before Dev Mode');
+assert.ok(ui.indexOf('mq-showing-thread') < ui.indexOf('Admin.syncDrillFromHash'), 'device Back closes the monitor route before the panel hash is restored');
 assert.match(community, /bestKnownPoints/, 'an older 0 snapshot uses a higher points total already seen');
 assert.match(community, /PRIORITY:/, 'suggest reply marks the held message');
 assert.match(community, /community-sheet-suggest/, 'suggest reply is on the hold menu');

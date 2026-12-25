@@ -197,8 +197,9 @@ assert(changelogDotVisible('', 'V11_12.24.12') === false, 'an older next availab
 assert(changelogDotVisible('V11_12.24.12', 'V11_12.24.12') === false, 'opening the next available day listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.25.4') === false, 'an older no-service build does not light the later card');
 assert(changelogDotVisible('V11_12.25.4', 'V11_12.25.4') === false, 'opening the no-service listing clears the dot');
-assert(changelogDotVisible('', APP_VERSION) === true, 'the regional no-service listing lights the What’s New dot');
-assert(changelogDotVisible(APP_VERSION, APP_VERSION) === false, 'opening the regional no-service listing clears the dot');
+assert(changelogDotVisible('', 'V11_12.25.16') === true, 'the regional no-service listing lights the What’s New dot');
+assert(changelogDotVisible('V11_12.25.16', 'V11_12.25.16') === false, 'opening the regional no-service listing clears the dot');
+assert(changelogDotVisible('', APP_VERSION) === false, 'the operator feedback ship does not light What’s New');
 assert(wn('V11_12.25.16').features.some((f) => f.includes('Metrorail GP')), 'regional no-service What’s New names Metrorail GP');
 assert(wn('V11_12.25.16').forceShow === false, 'regional no-service What’s New does not auto-open');
 assert(changelogDotVisible('V11_12.25.15', 'V11_12.25.15') === false, 'opening the holiday name listing clears the dot');

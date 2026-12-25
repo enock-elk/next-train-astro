@@ -55,6 +55,10 @@ ok(!/admin-changelog|reply-suggest|operator-brief|schedule-qa/.test(bridge), 'bu
 ok(!bridge.includes('firebaseSignIn(') && !bridge.includes('PasswordCredential'), 'bridge has no password login');
 ok(!bridge.includes('$isSimMode'), 'sim mode does not open admin without a verified session');
 ok(adminJs.includes('window.__ntOperatorVerifiedUid !== user.uid'), 'admin.js treats only the verified Google session as an operator');
+ok(bridge.includes('export async function restoreOperatorSession'), 'a token refresh can restore the operator already in Dev Hub');
+ok(bridge.includes('window.ntRestoreOperatorSession = restoreOperatorSession'), 'Feedback can ask the bridge to restore that session');
+ok(adminJs.includes('ntRestoreOperatorSession'), 'Feedback restores the signed-in operator before it asks for a sign-in');
+ok(bridge.includes('Keep the current mark until this same account is checked again'), 'a token refresh does not drop the operator mark first');
 ok(!adminJs.includes("getElementById('admin-password')") && !adminJs.includes('window.firebaseSignIn('), 'admin.js has no password login');
 const hubModals = readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8');
 ok(!hubModals.includes('id="admin-password"'), 'operator sheet has no password field');

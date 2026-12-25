@@ -559,6 +559,33 @@ export function bindHistoryBackNavigation() {
         if (devOpen) {
             const devHash = hashNow === '#dev' || hashNow.startsWith('#dev-');
             const drilledId = window.Admin?.panelIdFromDevHash?.(hashNow) || '';
+            // A monitor route sits on the same #dev-moderation-queue-panel hash.
+            // Handle that Back before the hash restore, or the thread stays open.
+            if (document.getElementById('mq-body')?.classList.contains('mq-showing-thread') && window.Admin) {
+                const selected = document.getElementById('mq-body')?.classList.contains('mq-message-selected');
+                if (selected && window.Admin._mqClearSelection?.()) {
+                    if (drilledId !== 'moderation-queue-panel') {
+                        window.Admin._drillStack = ['moderation-queue-panel'];
+                        window.Admin.showDrilledPanel?.('moderation-queue-panel', { quiet: true });
+                    }
+                    window.Admin._mqThreadPushed = false;
+                    window.Admin._mqRestoreThreadHistory?.();
+                    return;
+                }
+                window.Admin._mqCloseThread?.({ fromPop: true });
+                if (drilledId !== 'moderation-queue-panel') {
+                    window.Admin._drillStack = ['moderation-queue-panel'];
+                    try {
+                        history.pushState(
+                            { adminPanel: 'moderation-queue-panel', drillStack: ['moderation-queue-panel'] },
+                            '',
+                            '#dev-moderation-queue-panel'
+                        );
+                    } catch { /* the thread is already closed */ }
+                    window.Admin.showDrilledPanel?.('moderation-queue-panel', { quiet: true });
+                }
+                return;
+            }
             if (drilledId && typeof window.Admin?.syncDrillFromHash === 'function') {
                 window.Admin.syncDrillFromHash({ fromPopState: true });
                 return;
@@ -656,6 +683,12 @@ export function bindHistoryBackNavigation() {
         // A community monitor route sits on the panel. Back closes that route,
         // not the whole Dev Mode grid.
         if (document.getElementById('mq-body')?.classList.contains('mq-showing-thread')) {
+            const selected = document.getElementById('mq-body')?.classList.contains('mq-message-selected');
+            if (selected && window.Admin?._mqClearSelection?.()) {
+                window.Admin._mqThreadPushed = false;
+                window.Admin._mqRestoreThreadHistory?.();
+                return;
+            }
             window.Admin?._mqCloseThread?.({ fromPop: true });
             const stillPanel = window.Admin?.panelIdFromDevHash?.(hashNow) === 'moderation-queue-panel';
             if (!stillPanel && window.Admin) {

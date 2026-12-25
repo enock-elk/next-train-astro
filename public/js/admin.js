@@ -8007,6 +8007,14 @@ const Admin = {
                 // That persisted session is not an operator — do not open Dev Hub
                 // or poll telemetry with a token that has no admin email (403 loop).
                 if (!Admin.isAllowlistedAdmin(user)) {
+                    const email = String(user?.email || '').trim().toLowerCase();
+                    const allowlisted = !!email && (typeof window.isAdminEmail === 'function'
+                        ? window.isAdminEmail(email)
+                        : (Array.isArray(window.ADMIN_EMAILS) ? window.ADMIN_EMAILS : ['enockelk@gmail.com', 'thandeka05nxumalo@gmail.com'])
+                            .map((entry) => String(entry).toLowerCase()).includes(email));
+                    // A token refresh can drop the verified mark for a moment.
+                    // Keep the operator already in Dev Hub until that check finishes.
+                    if (allowlisted && user.uid && Admin.currentUser?.uid === user.uid) return;
                     if (Admin.currentUser) {
                         console.log("Guardian: Non-admin Firebase session ignored (anonymous or commuter).");
                         Admin.currentUser = null;
@@ -13829,10 +13837,19 @@ const Admin = {
         };
 
         Admin.fetchFeedback = async () => {
-            if (!Admin.isAllowlistedAdmin(Admin.currentUser)) {
+            let operator = Admin.isAllowlistedAdmin(Admin.currentUser) ? Admin.currentUser : null;
+            if (!operator) {
+                const live = window.firebaseAuth?.currentUser || null;
+                if (live && Admin.isAllowlistedAdmin(live)) operator = live;
+            }
+            if (!operator && typeof window.ntRestoreOperatorSession === 'function') {
+                try { operator = await window.ntRestoreOperatorSession(); } catch { operator = null; }
+            }
+            if (!operator || !Admin.isAllowlistedAdmin(operator)) {
                 if (typeof showToast === 'function') showToast('Sign in as an operator to load feedback.', 'error', 3500);
                 return;
             }
+            Admin.currentUser = operator;
             const secret = await Admin.getAuthKey();
             if (!secret) return;
 
@@ -16277,16 +16294,19 @@ const Admin = {
                         suggestNote.classList.add('hidden');
                     }
                     if (typeof Admin._mqPaintQuote === 'function') Admin._mqPaintQuote();
-                    if (!Admin._mqThreadPushed) {
+                    Admin._mqRestoreThreadHistory = () => {
+                        if (Admin._mqThreadPushed) return;
+                        const openRoute = document.getElementById('mq-thread')?.dataset?.route || routeId;
                         try {
                             history.pushState(
-                                { mqThread: routeId, adminPanel: 'moderation-queue-panel', drillStack: (Admin._drillStack || []).slice() },
+                                { mqThread: openRoute, adminPanel: 'moderation-queue-panel', drillStack: (Admin._drillStack || []).slice() },
                                 '',
                                 '#dev-moderation-queue-panel'
                             );
                             Admin._mqThreadPushed = true;
                         } catch { /* back still closes the thread in stepDrillBack */ }
-                    }
+                    };
+                    Admin._mqRestoreThreadHistory();
                     const held = document.getElementById('mq-thread-held');
                     if (held) {
                         const inline = (row?.held || []).filter((item) => {
@@ -31767,7 +31787,7 @@ const Admin = {
             const ackBtn = viewed
                 ? ''
                 : `<button type="button" class="nt-security-ack mt-2 w-full rounded-xl border border-slate-300 text-xs font-bold py-2 dark:border-slate-600" data-security-ack="${actorIndex}">Acknowledge</button>`;
-            return `<section class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 px-3 py-2 mb-3" data-security-finding="${actorIndex}"><p class="text-[11px] font-black uppercase tracking-wide text-slate-500 mb-1">${securityEsc(actor.ip || actor.net || 'Network')}</p>${rows}<p class="mt-2 text-[11px] font-black uppercase tracking-wide text-amber-700 dark:text-amber-300">Watches</p>${watchHtml || '<p class="text-[12px]">No watch rows.</p>'}${seenLabel}${ackBtn}<button type="button" class="nt-security-summarise mt-3 w-full rounded-xl bg-slate-900 text-white text-xs font-bold py-2.5 dark:bg-white dark:text-slate-900" data-security-summarise="${actorIndex}">Summarise this finding</button><p class="nt-security-summary hidden mt-2 text-[13px] leading-relaxed text-slate-700 dark:text-slate-200" data-security-summary="${actorIndex}"></p><button type="button" class="nt-security-read hidden mt-2 w-full rounded-xl border border-slate-300 text-xs font-bold py-2 dark:border-slate-600" data-security-read="${actorIndex}">Read aloud</button></section>`;
+            return `<section class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 px-2 py-2 mb-2" data-security-finding="${actorIndex}"><p class="text-[11px] font-black uppercase tracking-wide text-slate-500 mb-1">${securityEsc(actor.ip || actor.net || 'Network')}</p>${rows}<p class="mt-2 text-[11px] font-black uppercase tracking-wide text-amber-700 dark:text-amber-300">Watches</p>${watchHtml || '<p class="text-[12px]">No watch rows.</p>'}${seenLabel}${ackBtn}<button type="button" class="nt-security-summarise mt-3 w-full rounded-xl bg-slate-900 text-white text-xs font-bold py-2.5 dark:bg-white dark:text-slate-900" data-security-summarise="${actorIndex}">Summarise this finding</button><p class="nt-security-summary hidden mt-2 text-[13px] leading-relaxed text-slate-700 dark:text-slate-200" data-security-summary="${actorIndex}"></p><button type="button" class="nt-security-read hidden mt-2 w-full rounded-xl border border-slate-300 text-xs font-bold py-2 dark:border-slate-600" data-security-read="${actorIndex}">Read aloud</button></section>`;
         };
         const securityDetailHtml = (payload, opts = {}) => {
             const actors = Array.isArray(payload?.actors) ? payload.actors : [];
@@ -31848,7 +31868,7 @@ const Admin = {
                 const payload = Admin._securityPayload;
                 if (!payload) return;
                 if (root.id === 'admin-security-watch') {
-                    const body = root.querySelector('.overflow-y-auto');
+                    const body = root.querySelector('[data-security-scroll-body]') || root.querySelector('.overflow-y-auto');
                     if (body) body.innerHTML = securityDetailHtml(payload, { onlyUnviewed: true });
                     bindSecurityFindings(root);
                     if (!unviewedActors(payload).length) {
@@ -31883,15 +31903,17 @@ const Admin = {
             }
             modal.innerHTML = `
                 <div class="absolute inset-0 bg-black/70" data-security-close></div>
-                <div class="absolute inset-x-0 bottom-0 top-[max(0.5rem,env(safe-area-inset-top))] mx-auto flex w-full max-w-lg flex-col rounded-t-2xl bg-slate-50 dark:bg-slate-950 shadow-2xl">
-                    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
+                <div class="absolute inset-0 flex w-full flex-col bg-slate-50 pt-[env(safe-area-inset-top)] dark:bg-slate-950">
+                    <div class="flex items-center justify-between px-2 py-2 border-b border-slate-200 dark:border-slate-800">
                         <h3 class="text-base font-black text-slate-900 dark:text-white">Security</h3>
-                        <div class="flex items-center gap-2">
-                            <button type="button" data-security-copy-logs class="rounded-full px-3 py-1 text-sm font-bold text-slate-600 dark:text-slate-300">Copy logs</button>
-                            <button type="button" data-security-close class="rounded-full px-3 py-1 text-sm font-bold text-slate-600 dark:text-slate-300">Close</button>
+                        <div class="flex items-center gap-1">
+                            <button type="button" data-security-copy-logs class="rounded-full px-2 py-1 text-sm font-bold text-slate-600 dark:text-slate-300">Copy logs</button>
+                            <button type="button" data-security-close class="rounded-full px-2 py-1 text-sm font-bold text-slate-600 dark:text-slate-300">Close</button>
                         </div>
                     </div>
-                    <div class="flex-1 overflow-y-auto px-3 py-3">${data ? securityDetailHtml(data) : '<p>Open Security again to load the last 3 days.</p>'}</div>
+                    <div class="min-h-0 flex-1 overflow-y-auto">
+                        <div class="px-2 py-2" data-security-scroll-body>${data ? securityDetailHtml(data) : '<p>Open Security again to load the last 3 days.</p>'}</div>
+                    </div>
                 </div>`;
             const wasHidden = modal.classList.contains('hidden');
             modal.classList.remove('hidden');
@@ -31912,18 +31934,20 @@ const Admin = {
             if (!modal) {
                 modal = document.createElement('div');
                 modal.id = modalId;
-                modal.className = 'fixed inset-0 bg-black/80 z-[200] hidden flex items-center justify-center p-4 backdrop-blur-sm';
                 document.body.appendChild(modal);
             }
+            modal.className = 'fixed inset-0 bg-black/80 z-[200] hidden flex items-center justify-center p-1.5 backdrop-blur-sm';
             modal.innerHTML = `
-                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg p-4 border border-gray-200 dark:border-gray-700 max-h-[88vh] flex flex-col">
+                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg px-1.5 py-2 border border-gray-200 dark:border-gray-700 max-h-[92vh] flex flex-col">
                     <div class="text-center min-h-0 flex flex-col">
-                        <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-amber-100 dark:bg-amber-900/30 mb-3">
-                            <svg class="h-6 w-6 text-amber-700 dark:text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l7 4v5c0 4.2-2.8 7.4-7 8.5C7.8 19.4 5 16.2 5 12V7l7-4z"></path></svg>
+                        <div class="mx-auto flex items-center justify-center h-10 w-10 rounded-full bg-amber-100 dark:bg-amber-900/30 mb-2">
+                            <svg class="h-5 w-5 text-amber-700 dark:text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l7 4v5c0 4.2-2.8 7.4-7 8.5C7.8 19.4 5 16.2 5 12V7l7-4z"></path></svg>
                         </div>
-                        <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2 tracking-tight">Check Security</h3>
-                        <div class="text-left text-sm text-gray-600 dark:text-gray-300 mb-2 leading-relaxed overflow-y-auto min-h-0">${securityDetailHtml(payload, { onlyUnviewed: true })}</div>
-                        <div class="flex space-x-3 mt-6">
+                        <h3 class="text-lg font-black text-gray-900 dark:text-white mb-1 tracking-tight">Check Security</h3>
+                        <div class="min-h-0 flex-1 overflow-y-auto text-left text-sm text-gray-600 dark:text-gray-300 mb-2 leading-relaxed">
+                            <div data-security-scroll-body>${securityDetailHtml(payload, { onlyUnviewed: true })}</div>
+                        </div>
+                        <div class="flex space-x-2 mt-2 px-0.5">
                             <button type="button" id="asw-cancel" class="flex-1 bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold py-3 px-4 rounded-xl text-sm">Cancel</button>
                             <button type="button" id="asw-open" class="flex-1 bg-amber-600 text-white font-bold py-3 px-4 rounded-xl text-sm">Open Security</button>
                         </div>
@@ -32039,7 +32063,7 @@ const Admin = {
                         </span>
                         <svg id="abuse-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                     </button>
-                    <div id="abuse-body" class="p-3 hidden">
+                    <div id="abuse-body" class="p-2 hidden">
                         <div id="abuse-lines" class="space-y-2 text-[11px] leading-snug text-slate-700 dark:text-slate-300">Open to load the last 3 days.</div>
                     </div>
                 </div>

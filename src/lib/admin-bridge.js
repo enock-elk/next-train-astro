@@ -373,6 +373,23 @@ export async function isVerifiedOperatorSession(user = currentAllowlistedUser())
     }
 }
 
+/** A token refresh can fail the first read. One retry keeps an open Dev Hub session. */
+async function confirmVerifiedOperator(user) {
+    if (await isVerifiedOperatorSession(user)) return true;
+    await new Promise((resolve) => setTimeout(resolve, 280));
+    if (window.firebaseAuth?.currentUser?.uid !== user?.uid) return false;
+    return isVerifiedOperatorSession(user);
+}
+
+/** Restore the verified mark when Feedback or another panel still has the Google operator. */
+export async function restoreOperatorSession() {
+    const user = currentAllowlistedUser();
+    if (!user) return null;
+    if (!(await confirmVerifiedOperator(user))) return null;
+    window.__ntOperatorVerifiedUid = user.uid;
+    return user;
+}
+
 let _operatorWatchBound = false;
 
 /** admin.js reads __ntOperatorVerifiedUid in isAllowlistedAdmin; keep it true to this session only. */
@@ -380,14 +397,23 @@ function watchOperatorSession() {
     if (_operatorWatchBound || typeof window.firebaseOnIdTokenChanged !== 'function' || !window.firebaseAuth) return;
     _operatorWatchBound = true;
     window.firebaseOnIdTokenChanged(window.firebaseAuth, (user) => {
-        if (!user || user.uid !== window.__ntOperatorVerifiedUid) {
+        if (!user) {
+            window.__ntOperatorVerifiedUid = null;
+            return;
+        }
+        // Keep the current mark until this same account is checked again.
+        // Clearing it first made Feedback ask for an operator sign-in mid-refresh.
+        if (window.__ntOperatorVerifiedUid && user.uid !== window.__ntOperatorVerifiedUid) {
             window.__ntOperatorVerifiedUid = null;
         }
-        if (!user) return;
-        isVerifiedOperatorSession(user).then((ok) => {
+        confirmVerifiedOperator(user).then((ok) => {
             if (window.firebaseAuth?.currentUser?.uid !== user.uid) return;
-            window.__ntOperatorVerifiedUid = ok ? user.uid : null;
-            if (!ok && window.__ntAdminAuthed) applyAdminAuthedChrome(false);
+            if (ok) {
+                window.__ntOperatorVerifiedUid = user.uid;
+                return;
+            }
+            window.__ntOperatorVerifiedUid = null;
+            if (window.__ntAdminAuthed) applyAdminAuthedChrome(false);
         });
     });
 }
@@ -754,6 +780,7 @@ function settleOperatorRedirect() {
 export function initAdminBridge() {
     if (typeof window === 'undefined') return;
     window.ensureAdminLoaded = ensureAdminLoaded;
+    window.ntRestoreOperatorSession = restoreOperatorSession;
     window.ntOpenOperatorSignIn = () => {
         unlockDevHubFromFiveTap();
     };

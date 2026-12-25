@@ -284,6 +284,10 @@ const ui = readFileSync(new URL('../src/lib/ui.js', import.meta.url), 'utf8');
 assert(ui.includes("'admin-ticket-view-modal': '#roadmap-ticket'"), 'ticket view has its own history hash');
 assert(ui.includes('Admin.syncDrillFromHash'), 'popstate restores the drilled panel from the hash');
 assert(ui.includes('Admin.stepDrillBack'), 'drilled Back steps one panel, not always the grid');
+assert(admin.includes('pushAdminPanelDrillHistory'), 'opening a System Controls or Diagnostics section pushes a history step');
+assert(admin.includes('closeOpenAdminPanelDrillFromBack'), 'Back closes an open System Controls or Diagnostics section first');
+assert(ui.includes('closeOpenAdminPanelDrillFromBack'), 'popstate closes the open panel section before leaving the panel');
+assert(ui.indexOf('closeOpenAdminPanelDrillFromBack') < ui.indexOf('Admin.syncDrillFromHash'), 'section Back runs before the panel hash restore');
 
 assert(admin.includes('paintLivePollResults'), 'admin paints live poll tallies on review');
 assert(admin.includes('hideLivePollResults'), 'admin can hide the live poll panel');

@@ -586,6 +586,11 @@ export function bindHistoryBackNavigation() {
                 }
                 return;
             }
+            // A System Controls or Diagnostics section sits on the same panel hash.
+            // Close that section before the hash restore, or Back leaves the panel.
+            if (window.Admin?.closeOpenAdminPanelDrillFromBack?.({ fromPop: true })) {
+                return;
+            }
             if (drilledId && typeof window.Admin?.syncDrillFromHash === 'function') {
                 window.Admin.syncDrillFromHash({ fromPopState: true });
                 return;

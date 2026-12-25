@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.18': [
+        'Device Back on an open System Controls or System Diagnostics section returns to that panel home. The next Back returns to the Dev Hub grid, then closes Dev Hub. The header arrow and the in-panel Back follow the same steps. No database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.25.17': [
         'Feedback keeps the signed-in operator through a token refresh, so Commuter Feedback does not ask for an operator sign-in while Dev Hub is already open. Security and Check Security sit closer to the screen edge, and the scrollbar stays outside the finding text. Device Back on an open Community Monitor route closes that route on the first press. No extra database read. No commuter What\'s New. forceShow stays false.',
     ],

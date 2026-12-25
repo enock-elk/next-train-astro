@@ -210,6 +210,7 @@ assert(!CHANGELOG_DATA.some((e) => e.id === 'V8_08.18.1'), 'Alerts channel card 
     assert(changelogRenderer.includes('sanitizeWhatsNewText'), 'What’s New renderer strips em dashes');
     assert(changelogRenderer.includes('changelog-app-version'), 'What’s New header paints APP_VERSION');
     assert(changelogRenderer.includes('changelog-show-earlier'), 'What’s New defers older entries');
+    assert(changelogRenderer.includes('date !== previousDate'), 'What’s New shows a date only on the newest release of that day');
     assert(!changelogRenderer.includes('listContainer.innerHTML +='), 'What’s New does not rebuild the list on every entry');
 }
 const hub = readFileSync(new URL('../src/lib/hub.js', import.meta.url), 'utf8');
@@ -234,7 +235,11 @@ assert(changelogDotVisible('', 'V11_12.24.12') === false, 'an older next availab
 assert(changelogDotVisible('V11_12.24.12', 'V11_12.24.12') === false, 'opening the next available day listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.25.4') === false, 'an older no-service build does not light the later card');
 assert(changelogDotVisible('V11_12.25.4', 'V11_12.25.4') === false, 'opening the no-service listing clears the dot');
-assert(changelogDotVisible('', APP_VERSION) === true, 'the About award note lights What’s New for this build');
+assert(changelogDotVisible('', APP_VERSION) === true, 'the shared trip note lights What’s New for this build');
+assert(changelogDotVisible('V11_12.25.7', 'V11_12.25.7') === false, 'opening the shared trip listing clears the dot');
+assert(wn('V11_12.25.7').features.some((f) => f.includes('each date once')), 'What’s New says each date is shown once');
+assert(wn('V11_12.25.7').features.some((f) => f.includes('next available day')), 'What’s New says a shared trip shows the next available day');
+assert(wn('V11_12.25.7').forceShow === false, 'shared trip What’s New does not auto-open');
 assert(changelogDotVisible('V11_12.25.6', 'V11_12.25.6') === false, 'opening the About award listing clears the dot');
 assert(wn('V11_12.25.6').features.some((f) => f.includes('App of the Year')), 'About What’s New names the award post');
 assert(wn('V11_12.25.6').forceShow === false, 'About What’s New does not auto-open');

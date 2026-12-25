@@ -1104,6 +1104,8 @@ export let currentTripOptions = [];
 export let currentPlannerStatus = 'NO_PATH';
 export let currentPlannerErrorPayload = null; 
 export let selectedPlannerDay = null;
+/** Day type the current search was planned for. The results menu can move to the next running day. */
+let plannerSearchDayType = null;
 /** ISO date (YYYY-MM-DD) when user picks a specific calendar day */
 export let selectedPlannerDate = null;
 /** Last custom date, kept after a Weekday/Saturday check so results can reopen it. */
@@ -1206,10 +1208,12 @@ function plannerNoServiceHoliday() {
  */
 function getPlannerHolidayContext() {
     const hasPickedDate = !!(selectedPlannerDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedPlannerDate));
+    const searchDay = plannerSearchDayType || selectedPlannerDay;
     const planningGenericDayType = !hasPickedDate
-        && selectedPlannerDay
-        && selectedPlannerDay !== getCurrentDayType();
+        && searchDay
+        && searchDay !== getCurrentDayType();
     // User explicitly picked Mon–Fri / Sat / Sun for a different day-type — don't claim a holiday.
+    // The results menu may later show the next running day. That is not a new search.
     if (planningGenericDayType) return null;
 
     const dateKey = plannerActiveDateKey();
@@ -5067,13 +5071,20 @@ export async function applyPlannerDeepLink() {
             }
 
             if (link.day) {
-                selectedPlannerDay = link.day;
+                // A share records the sheet the trip used. On a no-service day, plan today
+                // so the search looks ahead and keeps the holiday notice.
+                const todayType = getCurrentDayType();
+                selectedPlannerDay = (todayType === 'sunday' && link.day !== 'sunday')
+                    ? todayType
+                    : link.day;
+                plannerSearchDayType = selectedPlannerDay;
                 const mainDayDisplay = document.getElementById('main-day-display');
                 const headerDayDisplay = document.getElementById('header-day-display');
-                const mainTxt = link.day === 'weekday' ? 'Weekday (Mon-Fri)'
-                    : (link.day === 'saturday' ? 'Saturday' : 'Sunday');
-                const headerTxt = link.day === 'weekday' ? 'Weekday'
-                    : (link.day === 'saturday' ? 'Saturday' : 'Sunday');
+                const mainTxt = plannerDayDisplayText(selectedPlannerDay);
+                const headerTxt = selectedPlannerDay === 'weekday' ? 'Weekday'
+                    : (selectedPlannerDay === 'saturday' ? 'Saturday'
+                    : (selectedPlannerDay === 'public_holiday' ? 'Public Holiday'
+                    : (plannerDayDisplayText(selectedPlannerDay) === 'No service' ? 'No service' : 'Sunday')));
                 if (mainDayDisplay) mainDayDisplay.textContent = mainTxt;
                 if (headerDayDisplay) headerDayDisplay.textContent = headerTxt;
                 const mList = document.getElementById('main-day-list');
@@ -5218,6 +5229,7 @@ export function executeTripPlan(origin, dest, preferredTime = null, opts = {}) {
     }
 
     if (!selectedPlannerDay) selectedPlannerDay = getCurrentDayType();
+    plannerSearchDayType = selectedPlannerDay;
     if (typeof window !== 'undefined') window.selectedPlannerDay = selectedPlannerDay;
 
     setTimeout(async () => {

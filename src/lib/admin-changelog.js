@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.7': [
+        'What\'s New shows each date once, on the newest release of that day. A shared planner link opened on a no-service day plans today, looks ahead, and keeps the holiday notice after the day menu moves to the next running day. The successful trip is still queued for Planner Telemetry. No extra database read. Commuter What\'s New lists the date grouping and the shared trip. forceShow stays false.',
+    ],
     'V11_12.25.6': [
         'System Controls and System Diagnostics put the list and grid button on the title row, left of Close. Those panels use the same canvas as Dev Hub, and the empty band under the tiles is gone. Dev Hub home shows the operator first name from the account. Opening Dev Hub reads that account name once. Leaving a lower panel restores the Dev Hub scroll position. Closing Dev Mode pops its history entry, so the first Back on About closes About. Holding Copy logs opens the sheet after the finger lifts, so Cancel is not selected. About links the App of the Year Awards post. Commuter What\'s New lists that About link. forceShow stays false.',
     ],

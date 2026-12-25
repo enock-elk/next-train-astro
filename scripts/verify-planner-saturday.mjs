@@ -62,6 +62,8 @@ if (ui.includes('Sundays & Public Holidays')) fail('train sheet must not claim a
 const liveBoard = readFileSync(join(ROOT, 'src/lib/live-board.js'), 'utf8');
 if (!liveBoard.includes("return 'Public Holidays'")) fail('public holiday train sheet says Public Holidays');
 if (!ui.includes('Public Holiday Schedule')) fail('holiday notice must be able to name the Public Holiday Schedule');
+if (!ui.includes('plannerSearchDayType')) fail('holiday notice must follow the day the search was planned for');
+if (!ui.includes("todayType === 'sunday' && link.day !== 'sunday'")) fail('a shared trip on a no-service day must plan today');
 if (!ui.includes('openPlannerTrainSheet')) fail('planner must open a train-sheet modal');
 if (!ui.includes('planner-train-name-btn')) fail('planner results must underline the train name');
 if (!ui.includes('planner-notice-details-row')) fail('Details must sit on its own row');

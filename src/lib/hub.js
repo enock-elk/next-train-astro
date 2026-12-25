@@ -3211,6 +3211,9 @@ export function initHub() {
     });
 
     // Route community (Phase 6)
+    window.ntOpenCommunityProfile = (uid) => {
+        import('./community.js').then((m) => m.openCommunityProfileFromAdmin?.(uid)).catch(() => {});
+    };
     idleImport(() => {
         import('./community.js').then((m) => m.bindCommunityUi()).catch(() => {});
     });

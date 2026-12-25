@@ -536,7 +536,9 @@ assert.match(communityView, /min-height:\s*3\.75rem/, 'the closed community fiel
 assert.match(css, /\.cm-composer-bar\s*\{[^}]*flex-direction:\s*row/, 'monitor composer matches the community field and send button');
 assert.match(admin, /Please be kind and respectful\./, 'the monitor composer uses the community placeholder');
 assert.match(admin, /<span>Reply<\/span>/, 'a selected message names the header actions');
-assert.match(css, /community-post-row\.is-selected/, 'a selected monitor message is highlighted');
+assert.match(css, /community-post-row\.is-selected \.community-bubble-wrap/, 'a selected monitor message highlights the bubble, not the full row');
+assert.match(admin, /ntOpenCommunityProfile/, 'tapping a monitor name opens the community profile card');
+assert.match(css, /\.cm-composer-shell \.cm-plus \{[^}]*background:\s*#111827/, 'the monitor plus matches the community plus');
 assert.match(admin, /mqSwipe/, 'the monitor can swipe a message to quote it');
 assert.match(admin, /threadVersionByUid/, 'the monitor reuses a build from another loaded message');
 assert.match(admin, /admin-lightbox-turn/, 'the timetable viewer can turn a sheet');

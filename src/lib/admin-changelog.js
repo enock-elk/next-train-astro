@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.8': [
+        'Security rows keep the label on the left and wrap the value on the right, without splitting a word. Wi-Fi or mobile and the pinned route stay off the card, because the edge never sees either. Each finding has Summarise this finding, and Read aloud plays that summary. Community Monitor uses the same plus as the community composer, highlights the bubble, opens the profile card from a name, and keeps Look up clear of Close. Deploy nexttrain-reply. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.25.7': [
         'Security opens a full view. Each network lists the address, place, network operator, browser, the timetable files, and the time, and every watch that network tripped. The edge still cannot see Wi-Fi versus mobile, or the route pinned on the phone. Watch lines sit a little lower: 6 Dev Hub checks, 20 sheets in 10 minutes, 5 saves of one image, 4 refused operator checks, 2 refused map files, 11 timetable reads, and 24 firewall refusals. One operator read of the edge summary. No database read. Community Monitor highlights the selected message, names the header actions, swipes right to quote, and uses the community composer. No commuter What\'s New. forceShow stays false.',
     ],

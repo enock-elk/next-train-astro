@@ -39,7 +39,11 @@ ok(!/setInterval\([\s\S]{0,80}loadAbuse/.test(admin), 'opening Security does not
 ok(admin.includes('watchSecurityEvents'), 'each admin Dev Hub checks Security');
 ok(admin.includes('Open Security'), 'a suspicious watch shows a modal that points at Security');
 ok(admin.includes('admin-security-full'), 'Security opens a full view');
-ok(admin.includes('Wi-Fi or mobile'), 'Security says when the edge cannot see Wi-Fi or mobile');
+ok(!admin.includes('Wi-Fi or mobile'), 'Security leaves out Wi-Fi or mobile, because the edge never sees the radio');
+ok(!admin.includes('Not on the request. The sheet or timetable file'), 'Security leaves out the pinned route, because the request never carries it');
+ok(admin.includes('Summarise this finding'), 'each security finding can be summarised');
+ok(admin.includes('data-security-read'), 'a security summary can be read aloud');
+ok(admin.includes('nt-security-value'), 'Security values wrap on their own side');
 ok(admin.includes('30 * 60 * 1000'), 'the admin check repeats every 30 minutes while Dev Hub is open');
 ok(admin.includes('last 3 days'), 'Security says it covers the last 3 days');
 ok(admin.includes('Images of one route'), 'Security names repeated images of one route');

@@ -16343,6 +16343,17 @@ const Admin = {
                             event.stopPropagation();
                             return;
                         }
+                        const profileHit = event.target.closest('.community-bubble-name, .community-avatar');
+                        if (profileHit) {
+                            const row = profileHit.closest('[data-community-message]');
+                            const uid = row?.getAttribute('data-uid') || '';
+                            if (uid) {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                window.ntOpenCommunityProfile?.(uid);
+                                return;
+                            }
+                        }
                         if (event.target.closest('a, button, .fb-version-chip, img, .cm-link, input, textarea')) return;
                         const row = event.target.closest('[data-community-message]');
                         if (!row || !row.classList.contains('is-selected')) return;
@@ -31428,9 +31439,9 @@ const Admin = {
             if (!clean.startsWith('/images/schedules/') || clean.includes('..')) return '';
             return `https://nexttrain.co.za${clean}`;
         };
-        const securityRow = (label, value) => {
+        const securityRow = (label, value, token) => {
             if (value == null || value === '') return '';
-            return `<div class="flex items-start justify-between gap-3 py-1.5 border-b border-slate-200/80 dark:border-slate-700"><span class="text-[11px] text-slate-500 dark:text-slate-400">${securityEsc(label)}</span><span class="text-[12px] font-semibold text-right text-slate-900 dark:text-white break-all">${value}</span></div>`;
+            return `<div class="nt-security-row"><span class="nt-security-label">${securityEsc(label)}</span><span class="nt-security-value${token ? ' is-token' : ''}">${value}</span></div>`;
         };
         const securityFileRows = (files, kind) => (Array.isArray(files) ? files : []).map((file) => {
             const path = String(file.path || '');
@@ -31447,18 +31458,16 @@ const Admin = {
             const watches = Array.isArray(actor?.watches) ? actor.watches : [];
             const place = [actor.city, actor.region, actor.country].filter(Boolean).join(', ');
             const rows = [
-                securityRow('Address', securityEsc(actor.ip || 'Not stored on this older watch')),
-                securityRow('Network id', securityEsc(actor.net || '')),
+                securityRow('Address', securityEsc(actor.ip || 'Not stored on this older watch'), true),
+                securityRow('Network id', securityEsc(actor.net || ''), true),
                 securityRow('Place', securityEsc(place || 'Unknown')),
                 securityRow('Network operator', securityEsc(actor.org || 'Unknown')),
                 securityRow('Network number', securityEsc(actor.asn || '')),
-                securityRow('Wi-Fi or mobile', 'The edge cannot see the radio. The operator name is the network that reached us.'),
                 securityRow('Cloudflare site', securityEsc(actor.colo || '')),
                 securityRow('Time zone', securityEsc(actor.timezone || '')),
-                securityRow('Browser', securityEsc(actor.ua || '')),
+                securityRow('Browser', securityEsc(actor.ua || ''), true),
                 securityRow('Language', securityEsc(actor.lang || '')),
-                securityRow('Page that asked', securityEsc(actor.referer || '')),
-                securityRow('Pinned route', 'Not on the request. The sheet or timetable file is the route record.'),
+                securityRow('Page that asked', securityEsc(actor.referer || ''), true),
                 securityRow('First seen', securityEsc(securityWhen(actor.first))),
                 securityRow('Last seen', securityEsc(securityWhen(actor.last))),
                 securityRow('Accounts', securityEsc((actor.emails || []).join(', '))),
@@ -31476,7 +31485,8 @@ const Admin = {
                 const saved = securityFileRows(watch.saved, 'sheet') + securityFileRows(watch.files, 'schedule');
                 return `<div class="mt-2">${bits.join('')}${saved}</div>`;
             }).join('');
-            return `<section class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 px-3 py-2 mb-3"><p class="text-[11px] font-black uppercase tracking-wide text-slate-500 mb-1">${securityEsc(actor.ip || actor.net || 'Network')}</p>${rows}<p class="mt-2 text-[11px] font-black uppercase tracking-wide text-amber-700 dark:text-amber-300">Watches</p>${watchHtml || '<p class="text-[12px]">No watch rows.</p>'}</section>`;
+            const actorIndex = Number(actor?._securityIndex || 0);
+            return `<section class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 px-3 py-2 mb-3" data-security-finding="${actorIndex}"><p class="text-[11px] font-black uppercase tracking-wide text-slate-500 mb-1">${securityEsc(actor.ip || actor.net || 'Network')}</p>${rows}<p class="mt-2 text-[11px] font-black uppercase tracking-wide text-amber-700 dark:text-amber-300">Watches</p>${watchHtml || '<p class="text-[12px]">No watch rows.</p>'}<button type="button" class="nt-security-summarise mt-3 w-full rounded-xl bg-slate-900 text-white text-xs font-bold py-2.5 dark:bg-white dark:text-slate-900" data-security-summarise="${actorIndex}">Summarise this finding</button><p class="nt-security-summary hidden mt-2 text-[13px] leading-relaxed text-slate-700 dark:text-slate-200" data-security-summary="${actorIndex}"></p><button type="button" class="nt-security-read hidden mt-2 w-full rounded-xl border border-slate-300 text-xs font-bold py-2 dark:border-slate-600" data-security-read="${actorIndex}">Read aloud</button></section>`;
         };
         const securityDetailHtml = (payload) => {
             const actors = Array.isArray(payload?.actors) ? payload.actors : [];
@@ -31488,11 +31498,66 @@ const Admin = {
                 securityRow('Live times', `${Number(payload?.schedules?.total || 0)} reads · ${Number(payload?.schedules?.blocked || 0)} blocked`),
             ].join('');
             const people = actors.length
-                ? actors.map(securityActorHtml).join('')
+                ? actors.map((actor, index) => securityActorHtml({ ...actor, _securityIndex: index })).join('')
                 : '<p class="text-[12px] text-slate-500">No network is on watch.</p>';
             return `${note}<section class="mb-3">${totals}</section>${people}${payload?.unseen ? `<p class="text-[11px] text-slate-500">${securityEsc(payload.unseen)}</p>` : ''}`;
         };
         Admin.securityDetailHtml = securityDetailHtml;
+        const securityFinding = (index) => {
+            const actor = (Admin._securityPayload?.actors || [])[Number(index)] || {};
+            const place = [actor.city, actor.region, actor.country].filter(Boolean).join(', ');
+            return {
+                address: actor.ip || '',
+                place,
+                network: actor.org || '',
+                browser: actor.ua || '',
+                first: securityWhen(actor.first),
+                last: securityWhen(actor.last),
+                accounts: (actor.emails || []).join(', '),
+                watches: (Array.isArray(actor.watches) ? actor.watches : []).map((watch) => ({
+                    title: watch.title || watch.kind || '',
+                    count: watch.count || 0,
+                    when: securityWhen(watch.last || watch.at || watch.first),
+                    detail: watch.detail || '',
+                    files: watch.files || 0,
+                })),
+            };
+        };
+        const bindSecurityFindings = (root) => {
+            if (!root) return;
+            root.querySelectorAll('[data-security-summarise]').forEach((button) => {
+                button.onclick = async () => {
+                    const index = button.getAttribute('data-security-summarise') || '0';
+                    const note = root.querySelector(`[data-security-summary="${index}"]`);
+                    const read = root.querySelector(`[data-security-read="${index}"]`);
+                    const finding = securityFinding(index);
+                    button.disabled = true;
+                    button.textContent = 'Reading…';
+                    if (note) {
+                        note.classList.remove('hidden');
+                        note.textContent = 'Reading this finding.';
+                    }
+                    let text = '';
+                    try {
+                        text = await Admin.askBriefWriter('security', { kind: 'security', finding });
+                    } catch {
+                        text = window.ntOperatorBrief?.localSecurityReading?.(finding) || 'The reading is not available. The rows above are the log.';
+                    }
+                    if (note) note.textContent = text || 'The reading came back empty.';
+                    if (read && note?.textContent) read.classList.remove('hidden');
+                    button.disabled = false;
+                    button.textContent = 'Summarise this finding';
+                };
+            });
+            root.querySelectorAll('[data-security-read]').forEach((button) => {
+                button.onclick = () => {
+                    const index = button.getAttribute('data-security-read') || '0';
+                    const note = root.querySelector(`[data-security-summary="${index}"]`);
+                    Admin.playAdminSpeech?.(note?.textContent || '');
+                };
+            });
+        };
+        Admin.bindSecurityFindings = bindSecurityFindings;
         Admin.openSecurityFull = (payload) => {
             const data = payload || Admin._securityPayload;
             let modal = document.getElementById('admin-security-full');
@@ -31515,6 +31580,7 @@ const Admin = {
             modal.querySelectorAll('[data-security-close]').forEach((el) => {
                 el.onclick = () => modal.classList.add('hidden');
             });
+            bindSecurityFindings(modal);
         };
         const showModal = (payload) => new Promise((resolve) => {
             const modalId = 'admin-security-watch';
@@ -31541,6 +31607,7 @@ const Admin = {
                 </div>
             `;
             modal.classList.remove('hidden');
+            bindSecurityFindings(modal);
             const done = (open) => {
                 modal.classList.add('hidden');
                 resolve(open);

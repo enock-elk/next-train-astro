@@ -14,6 +14,8 @@ import {
     briefSky,
     buildBriefRequest,
     buildCrashExplainRequest,
+    buildSecurityExplainRequest,
+    localSecurityReading,
     buildOperatorBrief,
     dismissBrief,
     greetingForHour,
@@ -201,6 +203,10 @@ ok(parseBriefText('{"text":"People are planning Saturday trips."}') === 'People 
 let emptyCrash = '';
 try { buildCrashExplainRequest({}); } catch (err) { emptyCrash = err.message; }
 ok(emptyCrash.includes('empty'), 'an empty crash is refused');
+let emptySecurity = '';
+try { buildSecurityExplainRequest({}); } catch (err) { emptySecurity = err.message; }
+ok(emptySecurity.includes('empty'), 'an empty security finding is refused');
+ok(localSecurityReading({ watches: [{ title: 'Dev panel checks' }], place: 'ZA' }).includes('Dev panel checks'), 'a security reading names the watch');
 
 const hub = readFileSync(join(ROOT, 'src/lib/hub.js'), 'utf8');
 ok(hub.includes('UPDATE_TOAST_MAX_MS = 4000'), 'Check for Updates keeps its status toast a little past the Found toast');

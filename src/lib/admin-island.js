@@ -63,6 +63,7 @@ import {
     johannesburgClock,
     localBriefNote,
     localCrashReading,
+    localSecurityReading,
     restoreBrief,
     scrubOperatorText,
 } from './operator-brief.js';
@@ -190,6 +191,7 @@ export function exposeAdminGlobals() {
         johannesburgClock,
         localBriefNote,
         localCrashReading,
+        localSecurityReading,
         restoreBrief,
         scrubOperatorText,
     };

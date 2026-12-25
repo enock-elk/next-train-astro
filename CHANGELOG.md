@@ -1,5 +1,10 @@
 # Changelog
 
+## V11_12.25.11
+
+- Timetable download loads the image library from the live host again. Production publish force-adds that file, because the host repo ignores `*.min.js`.
+- Copy logs keeps the full scrubbed console line. Security can copy the full log.
+
 ## V11_12.25.10
 
 - no release notes.

@@ -1586,6 +1586,24 @@ html.dark .nt-offline-strip {
     display: none;
   }
 }
+/* A linked strip stays the same height. Underline, pointer, and a small
+   chevron are the only cue that it can be opened. */
+#maintenance-banner.nt-maint-has-link,
+.nt-maint-strip.nt-maint-has-link {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.nt-maint-strip.nt-maint-has-link .nt-maint-label {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  text-decoration-thickness: 1px;
+}
+.nt-maint-link-mark {
+  width: 0.7rem;
+  height: 0.7rem;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
 
 /* Keep header chrome (menu / bell) below app modals.
    The blue bar tracks screen height so a short phone does not lose the board

@@ -1,5 +1,9 @@
 # Changelog
 
+## V11_12.25.13
+
+- Maintenance banners can carry an optional link. A linked strip is clickable and stays the same height. Next Train links open that page. Other links ask before leaving Next Train.
+
 ## V11_12.25.12
 
 - no release notes.

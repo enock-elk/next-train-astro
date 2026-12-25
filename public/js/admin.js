@@ -34318,6 +34318,8 @@ const Admin = {
                             </div>
                         </div>
                         <input type="text" id="maint-message" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none shadow-sm" placeholder="Banner text (e.g. Cape Town Northern Line update...)">
+                        <input type="text" id="maint-url" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none shadow-sm" placeholder="Optional link (Next Train page or another site)" inputmode="url" autocomplete="off">
+                        <p class="text-[9px] text-orange-500 dark:text-orange-400 -mt-1">Leave empty for a notice only. A Next Train link opens that page. Any other link asks before leaving Next Train.</p>
                         <div class="grid grid-cols-2 gap-2">
                             <div class="block">
                                 <span class="text-[9px] font-black uppercase tracking-widest text-orange-700 dark:text-orange-300 mb-1.5 block">Icon</span>
@@ -34653,6 +34655,7 @@ const Admin = {
         const chevron = document.getElementById('maint-chevron');
         const toggle = document.getElementById('maint-toggle');
         const maintMsg = document.getElementById('maint-message');
+        const maintUrl = document.getElementById('maint-url');
         const maintIcon = document.getElementById('maint-icon');
         const maintTone = document.getElementById('maint-tone');
         const maintExpires = document.getElementById('maint-expires');
@@ -34685,6 +34688,7 @@ const Admin = {
 
         const resetMaintComposer = () => {
             if (maintMsg) maintMsg.value = '';
+            if (maintUrl) maintUrl.value = '';
             if (maintIcon) maintIcon.value = 'wrench';
             if (maintTone) maintTone.value = 'amber';
             if (maintEditId) maintEditId.value = '';
@@ -34733,6 +34737,10 @@ const Admin = {
                 if (it.expiresAt) entry.expiresAt = Number(it.expiresAt);
                 entry.icon = it.icon || 'wrench';
                 entry.tone = it.tone || 'amber';
+                const itemUrl = (typeof window.normalizeMaintenanceUrl === 'function')
+                    ? window.normalizeMaintenanceUrl(it.url)
+                    : String(it.url || '').trim();
+                if (itemUrl) entry.url = itemUrl;
                 items[id] = entry;
             });
 
@@ -34758,6 +34766,7 @@ const Admin = {
                 payload.message = primary.message || 'MAINTENANCE IN PROGRESS';
                 payload.icon = primary.icon || 'wrench';
                 payload.tone = primary.tone || 'amber';
+                if (primary.url) payload.url = primary.url;
                 if (primary.regions?.length) payload.regions = primary.regions;
                 if (primary.routes?.length) payload.routes = primary.routes;
                 if (primary.expiresAt) payload.expiresAt = primary.expiresAt;
@@ -34809,6 +34818,7 @@ const Admin = {
                     ? (expired ? 'Expired' : `Expires ${Admin.formatDate ? Admin.formatDate(it.expiresAt) : new Date(it.expiresAt).toLocaleString()}`)
                     : 'No expiry';
                 const msg = esc(String(it.message || 'MAINTENANCE IN PROGRESS'));
+                const linkBit = it.url ? ` · ${esc(String(it.url))}` : '';
                 const idSafe = esc(String(it.id));
                 const toneKey = ['green', 'blue', 'red'].includes(String(it.tone || '').toLowerCase()) ? String(it.tone).toLowerCase() : 'amber';
                 const toneSwatch = { amber: '#f5c400', green: '#16a34a', blue: '#2563eb', red: '#dc2626' }[toneKey];
@@ -34817,7 +34827,7 @@ const Admin = {
                         <p class="text-[11px] font-bold text-orange-950 dark:text-orange-100 leading-snug break-words inline-flex items-start gap-1.5"><span class="mt-0.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-black/10" style="background:${toneSwatch}" title="${esc(toneKey)}"></span><span>${msg}</span></p>
                         <span class="text-[8px] font-black uppercase tracking-wider shrink-0 ${inactive ? 'text-gray-400' : 'text-orange-600 dark:text-orange-400'}">${inactive ? (expired ? 'Expired' : (!_maintRootActive ? 'Paused' : 'Off')) : 'Live'}</span>
                     </div>
-                    <p class="text-[9px] text-orange-700/80 dark:text-orange-300/80">${escapeHTML(scopeBits.join(' · '))} · ${escapeHTML(expStr)}</p>
+                    <p class="text-[9px] text-orange-700/80 dark:text-orange-300/80 break-all">${escapeHTML(scopeBits.join(' · '))} · ${escapeHTML(expStr)}${linkBit}</p>
                     <div class="flex gap-1.5 pt-1">
                         <button type="button" data-maint-edit="${idSafe}" class="flex-1 text-[9px] font-bold py-1.5 rounded-md bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700 text-orange-800 dark:text-orange-200 focus:outline-none">Edit</button>
                         <button type="button" data-maint-extend="${idSafe}" class="flex-1 text-[9px] font-bold py-1.5 rounded-md bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700 text-orange-800 dark:text-orange-200 focus:outline-none ${it.expiresAt ? '' : 'opacity-40 cursor-not-allowed'}" ${it.expiresAt ? '' : 'disabled'}>+24h</button>
@@ -34846,6 +34856,7 @@ const Admin = {
             if (!it) return;
             if (maintEditId) maintEditId.value = id;
             if (maintMsg) maintMsg.value = it.message || '';
+            if (maintUrl) maintUrl.value = it.url || '';
             if (maintIcon) maintIcon.value = it.icon || 'wrench';
             if (maintTone) maintTone.value = it.tone || 'amber';
             const expiredAt = Number(it.expiresAt) || 0;
@@ -35648,6 +35659,7 @@ const Admin = {
                                 id: String(it.id || key),
                                 active: it.active !== false,
                                 message: it.message || '',
+                                url: it.url || '',
                                 regions: Array.isArray(it.regions) ? it.regions : [],
                                 routes: Array.isArray(it.routes) ? it.routes.map(String) : [],
                                 expiresAt: it.expiresAt || null,
@@ -35665,6 +35677,7 @@ const Admin = {
                             id,
                             active: !!maintData.active,
                             message: maintData.message || 'MAINTENANCE IN PROGRESS',
+                            url: maintData.url || '',
                             regions: Array.isArray(maintData.regions) ? maintData.regions : [],
                             routes: Array.isArray(maintData.routes) ? maintData.routes.map(String) : [],
                             expiresAt: maintData.expiresAt || null,
@@ -36194,6 +36207,17 @@ const Admin = {
                 if (typeof showToast === 'function') showToast('Enter a banner message.', 'error');
                 return null;
             }
+            const rawUrl = (maintUrl?.value || '').trim();
+            let url = '';
+            if (rawUrl) {
+                url = (typeof window.normalizeMaintenanceUrl === 'function')
+                    ? window.normalizeMaintenanceUrl(rawUrl)
+                    : '';
+                if (!url) {
+                    if (typeof showToast === 'function') showToast('Enter a valid http or https link.', 'error');
+                    return null;
+                }
+            }
             const regions = getMaintSelectedRegions();
             const routes = Array.from(_maintSelectedRoutes);
             let expiresAt = null;
@@ -36212,6 +36236,7 @@ const Admin = {
                 id,
                 active: prev.active !== false,
                 message,
+                url,
                 regions,
                 routes,
                 expiresAt,

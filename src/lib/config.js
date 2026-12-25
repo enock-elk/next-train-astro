@@ -12,9 +12,10 @@
  * If the calendar date changed, set MM.DD to today and reset n to 1.
  * Keep APP_VERSION, package.json, and public/app-version.json in sync.
  * Changelog / What’s New is optional: skip both, or write only "no release notes."
+ * What’s New is only important commuter info. Most versions skip a card.
  * Always add ADMIN_CHANGELOG[APP_VERSION] (System Health Build notes).
  */
-export const APP_VERSION = "V11_12.25.13";
+export const APP_VERSION = "V11_12.25.14";
 
 /** Public support channels (About modal, lifeboat help.html, Safe Mode). */
 export const SUPPORT_EMAIL = 'admin@nexttrain.co.za';
@@ -986,6 +987,9 @@ export const HERC_KOED_JUNCTIONS = ['KOEDOESPOORT', 'HERCULES'];
 // The red dot lights only when this build's card is a detailed listing this phone has not opened.
 //
 // PUBLIC COMMUTER COPY (strict). Competitors read this list.
+// Only important info: trains, holidays, fares, routes, and lasting product behaviour.
+// Most versions skip a card. Do not list layout, look, About, download chrome,
+// maintenance chrome, or What's New itself.
 // Only obvious behaviour a commuter can tap and see in the build they have
 // (board, planner, map, timetable, Options).
 // Never mention: admin, Account, password, sign-in, Face ID, Dev Hub, deploy,
@@ -999,41 +1003,13 @@ export const HERC_KOED_JUNCTIONS = ['KOEDOESPOORT', 'HERCULES'];
 // Leave every forceShow false. Never auto-open What's New over the welcome screen.
 export const CHANGELOG_DATA = [
     {
-        id: "V11_12.25.13",
-        title: "Maintenance notice",
-        date: "25 Dec 2026",
-        forceShow: false,
-        features: [
-            "A maintenance notice with a link can be opened.",
-            "Trip options in the planner stand apart from the card."
-        ]
-    },
-    {
-        id: "V11_12.25.11",
-        title: "Timetable download",
-        date: "25 Dec 2026",
-        forceShow: false,
-        features: [
-            "Download saves the timetable sheet."
-        ]
-    },
-    {
-        id: "V11_12.25.6",
-        title: "About",
-        date: "25 Dec 2026",
-        forceShow: false,
-        features: [
-            "About links the App of the Year Awards post."
-        ]
-    },
-    {
         id: "V11_12.25.5",
         title: "Holiday schedule",
         date: "25 Dec 2026",
         forceShow: false,
         features: [
             "A holiday with no trains says No service.",
-            "The holiday notice names the Saturday Schedule or the Public Holiday Schedule when trains run."
+            "The holiday notice names the Saturday Schedule or the Public Holiday Schedule when trains run.",
         ]
     },
     {
@@ -1042,7 +1018,7 @@ export const CHANGELOG_DATA = [
         date: "25 Dec 2026",
         forceShow: false,
         features: [
-            "When a line has no service, the note says that for today."
+            "When a line has no service, the note says that for today.",
         ]
     },
     {
@@ -1052,7 +1028,7 @@ export const CHANGELOG_DATA = [
         forceShow: false,
         features: [
             "When every train has left, See next available day is part of that notice.",
-            "After the last train, Show Next Train offers the next available day."
+            "After the last train, Show Next Train offers the next available day.",
         ]
     },
     {
@@ -1061,46 +1037,7 @@ export const CHANGELOG_DATA = [
         date: "24 Dec 2026",
         forceShow: false,
         features: [
-            "A public holiday that falls on Saturday uses the Saturday timetable."
-        ]
-    },
-    {
-        id: "V11_12.24.2",
-        title: "Wider Trip Planner",
-        date: "24 Dec 2026",
-        forceShow: false,
-        features: [
-            "Trip Planner cards sit closer to the screen edges.",
-            "Long train names on the journey have more room."
-        ]
-    },
-    {
-        id: "V11_12.24.1",
-        title: "Nearest station on iPhone",
-        date: "24 Dec 2026",
-        forceShow: false,
-        features: [
-            "Opening Next Train on iPhone finds the nearest station when location was already allowed."
-        ]
-    },
-    {
-        id: "V11_12.23.2",
-        title: "Location on iPhone",
-        date: "23 Dec 2026",
-        forceShow: false,
-        features: [
-            "Opening Next Train on iPhone no longer asks for location.",
-            "Tap locate to use a permission you already allowed."
-        ]
-    },
-    {
-        id: "V11_12.23.1",
-        title: "Timetable download",
-        date: "23 Dec 2026",
-        forceShow: false,
-        features: [
-            "A downloaded timetable keeps the usual sheet layout.",
-            "If a timetable download cannot finish, the app says so."
+            "A public holiday that falls on Saturday uses the Saturday timetable.",
         ]
     },
     {
@@ -1109,7 +1046,7 @@ export const CHANGELOG_DATA = [
         date: "22 Dec 2026",
         forceShow: false,
         features: [
-            "Trip Planner no longer says the festive timetable is unconfirmed."
+            "Trip Planner no longer says the festive timetable is unconfirmed.",
         ]
     },
     {
@@ -1120,20 +1057,7 @@ export const CHANGELOG_DATA = [
         features: [
             "A line with a Sunday timetable shows those trains on the board.",
             "The full timetable day list includes Sunday when that line has Sunday times.",
-            "Trip Planner uses those Sunday times."
-        ]
-    },
-    {
-        id: "V11_12.14.4",
-        title: "A quieter look",
-        date: "14 Dec 2026",
-        forceShow: false,
-        features: [
-            "The top bar matches the page. Blue is for buttons.",
-            "The route name on the home board uses the colour of that line.",
-            "Station names on the board read in title case.",
-            "Trip fare is a button, with the price on the button.",
-            "When every train has left, See next available day sits under that notice."
+            "Trip Planner uses those Sunday times.",
         ]
     },
     {
@@ -1143,57 +1067,7 @@ export const CHANGELOG_DATA = [
         forceShow: false,
         features: [
             "Monthly passes are R215, R266, R291, and R322 from 1 December 2026.",
-            "Pretoria to Irene timetables list the Irene stops."
-        ]
-    },
-    {
-        id: "V10_11.10.13",
-        title: "Map region",
-        date: "10 Nov 2026",
-        forceShow: false,
-        features: [
-            "The map region choice uses the same look as the welcome screen."
-        ]
-    },
-    {
-        id: "V10_11.10.12",
-        title: "Map region",
-        date: "10 Nov 2026",
-        forceShow: false,
-        features: [
-            "The network map asks which region to open when this phone has not chosen one yet.",
-            "Back from that choice opens Next Train."
-        ]
-    },
-    {
-        id: "V10_11.10.7",
-        title: "Refresh and sign in",
-        date: "10 Nov 2026",
-        forceShow: false,
-        features: [
-            "Pull down further to refresh. A circle fills in as you pull, and it completes when the refresh is ready.",
-            "If a password does not match, the message tells you to tap Forgot password."
-        ]
-    },
-    {
-        id: "V10_11.10.6",
-        title: "Picture preview",
-        date: "10 Nov 2026",
-        forceShow: false,
-        features: [
-            "A picture that is waiting to download shows a blurred preview and the file size.",
-            "Tap that picture when you want the full photo."
-        ]
-    },
-    {
-        id: "V10_11.10.2",
-        title: "Data saving",
-        date: "10 Nov 2026",
-        forceShow: false,
-        features: [
-            "Data saving starts off. Pictures load on their own until you change that.",
-            "You can make a picture wait until you tap it. A picture already saved on this phone still shows.",
-            "Link previews can stay off. The timetable still loads."
+            "Pretoria to Irene timetables list the Irene stops.",
         ]
     },
     {
@@ -1203,16 +1077,7 @@ export const CHANGELOG_DATA = [
         forceShow: false,
         features: [
             "Upcoming trains that reach the end of the line say To that terminus, such as To Pienaarspoort, instead of Direct.",
-            "Trip fares round to the nearest R0.50, so an off-peak R8.4 shows as R8.5."
-        ]
-    },
-    {
-        id: "V10_10.29.1",
-        title: "Opens from the saved timetable",
-        date: "29 Oct 2026",
-        forceShow: false,
-        features: [
-            "The board opens from the timetable saved on this phone when the connection is slow."
+            "Trip fares round to the nearest R0.50, so an off-peak R8.4 shows as R8.5.",
         ]
     },
     {
@@ -1221,93 +1086,7 @@ export const CHANGELOG_DATA = [
         date: "28 Oct 2026",
         forceShow: false,
         features: [
-            "A full train sheet names Rhodesfield and Elandsfontein, instead of listing them as Kempton Park."
-        ]
-    },
-    {
-        id: "V10_10.27.9",
-        title: "Network map",
-        date: "27 Oct 2026",
-        forceShow: false,
-        features: [
-            "The network map opens on your region."
-        ]
-    },
-    {
-        id: "V10_10.18.14",
-        title: "Sheets and the day line",
-        date: "18 Oct 2026",
-        forceShow: false,
-        features: [
-            "Pull down anywhere on Trip fare, Share your trip, and the same cards to close them.",
-            "Choosing No on a trip fare uses the blue highlight.",
-            "The day line keeps the schedule name in its pill.",
-            "A trip from 21 December 2026 to 1 January 2027 says the festive timetable is not confirmed yet."
-        ]
-    },
-    {
-        id: "V9_10.17.2",
-        title: "Timetable marks",
-        date: "17 Oct 2026",
-        forceShow: false,
-        features: [
-            "Options names this Reset this App. It clears this App's saved data.",
-            "A weak connection asks before that reset.",
-            "A train that reaches Durban on a Durban route is marked Direct.",
-            "On the Irene timetable, a train that continues to Kempton Park is marked KEMP.",
-            "Monte Vista, Maitland, and KEMP use the same kind of mark as NO SVC. Tap the mark to read it."
-        ]
-    },
-    {
-        id: "V9_10.17.1",
-        title: "Refresh",
-        date: "17 Oct 2026",
-        forceShow: false,
-        features: [
-            "Options has Reset this phone. It clears this phone and keeps your user id.",
-            "Pull down at the top of Next Train, Trip Planner, or Community to refresh."
-        ]
-    },
-    {
-        id: "V9_10.16.06",
-        title: "Trip fare",
-        date: "16 Oct 2026",
-        forceShow: false,
-        features: [
-            "Trip fare shows the day and time with the peak, such as Peak (Saturday @ 7:20).",
-            "Passenger type has a close button."
-        ]
-    },
-    {
-        id: "V9_10.16.05",
-        title: "Timetable marks",
-        date: "16 Oct 2026",
-        forceShow: false,
-        features: [
-            "A Monte Vista train shows Monte Vista above the train number. Tap it to read the route.",
-            "A Maitland train shows Maitland the same way.",
-            "EXPR on the timetable is dark red."
-        ]
-    },
-    {
-        id: "V9_10.16.03",
-        title: "Train names",
-        date: "16 Oct 2026",
-        forceShow: false,
-        features: [
-            "On the Irene timetable, a train that continues to Kempton Park is marked KEMP.",
-            "Trip Planner names that train a Kempton Park train.",
-            "A stop an express train skips shows EXPR."
-        ]
-    },
-    {
-        id: "V9_10.15.7",
-        title: "Check for Updates",
-        date: "15 Oct 2026",
-        forceShow: false,
-        features: [
-            "Check for Updates keeps its message on screen while the download runs.",
-            "A quick download still shows that message, for up to 6 seconds."
+            "A full train sheet names Rhodesfield and Elandsfontein, instead of listing them as Kempton Park.",
         ]
     },
     {
@@ -1317,48 +1096,7 @@ export const CHANGELOG_DATA = [
         forceShow: false,
         features: [
             "A scholar weekly or monthly pass matches the adult price.",
-            "Scholar single and return tickets stay half price."
-        ]
-    },
-    {
-        id: "V9_10.13.1",
-        title: "Trip Fare",
-        date: "13 Oct 2026",
-        forceShow: false,
-        features: [
-            "Trip Fare shows the money mark on the left of the label.",
-            "Show Next Train is a darker blue than the fare row under it."
-        ]
-    },
-    {
-        id: "V9_10.12.3",
-        title: "Planner times",
-        date: "12 Oct 2026",
-        forceShow: false,
-        features: [
-            "A trip shows Departs and the wait on one side, and Total Time on the other.",
-            "After a train has left, Departed sits above Show Next Train.",
-            "Trip fare is one line across the card."
-        ]
-    },
-    {
-        id: "V9_10.12.1",
-        title: "Planner trip card",
-        date: "12 Oct 2026",
-        forceShow: false,
-        features: [
-            "A departed trip shows Departed and a separate Show Next Train button.",
-            "The trip fare sits as a centered price under the times.",
-            "Each train is named after the last stop that train actually makes."
-        ]
-    },
-    {
-        id: "V9_10.04.2",
-        title: "Timetable wait",
-        date: "4 Oct 2026",
-        forceShow: false,
-        features: [
-            "If you tap View full timetable while times are still loading, the timetable opens when they are ready, as long as you stay on Next Train."
+            "Scholar single and return tickets stay half price.",
         ]
     },
     {
@@ -1367,35 +1105,7 @@ export const CHANGELOG_DATA = [
         date: "26 Sep 2026",
         forceShow: false,
         features: [
-            "Special trains for the day show on the Next Train board and Trip Planner when they run."
-        ]
-    },
-    {
-        id: "V9_09.24.9",
-        title: "Timetable heading",
-        date: "24 Sep 2026",
-        forceShow: false,
-        features: [
-            "A downloaded timetable names the route in a larger line, and the corridor name is black."
-        ]
-    },
-    {
-        id: "V9_09.24.8",
-        title: "Ticket Prices card",
-        date: "24 Sep 2026",
-        forceShow: false,
-        features: [
-            "Ticket Prices uses the same dark card as Next Train.",
-            "Check for Updates keeps your pinned route."
-        ]
-    },
-    {
-        id: "V9_09.24.5",
-        title: "Ticket Prices on a dark screen",
-        date: "24 Sep 2026",
-        forceShow: false,
-        features: [
-            "Ticket Prices sits a little clearer on a dark screen."
+            "Special trains for the day show on the Next Train board and Trip Planner when they run.",
         ]
     },
     {
@@ -1407,45 +1117,7 @@ export const CHANGELOG_DATA = [
             "The day line shows the holiday timetable straight away.",
             "A public holiday with no trains names that day.",
             "Trip Planner names the public holiday timetable.",
-            "A public holiday train sheet says Public Holidays."
-        ]
-    },
-    {
-        id: "V9_09.24.3",
-        title: "Hub stops on the trip map",
-        date: "24 Sep 2026",
-        forceShow: false,
-        features: [
-            "Hub stops on the trip map use the larger station dot."
-        ]
-    },
-    {
-        id: "V9_09.24.2",
-        title: "Trip map distance",
-        date: "24 Sep 2026",
-        forceShow: false,
-        features: [
-            "A public holiday timetable names that day, not Saturday.",
-            "The trip map follows the rail and shows how far the trip is."
-        ]
-    },
-    {
-        id: "V9_09.23.1",
-        title: "Your route on the weekend board",
-        date: "23 Sep 2026",
-        forceShow: false,
-        features: [
-            "A weekend board with no Saturday times names your route and offers Plan this trip.",
-            "A timetable cell shows EXPR when that train does not stop at the station."
-        ]
-    },
-    {
-        id: "V9_09.21.1",
-        title: "Open to the board",
-        date: "20 Sep 2026",
-        forceShow: false,
-        features: [
-            "Opening the app goes from the splash screen to the board. If startup takes longer, Starting Next Train stays on screen."
+            "A public holiday train sheet says Public Holidays.",
         ]
     },
     {
@@ -1454,16 +1126,7 @@ export const CHANGELOG_DATA = [
         date: "20 Sep 2026",
         forceShow: false,
         features: [
-            "Trip fare lists Single, Return, Weekly, and Monthly. Peak time no longer shows a stray colon. Yes sits on the right."
-        ]
-    },
-    {
-        id: "V9_09.18.4",
-        title: "Ads scroll with the board",
-        date: "18 Sep 2026",
-        forceShow: false,
-        features: [
-            "Ads at the top of the board scroll away with the page."
+            "Trip fare lists Single, Return, Weekly, and Monthly. Peak time no longer shows a stray colon. Yes sits on the right.",
         ]
     },
     {
@@ -1472,26 +1135,7 @@ export const CHANGELOG_DATA = [
         date: "17 Sep 2026",
         forceShow: false,
         features: [
-            "Ticket Prices on the board: outside Zone 1, shorter trips may cost less. Confirm at the station."
-        ]
-    },
-    {
-        id: "V9_09.17.10",
-        title: "Classic or Earthy",
-        date: "17 Sep 2026",
-        forceShow: false,
-        features: [
-            "<b>Look:</b> Options has Classic and Earthy."
-        ]
-    },
-    {
-        id: "V9_09.16.3",
-        title: "Updates and Feedback Hub",
-        date: "16 Sep 2026",
-        forceShow: false,
-        features: [
-            "Check for Updates downloads the latest app onto this phone, then restarts Next Train. Your pinned route stays, but the look goes back to Classic light.",
-            "Feedback Hub sits flush at the bottom. Typing a message stays above the keyboard."
+            "Ticket Prices on the board: outside Zone 1, shorter trips may cost less. Confirm at the station.",
         ]
     },
     {
@@ -1500,16 +1144,7 @@ export const CHANGELOG_DATA = [
         date: "16 Sep 2026",
         forceShow: false,
         features: [
-            "Cape Town to Nolungile also follows the line through Lentegeur and Mitchell's Plain, ending at Kapteinsklip."
-        ]
-    },
-    {
-        id: "V9_09.16.1",
-        title: "Type without zoom",
-        date: "16 Sep 2026",
-        forceShow: false,
-        features: [
-            "Typing in a box stays full size on iPhone. The page does not zoom in."
+            "Cape Town to Nolungile also follows the line through Lentegeur and Mitchell's Plain, ending at Kapteinsklip.",
         ]
     },
     {
@@ -1520,75 +1155,7 @@ export const CHANGELOG_DATA = [
         features: [
             "<b>Map:</b> Network Lines is a smaller list. The map stays visible while you pick a corridor.",
             "<b>Map:</b> Every corridor follows the rail in all four regions, not a straight cut between stations.",
-            "<b>Map:</b> Durban to Cato Ridge runs the full way to Cato Ridge, and Cape Town to Bellville runs on the Century City line."
-        ]
-    },
-    {
-        id: "V9_08.28.20",
-        title: "Tips close, hub on the keys",
-        date: "28 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Planner:</b> Advanced Multi-Transfer Routing sits in the middle of its row. The Tips close mark is easy to see.",
-            "<b>Options:</b> Feedback Hub sits against the keyboard. Longer messages grow upward."
-        ]
-    },
-    {
-        id: "V9_08.28.19",
-        title: "Station list at the top",
-        date: "28 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Planner:</b> Station choices open at the top while you type.",
-            "<b>Tabs:</b> The oval bar stays at the bottom while the keyboard is open.",
-            "<b>Options:</b> Feedback Hub sits against the keyboard when you write a message."
-        ]
-    },
-    {
-        id: "V9_08.28.14",
-        title: "Paler looks, steadier From",
-        date: "28 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Look:</b> Earthy and Ember are paler. The oval marks the tab you are on. Small labels are easier to read.",
-            "<b>Planner:</b> From sits in the same place as Select Station on the board."
-        ]
-    },
-    {
-        id: "V9_08.28.13",
-        title: "Your look stays",
-        date: "28 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Look:</b> Earthy Dark and Classic Light stay after an app update. Check for Updates in Options restores Classic light."
-        ]
-    },
-    {
-        id: "V9_08.28.11",
-        title: "Map stations on the lines",
-        date: "28 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Map:</b> Station dots sit on the lines. Network Lines uses the colour dots. Grey means that corridor is not live."
-        ]
-    },
-    {
-        id: "V9_08.28.10",
-        title: "Park Station and quieter tabs",
-        date: "28 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Planner:</b> Park Station and Johannesburg Park Station both find Johannesburg. Results still say Johannesburg.",
-            "<b>Look:</b> Earthy and Ember in light mode are paler. The active tab mark is quieter."
-        ]
-    },
-    {
-        id: "V9_08.28.9",
-        title: "Tabs stay at the bottom",
-        date: "28 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Tabs:</b> The oval bar stays at the bottom of the screen while you type a station."
+            "<b>Map:</b> Durban to Cato Ridge runs the full way to Cato Ridge, and Cape Town to Bellville runs on the Century City line.",
         ]
     },
     {
@@ -1598,90 +1165,7 @@ export const CHANGELOG_DATA = [
         forceShow: false,
         features: [
             "<b>Planner:</b> Tap Max. Single Fare on a full train sheet to see zone ticket prices.",
-            "<b>Timetable:</b> Durban to Crossmoor weekday and Saturday columns follow the published train order."
-        ]
-    },
-    {
-        id: "V9_08.28.7",
-        title: "Station lines on the map",
-        date: "28 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Map:</b> Tap a station to see every corridor that stops there.",
-            "<b>Map:</b> After you pick one line, Show all lines brings the network back."
-        ]
-    },
-    {
-        id: "V9_08.28.2",
-        title: "Map and floating tabs",
-        date: "28 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Map:</b> Lines follow the stations. Tap a corridor in Network Lines to show only that line.",
-            "<b>Tabs:</b> The oval bar floats over the board and sits above the phone buttons.",
-            "<b>Options:</b> The board stays still while the menu is open."
-        ]
-    },
-    {
-        id: "V9_08.28.1",
-        title: "New home, quieter clocks",
-        date: "28 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Home:</b> Name on the left. Tabs sit in a floating pill. Swipe left from the planner for Options. Share App is in Options, with Email or WhatsApp. Offline, Refresh or Close.",
-            "<b>Board:</b> The Next Train clocks no longer flicker every minute. Pick a corridor first. Close stays hidden until then. When today's trains are done, the next one is a single line. A yellow bar with a wrench sits above the name when the line is under maintenance, and it leaves with the header.",
-            "<b>KZN:</b> Durban to Crossmoor is on the board (yellow inland line).",
-            "<b>Planner:</b> Recent trips stay after you search, newest first. Johannesburg Park and Bosman match. Tap a train for the stop list.",
-            "<b>Map:</b> Mutual and Maitland sit on the same line."
-        ]
-    },
-    {
-        id: "V8_08.24",
-        title: "Region pick, weekday board",
-        date: "16 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Region:</b> Change region, then pick a route once. Select Route does not pop up again.",
-            "<b>Day chip:</b> Weekday runs the weekday timetable, even when today is Sunday."
-        ]
-    },
-    {
-        id: "V8_08.20",
-        title: "Pinned bottom bar, light Classic",
-        date: "13 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Bottom bar stays put:</b> Next Train, Plan, Map, Community, and Options stay at the bottom of the screen. The header and page scroll above them.",
-            "<b>Short pages:</b> Planner and Map leave space above the bar on tall phones so the bar never floats up.",
-            "<b>Default look:</b> light mode with the Classic colour theme. Dark mode and other packs stay if you already picked them."
-        ]
-    },
-    {
-        id: "V8_08.18",
-        title: "Earthy, calmer cream and sage",
-        date: "13 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Earthy</b> uses cream, muted sage, terracotta, and soft charcoal. Lighter and quieter, not forest-green on tan paper."
-        ]
-    },
-    {
-        id: "V8_08.17",
-        title: "Options on the right, Classic look",
-        date: "13 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Options</b> is on the bottom bar. Tap the Next Train logo to open settings from the right.",
-            "<b>Bottom bar stays put</b> except inside a full-screen map. Classic is the default look again."
-        ]
-    },
-    {
-        id: "V8_08.12",
-        title: "Earthy and Ember packs",
-        date: "13 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Earthy and Ember:</b> packs colour the whole shell. No leftover white cards."
+            "<b>Timetable:</b> Durban to Crossmoor weekday and Saturday columns follow the published train order.",
         ]
     },
     {
@@ -1693,41 +1177,7 @@ export const CHANGELOG_DATA = [
         features: [
             "<b>Western Cape:</b> Cape Town corridors no longer fall back to Saturday automatically on public holidays. They use dedicated holiday timetables.",
             "<b>Timetable grid:</b> Western Cape day picker is now Mon-Fri, Saturday, or Public Holiday (separate from Sat).",
-            "<b>Trip Planner:</b> Travel Day for Western Cape includes a standalone Public Holiday option so holiday trips use the right trains."
-        ]
-    },
-    {
-        id: "V8_08.08",
-        title: "Map, Fares & Home Board",
-        date: "08 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Trip map:</b> Optional Show station times on the planner route map.",
-            "<b>Fares:</b> Weekend and public-holiday tickets no longer show weekday off-peak discounts.",
-            "<b>Network map:</b> Region picker stays fully on-screen; side-nav map opens without a white flash.",
-            "<b>Region switch:</b> Opens route selection so you choose. It never auto-pins a random route."
-        ]
-    },
-    {
-        id: "V8_08.06",
-        title: "Holiday Notice & Travel Day",
-        date: "06 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Holiday notice:</b> Upcoming public holidays show once in a clear stacked card you dismiss when ready.",
-            "<b>Travel Day:</b> Pick a planner date from one clean control. No double date field.",
-            "<b>Polish:</b> Smoother drawer and tab gestures."
-        ]
-    },
-    {
-        id: "V8_08.05",
-        title: "Planner UI & Bugfix",
-        date: "05 Aug 2026",
-        forceShow: false,
-        features: [
-            "<b>Trip Planner redesign:</b> Cleaner results chrome and a more polished trip-planning interface.",
-            "<b>Guide and map:</b> Return without reloading the app.",
-            "<b>Stability:</b> Smoother navigation around About and in-app sheets."
+            "<b>Trip Planner:</b> Travel Day for Western Cape includes a standalone Public Holiday option so holiday trips use the right trains.",
         ]
     },
     {
@@ -1738,75 +1188,7 @@ export const CHANGELOG_DATA = [
         features: [
             "<b>Weekend clarity:</b> Clear copy when a route has no Saturday service, with the next weekday train on the board.",
             "<b>Sunday & holidays:</b> Red “No Service” on the day chip; guide notes that holidays aren’t always Saturday schedules.",
-            "<b>You're here:</b> Terminus stops use a location pin instead of plain “at this station” text."
-        ]
-    },
-    {
-        id: "V7_07.28",
-        title: "Performance Polish Edition",
-        date: "28 Jul 2026",
-        forceShow: false,
-        features: [
-            "<b>Smoother App Navigation:</b> Fine-tuned rapid taps and screen transitions for a faster, more responsive feel.",
-            "<b>Smarter Connectivity Checks:</b> Better detection when the network struggles, with safer fallback to saved offline schedules.",
-            "<b>Cleaner Visuals:</b> Tighter route cards and a simpler timeline view for easier trip reading.",
-            "<b>Background Improvements:</b> Leaner data engine for less battery use and more reliable schedule updates."
-        ]
-    },
-    {
-        id: "V7_07.11",
-        title: "Performance & Precision Polish",
-        date: "11 Jul 2026",
-        forceShow: false,
-        features: [
-            "<b>Smarter Incident Warnings:</b> Safe journeys near a disruption no longer flash a false “Line Severed” warning. The warning shows only when your train crosses the danger zone.",
-            "<b>Seamless Navigation:</b> “See Next Available Day” on empty late-night/Sunday boards syncs the day dropdown correctly.",
-            "<b>Sleeker Interface:</b> Trip Planner result cards cleaned up with fewer glitches and misaligned borders."
-        ]
-    },
-    {
-        id: "V7_06.29",
-        title: "Trip Planner Polish",
-        date: "29 Jun 2026",
-        forceShow: false,
-        features: [
-            "<b>Sleeker Timeline:</b> Tighter Trip Planner timeline for more screen space and clearer transfers.",
-            "<b>Clearer Disruptions:</b> Line-severance warnings break out of the timeline to show exactly where a train terminates.",
-            "<b>Official Rebranding:</b> Rebranded to <b>Next Train</b> for legal clarity as an unaffiliated commuter tool."
-        ]
-    },
-    {
-        id: "V7_06.24",
-        title: "The Corporate Glass Update",
-        date: "24 Jun 2026",
-        forceShow: false,
-        features: [
-            "<b>Sleeker Design:</b> Modern icons and cleaner timeline layouts.",
-            "<b>Smarter Route Status:</b> Impossible connections explain why (incidents or extreme timetable gaps) with quick links.",
-            "<b>Layover Warnings:</b> Unusually long transfer waits are flagged so you are not stranded.",
-            "<b>Smoother Experience:</b> Fixed mobile text clipping and improved station-select prompts."
-        ]
-    },
-    {
-        id: "V7_06.17",
-        title: "The Precision Update",
-        date: "17 Jun 2026",
-        forceShow: false,
-        features: [
-            "<b>Smarter Trip Planner:</b> Finds overnight and extended weekend connections that were previously hidden.",
-            "<b>Clearer Journey Timelines:</b> Unified colours and fixed text cut-off on smaller phones.",
-            "<b>Accurate Route Status:</b> Explains why a trip is impossible today (incident, gaps, or disconnected lines)."
-        ]
-    },
-    {
-        id: "V7_05.31",
-        title: "Performance Polish",
-        date: "31 May 2026",
-        forceShow: false,
-        features: [
-            "<b>Instant Loading:</b> Welcome screen no longer freezes on “Loading Route”.",
-            "<b>Cleaner Interface:</b> Tighter menus, better small-screen text, ads no longer leak onto welcome.",
-            "<b>Data Reliability:</b> Stronger background sync on patchy networks."
+            "<b>You're here:</b> Terminus stops use a location pin instead of plain “at this station” text.",
         ]
     },
     {
@@ -1816,7 +1198,7 @@ export const CHANGELOG_DATA = [
         forceShow: false,
         features: [
             "<b>Cape Town is Complete:</b> Six new routes covering Central and Northern Line networks.",
-            "<b>Cinematic UI:</b> Dropdowns dim the background for a cleaner native feel."
+            "<b>Cinematic UI:</b> Dropdowns dim the background for a cleaner native feel.",
         ]
     },
     {
@@ -1826,17 +1208,7 @@ export const CHANGELOG_DATA = [
         forceShow: false,
         features: [
             "<b>National Expansion:</b> Now live in KwaZulu-Natal and the Eastern Cape.",
-            "<b>Cross-Region Support:</b> Switch provinces from the main menu."
-        ]
-    },
-    {
-        id: "V6_05.01",
-        title: "Growth Edition",
-        date: "1 May 2026",
-        forceShow: false,
-        features: [
-            "<b>Server Support Ads:</b> Small, non-intrusive ads help keep the app free.",
-            "<b>UI Polish:</b> Smarter timetable scrolling and clearer delayed/severed routes."
+            "<b>Cross-Region Support:</b> Switch provinces from the main menu.",
         ]
     },
     {
@@ -1847,7 +1219,7 @@ export const CHANGELOG_DATA = [
         features: [
             "<b>Smart Weekend & Holiday Routing:</b> Planner skips to the next working train on Sundays/holidays.",
             "<b>Clearer disruptions:</b> “Line Severed” blocks show where the train terminates.",
-            "<b>Sleeker Look & Feel:</b> Better time menus and less text clipping."
+            "<b>Sleeker Look & Feel:</b> Better time menus and less text clipping.",
         ]
     },
     {
@@ -1858,7 +1230,7 @@ export const CHANGELOG_DATA = [
         features: [
             "<b>Cape Town is Here:</b> Full Western Cape schedules and offline trip planning.",
             "<b>All-New App Menu:</b> Settings, sync, and region in one side menu.",
-            "<b>Better Navigation:</b> Back closes popups instead of exiting the app."
+            "<b>Better Navigation:</b> Back closes popups instead of exiting the app.",
         ]
     },
     {
@@ -1869,7 +1241,7 @@ export const CHANGELOG_DATA = [
         features: [
             "<b>Full Daily Timetables:</b> See the whole day like a station board.",
             "<b>Share Your Trip:</b> Send planned routes via WhatsApp in one tap.",
-            "<b>Offline Memory:</b> Remembers recent searches underground."
+            "<b>Offline Memory:</b> Remembers recent searches underground.",
         ]
     },
     {
@@ -1879,16 +1251,7 @@ export const CHANGELOG_DATA = [
         forceShow: false,
         features: [
             "<b>Smart Trip Planner:</b> Origin, destination, and transfers in one search.",
-            "<b>Fare Calculator:</b> Scholar, pensioner, and off-peak discounts built in."
-        ]
-    },
-    {
-        id: "V2_01.28",
-        title: "Passed along",
-        date: "28 Jan 2026",
-        forceShow: false,
-        features: [
-            "<b>Word of mouth:</b> Friends in local Facebook groups and WhatsApp chats started sharing the link. More people began opening it after that."
+            "<b>Fare Calculator:</b> Scholar, pensioner, and off-peak discounts built in.",
         ]
     },
     {
@@ -1897,61 +1260,7 @@ export const CHANGELOG_DATA = [
         date: "23 Jan 2026",
         forceShow: false,
         features: [
-            "<b>Prices on the route:</b> A single, a return, and the weekly and monthly passes for the line you are on."
-        ]
-    },
-    {
-        id: "V2_01.19",
-        title: "Route map",
-        date: "19 Jan 2026",
-        forceShow: false,
-        features: [
-            "<b>A map picture:</b> The stops on a line, shown as a simple map you could look at from the app."
-        ]
-    },
-    {
-        id: "V2_01.15",
-        title: "Check for Updates",
-        date: "15 Jan 2026",
-        forceShow: false,
-        features: [
-            "<b>Check for Updates:</b> Pulls a newer copy onto this phone. At first this was called Reset the app."
-        ]
-    },
-    {
-        id: "V2_01.12",
-        title: "About",
-        date: "12 Jan 2026",
-        forceShow: false,
-        features: [
-            "<b>About:</b> A short page on how the app started, and who looks after it."
-        ]
-    },
-    {
-        id: "V2_01.06",
-        title: "A message",
-        date: "6 Jan 2026",
-        forceShow: false,
-        features: [
-            "<b>Write in:</b> You could send a message if a time looked wrong, or if you just wanted to say hello."
-        ]
-    },
-    {
-        id: "V1_12.29",
-        title: "Timetable store",
-        date: "29 Dec 2025",
-        forceShow: false,
-        features: [
-            "<b>A proper store:</b> Times moved out of the hand-kept spreadsheet into a database the app could load on its own."
-        ]
-    },
-    {
-        id: "V1_12.23",
-        title: "Dark mode",
-        date: "23 Dec 2025",
-        forceShow: false,
-        features: [
-            "<b>Dark mode:</b> A darker look, easier on the eyes for a trip after sunset."
+            "<b>Prices on the route:</b> A single, a return, and the weekly and monthly passes for the line you are on.",
         ]
     },
     {
@@ -1960,7 +1269,7 @@ export const CHANGELOG_DATA = [
         date: "22 Dec 2025",
         forceShow: false,
         features: [
-            "<b>West and south:</b> Johannesburg to Randfontein, Naledi, and Midway."
+            "<b>West and south:</b> Johannesburg to Randfontein, Naledi, and Midway.",
         ]
     },
     {
@@ -1969,7 +1278,7 @@ export const CHANGELOG_DATA = [
         date: "18 Dec 2025",
         forceShow: false,
         features: [
-            "<b>Through Germiston:</b> Johannesburg to Germiston, Germiston to Leralla, and Germiston to Kwesine."
+            "<b>Through Germiston:</b> Johannesburg to Germiston, Germiston to Leralla, and Germiston to Kwesine.",
         ]
     },
     {
@@ -1979,7 +1288,7 @@ export const CHANGELOG_DATA = [
         forceShow: false,
         features: [
             "<b>Pretoria to Kempton Park:</b> The first line that reached toward Johannesburg.",
-            "<b>Pretoria to Irene:</b> Added in the same week."
+            "<b>Pretoria to Irene:</b> Added in the same week.",
         ]
     },
     {
@@ -1988,7 +1297,7 @@ export const CHANGELOG_DATA = [
         date: "11 Dec 2025",
         forceShow: false,
         features: [
-            "<b>Still in Pretoria:</b> Mabopane, Belle Ombre, Hercules to Koedoespoort, and Saulsville."
+            "<b>Still in Pretoria:</b> Mabopane, Belle Ombre, Hercules to Koedoespoort, and Saulsville.",
         ]
     },
     {
@@ -1997,17 +1306,7 @@ export const CHANGELOG_DATA = [
         date: "8 Dec 2025",
         forceShow: false,
         features: [
-            "<b>Pretoria to De Wildt:</b> Added so a trip toward Ga-Rankuwa had a timetable."
-        ]
-    },
-    {
-        id: "V1_11.28",
-        title: "A proper address",
-        date: "28 Nov 2025",
-        forceShow: false,
-        features: [
-            "<b>www.nexttrain.co.za:</b> The app got its own address.",
-            "<b>Shared nearby:</b> Passed to Mamelodi commuters, and to anyone else who asked."
+            "<b>Pretoria to De Wildt:</b> Added so a trip toward Ga-Rankuwa had a timetable.",
         ]
     },
     {
@@ -2018,7 +1317,7 @@ export const CHANGELOG_DATA = [
         features: [
             "<b>Metrorail App:</b> The first public version. Only Pretoria to Pienaarspoort, a local line.",
             "<b>Hand-kept times:</b> The timetable lived in a spreadsheet and was updated by hand.",
-            "<b>A clear list:</b> Easier to read than a photo of the station board."
+            "<b>A clear list:</b> Easier to read than a photo of the station board.",
         ]
     }
 ];

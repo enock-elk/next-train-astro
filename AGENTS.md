@@ -250,9 +250,9 @@ Every version bump **must** also add an `ADMIN_CHANGELOG` entry in `src/lib/admi
 
 **Changelog is optional.** You may ship a version bump with no What’s New card and no `CHANGELOG.md` heading, or with a heading that is only **no release notes.** When you skip commuter notes, leave `CHANGELOG_DATA[0]` as the last public card. Do not invent What’s New bullets for admin-only, instruction-only, or operator-only ships.
 
-When you do write notes: add a `CHANGELOG.md` heading and, only if there is obvious commuter-facing behaviour, a matching `CHANGELOG_DATA[0]` card.
+When you do write notes: add a `CHANGELOG.md` heading and, only if there is important commuter-facing behaviour, a matching `CHANGELOG_DATA[0]` card.
 
-**What’s New is a public commuter list. Competitors read it.** Only obvious in-app behaviour a commuter can tap and see in the build they have (board, planner, map, timetable, Options). Short bullets. Do not explain strategy or “we fixed.” Engineering detail stays in `CHANGELOG.md`.
+**What’s New is a public commuter list. Competitors read it.** Only important info: trains, holidays, fares, routes, and lasting product behaviour a commuter can tap and see (board, planner, map, timetable, Options). Most versions skip a card. Do not list layout, look, About, download chrome, maintenance chrome, or What’s New itself. Short bullets. Do not explain strategy or “we fixed.” Engineering detail stays in `CHANGELOG.md`.
 
 Never mention:
 - admin, Account, password, sign-in, Face ID, Dev Hub, deploy, workers, NUKE, analytics, SEO, Google, indexing, route landing pages, or app configuration

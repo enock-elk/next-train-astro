@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.14': [
+        'What\'s New shows each date once, on the newest release of that day, at the top right. Older cards for the same day leave the date off. The public list keeps trains, holidays, fares, routes, and lasting product notes. Layout, look, About, download, and maintenance cards are off that list. No database read. No commuter What\'s New card for this ship. forceShow stays false.',
+    ],
     'V11_12.25.13': [
         'Maintenance banners can carry an optional link. The Optional URL field stays in a closed accordion. A strip with a link is clickable and stays the same height. A banner with no link stays as it was. Older apps still read the notice text. A Next Train link opens that page. Any other link asks before leaving Next Train. Planner departure options sit one step above the trip card. Overall snapshot summary uses the same tiles as the rest of the image. One config/maintenance.json read on the existing five-minute poll. No extra database read. Commuter What\'s New lists the linked notice and the planner options. forceShow stays false.',
     ],

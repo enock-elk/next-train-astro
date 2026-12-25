@@ -39,6 +39,8 @@ ok(!/setInterval\([\s\S]{0,80}loadAbuse/.test(admin), 'opening Security does not
 ok(admin.includes('watchSecurityEvents'), 'each admin Dev Hub checks Security');
 ok(admin.includes('Open Security'), 'a suspicious watch shows a modal that points at Security');
 ok(admin.includes('admin-security-full'), 'Security opens a full view');
+ok(admin.includes('onAdminOverlayPopState') && admin.includes("_pushAdminOverlayHistory('security')"), 'phone Back closes the Security view');
+ok(read('src/lib/ui.js').includes('Admin.onAdminOverlayPopState'), 'Back reaches Security before Dev Hub');
 ok(!admin.includes('Wi-Fi or mobile'), 'Security leaves out Wi-Fi or mobile, because the edge never sees the radio');
 ok(!admin.includes('Not on the request. The sheet or timetable file'), 'Security leaves out the pinned route, because the request never carries it');
 ok(admin.includes('Summarise this finding'), 'each security finding can be summarised');

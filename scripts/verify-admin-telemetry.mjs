@@ -30,6 +30,7 @@ import {
     presenceOriginAllowed,
     retentionFloorDay,
     sentryStatusFromResult,
+    mapSentryIssues,
 } from '../workers/nexttrain-telemetry/region-presence.js';
 import { handleRegionPresence, readRegionalSplit, resolveRegionalDay } from '../workers/nexttrain-telemetry/region-store.js';
 import { formatFeedbackDiagLine, stationChoiceLabel } from '../src/lib/feedback-diag-line.js';
@@ -251,6 +252,8 @@ ok(adminJs.includes("data.metric !== 'reportingDevices'"), 'old overlapping Work
 ok(workerJs.includes('readRegionalSplit'), 'worker reads the exact regional split');
 ok(workerJs.includes("pathname === '/region-presence'"), 'worker accepts the region presence beacon');
 ok(workerJs.includes('sentryStatusFromResult'), 'worker separates Sentry status from the count');
+ok(workerJs.includes("url.pathname === '/admin/sentry-issues'") && workerJs.includes('mapSentryIssues'), 'opening Sentry reads today\'s issue groups');
+ok(adminJs.includes('/admin/sentry-issues') && adminJs.includes('diag-sentry-issues'), 'the Sentry tile lists Sentry issues');
 ok(!/dimensions:\s*\[\{\s*name:\s*"customUser:crm_region"/.test(workerJs), 'regional cards no longer come from overlapping GA rows');
 ok(adminJs.includes('SENTRY TODAY'), 'error tile is Sentry today');
 ok(adminJs.includes('App diagnostics, last 24h'), 'Firebase diagnostics stay a separate 24h list');
@@ -520,6 +523,18 @@ ok(presenceOriginAllowed('https://evil.example') === false, 'foreign origin cann
     ok(zero.sentryStatus === 'zero' && zero.todayErrors === '0', 'a real Sentry zero stays zero');
     ok(missing.sentryStatus === 'unconfigured' && missing.todayErrors === '--', 'missing Sentry config is not a zero');
     ok(failed.sentryStatus === 'error' && !failed.sentryErrorDetail.includes('secret-token'), 'Sentry error detail redacts bearer tokens');
+    const mapped = mapSentryIssues([{
+        title: 'TypeError: boom',
+        culprit: 'app.js',
+        level: 'error',
+        count: 9,
+        userCount: 2,
+        lastSeen: '2026-12-25T08:00:00Z',
+        stats: { '24h': [[1, 3], [2, 4]] },
+        metadata: { value: 'secret' },
+    }]);
+    ok(mapped.length === 1 && mapped[0].title === 'TypeError: boom' && mapped[0].todayEvents === 7, 'Sentry issues keep the title and the 24h count');
+    ok(!JSON.stringify(mapped).includes('secret'), 'Sentry issues leave the raw metadata off the operator list');
 }
 ok(stationChoiceLabel('PRETORIA', false) === 'Pretoria (man)', 'a manual station is Pretoria (man)');
 ok(stationChoiceLabel('LENZ', true) === 'Lenz (Auto)', 'an auto-located station is Lenz (Auto)');
@@ -627,6 +642,11 @@ ok(adminJs.includes("adPanel.id = 'ad-revenue-panel'") && adminJs.includes('load
 ok(readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8').includes('Active Users') && readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8').includes('id="telemetry-sentry-block"'), 'Live Telemetry names Active Users and keeps Sentry as its own block');
 ok(adminJs.includes('>Ad Revenue<') && !adminJs.includes('id="ad-revenue-landscape"') && !adminJs.includes('id="ad-revenue-export"') && !adminJs.includes('id="ad-revenue-expand"'), 'the ad title keeps Last sync, and the outer graph buttons are gone');
 ok(adminJs.includes("telemetry-users-block') || telBody).appendChild(exportBtn)"), 'Full Snapshot sits with the user numbers');
+ok(adminJs.includes("usersBlock.after(adPanel)") && adminJs.includes('telBody.appendChild(sentryBlock)'), 'Ad Revenue sits under Active Users, and Sentry sits under Ad Revenue');
+ok(adminJs.includes('id = \'tel-overall-export-btn\'') && adminJs.includes('exportOverallTelemetry') && adminJs.includes('sentryForExport.after(overallBtn)'), 'Overall snapshot sits under Sentry');
+ok(adminJs.includes("_telemetryChartHtml('users')") && adminJs.includes('untilDismiss: true') && adminJs.includes('dismissible: true'), 'Full Snapshot keeps a dismissible status toast and includes the user graph');
+ok(adminJs.includes('top-full mt-1') && !adminJs.includes('bottom-full mb-1'), 'the ad range menu opens downward');
+ok(adminJs.includes('nt-ad-control'), 'ad dates and the range menu use the button control class');
 ok(adminJs.includes('id="ad-impressions-landscape"') && adminJs.includes('id="ad-impressions-export"'), 'the full ad graph keeps its own landscape and export');
 ok(adminJs.includes('id="ad-revenue-range"') && adminJs.includes('adRevenueRangeChoices') && !adminJs.includes('data-ad-preset='), 'ad revenue uses one range menu instead of month pills');
 ok(adminJs.includes('id="ut-accounts-trend"') && adminJs.includes('loadAccountTrend') && adminJs.includes('account_directory.json?${auth}'), 'accounts can search a new-account trend from the directory');

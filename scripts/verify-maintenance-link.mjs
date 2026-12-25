@@ -56,13 +56,17 @@ function isNextTrainMaintenanceUrl(raw, hostname = 'nexttrain.co.za') {
 
 assert(ui.includes('export function normalizeMaintenanceUrl'), 'client normalizes a maintenance link');
 assert(ui.includes('export function isNextTrainMaintenanceUrl'), 'client tells Next Train links from outbound links');
-assert(ui.includes('url: normalizeMaintenanceUrl(it.url)'), 'multi-item banners keep an optional url');
+assert(ui.includes('url: normalizeMaintenanceUrl(it.url || it.link)'), 'multi-item banners keep an optional url');
 assert(ui.includes('nt-maint-has-link'), 'a linked strip is marked clickable');
 assert(ui.includes("showRedirectModal(href, 'You are about to leave Next Train.')"), 'outbound maintenance links use the leave-app sheet');
 assert(ui.includes('window.location.assign(target)'), 'a Next Train maintenance link loads that page');
 assert(ui.includes("banner.setAttribute('role', 'status')"), 'a strip with no link stays a status notice');
 
 assert(admin.includes('id="maint-url"'), 'admin can load a URL on a maintenance banner');
+assert(admin.includes('id="maint-url-header"') && admin.includes('id="maint-url-body" class="hidden'), 'Optional URL starts as a closed accordion');
+assert(admin.includes('setMaintUrlAccordion(false)'), 'Optional URL closes again after reset or edit');
+assert(ui.includes('it.url || it.link'), 'an older link field still paints a clickable strip');
+assert(ui.includes('maintData.url || maintData.link'), 'a flat legacy payload can still carry a link');
 assert(admin.includes('if (itemUrl) entry.url = itemUrl'), 'saved banners keep the optional url');
 assert(admin.includes('if (maintUrl) maintUrl.value = it.url || \'\''), 'editing a banner restores its url');
 assert(admin.includes('Enter a valid http or https link.'), 'admin rejects a bad maintenance link');

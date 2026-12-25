@@ -3375,7 +3375,7 @@ export function listMaintenanceItems(maintData) {
                 message: String(it.message || '').trim(),
                 icon: it.icon || '',
                 tone: it.tone || '',
-                url: normalizeMaintenanceUrl(it.url),
+                url: normalizeMaintenanceUrl(it.url || it.link),
                 regions: normalizeMaintScopeList(it.regions).map((r) => r.toUpperCase()),
                 routes: normalizeMaintScopeList(it.routes),
                 expiresAt: it.expiresAt ? Number(it.expiresAt) : null,
@@ -3393,7 +3393,7 @@ export function listMaintenanceItems(maintData) {
         message: String(maintData.message || '').trim() || 'MAINTENANCE IN PROGRESS',
         icon: maintData.icon || '',
         tone: maintData.tone || '',
-        url: normalizeMaintenanceUrl(maintData.url),
+        url: normalizeMaintenanceUrl(maintData.url || maintData.link),
         regions: normalizeMaintScopeList(maintData.regions).map((r) => r.toUpperCase()),
         routes: normalizeMaintScopeList(maintData.routes),
         expiresAt: maintData.expiresAt ? Number(maintData.expiresAt) : null,
@@ -3465,7 +3465,15 @@ export function pickMaintenanceBanner(maintData, now = Date.now()) {
         const be = b.expiresAt || Number.POSITIVE_INFINITY;
         return ae - be;
     });
-    return candidates[0];
+    const picked = candidates[0];
+    // A payload that only stored the link on the root still opens that link
+    // when the strip on screen is the same notice older apps already read.
+    if (picked && !picked.url) {
+        const rootUrl = normalizeMaintenanceUrl(maintData.url || maintData.link);
+        const rootMessage = String(maintData.message || '').trim();
+        if (rootUrl && (!rootMessage || rootMessage === picked.message)) picked.url = rootUrl;
+    }
+    return picked;
 }
 
 /** Whether this device should see the maintenance banner for the given payload. */

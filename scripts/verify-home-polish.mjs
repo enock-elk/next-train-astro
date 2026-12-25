@@ -237,6 +237,7 @@ assert(changelogDotVisible('V11_12.25.4', 'V11_12.25.4') === false, 'opening the
 assert(changelogDotVisible('', APP_VERSION) === true, 'the linked maintenance notice lights the What’s New dot');
 assert(changelogDotVisible(APP_VERSION, APP_VERSION) === false, 'opening the maintenance notice listing clears the dot');
 assert(wn('V11_12.25.13').features.some((f) => f.includes('maintenance notice')), 'maintenance What’s New names the linked notice');
+assert(wn('V11_12.25.13').features.some((f) => f.includes('Trip options')), 'planner What’s New names the trip options');
 assert(wn('V11_12.25.13').forceShow === false, 'maintenance What’s New does not auto-open');
 assert(changelogDotVisible('V11_12.25.6', 'V11_12.25.6') === false, 'opening the About award listing clears the dot');
 assert(wn('V11_12.25.6').features.some((f) => f.includes('App of the Year')), 'About What’s New names the award post');

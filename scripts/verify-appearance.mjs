@@ -256,6 +256,9 @@ assert(css.includes('nt-maint-slide'), 'long maintenance copy can marquee');
 assert(css.includes('nt-maint-is-marquee'), 'maintenance marquee is opt-in per overflow');
 assert(css.includes('.nt-maint-has-link'), 'a linked maintenance strip is marked clickable');
 assert(css.includes('.nt-maint-link-mark'), 'a linked maintenance strip shows a small chevron');
+assert(css.includes('#custom-time-list'), 'planner departure list has its own paint');
+assert(css.includes('var(--nt-surface-raised)'), 'planner departure list sits one step above the card');
+assert(css.includes('html:not(.dark) #custom-time-list'), 'light planner departure list uses a faint ink wash');
 assert(!css.includes('repeating-linear-gradient'), 'maintenance strip is not hazard tape');
 assert(!css.includes('#app-header.nt-maint-active #app-title'), 'maintenance bar does not restyle the title overlay');
 

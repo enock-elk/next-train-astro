@@ -1004,7 +1004,8 @@ export const CHANGELOG_DATA = [
         date: "25 Dec 2026",
         forceShow: false,
         features: [
-            "A maintenance notice with a link can be opened."
+            "A maintenance notice with a link can be opened.",
+            "Trip options in the planner stand apart from the card."
         ]
     },
     {

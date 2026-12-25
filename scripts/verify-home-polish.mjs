@@ -135,7 +135,7 @@ assert(FORCE_UPDATE_REQUIRED === true, 'this ship forces existing shells onto V9
 assert(CHANGELOG_DATA[0].forceShow === false, 'What’s New does not auto-open');
 assert(!CHANGELOG_DATA.some((e) => e.forceShow), 'no What’s New card opts into auto-open');
 const wn = (id) => CHANGELOG_DATA.find((e) => e.id === id);
-assert(CHANGELOG_DATA[0].id === 'V11_12.25.5', 'What’s New starts on the latest important card');
+assert(CHANGELOG_DATA[0].id === 'V11_12.25.15', 'What’s New starts on the latest important card');
 assert(wn('V9_09.24.4')?.features?.[0]?.includes('holiday timetable'), 'V9_09.24.4 What’s New names the holiday timetable');
 assert(wn('V9_09.20.2')?.id === 'V9_09.20.2' && wn('V9_09.20.2').features.length === 1, 'keep V9_09.20.2 as a fare What’s New card');
 assert(wn('V9_09.20.2').features[0].includes('Trip fare lists Single'), 'V9_09.20.2 What’s New mentions Single Return Weekly Monthly');
@@ -197,7 +197,10 @@ assert(changelogDotVisible('', 'V11_12.24.12') === false, 'an older next availab
 assert(changelogDotVisible('V11_12.24.12', 'V11_12.24.12') === false, 'opening the next available day listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.25.4') === false, 'an older no-service build does not light the later card');
 assert(changelogDotVisible('V11_12.25.4', 'V11_12.25.4') === false, 'opening the no-service listing clears the dot');
-assert(changelogDotVisible('', APP_VERSION) === false, 'a ship with no new What’s New card does not light the dot');
+assert(changelogDotVisible('', APP_VERSION) === true, 'the holiday name listing lights the What’s New dot');
+assert(changelogDotVisible(APP_VERSION, APP_VERSION) === false, 'opening the holiday name listing clears the dot');
+assert(wn('V11_12.25.15').features.some((f) => f.includes('Christmas Day')), 'holiday name What’s New names Christmas Day');
+assert(wn('V11_12.25.15').forceShow === false, 'holiday name What’s New does not auto-open');
 assert(changelogDotVisible('V11_12.25.5', 'V11_12.25.5') === false, 'opening the holiday schedule listing clears the dot');
 assert(wn('V11_12.25.5').features.some((f) => f.includes('No service')), 'holiday What’s New says No service');
 assert(wn('V11_12.25.5').forceShow === false, 'holiday What’s New does not auto-open');

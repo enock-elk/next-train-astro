@@ -4693,10 +4693,10 @@ html.dark .cm-thread-scroll { background-color: #0b141a; }
 }
 .nt-security-row {
   display: grid;
-  grid-template-columns: minmax(6.4rem, 38%) minmax(0, 1fr);
-  gap: 0.7rem;
+  grid-template-columns: minmax(5.6rem, 34%) minmax(0, 1fr);
+  gap: 0.4rem;
   align-items: start;
-  padding: 0.42rem 0;
+  padding: 0.28rem 0;
   border-bottom: 1px solid color-mix(in srgb, var(--nt-border, #cbd5e1) 80%, transparent);
 }
 .nt-security-label {

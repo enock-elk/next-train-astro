@@ -33,7 +33,9 @@ ok(bridge.includes('/abuse/dev'), 'the report goes to the telemetry worker');
 ok(!bridge.includes('reportDevProbe(\'unlock\')') || bridge.indexOf("reportDevProbe('unlock')") > bridge.indexOf('openLoginModal()'), 'the report follows the sign-in sheet');
 
 const admin = read('public/js/admin.js');
-ok(admin.includes('id="abuse-body" class="p-3 hidden"'), 'Security stays closed until it is opened');
+ok(admin.includes('id="abuse-body" class="p-2 hidden"'), 'Security stays closed until it is opened');
+ok(admin.includes('data-security-scroll-body') && admin.includes('min-h-0 flex-1 overflow-y-auto'), 'the Security scrollbar sits outside the finding text');
+ok(admin.includes('absolute inset-0 flex w-full flex-col'), 'the Security page uses the screen width');
 ok(admin.includes('/admin/abuse-summary'), 'Security reads one summary');
 ok(!/setInterval\([\s\S]{0,80}loadAbuse/.test(admin), 'opening Security does not start a poll');
 ok(admin.includes('watchSecurityEvents'), 'each admin Dev Hub checks Security');

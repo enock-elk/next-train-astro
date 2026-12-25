@@ -49,7 +49,7 @@ Work from **`main`**. The owner ships by pushing `main` and running the producti
 
 Production builds set terser `drop_console: true`. `console.log`, `console.warn`, and `console.error` inside bundled modules are removed, so they never reach DevTools or the About black box. `public/js/admin.js` is not bundled, which is why that box can fill with admin lines and still miss the schedule waterfall. Diagnostic lines go through `window.ntTrace` in `BlackBoxCapture.astro`. Do not point the waterfall back at `console.log`. Those lines use plain words for the job. They do not include a host, a full address, a database path, or a sign-in token.
 
-Before any app update the owner will deploy, run `npm run verify:map-gold` even when the edit is not a map edit. Deploy production runs that check before the build and fails the job if a gold file hash does not match `GOLD.json`. On 29 Oct 2026 that was only `public/js/map-app.js` (empty `lat`/`lon` must stay null, not `Number(null) === 0`). Tracks and ads still matched. Diff `origin/map-gold`. If the diff is the intended improvement, follow **To update gold** and fast-forward `map-gold`. Do not edit hashes only to make the check pass. Also run `npm run verify:schedule`, `npm run verify:update-fouc`, and `npm run verify:safe-nuke` before that push.
+Before any app update the owner will deploy, run `npm run verify:map-gold` even when the edit is not a map edit. Deploy production runs that check before the build and fails the job if a gold file hash does not match `GOLD.json`. On 29 Oct 2026 that was only `public/js/map-app.js` (empty `lat`/`lon` must stay null, not `Number(null) === 0`). Tracks and ads still matched. Diff `origin/map-gold`. If the diff is the intended improvement, follow **To update gold** and fast-forward `map-gold`. Do not edit hashes only to make the check pass. Also run `npm run verify:schedule`, `npm run verify:timetable-export`, `npm run verify:update-fouc`, and `npm run verify:safe-nuke` before that push.
 
 ## Do not break
 
@@ -149,6 +149,14 @@ This build’s CleverAds path is **gold** (`src/lib/clever-ads.js`, `src/lib/cle
 **Do not rewrite gold advert handling.** Ads overlay from the bottom (`#clever-core`). Footer stays `nt-board-footer mt-auto`. Do not reserve a blank ad gap. Do not restyle the vendor snippet into a host DIV. Do not force-center vendor overlays. Keep `--nt-ad-shift` on `#nt-shell` and drop `.nt-ad-shifted` when shift is 0.
 
 Run `npm run verify:clever-ads` before updating advert hashes. Then follow the same fast-forward as Map gold.
+
+## Timetable export
+
+The timetable download, Full Snapshot, and the other admin image exports load `public/js/html2canvas.min.js` from this site. Lab used to load that library from the public CDN. The live host repo ignores `*.min.js`, so a normal `git add -A` drops `js/html2canvas.min.js` and every download fails with “Could not prepare the image.”
+
+**Do not rename that file to dodge the ignore, and do not point the download back at the CDN.** Production deploy must `git add -f js/html2canvas.min.js` and refuse to publish if the file is missing from `dist/` or from the host copy.
+
+Run `npm run verify:timetable-export` before every app update, and before any change to the grid download, the image library, or the production publish. Deploy production runs that check and fails the job if the library, the hash, or the force-add step is missing.
 
 ## Image schedules
 

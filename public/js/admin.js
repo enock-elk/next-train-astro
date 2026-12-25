@@ -31816,7 +31816,10 @@ const Admin = {
                 <div class="absolute inset-x-0 bottom-0 top-[max(0.5rem,env(safe-area-inset-top))] mx-auto flex w-full max-w-lg flex-col rounded-t-2xl bg-slate-50 dark:bg-slate-950 shadow-2xl">
                     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
                         <h3 class="text-base font-black text-slate-900 dark:text-white">Security</h3>
-                        <button type="button" data-security-close class="rounded-full px-3 py-1 text-sm font-bold text-slate-600 dark:text-slate-300">Close</button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" data-security-copy-logs class="rounded-full px-3 py-1 text-sm font-bold text-slate-600 dark:text-slate-300">Copy logs</button>
+                            <button type="button" data-security-close class="rounded-full px-3 py-1 text-sm font-bold text-slate-600 dark:text-slate-300">Close</button>
+                        </div>
                     </div>
                     <div class="flex-1 overflow-y-auto px-3 py-3">${data ? securityDetailHtml(data) : '<p>Open Security again to load the last 3 days.</p>'}</div>
                 </div>`;
@@ -31825,6 +31828,10 @@ const Admin = {
             if (wasHidden) Admin._pushAdminOverlayHistory('security');
             modal.querySelectorAll('[data-security-close]').forEach((el) => {
                 el.onclick = () => Admin._closeAdminOverlay('admin-security-full');
+            });
+            modal.querySelector('[data-security-copy-logs]')?.addEventListener('click', () => {
+                if (typeof window.copyBlackBoxLogs === 'function') window.copyBlackBoxLogs(0, 'Full log copied');
+                else if (typeof showToast === 'function') showToast('Copy failed', 'error');
             });
             bindSecurityFindings(modal);
         };

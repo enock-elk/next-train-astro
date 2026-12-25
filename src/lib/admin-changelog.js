@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.11': [
+        'The live host ignored *.min.js, so production never published the image library and timetable downloads, Full Snapshot, and Overall snapshot could not start. Deploy now force-adds that file. Copy logs keeps the full scrubbed line, and Security has Copy logs for the full console log. No database read. Commuter What\'s New lists the timetable download. forceShow stays false.',
+    ],
     'V11_12.25.10': [
         'Phone Back closes the Security view, and leaves Dev Hub where it was. Live Telemetry is Active Users, then Ad Revenue, then Sentry. Opening Sentry lists today\'s Sentry issues. That tap reads Sentry once. Full Snapshot keeps a status toast with a close mark, and the image includes the user graph. Overall snapshot, under Sentry, saves one image of the user numbers, the user graph, ad revenue, the ad graph, and a short summary of the numbers already on screen. No database read. The ad dates and the range menu look like buttons, and the range menu opens downward. Deploy nexttrain-telemetry. No commuter What\'s New. forceShow stays false.',
     ],

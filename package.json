@@ -1,7 +1,7 @@
 {
   "name": "next-train-2.0",
   "type": "module",
-  "version": "11.12.25.10",
+  "version": "11.12.25.11",
   "scripts": {
     "dev": "astro dev",
     "prebuild": "node scripts/fetch-live-schedules-for-seo.mjs && node scripts/generate-sitemap.mjs",
@@ -29,6 +29,7 @@
     "verify:appearance": "node scripts/verify-appearance.mjs",
     "verify:map-lines": "node scripts/verify-map-lines.mjs",
     "verify:map-gold": "node scripts/verify-map-gold.mjs",
+    "verify:timetable-export": "node scripts/verify-timetable-export.mjs",
     "verify:update-fouc": "node scripts/verify-update-fouc.mjs",
     "apply:edge-cache-rules": "node scripts/apply-nexttrain-edge-cache-rules.mjs",
     "verify:admin-allowlist": "node scripts/verify-admin-allowlist.mjs",

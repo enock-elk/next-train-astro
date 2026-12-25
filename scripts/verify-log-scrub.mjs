@@ -45,6 +45,8 @@ assert.match(logic, /safeNetReason\(error, timedOut/);
 assert.doesNotMatch(logic, /Request to \$\{url\}/);
 assert.match(logic, /overlays, then cache, timetable copy, database/);
 assert.match(box, /function scrubLog/);
+assert.match(box, /var MAX_LINE = 4000/);
+assert.match(box, /var MAX_ERROR_LINE = 4000/);
 assert.match(box, /firebaseio\\.com/);
 assert.match(box, /localStorage.setItem\(LOG_KEY, JSON.stringify\(stored\)\)/);
 assert.match(blackbox, /cleanEntries/);

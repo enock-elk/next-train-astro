@@ -65,6 +65,7 @@ if (!ui.includes('Public Holiday Schedule')) fail('holiday notice must be able t
 if (!ui.includes('plannerHolidayDisplayLabel')) fail('planner travel day must be able to name the public holiday');
 if (!ui.includes('Saturday Schedule')) fail('planner holiday fallback must be able to name the Saturday Schedule');
 if (!ui.includes("holidayName ? escapeHTML(holidayName) : 'this day'")) fail('holiday rollover notice names the holiday, or this day when the name is missing');
+if (!ui.includes('plannerMetrorailLabel') || !ui.includes('Metrorail ${region}')) fail('no-service notices name the region, such as Metrorail GP');
 if (!ui.includes('openPlannerTrainSheet')) fail('planner must open a train-sheet modal');
 if (!ui.includes('planner-train-name-btn')) fail('planner results must underline the train name');
 if (!ui.includes('planner-notice-details-row')) fail('Details must sit on its own row');

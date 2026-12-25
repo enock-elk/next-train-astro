@@ -18,6 +18,24 @@ let playing = null;
 let pending = false;
 let generation = 0;
 let clockTimer = 0;
+let speechAudio = null;
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+
+function speechElement() {
+    if (!speechAudio) speechAudio = new Audio();
+    return speechAudio;
+}
+
+/** Keep the later play() allowed. Call this in the same tap that asked to read. */
+export function primeOperatorSpeech() {
+    const audio = speechElement();
+    try {
+        audio.src = SILENT_WAV;
+        const started = audio.play();
+        if (started && typeof started.catch === 'function') started.catch(() => {});
+    } catch { /* the later play still tries */ }
+    return audio;
+}
 /** @type {Map<string, string>} */
 const clipCache = new Map();
 
@@ -218,13 +236,15 @@ function stopSpeech() {
 }
 
 function startClip(url, gen) {
-    const audio = new Audio(url);
+    const audio = speechElement();
+    try { audio.pause(); } catch { /* reuse the unlocked player */ }
+    audio.src = url;
     pending = false;
     playing = audio;
-    audio.addEventListener('ended', () => {
+    audio.onended = () => {
         if (playing === audio) stopSpeech();
-    }, { once: true });
-    audio.addEventListener('timeupdate', paintClock);
+    };
+    audio.ontimeupdate = paintClock;
     clockTimer = window.setInterval(paintClock, 500);
     return audio.play().then(() => {
         if (gen !== generation) return { ok: true, stopped: true };
@@ -286,6 +306,7 @@ export function operatorSpeechState() {
  * Returns { ok:false } for anyone who is not an allowlisted operator.
  */
 export async function speakOperatorCopy(value, options = {}) {
+    primeOperatorSpeech();
     if (!isAdminAuthed()) return { ok: false, hidden: true };
     let text = plainSpeech(value);
     if (text.length < 2) return { ok: false, message: 'Nothing to read.' };
@@ -457,6 +478,7 @@ export async function deleteReadAloudArchive(id) {
 }
 
 if (typeof window !== 'undefined') {
+    window.ntPrimeOperatorSpeech = primeOperatorSpeech;
     window.ntSpeakOperatorCopy = speakOperatorCopy;
     window.ntStopOperatorSpeech = stopOperatorSpeech;
     window.ntPauseOperatorSpeech = pauseOperatorSpeech;

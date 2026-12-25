@@ -15,7 +15,7 @@
  * What’s New is only important commuter info. Most versions skip a card.
  * Always add ADMIN_CHANGELOG[APP_VERSION] (System Health Build notes).
  */
-export const APP_VERSION = "V11_12.25.15";
+export const APP_VERSION = "V11_12.25.16";
 
 /** Public support channels (About modal, lifeboat help.html, Safe Mode). */
 export const SUPPORT_EMAIL = 'admin@nexttrain.co.za';
@@ -1002,6 +1002,15 @@ export const HERC_KOED_JUNCTIONS = ['KOEDOESPOORT', 'HERCULES'];
 // comma, a period, or a hyphen. Do not explain strategy or "we fixed."
 // Leave every forceShow false. Never auto-open What's New over the welcome screen.
 export const CHANGELOG_DATA = [
+    {
+        id: "V11_12.25.16",
+        title: "Regional no service",
+        date: "25 Dec 2026",
+        forceShow: false,
+        features: [
+            "A no-service notice names the region, such as Metrorail GP."
+        ]
+    },
     {
         id: "V11_12.25.15",
         title: "Holiday name",

@@ -1250,6 +1250,16 @@ function plannerHolidayDisplayLabel(holiday = getPlannerHolidayContext()) {
     return holiday.name || plannerHolidayFallbackLabel(holiday);
 }
 
+/** Regions run their own timetables, so a no-service line names this region. */
+function plannerMetrorailLabel() {
+    const region = String($userRegion.get() || 'GP').trim().toUpperCase() || 'GP';
+    return `Metrorail ${region}`;
+}
+
+function plannerNoServiceHtml(dayPhrase) {
+    return `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">${plannerMetrorailLabel()} has <span class="text-blue-700 dark:text-blue-300">no service</span> on ${dayPhrase}.</p>`;
+}
+
 /** Day the commuter is planning, for copy that must not always say Saturday. */
 function plannerSearchDayLabel() {
     const holiday = getPlannerHolidayContext();
@@ -1463,7 +1473,7 @@ function buildHolidayNoticeHtml(trip = null, { absorbSunday = false } = {}) {
     const dayPhrase = holidayName ? escapeHTML(holidayName) : 'this day';
     let bodyHtml;
     if (holiday.scheduleType === 'sunday') {
-        bodyHtml = `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail has <span class="text-blue-700 dark:text-blue-300">no service</span> on ${dayPhrase}.</p>`;
+        bodyHtml = plannerNoServiceHtml(dayPhrase);
         if (trip?.dayLabel || trip?.dayOffset) {
             bodyHtml += `<p>${showingTrainsForLine(trip)}</p>`;
         }
@@ -1481,7 +1491,7 @@ function buildHolidayNoticeHtml(trip = null, { absorbSunday = false } = {}) {
                 ? 'Saturday Schedule'
                 : (operating === 'sunday' ? '' : 'Weekday Schedule'));
         if (operating === 'sunday' || !sheetLabel) {
-            bodyHtml = `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail has <span class="text-blue-700 dark:text-blue-300">no service</span> on ${dayPhrase}.</p>`;
+            bodyHtml = plannerNoServiceHtml(dayPhrase);
         } else if (holidayName) {
             bodyHtml = `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail is running the <span class="text-blue-700 dark:text-blue-300">${sheetLabel}</span> for ${escapeHTML(holidayName)}.</p>`;
         } else {
@@ -6402,10 +6412,10 @@ export function renderSundayRolloverResult(container, trips, selectedIndex = 0) 
 
     // No "tomorrow" line here. The next operating day is usually Monday when the planned day has no trains.
     let bodyHtml = isHolidaySunday
-        ? `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail has <span class="text-blue-700 dark:text-blue-300">no service</span> on ${holidayName ? escapeHTML(holidayName) : 'this day'}.</p>`
+        ? plannerNoServiceHtml(holidayName ? escapeHTML(holidayName) : 'this day')
         : (plannedOnSunday
-            ? `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail does not operate on Sundays.</p>`
-            : `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Metrorail has <span class="text-blue-700 dark:text-blue-300">no service</span> on this day.</p>`);
+            ? `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">${plannerMetrorailLabel()} does not operate on Sundays.</p>`
+            : plannerNoServiceHtml('this day'));
     bodyHtml += `<p>${showingTrainsForLine(selectedTrip)}</p>`;
 
     const sundayNotice = buildPlannerNotice({

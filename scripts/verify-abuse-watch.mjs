@@ -46,6 +46,10 @@ ok(!admin.includes('Wi-Fi or mobile'), 'Security leaves out Wi-Fi or mobile, bec
 ok(!admin.includes('Not on the request. The sheet or timetable file'), 'Security leaves out the pinned route, because the request never carries it');
 ok(admin.includes('Summarise this finding'), 'each security finding can be summarised');
 ok(admin.includes('data-security-read'), 'a security summary can be read aloud');
+ok(admin.includes('data-security-ack'), 'a security finding can be acknowledged');
+ok(admin.includes('nt_security_viewed_v1'), 'a viewed security finding stays cleared on this phone');
+ok(admin.includes('ntPrimeOperatorSpeech'), 'Read aloud unlocks the player on the tap');
+ok(read('src/lib/operator-speech.js').includes('primeOperatorSpeech'), 'the voice player can be unlocked before the clip arrives');
 ok(admin.includes('nt-security-value'), 'Security values wrap on their own side');
 ok(admin.includes('30 * 60 * 1000'), 'the admin check repeats every 30 minutes while Dev Hub is open');
 ok(admin.includes('last 3 days'), 'Security says it covers the last 3 days');

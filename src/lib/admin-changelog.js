@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.9': [
+        'Live Telemetry is three blocks: Active Users, Sentry, then Ad Revenue. Each block shows its table, then its graph, then its controls. Full Snapshot sits under the user graph. The user tiles have the same frames as the ad tiles. The ad title keeps Last sync, and the landscape, download, and full view buttons stay on the full graph. No database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.25.8': [
         'Security rows keep the label on the left and wrap the value on the right, without splitting a word. Wi-Fi or mobile and the pinned route stay off the card, because the edge never sees either. Each finding has Summarise this finding, and Read aloud plays that summary. Community Monitor uses the same plus as the community composer, highlights the bubble, opens the profile card from a name, and keeps Look up clear of Close. Deploy nexttrain-reply. No commuter What\'s New. forceShow stays false.',
     ],

@@ -624,6 +624,10 @@ ok(mergedAds.series.length === 2 && mergedAds.geos[0].hits === 150, 'stitched ad
 ok(!workerJs.includes('ZmI0MWI3') && !workerJs.includes('cleverwebserver.com/dashboard'), 'the Clever dashboard token is not in the worker');
 ok(workerJs.includes("url.pathname === '/admin/ads'") && workerJs.includes('CLEVER_SCRIPT_ID'), 'ad stats are an admin route that reads the worker secret');
 ok(adminJs.includes("adPanel.id = 'ad-revenue-panel'") && adminJs.includes('loadAdRevenue'), 'live telemetry draws its own ad revenue search');
+ok(readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8').includes('Active Users') && readFileSync(join(ROOT, 'src/components/HubModals.astro'), 'utf8').includes('id="telemetry-sentry-block"'), 'Live Telemetry names Active Users and keeps Sentry as its own block');
+ok(adminJs.includes('>Ad Revenue<') && !adminJs.includes('id="ad-revenue-landscape"') && !adminJs.includes('id="ad-revenue-export"') && !adminJs.includes('id="ad-revenue-expand"'), 'the ad title keeps Last sync, and the outer graph buttons are gone');
+ok(adminJs.includes("telemetry-users-block') || telBody).appendChild(exportBtn)"), 'Full Snapshot sits with the user numbers');
+ok(adminJs.includes('id="ad-impressions-landscape"') && adminJs.includes('id="ad-impressions-export"'), 'the full ad graph keeps its own landscape and export');
 ok(adminJs.includes('id="ad-revenue-range"') && adminJs.includes('adRevenueRangeChoices') && !adminJs.includes('data-ad-preset='), 'ad revenue uses one range menu instead of month pills');
 ok(adminJs.includes('id="ut-accounts-trend"') && adminJs.includes('loadAccountTrend') && adminJs.includes('account_directory.json?${auth}'), 'accounts can search a new-account trend from the directory');
 ok(adminJs.includes('id="ut-accounts-busiest"') && adminJs.includes('data-account-bucket="DAU"'), 'accounts show the busiest day and a daily, weekly, and monthly chart');

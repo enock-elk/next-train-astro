@@ -1945,11 +1945,19 @@ body.modal-active #dev-modal > div {
   border-radius: var(--nt-radius-card, 1rem) !important;
   box-shadow: none !important;
 }
-#dev-modal #telemetry-metrics-tray,
+#dev-modal #telemetry-users-block,
+#dev-modal #telemetry-sentry-block,
+#dev-modal #ad-revenue-panel,
 #dev-modal #telemetry-panel .bg-gray-50,
 #dev-modal #telemetry-panel .dark\:bg-gray-800\/50 {
   background-color: color-mix(in srgb, var(--nt-text) 4%, var(--nt-surface)) !important;
   border-color: var(--nt-border) !important;
+  box-shadow: none !important;
+}
+#dev-modal #telemetry-panel .telemetry-tile {
+  background-color: var(--nt-surface) !important;
+  border: 1px solid var(--nt-border) !important;
+  border-radius: 0.75rem !important;
   box-shadow: none !important;
 }
 /* In-app menus keep a native select for the value. It must not paint a second control on iPad. */

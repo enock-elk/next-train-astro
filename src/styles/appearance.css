@@ -3346,9 +3346,32 @@ html.dark .cm-bubble-name { background: transparent; color: #7dcea0; }
 html.dark .cm-composer { background: #1f2c34; border-top-color: rgba(255, 255, 255, 0.06); }
 .cm-composer-bar {
   display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 0.45rem;
+}
+.cm-composer-shell {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 0.35rem;
+  border-radius: 1.35rem;
+  background: var(--nt-surface, #fff);
+  box-shadow: var(--nt-shadow-card, 0 1px 2px rgba(0, 0, 0, 0.08));
+}
+.cm-composer-shell:focus-within {
+  box-shadow: 0 0 0 2px var(--nt-primary, #2563eb);
+}
+.cm-composer-tools {
+  display: flex;
+  justify-content: flex-start;
+  padding: 0 0.35rem 0.3rem;
+}
+.cm-composer-shell .cm-plus {
+  width: 1.7rem;
+  height: 1.7rem;
+  font-size: 1.15rem;
 }
 .cm-composer-send {
   display: flex;
@@ -3414,7 +3437,7 @@ html.dark .cm-extra-field { color: #d1d7db; }
   color: #111827;
   font-size: 0.95rem;
 }
-.cm-composer-input { resize: none; min-height: 2.75rem; max-height: 160px; overflow-y: hidden; flex: 1 1 auto; }
+.cm-composer-input { resize: none; min-height: 2.4rem; max-height: 160px; overflow-y: hidden; flex: 1 1 auto; background: transparent; padding: 0.7rem 0.9rem 0.2rem; }
 .cm-options-portal {
   position: absolute;
   inset: 0;
@@ -3536,7 +3559,19 @@ html.dark .cm-guide { background: #2a3942; color: #e9edef; }
 }
 .cm-suggest { background: transparent; color: #0f766e; border: 1px solid #0f766e; }
 html.dark .cm-suggest { color: #7dcea0; border-color: #7dcea0; }
-.cm-post { background: #128c7e; color: #fff; border: 0; }
+.cm-post {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--nt-primary, #2563eb);
+  color: #fff;
+  border: 0;
+}
+html.dark .cm-composer-shell .cm-composer-input { background: transparent; }
 .cm-suggest:disabled,
 .cm-post:disabled { opacity: 0.55; }
 .cm-quote-bar {
@@ -4517,15 +4552,24 @@ html.dark .cm-thread-title { color: #e9edef; }
 .cm-thread-actions.hidden { display: none !important; }
 .cm-thread-actions button {
   flex: 0 0 auto;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: auto;
+  min-width: 2.6rem;
+  height: 2.6rem;
+  padding: 0 0.2rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: 0.6rem;
   background: transparent;
   color: #111b21;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.05rem;
+}
+.cm-thread-actions button span {
+  font-size: 0.58rem;
+  font-weight: 700;
+  line-height: 1;
 }
 .cm-thread-actions button.hidden { display: none !important; }
 html.dark .cm-thread-actions button { color: #e9edef; }
@@ -4559,6 +4603,14 @@ html.dark .cm-thread-scroll { background-color: #0b141a; }
   position: relative;
   width: 100%;
   box-sizing: border-box;
+}
+.cm-thread .community-post-row.is-selected {
+  background: color-mix(in srgb, var(--nt-primary, #2563eb) 16%, transparent);
+  border-radius: 0.8rem;
+}
+.cm-thread .community-post-row.is-selected .community-bubble {
+  outline: 2px solid var(--nt-primary, #2563eb);
+  outline-offset: 2px;
 }
 .cm-thread .community-post-row.justify-end { justify-content: flex-end; }
 .cm-thread .community-post-row.justify-start { justify-content: flex-start; gap: 0.25rem; }

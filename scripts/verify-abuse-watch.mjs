@@ -37,10 +37,12 @@ ok(admin.includes('id="abuse-body" class="p-3 hidden"'), 'Security stays closed 
 ok(admin.includes('/admin/abuse-summary'), 'Security reads one summary');
 ok(!/setInterval\([\s\S]{0,80}loadAbuse/.test(admin), 'opening Security does not start a poll');
 ok(admin.includes('watchSecurityEvents'), 'each admin Dev Hub checks Security');
-ok(admin.includes('Open Security for the details.'), 'a suspicious watch shows a modal that points at Security');
+ok(admin.includes('Open Security'), 'a suspicious watch shows a modal that points at Security');
+ok(admin.includes('admin-security-full'), 'Security opens a full view');
+ok(admin.includes('Wi-Fi or mobile'), 'Security says when the edge cannot see Wi-Fi or mobile');
 ok(admin.includes('30 * 60 * 1000'), 'the admin check repeats every 30 minutes while Dev Hub is open');
 ok(admin.includes('last 3 days'), 'Security says it covers the last 3 days');
-ok(admin.includes('images of one route'), 'Security names repeated images of one route');
+ok(admin.includes('Images of one route'), 'Security names repeated images of one route');
 ok(admin.includes('purge guesses'), 'Security names purge guesses');
 ok(ABUSE_WINDOW_HOURS === 72, 'the watch covers 3 days');
 ok(ABUSE_TTL_SECONDS >= ABUSE_WINDOW_HOURS * 3600, 'hourly buckets last at least as long as the watch');
@@ -97,15 +99,18 @@ for (let i = 0; i < 12; i += 1) {
 ok(flood.devAttempts === 10, 'ten reports an hour are kept and the rest are dropped');
 
 const unlocks = emptyBucket();
-for (let i = 0; i < 8; i += 1) unlocks.devByNet.dddd4444 = { count: 8, country: 'ZA' };
-ok(summarizeAbuse([unlocks]).dev.status === 'watch', 'eight checks from one network is Watch');
+const quietUnlocks = emptyBucket();
+quietUnlocks.devByNet.dddd4444 = { count: 5, country: 'ZA' };
+ok(summarizeAbuse([quietUnlocks]).dev.status === 'quiet', 'five checks from one network stay quiet');
+for (let i = 0; i < 6; i += 1) unlocks.devByNet.dddd4444 = { count: 6, country: 'ZA' };
+ok(summarizeAbuse([unlocks]).dev.status === 'watch', 'six checks from one network is Watch');
 
 const sheets = emptyBucket();
-for (let i = 0; i < 25; i += 1) {
+for (let i = 0; i < 20; i += 1) {
     acceptSheet(sheets, { net: 'eeee5555', country: 'DE', path: `/images/schedules/wc/s${i}.jpg`, now: now + i * 1000 });
 }
 const sheetSummary = summarizeAbuse([sheets]);
-ok(sheetSummary.sheets.status === 'watch' && sheetSummary.sheets.watch[0].files === 25, '25 sheets in 10 minutes is Watch');
+ok(sheetSummary.sheets.status === 'watch' && sheetSummary.sheets.watch[0].files === 20, '20 sheets in 10 minutes is Watch');
 ok(sheetSummary.sheets.watch[0].saved?.[0]?.path?.startsWith('/images/schedules/'), 'a sheet watch names the files');
 ok(summarizeAbuse([unlocks]).dev.watch?.[0]?.net === 'dddd4444', 'a Dev Hub watch names the network');
 
@@ -116,11 +121,11 @@ for (let i = 0; i < 25; i += 1) {
 ok(summarizeAbuse([spaced]).sheets.status === 'quiet', 'the same 25 sheets spread over hours stay quiet');
 
 const repeats = emptyBucket();
-for (let i = 0; i < 6; i += 1) {
+for (let i = 0; i < 5; i += 1) {
     acceptSheet(repeats, { net: 'iiii9999', country: 'ZA', path: '/images/schedules/gp/gp-pta-pien-weekday-inbound.jpg', now: now + i * 1000 });
 }
-ok(summarizeAbuse([repeats]).sheets.status === 'watch', 'six saves of one image is Watch');
-ok(summarizeAbuse([repeats]).sheets.watch[0].repeats === 6, 'the same image is counted');
+ok(summarizeAbuse([repeats]).sheets.status === 'watch', 'five saves of one image is Watch');
+ok(summarizeAbuse([repeats]).sheets.watch[0].repeats === 5, 'the same image is counted');
 
 const oneRoute = emptyBucket();
 for (const name of ['weekday-inbound', 'weekday-outbound', 'saturday-inbound', 'saturday-outbound']) {
@@ -138,23 +143,24 @@ const purge = emptyBucket();
 acceptProbe(purge, { kind: 'purge', net: 'llll2222', country: 'ZA' });
 ok(summarizeAbuse([purge]).probes.status === 'watch', 'one purge guess is Watch');
 const operatorQuiet = emptyBucket();
-for (let i = 0; i < 4; i += 1) acceptProbe(operatorQuiet, { kind: 'operator', net: 'mmmm3333', country: 'ZA' });
-ok(summarizeAbuse([operatorQuiet]).probes.status === 'quiet', 'four refused operator checks stay quiet');
+for (let i = 0; i < 3; i += 1) acceptProbe(operatorQuiet, { kind: 'operator', net: 'mmmm3333', country: 'ZA' });
+ok(summarizeAbuse([operatorQuiet]).probes.status === 'quiet', 'three refused operator checks stay quiet');
 acceptProbe(operatorQuiet, { kind: 'operator', net: 'mmmm3333', country: 'ZA' });
-ok(summarizeAbuse([operatorQuiet]).probes.operator.watch[0].count === 5, 'five refused operator checks is Watch');
+ok(summarizeAbuse([operatorQuiet]).probes.operator.watch[0].count === 4, 'four refused operator checks is Watch');
 const tracks = emptyBucket();
-for (let i = 0; i < 3; i += 1) acceptProbe(tracks, { kind: 'tracks', net: 'nnnn4444', country: '' });
-ok(summarizeAbuse([tracks]).probes.tracks.watch[0].count === 3, 'three refused map files is Watch');
+for (let i = 0; i < 2; i += 1) acceptProbe(tracks, { kind: 'tracks', net: 'nnnn4444', country: '' });
+ok(summarizeAbuse([tracks]).probes.tracks.watch[0].count === 2, 'two refused map files is Watch');
 
 const schedules = emptyBucket();
-for (let i = 0; i < 12; i += 1) acceptSchedule(schedules, { net: 'gggg7777', country: 'ZA' });
-ok(summarizeAbuse([schedules]).schedules.status === 'quiet', '12 schedule reads stay quiet');
-acceptSchedule(schedules, { net: 'gggg7777', country: 'ZA' });
-ok(summarizeAbuse([schedules]).schedules.watch[0].count === 13, '13 schedule reads in one hour is Watch');
+for (let i = 0; i < 10; i += 1) acceptSchedule(schedules, { net: 'gggg7777', country: 'ZA', path: '/schedules/gauteng.json', now });
+ok(summarizeAbuse([schedules]).schedules.status === 'quiet', '10 schedule reads stay quiet');
+acceptSchedule(schedules, { net: 'gggg7777', country: 'ZA', path: '/schedules/gauteng.json', now });
+ok(summarizeAbuse([schedules]).schedules.watch[0].count === 11, '11 schedule reads in one hour is Watch');
+ok(summarizeAbuse([schedules]).schedules.watch[0].files?.[0]?.path === '/schedules/gauteng.json', 'a timetable watch names the region file');
 
 const blocked = emptyBucket();
-for (let i = 0; i < 30; i += 1) acceptBlocked(blocked, { net: 'hhhh8888', country: '' });
-ok(summarizeAbuse([blocked]).schedules.blocked === 30, 'firewall refusals are counted');
+for (let i = 0; i < 24; i += 1) acceptBlocked(blocked, { net: 'hhhh8888', country: '' });
+ok(summarizeAbuse([blocked]).schedules.blocked === 24, 'firewall refusals are counted');
 ok(summarizeAbuse([blocked]).schedules.status === 'watch', 'a burst of refusals is Watch');
 
 const kv = new Map();
@@ -176,7 +182,8 @@ Object.defineProperty(request, 'cf', { value: { country: 'US' } });
 await recordDevReport(env, request, { kind: 'refused', email: 'nope@example.com' });
 const summary = await readAbuseSummary(env, Date.now());
 ok(summary.dev.refused.some((row) => row.email === 'nope@example.com'), 'the summary reads the hour just written');
-ok(!JSON.stringify(summary).includes('203.0.113.9'), 'the summary does not contain the raw address');
+ok(JSON.stringify(summary).includes('203.0.113.9'), 'the operator summary keeps the address');
+ok(summary.actors?.some((row) => row.ip === '203.0.113.9'), 'a refused sign-in is grouped under that address');
 const hashed = await hashNet('203.0.113.9', 'test-salt');
 ok(hashed.length === 8, 'a network is an 8 character hash');
 

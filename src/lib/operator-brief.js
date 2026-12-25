@@ -1107,6 +1107,71 @@ export function buildCrashExplainRequest(crash) {
     };
 }
 
+export function buildSecurityExplainRequest(finding) {
+    const watches = Array.isArray(finding?.watches) ? finding.watches.slice(0, 8).map((watch) => ({
+        title: scrubOperatorText(watch?.title || watch?.kind || '', 80),
+        count: Number(watch?.count || 0) || 0,
+        when: scrubOperatorText(watch?.when || '', 40),
+        detail: scrubOperatorText(watch?.detail || '', 120),
+        files: Number(watch?.files || 0) || 0,
+    })) : [];
+    const clean = {
+        address: scrubOperatorText(finding?.address || '', 64),
+        place: scrubOperatorText(finding?.place || '', 80),
+        network: scrubOperatorText(finding?.network || '', 80),
+        browser: scrubOperatorText(finding?.browser || '', 180),
+        first: scrubOperatorText(finding?.first || '', 40),
+        last: scrubOperatorText(finding?.last || '', 40),
+        accounts: scrubOperatorText(finding?.accounts || '', 160),
+        watches,
+    };
+    if (!clean.address && !clean.network && !watches.length) {
+        throw new Error('That security finding is empty.');
+    }
+    return {
+        systemInstruction: {
+            parts: [{
+                text: [
+                    'You explain one Next Train security finding for an operator.',
+                    'Use only this finding. Say what happened, when, and what was counted.',
+                    'If a field is missing, say it was not stored.',
+                    'Do not invent a person, a route, or a motive.',
+                    'Do not repeat a token.',
+                    'South African English. No em dashes. One short paragraph.',
+                    'Return JSON only, with a text field.',
+                ].join('\n'),
+            }],
+        },
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify(clean) }] }],
+        generationConfig: {
+            maxOutputTokens: 500,
+            responseMimeType: 'application/json',
+            responseSchema: {
+                type: 'object',
+                properties: { text: { type: 'string' } },
+                required: ['text'],
+            },
+            thinkingConfig: { thinkingLevel: 'MINIMAL' },
+        },
+    };
+}
+
+export function localSecurityReading(finding) {
+    const watches = Array.isArray(finding?.watches) ? finding.watches : [];
+    const names = watches.map((watch) => String(watch?.title || watch?.kind || '').trim()).filter(Boolean);
+    const place = String(finding?.place || '').trim();
+    const network = String(finding?.network || '').trim();
+    const when = String(finding?.last || finding?.first || '').trim();
+    const bits = [];
+    if (names.length) bits.push(`This network tripped ${names.join(', ')}.`);
+    else bits.push('This network is on the security list.');
+    if (place) bits.push(`The request came from ${place}.`);
+    if (network) bits.push(`The network that reached us is ${network}.`);
+    if (when) bits.push(`The last time on this finding is ${when}.`);
+    bits.push('The rows above are the log.');
+    return bits.join(' ');
+}
+
 export function parseBriefText(raw) {
     let data = raw;
     if (typeof raw === 'string') {

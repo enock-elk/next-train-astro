@@ -3219,6 +3219,11 @@ html.dark #mq-refresh-btn.mq-tools-refresh {
 #dev-modal h3 #mq-thread-actions {
   min-width: 0;
   flex: 1 1 auto;
+  overflow-x: auto;
+}
+#dev-modal:has(#mq-body.mq-message-selected) h3 {
+  overflow: hidden;
+  padding-right: 0.2rem;
 }
 #dev-modal:has(#mq-body.mq-message-selected) h3 span.truncate {
   display: none;
@@ -3369,9 +3374,15 @@ html.dark .cm-composer { background: #1f2c34; border-top-color: rgba(255, 255, 2
   padding: 0 0.35rem 0.3rem;
 }
 .cm-composer-shell .cm-plus {
-  width: 1.7rem;
-  height: 1.7rem;
-  font-size: 1.15rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  font-size: 0.95rem;
+  background: #111827;
+  color: #fff;
+}
+html.dark .cm-composer-shell .cm-plus {
+  background: #f3f4f6;
+  color: #111827;
 }
 .cm-composer-send {
   display: flex;
@@ -4605,13 +4616,47 @@ html.dark .cm-thread-scroll { background-color: #0b141a; }
   box-sizing: border-box;
 }
 .cm-thread .community-post-row.is-selected {
+  background: transparent;
+}
+.cm-thread .community-post-row.is-selected .community-bubble-wrap {
+  border-radius: 0.9rem;
   background: color-mix(in srgb, var(--nt-primary, #2563eb) 16%, transparent);
-  border-radius: 0.8rem;
+  padding: 0.15rem;
 }
 .cm-thread .community-post-row.is-selected .community-bubble {
   outline: 2px solid var(--nt-primary, #2563eb);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
+.nt-security-row {
+  display: grid;
+  grid-template-columns: minmax(6.4rem, 38%) minmax(0, 1fr);
+  gap: 0.7rem;
+  align-items: start;
+  padding: 0.42rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--nt-border, #cbd5e1) 80%, transparent);
+}
+.nt-security-label {
+  font-size: 11px;
+  line-height: 1.35;
+  color: #64748b;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.nt-security-value {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: right;
+  color: #0f172a;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.nt-security-value.is-token {
+  overflow-wrap: anywhere;
+}
+html.dark .nt-security-label { color: #94a3b8; }
+html.dark .nt-security-value { color: #fff; }
 .cm-thread .community-post-row.justify-end { justify-content: flex-end; }
 .cm-thread .community-post-row.justify-start { justify-content: flex-start; gap: 0.25rem; }
 .cm-thread .community-bubble-wrap {

@@ -2868,6 +2868,14 @@ function paintPublicProfileCard(uid) {
     }
 }
 
+export function openCommunityProfileFromAdmin(uid) {
+    openPublicProfileCard(uid);
+    const sheet = document.getElementById('community-profile-card');
+    if (!sheet) return;
+    sheet.style.zIndex = '230';
+    sheet.style.bottom = '0';
+}
+
 function openPublicProfileCard(uid) {
     const id = String(uid || '').trim();
     if (!id) return;

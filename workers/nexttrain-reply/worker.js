@@ -60,6 +60,7 @@ import {
 import {
     buildBriefRequest,
     buildCrashExplainRequest,
+    buildSecurityExplainRequest,
     parseBriefText,
 } from '../../src/lib/operator-brief.js';
 import {
@@ -846,7 +847,9 @@ async function writeBrief(request, env) {
     try {
         geminiBody = body?.kind === 'crash'
             ? buildCrashExplainRequest(body.crash)
-            : buildBriefRequest(body.digest);
+            : body?.kind === 'security'
+                ? buildSecurityExplainRequest(body.finding)
+                : buildBriefRequest(body.digest);
     } catch (err) {
         return json(env, request, 400, { error: err.message || 'Could not read that brief.' });
     }

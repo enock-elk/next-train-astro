@@ -1586,6 +1586,42 @@ html.dark .nt-offline-strip {
     display: none;
   }
 }
+/* A linked strip stays the same height. Underline, pointer, and a small
+   chevron are the only cue that it can be opened. */
+#maintenance-banner.nt-maint-has-link,
+.nt-maint-strip.nt-maint-has-link {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.nt-maint-strip.nt-maint-has-link .nt-maint-label {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  text-decoration-thickness: 1px;
+}
+.nt-maint-link-mark {
+  width: 0.7rem;
+  height: 0.7rem;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+/* Departure options sit one step above the trip card. The selected row
+   keeps its own fill. The rim is a quiet mix of the pack ink, not a new colour.
+   Light packs keep a white card, so the list takes a faint ink wash instead. */
+#custom-time-list {
+  background-color: var(--nt-surface-raised);
+  border: 1px solid color-mix(in srgb, var(--nt-text) 18%, var(--nt-border));
+  box-shadow: 0 12px 28px color-mix(in srgb, #000 22%, transparent);
+}
+html:not(.dark) #custom-time-list {
+  background-color: color-mix(in srgb, var(--nt-text) 4%, var(--nt-surface));
+}
+#custom-time-list > li:not(.bg-blue-600) {
+  background-color: transparent;
+}
+#custom-time-list > li + li {
+  border-top: 1px solid color-mix(in srgb, var(--nt-text) 10%, transparent);
+}
 
 /* Keep header chrome (menu / bell) below app modals.
    The blue bar tracks screen height so a short phone does not lose the board

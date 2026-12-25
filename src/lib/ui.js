@@ -3300,12 +3300,53 @@ export function bindOfflineChrome() {
  *
  * Supported shapes:
  * - Legacy boolean: true
- * - Legacy flat: { active, message, regions?, routes?, expiresAt? }
- * - Multi-item: { active, items: { id: { active, message, regions?, routes?, expiresAt? } } }
+ * - Legacy flat: { active, message, regions?, routes?, expiresAt?, url? }
+ * - Multi-item: { active, items: { id: { active, message, regions?, routes?, expiresAt?, url? } } }
  *
  * Client shows at most one strip: most specific match wins (route > region > network).
  * Root active: false pauses all items.
+ * An optional url makes that strip clickable. A Next Train link opens that page.
+ * Any other http(s) link asks before leaving Next Train.
  */
+
+const NEXT_TRAIN_LINK_HOSTS = new Set([
+    'nexttrain.co.za',
+    'www.nexttrain.co.za',
+    'lab.nexttrain.co.za',
+]);
+
+/** Keep http(s) and in-app paths. Drop javascript:, data:, and anything else. */
+export function normalizeMaintenanceUrl(raw) {
+    let text = String(raw || '').trim();
+    if (!text) return '';
+    if (text.startsWith('/') && !text.startsWith('//')) return text;
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(text)) text = `https://${text}`;
+    try {
+        const base = (typeof location !== 'undefined' && location.href) ? location.href : 'https://nexttrain.co.za/';
+        const parsed = new URL(text, base);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+        return parsed.href;
+    } catch {
+        return '';
+    }
+}
+
+/** Next Train pages load at once. Other hosts are outbound. */
+export function isNextTrainMaintenanceUrl(raw) {
+    const href = normalizeMaintenanceUrl(raw);
+    if (!href) return false;
+    if (href.startsWith('/') && !href.startsWith('//')) return true;
+    try {
+        const parsed = new URL(href);
+        const host = parsed.hostname.toLowerCase();
+        if (NEXT_TRAIN_LINK_HOSTS.has(host) || host.endsWith('.nexttrain.co.za')) return true;
+        if (typeof location !== 'undefined' && host && host === String(location.hostname || '').toLowerCase()) return true;
+        return false;
+    } catch {
+        return false;
+    }
+}
+
 function clearMaintenanceBanner() {
     const banner = document.getElementById('maintenance-banner');
     if (banner) banner.remove();
@@ -3320,7 +3361,7 @@ function normalizeMaintScopeList(raw) {
 /** Expand payload into a flat list of banner items (legacy → one synthetic item). */
 export function listMaintenanceItems(maintData) {
     if (maintData === true) {
-        return [{ id: '_legacy', active: true, message: 'MAINTENANCE IN PROGRESS', regions: [], routes: [], expiresAt: null }];
+        return [{ id: '_legacy', active: true, message: 'MAINTENANCE IN PROGRESS', regions: [], routes: [], expiresAt: null, url: '' }];
     }
     if (!maintData || typeof maintData !== 'object') return [];
 
@@ -3334,6 +3375,7 @@ export function listMaintenanceItems(maintData) {
                 message: String(it.message || '').trim(),
                 icon: it.icon || '',
                 tone: it.tone || '',
+                url: normalizeMaintenanceUrl(it.url || it.link),
                 regions: normalizeMaintScopeList(it.regions).map((r) => r.toUpperCase()),
                 routes: normalizeMaintScopeList(it.routes),
                 expiresAt: it.expiresAt ? Number(it.expiresAt) : null,
@@ -3351,6 +3393,7 @@ export function listMaintenanceItems(maintData) {
         message: String(maintData.message || '').trim() || 'MAINTENANCE IN PROGRESS',
         icon: maintData.icon || '',
         tone: maintData.tone || '',
+        url: normalizeMaintenanceUrl(maintData.url || maintData.link),
         regions: normalizeMaintScopeList(maintData.regions).map((r) => r.toUpperCase()),
         routes: normalizeMaintScopeList(maintData.routes),
         expiresAt: maintData.expiresAt ? Number(maintData.expiresAt) : null,
@@ -3401,7 +3444,7 @@ function maintenanceSpecificityScore(item) {
 /** Pick the single banner this device should show (or null). */
 export function pickMaintenanceBanner(maintData, now = Date.now()) {
     if (maintData === true) {
-        return { id: '_legacy', active: true, message: 'MAINTENANCE IN PROGRESS', regions: [], routes: [], expiresAt: null };
+        return { id: '_legacy', active: true, message: 'MAINTENANCE IN PROGRESS', regions: [], routes: [], expiresAt: null, url: '' };
     }
     if (!maintData || typeof maintData !== 'object') return null;
 
@@ -3422,7 +3465,15 @@ export function pickMaintenanceBanner(maintData, now = Date.now()) {
         const be = b.expiresAt || Number.POSITIVE_INFINITY;
         return ae - be;
     });
-    return candidates[0];
+    const picked = candidates[0];
+    // A payload that only stored the link on the root still opens that link
+    // when the strip on screen is the same notice older apps already read.
+    if (picked && !picked.url) {
+        const rootUrl = normalizeMaintenanceUrl(maintData.url || maintData.link);
+        const rootMessage = String(maintData.message || '').trim();
+        if (rootUrl && (!rootMessage || rootMessage === picked.message)) picked.url = rootUrl;
+    }
+    return picked;
 }
 
 /** Whether this device should see the maintenance banner for the given payload. */
@@ -3457,6 +3508,38 @@ function maintenanceIconHtml(iconKey) {
     if (iconKey === 'none') return '';
     const path = MAINT_ICON_PATHS[iconKey] || MAINT_ICON_PATHS.wrench;
     return `<svg class="nt-maint-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}
+
+function maintenanceLinkMarkHtml() {
+    return '<svg class="nt-maint-link-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+}
+
+function applyMaintenanceBannerLink(banner, url, message) {
+    if (!banner) return;
+    const href = normalizeMaintenanceUrl(url);
+    banner.dataset.maintUrl = href;
+    if (!href) {
+        banner.classList.remove('nt-maint-has-link');
+        banner.setAttribute('role', 'status');
+        banner.removeAttribute('tabindex');
+        banner.removeAttribute('aria-label');
+        return;
+    }
+    banner.classList.add('nt-maint-has-link');
+    banner.setAttribute('role', 'button');
+    banner.setAttribute('tabindex', '0');
+    banner.setAttribute('aria-label', `${String(message || 'Maintenance').trim()}. Open link`);
+}
+
+function openMaintenanceBannerLink(banner) {
+    const href = normalizeMaintenanceUrl(banner?.dataset?.maintUrl);
+    if (!href) return;
+    if (isNextTrainMaintenanceUrl(href)) {
+        const target = href.startsWith('/') ? new URL(href, window.location.origin).href : href;
+        window.location.assign(target);
+        return;
+    }
+    showRedirectModal(href, 'You are about to leave Next Train.');
 }
 
 /** Scroll long maintenance copy as a marquee; keep short copy still.
@@ -3534,17 +3617,20 @@ export async function checkMaintenanceStatus() {
                 const toneClass = maintenanceToneClass(picked?.tone);
                 const iconKey = maintenanceIconKey(picked?.icon);
                 const label = escapeHTML(String(customMessage).toUpperCase());
-                const signature = `${toneClass}|${iconKey}|${label}`;
+                const linkUrl = normalizeMaintenanceUrl(picked?.url);
+                const signature = `${toneClass}|${iconKey}|${label}|${linkUrl}`;
                 // A poll that paints the same line used to rebuild the marquee and
                 // the scroll jumped back to the start.
                 const same = banner.dataset.maintSig === signature && banner.querySelector('.nt-maint-track');
                 if (!same) {
-                    banner.className = toneClass ? `nt-maint-strip ${toneClass}` : 'nt-maint-strip';
+                    const linkClass = linkUrl ? ' nt-maint-has-link' : '';
+                    banner.className = toneClass ? `nt-maint-strip ${toneClass}${linkClass}` : `nt-maint-strip${linkClass}`;
                     banner.dataset.maintSig = signature;
                     const iconHtml = maintenanceIconHtml(iconKey);
-                    banner.innerHTML = `<span class="nt-maint-inner">${iconHtml}<span class="nt-maint-marquee"><span class="nt-maint-track"><span class="nt-maint-label">${label}</span><span class="nt-maint-label" aria-hidden="true">${label}</span></span></span></span>`;
+                    const linkHtml = linkUrl ? maintenanceLinkMarkHtml() : '';
+                    banner.innerHTML = `<span class="nt-maint-inner">${iconHtml}<span class="nt-maint-marquee"><span class="nt-maint-track"><span class="nt-maint-label">${label}</span><span class="nt-maint-label" aria-hidden="true">${label}</span></span></span>${linkHtml}</span>`;
                 }
-                banner.setAttribute('role', 'status');
+                applyMaintenanceBannerLink(banner, linkUrl, customMessage);
                 const header = document.getElementById('app-header');
                 const mainAppNode = document.getElementById('main-content');
                 header?.classList.remove('nt-maint-active');
@@ -3589,6 +3675,22 @@ export function bindMaintenanceBanner() {
     window.listMaintenanceItems = listMaintenanceItems;
     window.pickMaintenanceBanner = pickMaintenanceBanner;
     window.syncMaintenanceMarquee = syncMaintenanceMarquee;
+    window.normalizeMaintenanceUrl = normalizeMaintenanceUrl;
+    window.isNextTrainMaintenanceUrl = isNextTrainMaintenanceUrl;
+
+    document.addEventListener('click', (event) => {
+        const banner = event.target?.closest?.('#maintenance-banner.nt-maint-has-link');
+        if (!banner) return;
+        event.preventDefault();
+        openMaintenanceBannerLink(banner);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const banner = event.target?.closest?.('#maintenance-banner.nt-maint-has-link');
+        if (!banner || event.target !== banner) return;
+        event.preventDefault();
+        openMaintenanceBannerLink(banner);
+    });
 
     checkMaintenanceStatus();
     window.addEventListener('online', () => { checkMaintenanceStatus(); });

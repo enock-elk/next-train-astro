@@ -644,6 +644,7 @@ ok(adminJs.includes('>Ad Revenue<') && !adminJs.includes('id="ad-revenue-landsca
 ok(adminJs.includes("telemetry-users-block') || telBody).appendChild(exportBtn)"), 'Full Snapshot sits with the user numbers');
 ok(adminJs.includes("usersBlock.after(adPanel)") && adminJs.includes('telBody.appendChild(sentryBlock)'), 'Ad Revenue sits under Active Users, and Sentry sits under Ad Revenue');
 ok(adminJs.includes('id = \'tel-overall-export-btn\'') && adminJs.includes('exportOverallTelemetry') && adminJs.includes('sentryForExport.after(overallBtn)'), 'Overall snapshot sits under Sentry');
+ok(adminJs.includes('_overallTelemetrySummaryHtml') && adminJs.includes('grid-template-columns:repeat(2,minmax(0,1fr))') && !adminJs.includes('padding-left:18px;color:#1c1c1e;font-size:13px'), 'Overall snapshot summary uses labeled tiles');
 ok(adminJs.includes("_telemetryChartHtml('users')") && adminJs.includes('untilDismiss: true') && adminJs.includes('dismissible: true'), 'Full Snapshot keeps a dismissible status toast and includes the user graph');
 ok(adminJs.includes('top-full mt-1') && !adminJs.includes('bottom-full mb-1'), 'the ad range menu opens downward');
 ok(adminJs.includes('nt-ad-control'), 'ad dates and the range menu use the button control class');

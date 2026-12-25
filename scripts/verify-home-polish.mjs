@@ -234,7 +234,11 @@ assert(changelogDotVisible('', 'V11_12.24.12') === false, 'an older next availab
 assert(changelogDotVisible('V11_12.24.12', 'V11_12.24.12') === false, 'opening the next available day listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.25.4') === false, 'an older no-service build does not light the later card');
 assert(changelogDotVisible('V11_12.25.4', 'V11_12.25.4') === false, 'opening the no-service listing clears the dot');
-assert(changelogDotVisible('', APP_VERSION) === false, 'a Security watch restore with no new What’s New card does not light the dot');
+assert(changelogDotVisible('', APP_VERSION) === true, 'the linked maintenance notice lights the What’s New dot');
+assert(changelogDotVisible(APP_VERSION, APP_VERSION) === false, 'opening the maintenance notice listing clears the dot');
+assert(wn('V11_12.25.13').features.some((f) => f.includes('maintenance notice')), 'maintenance What’s New names the linked notice');
+assert(wn('V11_12.25.13').features.some((f) => f.includes('Trip options')), 'planner What’s New names the trip options');
+assert(wn('V11_12.25.13').forceShow === false, 'maintenance What’s New does not auto-open');
 assert(changelogDotVisible('V11_12.25.6', 'V11_12.25.6') === false, 'opening the About award listing clears the dot');
 assert(wn('V11_12.25.6').features.some((f) => f.includes('App of the Year')), 'About What’s New names the award post');
 assert(wn('V11_12.25.6').forceShow === false, 'About What’s New does not auto-open');
@@ -442,6 +446,8 @@ assert(ui.includes('header.parentNode.insertBefore(banner, header)'), 'maintenan
 assert(ui.includes('nt-maint-wrench'), 'maintenance bar uses the wrench SVG');
 assert(ui.includes('syncMaintenanceMarquee'), 'long maintenance copy enables a marquee');
 assert(ui.includes('nt-maint-track'), 'maintenance marquee duplicates the label for a seamless loop');
+assert(ui.includes('nt-maint-has-link'), 'a maintenance strip with a link is marked clickable');
+assert(ui.includes('You are about to leave Next Train.'), 'an outbound maintenance link asks before leaving');
 assert(!ui.includes('repeating-linear-gradient'), 'maintenance bar is not hazard tape');
 
 const manifest = JSON.parse(readFileSync(new URL('../public/images/alerts/manifest.json', import.meta.url), 'utf8'));

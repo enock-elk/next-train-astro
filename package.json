@@ -1,7 +1,7 @@
 {
   "name": "next-train-2.0",
   "type": "module",
-  "version": "11.12.25.12",
+  "version": "11.12.25.13",
   "scripts": {
     "dev": "astro dev",
     "prebuild": "node scripts/fetch-live-schedules-for-seo.mjs && node scripts/generate-sitemap.mjs",
@@ -23,6 +23,7 @@
     "verify:schedule-images": "node scripts/verify-schedule-images.mjs",
     "verify:board-paint": "node scripts/verify-live-board-paint.mjs",
     "verify:home-polish": "node scripts/verify-home-polish.mjs",
+    "verify:maintenance-link": "node scripts/verify-maintenance-link.mjs",
     "verify:data-saver": "node scripts/verify-data-saver.mjs",
     "verify:rider-marks": "node scripts/verify-rider-marks.mjs",
     "verify:reports-tracking": "node scripts/verify-reports-tracking.mjs",

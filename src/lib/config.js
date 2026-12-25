@@ -14,7 +14,7 @@
  * Changelog / What’s New is optional: skip both, or write only "no release notes."
  * Always add ADMIN_CHANGELOG[APP_VERSION] (System Health Build notes).
  */
-export const APP_VERSION = "V11_12.25.12";
+export const APP_VERSION = "V11_12.25.13";
 
 /** Public support channels (About modal, lifeboat help.html, Safe Mode). */
 export const SUPPORT_EMAIL = 'admin@nexttrain.co.za';
@@ -998,6 +998,16 @@ export const HERC_KOED_JUNCTIONS = ['KOEDOESPOORT', 'HERCULES'];
 // comma, a period, or a hyphen. Do not explain strategy or "we fixed."
 // Leave every forceShow false. Never auto-open What's New over the welcome screen.
 export const CHANGELOG_DATA = [
+    {
+        id: "V11_12.25.13",
+        title: "Maintenance notice",
+        date: "25 Dec 2026",
+        forceShow: false,
+        features: [
+            "A maintenance notice with a link can be opened.",
+            "Trip options in the planner stand apart from the card."
+        ]
+    },
     {
         id: "V11_12.25.11",
         title: "Timetable download",

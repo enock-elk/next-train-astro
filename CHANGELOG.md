@@ -1,5 +1,11 @@
 # Changelog
 
+## V11_12.25.13
+
+- Maintenance banners can carry an optional link. The Optional URL field stays in a closed accordion. A linked strip is clickable and stays the same height. A banner with no link stays as it was. Next Train links open that page. Other links ask before leaving Next Train.
+- Planner departure options sit one step above the trip card.
+- Overall snapshot summary uses labeled tiles instead of a plain list.
+
 ## V11_12.25.12
 
 - no release notes.

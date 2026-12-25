@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.25.13': [
+        'Maintenance banners can carry an optional link. The Optional URL field stays in a closed accordion. A strip with a link is clickable and stays the same height. A banner with no link stays as it was. Older apps still read the notice text. A Next Train link opens that page. Any other link asks before leaving Next Train. Planner departure options sit one step above the trip card. Overall snapshot summary uses the same tiles as the rest of the image. One config/maintenance.json read on the existing five-minute poll. No extra database read. Commuter What\'s New lists the linked notice and the planner options. forceShow stays false.',
+    ],
     'V11_12.25.12': [
         'Security watch lines go back to yesterday: 8 Dev Hub checks, 25 sheets in 10 minutes, 6 saves of one image, 5 refused operator checks, 3 refused map files, 13 timetable reads, and 30 firewall refusals. An operator testing the app no longer trips the lower lines from this morning. One operator read of the edge summary. No database read. Deploy nexttrain-telemetry. No commuter What\'s New. forceShow stays false.',
     ],

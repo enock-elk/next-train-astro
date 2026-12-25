@@ -7456,11 +7456,11 @@ const Admin = {
 
     _overallTelemetryPoints: () => {
         const text = (id) => String(document.getElementById(id)?.textContent || '').trim() || '--';
-        const points = [];
+        const rows = [];
         const today = text('stat-today');
         const week = text('stat-weekly');
         const month = text('stat-monthly');
-        if (today !== '--') points.push(`Today is ${today} active users. The last 7 days are ${week}, and the last 30 days are ${month}.`);
+        if (today !== '--') rows.push({ label: 'Users', value: `Today ${today} · 7 days ${week} · 30 days ${month}` });
         const counts = Array.isArray(Admin._lastChart?.counts) ? Admin._lastChart.counts.filter((n) => Number.isFinite(Number(n))) : [];
         if (counts.length >= 2) {
             const first = Number(counts[0]);
@@ -7468,21 +7468,33 @@ const Admin = {
             const high = Math.max(...counts.map(Number));
             const low = Math.min(...counts.map(Number));
             const move = last === first ? 'flat' : (last > first ? 'up' : 'down');
-            points.push(`The user graph runs from ${Admin.formatNumber(first)} to ${Admin.formatNumber(last)}, ${move} across this range. The high is ${Admin.formatNumber(high)} and the low is ${Admin.formatNumber(low)}.`);
+            rows.push({ label: 'User graph', value: `${Admin.formatNumber(first)} to ${Admin.formatNumber(last)}, ${move} · high ${Admin.formatNumber(high)} · low ${Admin.formatNumber(low)}` });
         }
         const revenue = text('ad-revenue-value');
         const hits = text('ad-revenue-hits');
         const perDay = text('ad-revenue-period');
         const range = text('ad-revenue-range-label');
-        if (revenue !== '--') points.push(`Ad revenue for ${range} is ${revenue} from ${hits} impressions, about ${perDay} a day.`);
-        const devices = String(document.getElementById('ad-revenue-devices')?.textContent || '').trim();
-        if (devices) points.push(devices);
+        if (revenue !== '--') rows.push({ label: 'Ad revenue', value: `${range} ${revenue} · ${hits} impressions · ${perDay} a day` });
+        const devices = String(document.getElementById('ad-revenue-devices')?.textContent || '').replace(/\s+/g, ' ').trim();
+        if (devices) rows.push({ label: 'Devices', value: devices });
         const geo = String(document.getElementById('ad-revenue-geos')?.textContent || '').replace(/\s+/g, ' ').trim();
-        if (geo) points.push(geo.slice(0, 180));
+        if (geo) rows.push({ label: 'Places', value: geo.slice(0, 180) });
         const sentry = text('stat-errors');
-        if (sentry !== '--') points.push(`Sentry today is ${sentry}.`);
-        if (!points.length) points.push('The numbers on screen are not loaded yet.');
-        return points;
+        if (sentry !== '--') rows.push({ label: 'Sentry', value: `${sentry} today` });
+        if (!rows.length) rows.push({ label: 'Summary', value: 'The numbers on screen are not loaded yet.' });
+        return rows;
+    },
+
+    _overallTelemetrySummaryHtml: (rows) => {
+        const esc = (value) => String(value || '').replace(/[&<>"']/g, (ch) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        }[ch]));
+        const body = (Array.isArray(rows) ? rows : []).map((row) => `
+            <div style="background:#F2F2F7;padding:14px 14px 12px;border-radius:14px;text-align:left;min-width:0;">
+                <div style="font-size:11px;font-weight:500;color:#8e8e93;letter-spacing:0.01em;margin-bottom:6px;">${esc(row.label)}</div>
+                <div style="font-size:14px;font-weight:600;line-height:1.35;color:#1c1c1e;overflow-wrap:anywhere;">${esc(row.value)}</div>
+            </div>`).join('');
+        return `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">${body}</div>`;
     },
 
     exportOverallTelemetry: async () => {
@@ -7495,7 +7507,7 @@ const Admin = {
                 title: 'Live Telemetry',
                 subtitle: 'Overall snapshot',
             });
-            const points = Admin._overallTelemetryPoints().map((line) => `<li style="margin:0 0 6px;">${esc(line)}</li>`).join('');
+            const summaryHtml = Admin._overallTelemetrySummaryHtml(Admin._overallTelemetryPoints());
             card.innerHTML = `
             <div style="font-size:12px;font-weight:700;letter-spacing:0.04em;color:#8e8e93;margin-bottom:8px;">ACTIVE USERS</div>
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
@@ -7518,7 +7530,7 @@ const Admin = {
             <div style="font-size:12px;font-weight:700;letter-spacing:0.04em;color:#8e8e93;margin:18px 0 8px;">SENTRY TODAY</div>
             <div style="background:#F2F2F7;border-radius:14px;padding:14px 16px;font-size:22px;font-weight:700;color:#1c1c1e;">${esc(document.getElementById('stat-errors')?.textContent || '--')}</div>
             <div style="font-size:12px;font-weight:700;letter-spacing:0.04em;color:#8e8e93;margin:18px 0 8px;">SUMMARY</div>
-            <ul style="margin:0;padding-left:18px;color:#1c1c1e;font-size:13px;line-height:1.45;">${points}</ul>
+            ${summaryHtml}
             ${Admin._telemetryExportFooterHtml({ kicker: `Exported by ${Admin._telemetryExporterName()}`, detail: Admin.formatDate(new Date()) })}
         `;
             return root;
@@ -34318,6 +34330,16 @@ const Admin = {
                             </div>
                         </div>
                         <input type="text" id="maint-message" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none shadow-sm" placeholder="Banner text (e.g. Cape Town Northern Line update...)">
+                        <div class="rounded-lg border border-orange-200 dark:border-orange-800/60 overflow-hidden">
+                            <button type="button" id="maint-url-header" class="w-full px-3 py-2 text-left text-[10px] font-black text-orange-800 dark:text-orange-300 uppercase tracking-widest flex items-center justify-between focus:outline-none" aria-expanded="false">
+                                <span>Optional URL</span>
+                                <svg id="maint-url-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                            <div id="maint-url-body" class="hidden px-3 pb-3 space-y-1.5">
+                                <input type="text" id="maint-url" class="w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700/50 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none shadow-sm" placeholder="Next Train page or another site" inputmode="url" autocomplete="off">
+                                <p class="text-[9px] text-orange-500 dark:text-orange-400">Leave empty for a notice only. A Next Train link opens that page. Any other link asks before leaving Next Train.</p>
+                            </div>
+                        </div>
                         <div class="grid grid-cols-2 gap-2">
                             <div class="block">
                                 <span class="text-[9px] font-black uppercase tracking-widest text-orange-700 dark:text-orange-300 mb-1.5 block">Icon</span>
@@ -34653,6 +34675,10 @@ const Admin = {
         const chevron = document.getElementById('maint-chevron');
         const toggle = document.getElementById('maint-toggle');
         const maintMsg = document.getElementById('maint-message');
+        const maintUrl = document.getElementById('maint-url');
+        const maintUrlHeader = document.getElementById('maint-url-header');
+        const maintUrlBody = document.getElementById('maint-url-body');
+        const maintUrlChevron = document.getElementById('maint-url-chevron');
         const maintIcon = document.getElementById('maint-icon');
         const maintTone = document.getElementById('maint-tone');
         const maintExpires = document.getElementById('maint-expires');
@@ -34683,8 +34709,16 @@ const Admin = {
 
         const defaultMaintExpiryValue = () => Admin.endOfTodayLocalValue();
 
+        const setMaintUrlAccordion = (open) => {
+            maintUrlBody?.classList.toggle('hidden', !open);
+            maintUrlChevron?.classList.toggle('-rotate-90', !open);
+            maintUrlHeader?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+
         const resetMaintComposer = () => {
             if (maintMsg) maintMsg.value = '';
+            if (maintUrl) maintUrl.value = '';
+            setMaintUrlAccordion(false);
             if (maintIcon) maintIcon.value = 'wrench';
             if (maintTone) maintTone.value = 'amber';
             if (maintEditId) maintEditId.value = '';
@@ -34733,6 +34767,10 @@ const Admin = {
                 if (it.expiresAt) entry.expiresAt = Number(it.expiresAt);
                 entry.icon = it.icon || 'wrench';
                 entry.tone = it.tone || 'amber';
+                const itemUrl = (typeof window.normalizeMaintenanceUrl === 'function')
+                    ? window.normalizeMaintenanceUrl(it.url)
+                    : String(it.url || '').trim();
+                if (itemUrl) entry.url = itemUrl;
                 items[id] = entry;
             });
 
@@ -34758,6 +34796,7 @@ const Admin = {
                 payload.message = primary.message || 'MAINTENANCE IN PROGRESS';
                 payload.icon = primary.icon || 'wrench';
                 payload.tone = primary.tone || 'amber';
+                if (primary.url) payload.url = primary.url;
                 if (primary.regions?.length) payload.regions = primary.regions;
                 if (primary.routes?.length) payload.routes = primary.routes;
                 if (primary.expiresAt) payload.expiresAt = primary.expiresAt;
@@ -34809,6 +34848,7 @@ const Admin = {
                     ? (expired ? 'Expired' : `Expires ${Admin.formatDate ? Admin.formatDate(it.expiresAt) : new Date(it.expiresAt).toLocaleString()}`)
                     : 'No expiry';
                 const msg = esc(String(it.message || 'MAINTENANCE IN PROGRESS'));
+                const linkBit = it.url ? ` · ${esc(String(it.url))}` : '';
                 const idSafe = esc(String(it.id));
                 const toneKey = ['green', 'blue', 'red'].includes(String(it.tone || '').toLowerCase()) ? String(it.tone).toLowerCase() : 'amber';
                 const toneSwatch = { amber: '#f5c400', green: '#16a34a', blue: '#2563eb', red: '#dc2626' }[toneKey];
@@ -34817,7 +34857,7 @@ const Admin = {
                         <p class="text-[11px] font-bold text-orange-950 dark:text-orange-100 leading-snug break-words inline-flex items-start gap-1.5"><span class="mt-0.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-black/10" style="background:${toneSwatch}" title="${esc(toneKey)}"></span><span>${msg}</span></p>
                         <span class="text-[8px] font-black uppercase tracking-wider shrink-0 ${inactive ? 'text-gray-400' : 'text-orange-600 dark:text-orange-400'}">${inactive ? (expired ? 'Expired' : (!_maintRootActive ? 'Paused' : 'Off')) : 'Live'}</span>
                     </div>
-                    <p class="text-[9px] text-orange-700/80 dark:text-orange-300/80">${escapeHTML(scopeBits.join(' · '))} · ${escapeHTML(expStr)}</p>
+                    <p class="text-[9px] text-orange-700/80 dark:text-orange-300/80 break-all">${escapeHTML(scopeBits.join(' · '))} · ${escapeHTML(expStr)}${linkBit}</p>
                     <div class="flex gap-1.5 pt-1">
                         <button type="button" data-maint-edit="${idSafe}" class="flex-1 text-[9px] font-bold py-1.5 rounded-md bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700 text-orange-800 dark:text-orange-200 focus:outline-none">Edit</button>
                         <button type="button" data-maint-extend="${idSafe}" class="flex-1 text-[9px] font-bold py-1.5 rounded-md bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700 text-orange-800 dark:text-orange-200 focus:outline-none ${it.expiresAt ? '' : 'opacity-40 cursor-not-allowed'}" ${it.expiresAt ? '' : 'disabled'}>+24h</button>
@@ -34846,6 +34886,8 @@ const Admin = {
             if (!it) return;
             if (maintEditId) maintEditId.value = id;
             if (maintMsg) maintMsg.value = it.message || '';
+            if (maintUrl) maintUrl.value = it.url || '';
+            setMaintUrlAccordion(false);
             if (maintIcon) maintIcon.value = it.icon || 'wrench';
             if (maintTone) maintTone.value = it.tone || 'amber';
             const expiredAt = Number(it.expiresAt) || 0;
@@ -35648,6 +35690,7 @@ const Admin = {
                                 id: String(it.id || key),
                                 active: it.active !== false,
                                 message: it.message || '',
+                                url: it.url || it.link || '',
                                 regions: Array.isArray(it.regions) ? it.regions : [],
                                 routes: Array.isArray(it.routes) ? it.routes.map(String) : [],
                                 expiresAt: it.expiresAt || null,
@@ -35665,6 +35708,7 @@ const Admin = {
                             id,
                             active: !!maintData.active,
                             message: maintData.message || 'MAINTENANCE IN PROGRESS',
+                            url: maintData.url || maintData.link || '',
                             regions: Array.isArray(maintData.regions) ? maintData.regions : [],
                             routes: Array.isArray(maintData.routes) ? maintData.routes.map(String) : [],
                             expiresAt: maintData.expiresAt || null,
@@ -36194,6 +36238,18 @@ const Admin = {
                 if (typeof showToast === 'function') showToast('Enter a banner message.', 'error');
                 return null;
             }
+            const rawUrl = (maintUrl?.value || '').trim();
+            let url = '';
+            if (rawUrl) {
+                url = (typeof window.normalizeMaintenanceUrl === 'function')
+                    ? window.normalizeMaintenanceUrl(rawUrl)
+                    : '';
+                if (!url) {
+                    setMaintUrlAccordion(true);
+                    if (typeof showToast === 'function') showToast('Enter a valid http or https link.', 'error');
+                    return null;
+                }
+            }
             const regions = getMaintSelectedRegions();
             const routes = Array.from(_maintSelectedRoutes);
             let expiresAt = null;
@@ -36212,6 +36268,7 @@ const Admin = {
                 id,
                 active: prev.active !== false,
                 message,
+                url,
                 regions,
                 routes,
                 expiresAt,
@@ -36268,6 +36325,13 @@ const Admin = {
                     toggle.checked = !toggle.checked;
                     _maintRootActive = toggle.checked;
                 }
+            });
+        }
+
+        if (maintUrlHeader) {
+            maintUrlHeader.addEventListener('click', () => {
+                const open = !!maintUrlBody?.classList.contains('hidden');
+                setMaintUrlAccordion(open);
             });
         }
 

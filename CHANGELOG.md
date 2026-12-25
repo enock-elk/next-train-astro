@@ -1,5 +1,10 @@
 # Changelog
 
+## V11_12.25.14
+
+- What's New shows each date once, on the newest release of that day.
+- What's New keeps trains, holidays, fares, routes, and lasting product notes. Layout, look, About, download, and maintenance cards are off the public list.
+
 ## V11_12.25.13
 
 - Maintenance banners can carry an optional link. The Optional URL field stays in a closed accordion. A linked strip is clickable and stays the same height. A banner with no link stays as it was. Next Train links open that page. Other links ask before leaving Next Train.

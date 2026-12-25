@@ -1948,15 +1948,70 @@ const Admin = {
                     <button type="button" id="diag-errors-close" class="p-2 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300" aria-label="Close">${Admin.icon('x', 'w-4 h-4')}</button>
                 </div>
                 <div class="px-4 pt-3 shrink-0">
+                    <h4 class="text-[11px] font-black uppercase tracking-wider text-gray-700 dark:text-gray-200">Sentry issues</h4>
+                    <p id="diag-sentry-issues-meta" class="text-[10px] text-gray-500 mt-0.5 leading-snug">Loading Sentry issues...</p>
+                </div>
+                <div id="diag-sentry-issues" class="px-3 pt-2 overflow-y-auto shrink min-h-0 space-y-2 custom-scrollbar text-sm">Loading...</div>
+                <div class="px-4 pt-3 shrink-0 border-t border-gray-200 dark:border-gray-700">
                     <h4 class="text-[11px] font-black uppercase tracking-wider text-gray-700 dark:text-gray-200">App diagnostics, last 24h</h4>
                     <p id="diag-errors-meta" class="text-[10px] text-gray-500 mt-0.5 leading-snug">Loading app diagnostics...</p>
                 </div>
                 <div id="diag-errors-list" class="p-3 overflow-y-auto flex-grow space-y-2 custom-scrollbar text-sm">Loading...</div>
             </div>`;
+        const wasHidden = modal.classList.contains('hidden');
         modal.classList.remove('hidden');
+        if (wasHidden) Admin._pushAdminOverlayHistory('sentry');
         const sentryMeta = document.getElementById('diag-sentry-meta');
         if (sentryMeta) sentryMeta.textContent = Admin.sentryStatusLine();
-        document.getElementById('diag-errors-close').onclick = () => modal.classList.add('hidden');
+        document.getElementById('diag-errors-close').onclick = () => Admin._closeAdminOverlay('admin-diag-errors-modal');
+
+        const issueList = document.getElementById('diag-sentry-issues');
+        const issueMeta = document.getElementById('diag-sentry-issues-meta');
+        const esc = (value) => String(value || '').replace(/[&<>"']/g, (ch) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        }[ch]));
+        try {
+            const cached = Admin._sentryIssuesCache;
+            let payload = cached && Date.now() - cached.at < 60000 ? cached.payload : null;
+            if (!payload) {
+                const auth = await Admin.getAuthKey();
+                const res = await window.guardianFetch('https://nexttrain-telemetry.enock.workers.dev/admin/sentry-issues', {
+                    headers: { Authorization: `Bearer ${auth}` },
+                }, 10000);
+                payload = await res.json().catch(() => null);
+                if (!res.ok || !payload) throw new Error(payload?.error || 'Could not load Sentry issues');
+                Admin._sentryIssuesCache = { at: Date.now(), payload };
+            }
+            const issues = Array.isArray(payload.issues) ? payload.issues : [];
+            if (payload.configured === false || payload.ok === false) {
+                issueMeta.textContent = payload.detail || 'Sentry issues could not be loaded.';
+                issueList.innerHTML = '<p class="text-xs text-gray-500 text-center py-3">No Sentry issues to show.</p>';
+            } else if (!issues.length) {
+                const tile = Admin.currentSentry?.todayErrors;
+                issueMeta.textContent = tile && tile !== '0' && tile !== '--'
+                    ? `Sentry received ${Admin.formatNumber(tile)} events today. No issue groups came back for the last 24 hours.`
+                    : 'Sentry has no issue groups in the last 24 hours.';
+                issueList.innerHTML = '<p class="text-xs text-gray-500 text-center py-3">No Sentry issues in the last 24 hours.</p>';
+            } else {
+                issueMeta.textContent = `${issues.length} Sentry issue${issues.length === 1 ? '' : 's'} in the last 24 hours.`;
+                issueList.innerHTML = issues.map((issue) => {
+                    const when = issue.lastSeen ? Admin.formatDate(issue.lastSeen) : '-';
+                    const today = Number(issue.todayEvents) || 0;
+                    const countLine = today
+                        ? `${Admin.formatNumber(today)} events in 24h`
+                        : `${Admin.formatNumber(issue.count)} events`;
+                    return `<div class="p-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
+                        <div class="flex justify-between gap-2 text-[9px] text-gray-400 font-mono mb-1"><span>${esc(when)}</span><span>${esc(issue.level || 'error')}</span></div>
+                        <div class="text-xs font-semibold text-gray-800 dark:text-gray-200 break-words">${esc(issue.title)}</div>
+                        ${issue.culprit ? `<div class="text-[10px] text-gray-500 mt-1 break-words">${esc(issue.culprit)}</div>` : ''}
+                        <div class="text-[10px] text-gray-400 mt-1">${esc(countLine)}</div>
+                    </div>`;
+                }).join('');
+            }
+        } catch (e) {
+            if (issueMeta) issueMeta.textContent = 'Sentry issues could not be loaded.';
+            if (issueList) issueList.innerHTML = `<p class="text-xs text-red-500 text-center py-3">${esc(e.message || e)}</p>`;
+        }
 
         const list = document.getElementById('diag-errors-list');
         const meta = document.getElementById('diag-errors-meta');
@@ -5749,7 +5804,7 @@ const Admin = {
             const errorBox = telBody.querySelector('.bg-red-50') || telBody.querySelector('#stat-errors')?.closest('div');
             if (errorBox) {
                 errorBox.className = "rounded-2xl bg-gray-100/90 dark:bg-gray-900/50 border border-gray-200/80 dark:border-gray-700/70 p-3 flex items-center justify-between transition-colors cursor-pointer hover:border-blue-400 dark:hover:border-blue-500";
-                errorBox.title = 'Sentry events today. Opens Sentry status and the separate 24h app diagnostic list.';
+                errorBox.title = 'Sentry events today. Opens today\'s Sentry issues.';
                 errorBox.onclick = () => Admin.openDiagnosticErrorsModal();
                 const label = errorBox.querySelector('span:first-child');
                 const value = errorBox.querySelector('span:last-child');
@@ -5786,7 +5841,7 @@ const Admin = {
                 const adPanel = document.createElement('div');
                 adPanel.id = 'ad-revenue-panel';
                 adPanel.className = 'rounded-2xl bg-gray-100/90 dark:bg-gray-900/50 border border-gray-200/80 dark:border-gray-700/70 p-3 space-y-3';
-                const field = 'w-full h-10 px-2 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[12px] font-semibold text-gray-800 dark:text-gray-100 focus:outline-none';
+                const field = 'nt-ad-control w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-[12px] font-bold text-gray-800 dark:text-gray-100 focus:outline-none';
                 const pill = 'px-2.5 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[10px] font-bold uppercase tracking-wide text-gray-600 dark:text-gray-300 focus:outline-none';
                 adPanel.innerHTML = `
                     <div class="flex items-center justify-between px-1 gap-2">
@@ -5823,19 +5878,21 @@ const Admin = {
                     </div>
                     <div class="flex items-center gap-2">
                         <div class="relative min-w-0 flex-1" id="ad-revenue-range">
-                            <button type="button" id="ad-revenue-range-btn" class="w-full h-10 px-2 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[12px] font-semibold text-gray-800 dark:text-gray-100 flex items-center justify-between gap-2 focus:outline-none" aria-haspopup="listbox" aria-expanded="false" aria-controls="ad-revenue-range-list">
+                            <button type="button" id="ad-revenue-range-btn" class="nt-ad-control w-full h-10 px-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-[12px] font-bold text-gray-800 dark:text-gray-100 flex items-center justify-between gap-2 focus:outline-none" aria-haspopup="listbox" aria-expanded="false" aria-controls="ad-revenue-range-list">
                                 <span id="ad-revenue-range-label" class="truncate">This month</span>
                                 <svg class="w-4 h-4 text-gray-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                             </button>
-                            <ul id="ad-revenue-range-list" class="absolute z-[200] left-0 right-0 bottom-full mb-1 hidden max-h-60 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl text-left" role="listbox"></ul>
+                            <ul id="ad-revenue-range-list" class="absolute z-[200] left-0 right-0 top-full mt-1 hidden max-h-60 overflow-y-auto rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 shadow-xl text-left" role="listbox"></ul>
                         </div>
-                        <button type="button" id="ad-revenue-search" class="${pill} shrink-0 bg-blue-600 text-white border-blue-600">Search</button>
+                        <button type="button" id="ad-revenue-search" class="${pill} shrink-0 h-10 px-3 bg-blue-600 text-white border-blue-600">Search</button>
                     </div>
                     <p id="ad-revenue-note" class="text-[10px] text-gray-400"></p>
                 `;
+                const usersBlock = document.getElementById('telemetry-users-block');
                 const sentryBlock = document.getElementById('telemetry-sentry-block');
-                if (sentryBlock) sentryBlock.after(adPanel);
+                if (usersBlock) usersBlock.after(adPanel);
                 else telBody.appendChild(adPanel);
+                if (sentryBlock) telBody.appendChild(sentryBlock);
                 const today = Admin.johannesburgDayOffset(0);
                 const startInput = document.getElementById('ad-revenue-start');
                 const endInput = document.getElementById('ad-revenue-end');
@@ -5844,6 +5901,13 @@ const Admin = {
                 const rangeBtn = document.getElementById('ad-revenue-range-btn');
                 const rangeList = document.getElementById('ad-revenue-range-list');
                 const rangeLabel = document.getElementById('ad-revenue-range-label');
+                const setAdRangeOpen = (open) => {
+                    if (!rangeList) return;
+                    rangeList.classList.toggle('hidden', !open);
+                    rangeBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    document.getElementById('telemetry-panel')?.classList.toggle('nt-ad-range-open', open);
+                    document.getElementById('ad-revenue-panel')?.classList.toggle('nt-ad-range-open', open);
+                };
                 const paintAdRange = (selected) => {
                     const today = Admin.johannesburgDayOffset(0);
                     const choices = window.ntAdRange?.adRevenueRangeChoices?.(today) || [
@@ -5877,15 +5941,13 @@ const Admin = {
                     event.preventDefault();
                     event.stopPropagation();
                     if (!rangeList) return;
-                    const open = rangeList.classList.toggle('hidden') === false;
-                    rangeBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    setAdRangeOpen(rangeList.classList.contains('hidden'));
                 });
                 rangeList?.addEventListener('click', (event) => {
                     const id = event.target?.closest?.('[data-ad-range]')?.getAttribute('data-ad-range');
                     if (!id) return;
                     event.preventDefault();
-                    rangeList.classList.add('hidden');
-                    rangeBtn?.setAttribute('aria-expanded', 'false');
+                    setAdRangeOpen(false);
                     applyAdRange(id);
                 });
                 if (!window.__ntAdRangeCloser) {
@@ -5898,6 +5960,8 @@ const Admin = {
                         if (box.contains(event.target)) return;
                         list.classList.add('hidden');
                         btn?.setAttribute('aria-expanded', 'false');
+                        document.getElementById('telemetry-panel')?.classList.remove('nt-ad-range-open');
+                        document.getElementById('ad-revenue-panel')?.classList.remove('nt-ad-range-open');
                     });
                 }
                 document.getElementById('ad-revenue-search')?.addEventListener('click', () => {
@@ -5908,8 +5972,7 @@ const Admin = {
                         Admin._adRangeId = 'custom';
                         if (rangeLabel) rangeLabel.textContent = 'Custom';
                     }
-                    rangeList?.classList.add('hidden');
-                    rangeBtn?.setAttribute('aria-expanded', 'false');
+                    setAdRangeOpen(false);
                     Admin._adRevenueFlight = Admin.loadAdRevenue();
                 });
                 const bindMoney = (id, which) => {
@@ -6222,6 +6285,18 @@ const Admin = {
             `;
             exportBtn.onclick = Admin.exportTelemetry;
             (document.getElementById('telemetry-users-block') || telBody).appendChild(exportBtn);
+
+            const overallBtn = document.createElement('button');
+            overallBtn.id = 'tel-overall-export-btn';
+            overallBtn.className = exportBtn.className.replace('mt-3', 'mt-0');
+            overallBtn.innerHTML = `
+                <svg class="w-4 h-4 mr-2 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Overall snapshot
+            `;
+            overallBtn.onclick = Admin.exportOverallTelemetry;
+            const sentryForExport = document.getElementById('telemetry-sentry-block');
+            if (sentryForExport) sentryForExport.after(overallBtn);
+            else telBody.appendChild(overallBtn);
         }
 
         const usersRefresh = document.getElementById('telemetry-users-refresh');
@@ -7166,8 +7241,9 @@ const Admin = {
         const root = document.createElement('div');
         root.style.cssText = [
             'position:fixed',
-            'left:-9999px',
+            'left:0',
             'top:0',
+            'z-index:-1',
             `width:${Number(widthPx) || 600}px`,
             'background:#F2F2F7',
             'font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,sans-serif',
@@ -7219,100 +7295,234 @@ const Admin = {
                 </div>
             </div>`,
 
-    exportTelemetry: async () => {
-        if (typeof showToast === 'function') showToast('Preparing the image...', 'info', 2000);
-        
-        if (typeof html2canvas === 'undefined') {
-            try {
-                await new Promise((resolve, reject) => {
-                    const script = document.createElement('script');
-                    script.src = '/js/html2canvas.min.js';
-                    script.integrity = 'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H';
-                    script.crossOrigin = 'anonymous';
-                    script.onload = resolve;
-                    script.onerror = reject;
-                    document.head.appendChild(script);
-                });
-            } catch(e) {
-                if (typeof showToast === 'function') showToast('Could not prepare the image.', 'error');
-                return;
-            }
+    _telemetryExportStatus: (message) => {
+        if (typeof showToast !== 'function') return;
+        showToast(message, 'info', 0, '', { untilDismiss: true, dismissible: true, force: true, refresh: true });
+    },
+
+    _withTelemetryTimeout: (promise, ms, message) => Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms)),
+    ]),
+
+    _ensureHtml2Canvas: async () => {
+        if (typeof html2canvas !== 'undefined') return;
+        Admin._telemetryExportStatus('Loading the image tool...');
+        await Admin._withTelemetryTimeout(new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = '/js/html2canvas.min.js';
+            script.integrity = 'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H';
+            script.crossOrigin = 'anonymous';
+            script.onload = resolve;
+            script.onerror = () => reject(new Error('Could not prepare the image.'));
+            document.head.appendChild(script);
+        }), 15000, 'The image tool did not load.');
+    },
+
+    _captureTelemetryNode: async (node) => {
+        Admin._telemetryExportStatus('Drawing the image...');
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        return Admin._withTelemetryTimeout(html2canvas(node, {
+            scale: 2,
+            backgroundColor: '#F2F2F7',
+            logging: false,
+            width: node.offsetWidth,
+            height: node.scrollHeight,
+            windowWidth: node.offsetWidth,
+            windowHeight: node.scrollHeight,
+            scrollX: 0,
+            scrollY: 0,
+        }), 25000, 'Drawing the image took too long.');
+    },
+
+    _canvasPngBlob: (canvas) => Admin._withTelemetryTimeout(new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+            if (!blob) reject(new Error('The image could not be saved.'));
+            else resolve(blob);
+        }, 'image/png');
+    }), 10000, 'Saving the image took too long.'),
+
+    _saveTelemetryPng: async (blob, filename) => {
+        Admin._telemetryExportStatus('Saving the image...');
+        const savedName = Admin.stampDownloadName(filename);
+        const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(new Error('The image could not be saved.'));
+            reader.readAsDataURL(blob);
+        });
+        const link = document.createElement('a');
+        link.download = savedName;
+        link.href = dataUrl || URL.createObjectURL(blob);
+        link.rel = 'noopener';
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(() => link.remove(), 400);
+        Admin._showTelemetryImage(dataUrl, savedName);
+    },
+
+    _showTelemetryImage: (dataUrl, filename) => {
+        let sheet = document.getElementById('admin-telemetry-image');
+        if (!sheet) {
+            sheet = document.createElement('div');
+            sheet.id = 'admin-telemetry-image';
+            sheet.className = 'fixed inset-0 z-[230] hidden bg-black/80 flex items-center justify-center p-4';
+            document.body.appendChild(sheet);
         }
+        sheet.innerHTML = `
+            <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg max-h-[88vh] flex flex-col border border-gray-200 dark:border-gray-700">
+                <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+                    <h3 class="text-sm font-black text-gray-900 dark:text-white">Snapshot</h3>
+                    <button type="button" data-telemetry-image-close class="rounded-full px-3 py-1 text-sm font-bold text-gray-600 dark:text-gray-300">Close</button>
+                </div>
+                <div class="overflow-y-auto p-3">
+                    <img src="${dataUrl}" alt="${String(filename || 'Telemetry snapshot').replace(/"/g, '')}" class="w-full h-auto rounded-lg">
+                </div>
+            </div>`;
+        const wasHidden = sheet.classList.contains('hidden');
+        sheet.classList.remove('hidden');
+        if (wasHidden) Admin._pushAdminOverlayHistory('telemetry-image');
+        sheet.querySelector('[data-telemetry-image-close]')?.addEventListener('click', () => Admin._closeAdminOverlay('admin-telemetry-image'));
+    },
 
-        // Identify the exporting Admin dynamically
-        const adminEmail = Admin.currentUser?.email || '';
-        const adminName = adminEmail.includes('enock') ? 'Enock' : (adminEmail.includes('thandeka') ? 'Thandeka' : 'System Admin');
-
-        // Grab current stats from the DOM (already formatted with commas by the live engine)
-        const stat5m = document.getElementById('stat-5m')?.textContent || '--';
-        const stat30m = document.getElementById('stat-30m')?.textContent || '--';
-        const statToday = document.getElementById('stat-today')?.textContent || '--';
-        const statWeekly = document.getElementById('stat-weekly')?.textContent || '--';
-        const statMonthly = document.getElementById('stat-monthly')?.textContent || '--';
-        const statAllTime = document.getElementById('stat-alltime')?.textContent || '--';
-        
-        const now = new Date();
-        const fullDateTimeStr = Admin.formatDate(now);
-
-        const metricTile = (label, value) => `
+    _telemetryMetricTile: (label, value) => `
                 <div style="background:#F2F2F7;padding:18px 8px 16px;border-radius:14px;text-align:center;">
                     <div style="font-size:11px;font-weight:500;color:#8e8e93;letter-spacing:0.01em;margin-bottom:8px;">${label}</div>
-                    <div style="font-size:32px;font-weight:700;letter-spacing:-0.9px;color:#1c1c1e;line-height:1;font-variant-numeric:tabular-nums;">${value}</div>
-                </div>`;
-        const { root: exportContainer, card: exportCard } = Admin._telemetryExportFrame(600, {
-            title: 'Live Telemetry',
-            subtitle: 'Next Train',
-        });
-        exportCard.innerHTML = `
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:4px;">
-                ${metricTile('Last 5 min', stat5m)}
-                ${metricTile('Last 30 min', stat30m)}
-                ${metricTile('Today', statToday)}
-                ${metricTile('7 days', statWeekly)}
-                ${metricTile('30 days', statMonthly)}
-                ${metricTile('All-time', statAllTime)}
-            </div>
-            ${Admin._telemetryExportFooterHtml({ kicker: `Exported by ${adminName}`, detail: fullDateTimeStr })}
-        `;
+                    <div style="font-size:28px;font-weight:700;letter-spacing:-0.9px;color:#1c1c1e;line-height:1;font-variant-numeric:tabular-nums;">${value}</div>
+                </div>`,
 
-        document.body.appendChild(exportContainer);
+    _telemetryChartHtml: (which) => {
+        const svg = Admin._wideChartSvg(which);
+        if (!svg) return `<div style="margin-top:14px;padding:18px;border-radius:14px;background:#F2F2F7;color:#8e8e93;font-size:13px;text-align:center;">The graph is not loaded yet.</div>`;
+        const fitted = svg.replace('height="100%"', 'height="auto"').replace('max-height:100%;', 'height:auto;');
+        return `<div style="margin-top:14px;background:#F2F2F7;border-radius:16px;padding:8px 4px 2px;box-sizing:border-box;">${fitted}</div>`;
+    },
 
-        try {
-            await new Promise(r => setTimeout(r, 150)); 
+    _telemetryExporterName: () => {
+        const adminEmail = Admin.currentUser?.email || '';
+        return adminEmail.includes('enock') ? 'Enock' : (adminEmail.includes('thandeka') ? 'Thandeka' : 'System Admin');
+    },
 
-            const canvas = await html2canvas(exportContainer, {
-                scale: 2,
-                backgroundColor: '#F2F2F7',
-                logging: false,
-                width: exportContainer.offsetWidth,
-                height: exportContainer.scrollHeight,
-                windowWidth: exportContainer.offsetWidth,
-                windowHeight: exportContainer.scrollHeight,
-                scrollX: 0,
-                scrollY: 0,
-            });
-
-            canvas.toBlob(async (blob) => {
-                const timestampStr = new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 12); 
-                const fileName = Admin.stampDownloadName(`NextTrain_Telemetry_${timestampStr}.png`);
-                const file = new File([blob], fileName, { type: "image/png" });
-                const blobUrl = URL.createObjectURL(blob);
-                
-                const link = document.createElement('a');
-                link.download = fileName;
-                link.href = blobUrl;
-                link.click();
-                
-                if (typeof showToast === 'function') showToast("Snapshot saved to device!", "success", 4000);
-                
-                document.body.removeChild(exportContainer);
-                setTimeout(() => URL.revokeObjectURL(blobUrl), 60000); 
-            });
-        } catch (e) {
-            console.error(e);
-            if (typeof showToast === 'function') showToast("Snapshot failed.", "error");
-            if(document.body.contains(exportContainer)) document.body.removeChild(exportContainer);
+    _runTelemetryExport: async (build, filename) => {
+        if (Admin._telemetryExportBusy) {
+            Admin._telemetryExportStatus('Still preparing the image...');
+            return;
         }
+        Admin._telemetryExportBusy = true;
+        let exportContainer = null;
+        try {
+            Admin._telemetryExportStatus('Preparing the image...');
+            await Admin._ensureHtml2Canvas();
+            Admin._telemetryExportStatus('Laying out the snapshot...');
+            exportContainer = build();
+            document.body.appendChild(exportContainer);
+            const canvas = await Admin._captureTelemetryNode(exportContainer);
+            const blob = await Admin._canvasPngBlob(canvas);
+            const stamp = new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 12);
+            await Admin._saveTelemetryPng(blob, `${filename}_${stamp}.png`);
+            if (typeof hideToastIfMessage === 'function') hideToastIfMessage('Saving the image');
+            if (typeof showToast === 'function') showToast('Snapshot saved.', 'success', 4000, '', { force: true, refresh: true });
+        } catch (e) {
+            if (typeof showToast === 'function') showToast(e?.message || 'Snapshot failed.', 'error', 4000, '', { force: true, dismissible: true });
+        } finally {
+            Admin._telemetryExportBusy = false;
+            if (exportContainer && document.body.contains(exportContainer)) exportContainer.remove();
+        }
+    },
+
+    exportTelemetry: async () => {
+        await Admin._runTelemetryExport(() => {
+            const tile = Admin._telemetryMetricTile;
+            const { root, card } = Admin._telemetryExportFrame(600, {
+                title: 'Live Telemetry',
+                subtitle: 'Next Train',
+            });
+            card.innerHTML = `
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:4px;">
+                ${tile('Last 5 min', document.getElementById('stat-5m')?.textContent || '--')}
+                ${tile('Last 30 min', document.getElementById('stat-30m')?.textContent || '--')}
+                ${tile('Today', document.getElementById('stat-today')?.textContent || '--')}
+                ${tile('7 days', document.getElementById('stat-weekly')?.textContent || '--')}
+                ${tile('30 days', document.getElementById('stat-monthly')?.textContent || '--')}
+                ${tile('All-time', document.getElementById('stat-alltime')?.textContent || '--')}
+            </div>
+            ${Admin._telemetryChartHtml('users')}
+            ${Admin._telemetryExportFooterHtml({ kicker: `Exported by ${Admin._telemetryExporterName()}`, detail: Admin.formatDate(new Date()) })}
+        `;
+            return root;
+        }, 'NextTrain_Telemetry');
+    },
+
+    _overallTelemetryPoints: () => {
+        const text = (id) => String(document.getElementById(id)?.textContent || '').trim() || '--';
+        const points = [];
+        const today = text('stat-today');
+        const week = text('stat-weekly');
+        const month = text('stat-monthly');
+        if (today !== '--') points.push(`Today is ${today} active users. The last 7 days are ${week}, and the last 30 days are ${month}.`);
+        const counts = Array.isArray(Admin._lastChart?.counts) ? Admin._lastChart.counts.filter((n) => Number.isFinite(Number(n))) : [];
+        if (counts.length >= 2) {
+            const first = Number(counts[0]);
+            const last = Number(counts[counts.length - 1]);
+            const high = Math.max(...counts.map(Number));
+            const low = Math.min(...counts.map(Number));
+            const move = last === first ? 'flat' : (last > first ? 'up' : 'down');
+            points.push(`The user graph runs from ${Admin.formatNumber(first)} to ${Admin.formatNumber(last)}, ${move} across this range. The high is ${Admin.formatNumber(high)} and the low is ${Admin.formatNumber(low)}.`);
+        }
+        const revenue = text('ad-revenue-value');
+        const hits = text('ad-revenue-hits');
+        const perDay = text('ad-revenue-period');
+        const range = text('ad-revenue-range-label');
+        if (revenue !== '--') points.push(`Ad revenue for ${range} is ${revenue} from ${hits} impressions, about ${perDay} a day.`);
+        const devices = String(document.getElementById('ad-revenue-devices')?.textContent || '').trim();
+        if (devices) points.push(devices);
+        const geo = String(document.getElementById('ad-revenue-geos')?.textContent || '').replace(/\s+/g, ' ').trim();
+        if (geo) points.push(geo.slice(0, 180));
+        const sentry = text('stat-errors');
+        if (sentry !== '--') points.push(`Sentry today is ${sentry}.`);
+        if (!points.length) points.push('The numbers on screen are not loaded yet.');
+        return points;
+    },
+
+    exportOverallTelemetry: async () => {
+        await Admin._runTelemetryExport(() => {
+            const tile = Admin._telemetryMetricTile;
+            const esc = (value) => String(value || '').replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+            }[ch]));
+            const { root, card } = Admin._telemetryExportFrame(680, {
+                title: 'Live Telemetry',
+                subtitle: 'Overall snapshot',
+            });
+            const points = Admin._overallTelemetryPoints().map((line) => `<li style="margin:0 0 6px;">${esc(line)}</li>`).join('');
+            card.innerHTML = `
+            <div style="font-size:12px;font-weight:700;letter-spacing:0.04em;color:#8e8e93;margin-bottom:8px;">ACTIVE USERS</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+                ${tile('Last 5 min', esc(document.getElementById('stat-5m')?.textContent || '--'))}
+                ${tile('Last 30 min', esc(document.getElementById('stat-30m')?.textContent || '--'))}
+                ${tile('Today', esc(document.getElementById('stat-today')?.textContent || '--'))}
+                ${tile('7 days', esc(document.getElementById('stat-weekly')?.textContent || '--'))}
+                ${tile('30 days', esc(document.getElementById('stat-monthly')?.textContent || '--'))}
+                ${tile('All-time', esc(document.getElementById('stat-alltime')?.textContent || '--'))}
+            </div>
+            ${Admin._telemetryChartHtml('users')}
+            <div style="font-size:12px;font-weight:700;letter-spacing:0.04em;color:#8e8e93;margin:18px 0 8px;">AD REVENUE</div>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">
+                ${tile('Revenue', esc(document.getElementById('ad-revenue-value')?.textContent || '--'))}
+                ${tile('Impressions', esc(document.getElementById('ad-revenue-hits')?.textContent || '--'))}
+                ${tile('Deal', esc(document.getElementById('ad-revenue-deal')?.textContent || '--'))}
+                ${tile('Per day', esc(document.getElementById('ad-revenue-period')?.textContent || '--'))}
+            </div>
+            ${Admin._telemetryChartHtml('ads')}
+            <div style="font-size:12px;font-weight:700;letter-spacing:0.04em;color:#8e8e93;margin:18px 0 8px;">SENTRY TODAY</div>
+            <div style="background:#F2F2F7;border-radius:14px;padding:14px 16px;font-size:22px;font-weight:700;color:#1c1c1e;">${esc(document.getElementById('stat-errors')?.textContent || '--')}</div>
+            <div style="font-size:12px;font-weight:700;letter-spacing:0.04em;color:#8e8e93;margin:18px 0 8px;">SUMMARY</div>
+            <ul style="margin:0;padding-left:18px;color:#1c1c1e;font-size:13px;line-height:1.45;">${points}</ul>
+            ${Admin._telemetryExportFooterHtml({ kicker: `Exported by ${Admin._telemetryExporterName()}`, detail: Admin.formatDate(new Date()) })}
+        `;
+            return root;
+        }, 'NextTrain_Telemetry_Overall');
     },
 
     regionDayOffset: 0,
@@ -8294,6 +8504,52 @@ const Admin = {
             if ((location.hash || '') === hash) return;
             history.pushState({ brief: hash }, '', hash);
         } catch { /* ignore */ }
+    },
+
+    _pushAdminOverlayHistory: (kind) => {
+        const state = history.state && typeof history.state === 'object' ? history.state : {};
+        if (state.ntAdminOverlay) {
+            history.replaceState({ ...state, ntAdminOverlay: kind }, '', location.href);
+            return;
+        }
+        history.pushState({ ...state, ntAdminOverlay: kind }, '', location.href);
+    },
+
+    _closeAdminOverlay: (id, fromPop) => {
+        const el = document.getElementById(id);
+        if (!el || el.classList.contains('hidden')) return;
+        if (!fromPop && history.state?.ntAdminOverlay) {
+            history.back();
+            return;
+        }
+        el.classList.add('hidden');
+    },
+
+    onAdminOverlayPopState: () => {
+        const image = document.getElementById('admin-telemetry-image');
+        if (image && !image.classList.contains('hidden')) {
+            image.classList.add('hidden');
+            return true;
+        }
+        const sentry = document.getElementById('admin-diag-errors-modal');
+        if (sentry && !sentry.classList.contains('hidden')) {
+            sentry.classList.add('hidden');
+            return true;
+        }
+        const securityFull = document.getElementById('admin-security-full');
+        if (securityFull && !securityFull.classList.contains('hidden')) {
+            securityFull.classList.add('hidden');
+            return true;
+        }
+        const securityWatch = document.getElementById('admin-security-watch');
+        if (securityWatch && !securityWatch.classList.contains('hidden')) {
+            securityWatch.classList.add('hidden');
+            const finish = Admin._securityWatchResolve;
+            Admin._securityWatchResolve = null;
+            if (typeof finish === 'function') finish(false);
+            return true;
+        }
+        return false;
     },
 
     onBriefPopState: () => {
@@ -31564,13 +31820,16 @@ const Admin = {
                     </div>
                     <div class="flex-1 overflow-y-auto px-3 py-3">${data ? securityDetailHtml(data) : '<p>Open Security again to load the last 3 days.</p>'}</div>
                 </div>`;
+            const wasHidden = modal.classList.contains('hidden');
             modal.classList.remove('hidden');
+            if (wasHidden) Admin._pushAdminOverlayHistory('security');
             modal.querySelectorAll('[data-security-close]').forEach((el) => {
-                el.onclick = () => modal.classList.add('hidden');
+                el.onclick = () => Admin._closeAdminOverlay('admin-security-full');
             });
             bindSecurityFindings(modal);
         };
         const showModal = (payload) => new Promise((resolve) => {
+            Admin._securityWatchResolve = resolve;
             const modalId = 'admin-security-watch';
             let modal = document.getElementById(modalId);
             if (!modal) {
@@ -31594,9 +31853,17 @@ const Admin = {
                     </div>
                 </div>
             `;
+            const wasHidden = modal.classList.contains('hidden');
             modal.classList.remove('hidden');
+            if (wasHidden) Admin._pushAdminOverlayHistory('security-watch');
             bindSecurityFindings(modal);
             const done = (open) => {
+                Admin._securityWatchResolve = null;
+                if (!open && history.state?.ntAdminOverlay === 'security-watch') {
+                    history.back();
+                    resolve(open);
+                    return;
+                }
                 modal.classList.add('hidden');
                 resolve(open);
             };

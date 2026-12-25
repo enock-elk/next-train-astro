@@ -7,6 +7,7 @@ Worker URL: `https://nexttrain-telemetry.enock.workers.dev/`
 - `GET /region` — first-visit province → product region guess
 - `POST /region-presence` — selected app region for one reporting device, once per Johannesburg day. A later region the same day moves that device. Origins are limited to Next Train. The stored key is a hash.
 - GET `/` (Bearer admin) — GA / Sentry / Clever telemetry payload. Regional cards are the exact D1 reporting-device split. `sentryStatus` is `ok`, `zero`, `unconfigured`, or `error`.
+- `GET /admin/sentry-issues` (Bearer admin) — today's Sentry issue groups for the Sentry tile. One Sentry read when the operator opens that tile.
 - `POST /admin/deploy-production` (Bearer Firebase admin, body `{ "confirm": "DEPLOY", "dryRun": false }`) — start GitHub Actions **Deploy production → metrorail-app**
 - `GET /admin/deploy-status` (Bearer Firebase admin, optional `run_id` / `since`) — GitHub job status + `metrorail-app` `astro-deploy.json`
 - `POST /admin/purge-cloudflare-cache` (Bearer Firebase admin) — Cloudflare zone **Purge Everything** (dashboard equivalent)

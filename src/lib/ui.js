@@ -543,6 +543,12 @@ export function bindHistoryBackNavigation() {
             return;
         }
 
+        // Security and the Sentry list sit on Dev Mode. Back closes the sheet
+        // that is on screen. It must not step the hub underneath and leave the sheet up.
+        if (typeof window.Admin?.onAdminOverlayPopState === 'function' && window.Admin.onAdminOverlayPopState()) {
+            return;
+        }
+
         if (window._isSidenavClosing) return;
 
         // Phone Back must leave Dev Hub. A drilled panel steps back inside the

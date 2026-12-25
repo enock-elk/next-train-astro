@@ -32,7 +32,7 @@
 import { clipIntradayCutoff, fillYearMonthSeries } from './chart-math.js';
 import { isoTodayUtc, loadCleverRange } from './clever-ads.js';
 import { dispatchProductionDeploy, getDeployStatus } from './deploy-github.js';
-import { sentryStatusFromResult, safeSentryDetail } from './region-presence.js';
+import { sentryStatusFromResult, safeSentryDetail, mapSentryIssues } from './region-presence.js';
 import { handleRegionPresence, readRegionalSplit } from './region-store.js';
 import { emptySummary, readAbuseSummary, recordDevReport, recordProbe } from '../abuse-log.js';
 import { operatorSecondFactorOk } from '../operator-2fa.js';
@@ -341,6 +341,51 @@ export default {
                     ...emptySummary(),
                     ready: false,
                     note: String(e?.message || e).slice(0, 180),
+                });
+            }
+        }
+
+        // One operator tap. Lists today's Sentry issue groups. The tile count is
+        // received events; this list is what that tile opens.
+        if (request.method === 'GET' && url.pathname === '/admin/sentry-issues') {
+            const auth = await requireAdmin(request, env, { requireConfiguredKey: false, ctx });
+            if (!auth.ok) {
+                return json(auth.status, { error: auth.error, details: auth.details || null });
+            }
+            if (!env.SENTRY_AUTH_TOKEN || !env.SENTRY_ORG || !env.SENTRY_PROJECT) {
+                return json(200, {
+                    configured: false,
+                    ok: false,
+                    issues: [],
+                    detail: 'SENTRY_AUTH_TOKEN, SENTRY_ORG, or SENTRY_PROJECT is not set on the telemetry Worker.',
+                });
+            }
+            try {
+                const sentryRes = await fetch(`https://sentry.io/api/0/projects/${env.SENTRY_ORG}/${env.SENTRY_PROJECT}/issues/?statsPeriod=24h&sort=date&limit=25`, {
+                    headers: { Authorization: `Bearer ${env.SENTRY_AUTH_TOKEN}` },
+                    signal: AbortSignal.timeout(6000),
+                });
+                if (!sentryRes.ok) {
+                    const errText = await sentryRes.text();
+                    return json(200, {
+                        configured: true,
+                        ok: false,
+                        issues: [],
+                        detail: safeSentryDetail(errText) || 'Sentry request failed',
+                    });
+                }
+                const rows = await sentryRes.json();
+                return json(200, {
+                    configured: true,
+                    ok: true,
+                    issues: mapSentryIssues(rows),
+                });
+            } catch (e) {
+                return json(200, {
+                    configured: true,
+                    ok: false,
+                    issues: [],
+                    detail: safeSentryDetail(e?.message || e) || 'Sentry request failed',
                 });
             }
         }

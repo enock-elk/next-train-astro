@@ -174,3 +174,24 @@ export function safeSentryDetail(text) {
         .trim()
         .slice(0, 240);
 }
+
+/** Operator list of Sentry issue groups. Drops emails, tokens, and raw payloads. */
+export function mapSentryIssues(rows) {
+    return (Array.isArray(rows) ? rows : []).slice(0, 25).map((row) => {
+        const stats = Array.isArray(row?.stats?.['24h']) ? row.stats['24h'] : [];
+        const todayEvents = stats.reduce((sum, point) => sum + (Number(point?.[1]) || 0), 0);
+        const title = String(row?.title || row?.metadata?.value || 'Sentry issue')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 180);
+        return {
+            title,
+            culprit: String(row?.culprit || '').replace(/\s+/g, ' ').trim().slice(0, 140),
+            level: String(row?.level || '').slice(0, 20),
+            count: Number(row?.count) || 0,
+            todayEvents,
+            users: Number(row?.userCount) || 0,
+            lastSeen: String(row?.lastSeen || '').slice(0, 40),
+        };
+    }).filter((row) => row.title);
+}

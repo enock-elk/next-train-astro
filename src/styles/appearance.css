@@ -1960,6 +1960,26 @@ body.modal-active #dev-modal > div {
   border-radius: 0.75rem !important;
   box-shadow: none !important;
 }
+#dev-modal #telemetry-panel.nt-ad-range-open,
+#dev-modal #ad-revenue-panel.nt-ad-range-open {
+  overflow: visible !important;
+}
+#dev-modal #ad-revenue-start,
+#dev-modal #ad-revenue-end,
+#dev-modal #ad-revenue-range-btn {
+  background-color: var(--nt-surface) !important;
+  border: 1px solid var(--nt-border) !important;
+  color: var(--nt-text) !important;
+  box-shadow: none !important;
+  min-height: 2.5rem;
+  font-weight: 700;
+}
+#dev-modal #tel-export-btn,
+#dev-modal #tel-overall-export-btn {
+  background-color: var(--nt-surface) !important;
+  border: 1px solid var(--nt-border) !important;
+  color: var(--nt-text) !important;
+}
 /* In-app menus keep a native select for the value. It must not paint a second control on iPad. */
 select.nt-native-select {
   display: none !important;

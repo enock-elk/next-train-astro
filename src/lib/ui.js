@@ -2553,6 +2553,148 @@ export function syncBottomNavActive(tab) {
     paint(map, !hubOpen && mode === 'map');
     paint(community, !hubOpen && mode === 'community');
     paint(options, hubOpen);
+    glideBottomNavPill();
+}
+
+function prefersReducedMotion() {
+    try {
+        return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    } catch {
+        return false;
+    }
+}
+
+let _navPillKey = '';
+let _navPillWatch = false;
+
+/** Place the shared bottom-nav chip on the selected tab. First paint snaps. */
+export function glideBottomNavPill(opts = {}) {
+    if (typeof document === 'undefined') return;
+    const nav = document.getElementById('bottom-nav');
+    const grid = document.getElementById('bottom-nav-grid');
+    const pill = document.getElementById('bottom-nav-pill');
+    if (!nav || !grid || !pill) return;
+    bindBottomNavPillWatch();
+    if (nav.classList.contains('hidden') || nav.getAttribute('aria-hidden') === 'true') {
+        grid.classList.remove('is-pill-ready');
+        pill.style.removeProperty('opacity');
+        _navPillKey = '';
+        return;
+    }
+    const active = [...grid.querySelectorAll('.bottom-nav-item.is-active')].find((el) => {
+        return !el.classList.contains('hidden') && el.getAttribute('aria-hidden') !== 'true';
+    });
+    const glyph = active?.querySelector('.nt-nav-glyph');
+    if (!glyph) {
+        grid.classList.remove('is-pill-ready');
+        pill.style.removeProperty('opacity');
+        _navPillKey = '';
+        return;
+    }
+    const gridBox = grid.getBoundingClientRect();
+    const glyphBox = glyph.getBoundingClientRect();
+    if (gridBox.width < 8 || glyphBox.width < 8) return;
+    const x = Math.round((glyphBox.left - gridBox.left) * 10) / 10;
+    const y = Math.round((glyphBox.top - gridBox.top) * 10) / 10;
+    const w = Math.round(glyphBox.width * 10) / 10;
+    const h = Math.round(glyphBox.height * 10) / 10;
+    const key = `${active.id}:${x}:${y}:${w}:${h}`;
+    const first = !grid.classList.contains('is-pill-ready');
+    const still = first || !!opts.instant || prefersReducedMotion();
+    if (!opts.force && key === _navPillKey && !first) return;
+    _navPillKey = key;
+    if (still) grid.classList.add('is-pill-still');
+    pill.style.width = `${w}px`;
+    pill.style.height = `${h}px`;
+    pill.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    pill.style.removeProperty('opacity');
+    grid.classList.add('is-pill-ready');
+    if (still) {
+        requestAnimationFrame(() => {
+            grid.classList.remove('is-pill-still');
+        });
+    }
+}
+
+function bindBottomNavPillWatch() {
+    if (_navPillWatch || typeof window === 'undefined') return;
+    const nav = document.getElementById('bottom-nav');
+    const grid = document.getElementById('bottom-nav-grid');
+    if (!nav || !grid) return;
+    _navPillWatch = true;
+    const remeasure = () => {
+        const active = document.querySelector('#bottom-nav-grid .bottom-nav-item.is-active');
+        const sameTab = !!(active && _navPillKey.startsWith(`${active.id}:`));
+        glideBottomNavPill({ instant: sameTab, force: true });
+    };
+    if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => requestAnimationFrame(remeasure));
+        ro.observe(grid);
+        grid.querySelectorAll('.nt-nav-glyph').forEach((el) => ro.observe(el));
+    }
+    window.addEventListener('resize', remeasure);
+    window.addEventListener('orientationchange', remeasure);
+    if (typeof MutationObserver !== 'undefined') {
+        const mo = new MutationObserver(() => requestAnimationFrame(remeasure));
+        mo.observe(nav, { attributes: true, attributeFilter: ['class', 'aria-hidden'] });
+        // is-active is painted by syncBottomNavActive, which already glides.
+        // Watching class here would snap the pill and cancel that glide.
+        grid.querySelectorAll('.bottom-nav-item').forEach((el) => {
+            mo.observe(el, { attributes: true, attributeFilter: ['hidden', 'aria-hidden'] });
+        });
+    }
+}
+
+function toggleThumbFromEvent(target) {
+    if (!target || target.nodeType !== 1) return null;
+    if (target.classList?.contains('toggle-checkbox')) return target;
+    const labelled = target.closest?.('label[for]');
+    if (labelled?.htmlFor) {
+        const byId = document.getElementById(labelled.htmlFor);
+        if (byId?.classList?.contains('toggle-checkbox')) return byId;
+    }
+    const wrap = target.closest?.('label, .relative, button');
+    return wrap?.querySelector?.('.toggle-checkbox') || null;
+}
+
+function clearTogglePress() {
+    document.querySelectorAll('.toggle-checkbox.is-pressed').forEach((el) => {
+        el.classList.remove('is-pressed');
+    });
+}
+
+/** Squash the thumb on press, stretch it while it travels, then round it out. */
+export function bindToggleSquash() {
+    if (typeof document === 'undefined' || document.documentElement.dataset.ntToggleSquash === '1') return;
+    document.documentElement.dataset.ntToggleSquash = '1';
+    document.addEventListener('pointerdown', (event) => {
+        const thumb = toggleThumbFromEvent(event.target);
+        if (!thumb || thumb.disabled) return;
+        thumb.classList.add('is-pressed');
+    }, true);
+    document.addEventListener('pointerup', clearTogglePress, true);
+    document.addEventListener('pointercancel', clearTogglePress, true);
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== ' ' && event.key !== 'Enter') return;
+        const thumb = toggleThumbFromEvent(event.target);
+        if (!thumb || thumb.disabled) return;
+        thumb.classList.add('is-pressed');
+    }, true);
+    document.addEventListener('keyup', (event) => {
+        if (event.key !== ' ' && event.key !== 'Enter') return;
+        clearTogglePress();
+    }, true);
+    document.addEventListener('change', (event) => {
+        const thumb = event.target;
+        if (!thumb?.classList?.contains('toggle-checkbox')) return;
+        thumb.classList.remove('is-pressed');
+        if (prefersReducedMotion()) return;
+        thumb.classList.add('is-traveling');
+        window.clearTimeout(thumb._ntSquashTimer);
+        thumb._ntSquashTimer = window.setTimeout(() => {
+            thumb.classList.remove('is-traveling');
+        }, 180);
+    }, true);
 }
 
 /**
@@ -4294,6 +4436,7 @@ if (typeof window !== 'undefined') {
     window.unlockBackgroundScroll = unlockBackgroundScroll;
     window.switchTab = switchTab;
     window.syncBottomNavActive = syncBottomNavActive;
+    window.glideBottomNavPill = glideBottomNavPill;
     window.setImmersiveChrome = setImmersiveChrome;
     window.openLegal = openLegal;
     window.bindPwaInstallPrompt = bindPwaInstallPrompt;
@@ -4312,6 +4455,16 @@ if (typeof window !== 'undefined') {
     bindBlurBackdropDismiss();
     bindBottomSheetPullDismiss();
     bindModalBackgroundGuard();
+    bindToggleSquash();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+            bindBottomNavPillWatch();
+            glideBottomNavPill({ instant: true });
+        });
+    } else {
+        bindBottomNavPillWatch();
+        glideBottomNavPill({ instant: true });
+    }
     installAnalyticsOfflineBridge();
     // Defer until #main-content exists (this module can load before the shell)
     if (document.readyState === 'loading') {

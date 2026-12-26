@@ -91,6 +91,12 @@ assert(css.includes('--nt-nav-h: 3.6rem'), 'bottom nav is 10% shorter than the p
 assert(!css.includes('--nt-nav-active-grow'), 'bottom nav tabs do not grow the active column');
 assert(/#bottom-nav-grid \{\s*display: grid/.test(css), 'bottom nav uses equal grid columns');
 assert(/#bottom-nav \.bottom-nav-item\.is-active \.nt-nav-glyph \{\s*background: var\(--nt-chrome-nav-active/.test(css), 'active tab icon sits on the pack chip');
+assert(css.includes('#bottom-nav-pill'), 'bottom nav has a shared selection pill');
+assert(css.includes('#bottom-nav-grid.is-pill-ready #bottom-nav-pill'), 'the shared pill shows once it is placed');
+assert(css.includes('#bottom-nav-grid.is-pill-ready .bottom-nav-item.is-active .nt-nav-glyph'), 'the shared pill replaces the per-tab chip');
+assert(css.includes('transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)'), 'the shared pill glides to the tapped tab');
+assert(css.includes('.toggle-checkbox.is-traveling'), 'toggle thumbs stretch while they travel');
+assert(css.includes('scaleX(1.2) scaleY(0.82)'), 'toggle thumbs squash on press');
 assert(css.includes('#bottom-nav .bottom-nav-item.is-active .nt-nav-icon-line { display: none;'), 'active tab hides the outline icon');
 assert(css.includes('#bottom-nav .bottom-nav-item.is-active .nt-nav-icon-fill { display: block;'), 'active tab fills the icon');
 assert(css.includes('#bottom-nav .nt-nav-icon-fill { display: none;'), 'idle tabs keep the outline icon');
@@ -187,6 +193,7 @@ const indexPage = readFileSync(new URL('../src/pages/index.astro', import.meta.u
 assert(indexPage.includes('lucide lucide-route'), 'Plan tab uses Lucide route icon');
 assert(indexPage.includes('data-admin-authed-only'), 'Map/Community are admin-gated');
 assert(indexPage.includes('id="bottom-nav-grid"'), 'bottom-nav-grid id present');
+assert(indexPage.includes('id="bottom-nav-pill"'), 'bottom nav markup includes the shared pill');
 assert(/<\/div>\s*<div id="offline-wrapper"/.test(indexPage), 'offline dock sits outside #app-scroll');
 assert(indexPage.includes('You are offline.'), 'offline dock copy matches the mockup');
 assert(indexPage.includes('id="offline-refresh-btn"'), 'offline dock has Refresh');
@@ -607,6 +614,9 @@ assert(sidenavShare.includes('setPrefsOpen(false, false)'), 'Theme accordion sta
 
 const uiJs = readFileSync(new URL('../src/lib/ui.js', import.meta.url), 'utf8');
 assert(uiJs.includes('export function triggerNavTick'), 'bottom-nav tap has its own short tick');
+assert(uiJs.includes('export function glideBottomNavPill'), 'bottom-nav selection chip glides to the tapped tab');
+assert(uiJs.includes('export function bindToggleSquash'), 'toggle thumbs squash on press and travel');
+assert(!uiJs.includes("pill.style.opacity = '0'"), 'the shared pill is not left invisible after the bar appears');
 assert(uiJs.includes('navigator.vibrate(10)'), 'the tab tick is a 10ms vibration');
 assert(indexPage.includes('window.triggerNavTick?.()'), 'bottom-nav taps use the short tick');
 assert(!indexPage.includes('window.triggerHaptic?.()'), 'bottom-nav taps do not use the longer haptic');

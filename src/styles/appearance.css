@@ -507,6 +507,37 @@ html[data-colour-pack="classic"]:not(.dark) #bottom-nav.bottom-nav-bar {
   gap: 0;
   max-width: 28rem;
   margin: 0 auto;
+  position: relative;
+}
+/* One chip glides to the tapped tab. Until script places it, the
+   selected glyph still paints its own chip so the bar never flashes empty. */
+#bottom-nav-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: 0;
+  height: 0;
+  border-radius: 999px;
+  background: var(--nt-chrome-nav-active, color-mix(in srgb, var(--nt-chrome-fg) 20%, transparent));
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+}
+#bottom-nav-grid.is-pill-ready #bottom-nav-pill {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #bottom-nav-grid.is-pill-ready #bottom-nav-pill {
+    transition:
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.16s ease;
+  }
+  #bottom-nav-grid.is-pill-still #bottom-nav-pill {
+    transition: none;
+  }
 }
 html[data-admin-authed="1"] #bottom-nav-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -545,6 +576,7 @@ html[data-pilot-community="1"] #bottom-nav-community {
 
 #bottom-nav .bottom-nav-item {
   position: relative;
+  z-index: 1;
   min-height: var(--nt-nav-h, 3.6rem) !important;
   padding-top: 0.36rem !important;
   padding-bottom: 0.27rem !important;
@@ -578,6 +610,9 @@ html[data-pilot-community="1"] #bottom-nav-community {
 }
 #bottom-nav .bottom-nav-item.is-active .nt-nav-glyph {
   background: var(--nt-chrome-nav-active, color-mix(in srgb, var(--nt-chrome-fg) 20%, transparent));
+}
+#bottom-nav-grid.is-pill-ready .bottom-nav-item.is-active .nt-nav-glyph {
+  background: transparent;
 }
 #bottom-nav .bottom-nav-item svg {
   width: 1.625rem !important;
@@ -1739,7 +1774,17 @@ html.dark .nt-brief-fact dd {
    Sidenav scoped <style> does not reach #admin-panel injected markup. */
 .toggle-checkbox {
   right: 20px;
-  transition: all 0.3s;
+  z-index: 1;
+  transform: scale(1);
+  transform-origin: center center;
+  transition:
+    right 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.16s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+.toggle-label {
+  transition: background-color 0.22s ease;
 }
 .toggle-checkbox:checked {
   right: 0;
@@ -1747,6 +1792,33 @@ html.dark .nt-brief-fact dd {
 }
 .toggle-checkbox:checked + .toggle-label {
   background-color: var(--nt-primary);
+}
+/* Press squashes the thumb wide and short. Travel stretches it along the
+   track, then it rounds back out. Reduced motion keeps the old snap. */
+@media (prefers-reduced-motion: no-preference) {
+  .toggle-checkbox:active,
+  .toggle-checkbox.is-pressed {
+    transform: scaleX(1.2) scaleY(0.82);
+  }
+  .toggle-checkbox.is-traveling {
+    transform: scaleX(1.28) scaleY(0.78);
+    transition:
+      right 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.12s ease,
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toggle-checkbox,
+  .toggle-label {
+    transition: none;
+  }
+  .toggle-checkbox:active,
+  .toggle-checkbox.is-pressed,
+  .toggle-checkbox.is-traveling {
+    transform: none;
+  }
 }
 
 /* Planner notices: icon high-right; Details far bottom-right, below the SVG. */

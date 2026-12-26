@@ -745,6 +745,7 @@ export async function ensureUserProfile(user, opts = {}) {
     let stamped = false;
     try {
         const deletedRecord = await restoreDeletedAccount(user);
+        if (deletedRecord?.restoreCancelled) return false;
         const snap = await window.firebaseDbGet(window.firebaseDbRef(window.firebaseDb, userPath));
         const existing = snap.exists() ? (snap.val() || {}) : null;
         const storedName = clampDisplayName(existing?.displayName);
@@ -937,6 +938,15 @@ export async function ensureUserProfile(user, opts = {}) {
     return stamped;
 }
 
+async function finishAccountSignIn(user, opts = {}) {
+    await ensureUserProfile(user, opts);
+    if (!user?.uid || window.firebaseAuth?.currentUser?.uid !== user.uid) {
+        const err = new Error('Sign-in cancelled.');
+        err.code = 'auth/popup-closed-by-user';
+        throw err;
+    }
+}
+
 export async function updateAccountDisplayName(raw, opts = {}) {
     const user = window.firebaseAuth?.currentUser;
     if (!user || user.isAnonymous) throw new Error('Sign in to set a display name.');
@@ -1043,6 +1053,7 @@ export async function initAccount() {
                 return m.hydrateRemoteMarks({ persist: true });
             }).catch(() => {});
             const stamped = await ensureUserProfile(user);
+            if (!window.firebaseAuth?.currentUser || window.firebaseAuth.currentUser.uid !== user.uid) return;
             if (stamped) lastOpsWriteAt = Date.now();
             else pushSignedInOps({ force: true }).catch(() => {});
             bindSignedInOpsListeners();
@@ -1221,7 +1232,7 @@ export async function signInWithGoogle(options = {}) {
     if (!ok) throw new Error('Cloud sign-in unavailable offline.');
     const cred = await attempt;
     await noteProviderCredential(cred);
-    await ensureUserProfile(cred.user);
+    await finishAccountSignIn(cred.user);
     return cred.user;
 }
 
@@ -1245,7 +1256,7 @@ export async function signInWithApple() {
     if (!ok) throw new Error('Cloud sign-in unavailable offline.');
     const cred = await attempt;
     await noteProviderCredential(cred);
-    await ensureUserProfile(cred.user);
+    await finishAccountSignIn(cred.user);
     return cred.user;
 }
 
@@ -1266,7 +1277,7 @@ export async function signInWithFacebook() {
     if (!ok) throw new Error('Cloud sign-in unavailable offline.');
     const cred = await attempt;
     await noteProviderCredential(cred);
-    await ensureUserProfile(cred.user);
+    await finishAccountSignIn(cred.user);
     return cred.user;
 }
 
@@ -1308,6 +1319,46 @@ async function accountIdToken(user) {
 }
 
 let restoreFlight = null;
+const RESTORE_ASK_MS = 6 * 30 * 24 * 60 * 60 * 1000;
+
+function restoreAskCopy(row) {
+    const deletedAt = Number(row?.deletedAt) || 0;
+    const recent = !row?.deidentifiedAt && (!deletedAt || (Date.now() - deletedAt) <= RESTORE_ASK_MS);
+    if (recent) return 'You have been on Next Train within the last 6 months. Do you want to reactivate the old account?';
+    return 'Do you want to reactivate the old account?';
+}
+
+function askRestoreAccount(row) {
+    return new Promise((resolve) => {
+        const modal = document.getElementById('account-restore-modal');
+        const yes = document.getElementById('account-restore-confirm-btn');
+        const no = document.getElementById('account-restore-cancel-btn');
+        const copy = document.getElementById('account-restore-copy');
+        if (!modal || !yes || !no) {
+            resolve('cancel');
+            return;
+        }
+        if (copy) copy.textContent = restoreAskCopy(row);
+        const finish = (choice) => {
+            yes.removeEventListener('click', onYes);
+            no.removeEventListener('click', onNo);
+            modal.removeEventListener('click', onScrim);
+            if (typeof window.closeSmoothModal === 'function') window.closeSmoothModal('account-restore-modal');
+            else modal.classList.add('hidden');
+            resolve(choice);
+        };
+        const onYes = () => finish('reactivate');
+        const onNo = () => finish('cancel');
+        const onScrim = (event) => {
+            if (event.target === modal) finish('cancel');
+        };
+        yes.addEventListener('click', onYes);
+        no.addEventListener('click', onNo);
+        modal.addEventListener('click', onScrim);
+        if (typeof window.openSmoothModal === 'function') window.openSmoothModal('account-restore-modal');
+        else modal.classList.remove('hidden');
+    });
+}
 
 /** A deleted account signs in again on the same Firebase uid. The history row stays. */
 async function restoreDeletedAccount(user) {
@@ -1329,6 +1380,11 @@ async function restoreDeletedAccountNow(user) {
         row = snap.exists() ? (snap.val() || null) : null;
     } catch { return null; }
     if (!row || row.status !== 'done' || row.returnedAt) return row;
+    const choice = await askRestoreAccount(row);
+    if (choice !== 'reactivate') {
+        await signOutAccount();
+        return { restoreCancelled: true };
+    }
     const token = await accountIdToken(user);
     if (!token) return row;
     try {
@@ -1392,7 +1448,7 @@ export async function signInWithEmail(email, password) {
     const cred = await window.firebaseSignIn(window.firebaseAuth, email.trim(), password);
     if (cred.user?.isAnonymous) throw new Error('Unexpected anonymous session.');
     rememberSignInProvider('');
-    await ensureUserProfile(cred.user);
+    await finishAccountSignIn(cred.user);
     return cred.user;
 }
 
@@ -1418,10 +1474,10 @@ export async function signUpWithEmail(email, password, displayName) {
         try {
             await window.firebaseUpdateProfile(cred.user, { displayName: check.name });
         } catch (e) { /* non-fatal */ }
-        await ensureUserProfile(cred.user, { customDisplayName: check.name });
+        await finishAccountSignIn(cred.user, { customDisplayName: check.name });
         return cred.user;
     }
-    await ensureUserProfile(cred.user);
+    await finishAccountSignIn(cred.user);
     return cred.user;
 }
 

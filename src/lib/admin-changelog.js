@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.26.12': [
+        'A deleted account that signs in again now asks before it comes back. The sheet says the person has been on Next Train within the last 6 months and asks whether to reactivate the old account. Reactivate restores it. Cancel sign-in signs that session out and leaves the account closed. Account deletion and restore letters still send from accounts@, and replies still go to admin@. Those letters are no longer copied to admin@. The phone still reads that person\'s own deletion row once at sign-in. No timer, and no extra commuter read. Deploy nexttrain-community, and Deploy production for the sheet. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.26.11': [
         'A deleted account that signs in again sends one restore letter. Sign-in was calling restore twice, and both calls sent the letter before either write landed. The worker now claims the return before it sends. The phone also waits for the first restore call to finish. One extra conditional write on that return, and no commuter read. Deploy nexttrain-community. No commuter What\'s New. forceShow stays false.',
     ],

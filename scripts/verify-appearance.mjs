@@ -538,6 +538,9 @@ assert(!/#messages-thread-modal \{\s*align-items: flex-end;/.test(hubModals), 'F
 assert(hubModals.includes('id="cache-clear-modal"'), 'Check for Updates has a confirm modal');
 assert(hubModals.includes('id="phone-reset-modal"') && hubModals.indexOf('phone-reset-modal') < hubModals.indexOf('M19 7l-.867 12.142A2'), 'Reset this App uses the same icon sheet as Check for Updates');
 assert(hubModals.includes('id="account-signout-modal"'), 'Sign out opens a confirm sheet');
+assert(hubModals.includes('id="account-restore-modal"'), 'A deleted account asks before it comes back');
+assert(hubModals.includes('You have been on Next Train within the last 6 months. Do you want to reactivate the old account?'), 'Restore ask names the 6 month return');
+assert(hubModals.includes('>Cancel sign-in</button>') && hubModals.includes('>Reactivate</button>'), 'Restore ask offers Reactivate or Cancel sign-in');
 assert(!hubModals.includes('id="account-signout-confirm"'), 'Sign out no longer expands inside Account');
 assert(/\.planner-trip-fare \{[\s\S]*?background-color: transparent/.test(css), 'Trip fare is a quiet hairline button');
 assert(css.includes('html[data-colour-pack="earthy"] .planner-trip-fare'), 'Earthy Trip fare keeps a visible edge');
@@ -897,7 +900,7 @@ noCapsFiles.forEach((rel) => {
     assert(!/uppercase tracking-(widest|wider)/.test(src), `${rel} has no all-caps commuter labels`);
 });
 const hubConfirm = readFileSync(new URL('../src/components/HubModals.astro', import.meta.url), 'utf8');
-['redirect-modal', 'region-confirm-modal', 'cache-clear-modal', 'account-signout-modal', 'phone-reset-modal', 'phone-reset-network-modal', 'exit-modal'].forEach((id) => {
+['redirect-modal', 'region-confirm-modal', 'cache-clear-modal', 'account-restore-modal', 'account-signout-modal', 'phone-reset-modal', 'phone-reset-network-modal', 'exit-modal'].forEach((id) => {
     const block = hubConfirm.slice(hubConfirm.indexOf(`id="${id}"`), hubConfirm.indexOf(`id="${id}"`) + 2200);
     assert(block.includes('nt-confirm-card') && block.includes('nt-confirm-icon') && block.includes('nt-btn-neutral'), `${id} follows the one confirm recipe`);
 });

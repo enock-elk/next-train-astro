@@ -1307,9 +1307,22 @@ async function accountIdToken(user) {
     return '';
 }
 
+let restoreFlight = null;
+
 /** A deleted account signs in again on the same Firebase uid. The history row stays. */
 async function restoreDeletedAccount(user) {
     if (!user?.uid || user.isAnonymous) return null;
+    if (restoreFlight?.uid === user.uid) return restoreFlight.promise;
+    const promise = restoreDeletedAccountNow(user);
+    restoreFlight = { uid: user.uid, promise };
+    try {
+        return await promise;
+    } finally {
+        if (restoreFlight?.promise === promise) restoreFlight = null;
+    }
+}
+
+async function restoreDeletedAccountNow(user) {
     let row = null;
     try {
         const snap = await window.firebaseDbGet(window.firebaseDbRef(window.firebaseDb, `account_deletions/${user.uid}`));

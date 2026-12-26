@@ -2402,16 +2402,29 @@ async function handleAccountRestore(request, env) {
     if (!isSafeRtdbKey(uid)) return json(env, request, 400, { ok: false, error: 'Invalid account' });
     if (!hasFirebaseAdminEnv(env)) return json(env, request, 500, { ok: false, error: 'Firebase Admin env incomplete' });
     try {
-        const prior = await rtdbGet(env, `account_deletions/${uid}`);
+        const rtdb = createRtdbClient(env);
+        const current = await rtdb.get(`account_deletions/${uid}`, true);
+        const prior = current.value;
         if (!prior || prior.status !== 'done') return json(env, request, 200, { ok: true, restored: false });
-        const firstReturn = !prior.returnedAt;
         const created = earliestAccountMs(prior.accountCreatedAt, prior.createdAt) || Date.now();
         const now = Date.now();
         const profile = await rtdbGet(env, `users/${uid}`).catch(() => null);
         const priorReturns = Math.max(0, Math.floor(Number(prior.returnCount) || 0));
+        // Sign-in can call restore twice before either write lands. Only the
+        // request that claims returnedAt sends the restore letter.
+        let firstReturn = !prior.returnedAt;
+        if (firstReturn) {
+            if (!current.etag) throw new Error('Could not restore that account.');
+            const claimed = await rtdb.put(`account_deletions/${uid}`, {
+                ...prior,
+                returnedAt: now,
+                returnCount: priorReturns + 1,
+            }, current.etag);
+            if (!claimed.matched) firstReturn = false;
+        }
         const updates = {
             [`account_deletions/${uid}/returnedAt`]: now,
-            [`account_deletions/${uid}/returnCount`]: prior.returnedAt ? Math.max(1, priorReturns) : priorReturns + 1,
+            [`account_deletions/${uid}/returnCount`]: firstReturn ? priorReturns + 1 : Math.max(1, priorReturns),
             [`account_directory/${uid}/createdAt`]: created,
             [`account_directory/${uid}/accountCreatedAt`]: created,
             [`account_directory/${uid}/joinedAt`]: earliestAccountMs(prior.joinedAt, created) || created,

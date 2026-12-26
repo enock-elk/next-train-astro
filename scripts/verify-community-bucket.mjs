@@ -157,7 +157,8 @@ assert.doesNotMatch(worker, /After 36 months|After 6 months|for 36 months|for 6 
 assert.match(worker, /The personal fields on it are later removed/);
 assert.match(worker, /Your Next Train account was restored/);
 assert.match(worker, /You signed in again, and Next Train restored the same account/);
-assert.match(worker, /const firstReturn = !prior\.returnedAt/);
+assert.match(worker, /let firstReturn = !prior\.returnedAt/);
+assert.match(worker, /if \(!claimed\.matched\) firstReturn = false/);
 assert.match(worker, /sendAccountRestoredEmail/);
 assert.match(worker, /account-deleted/);
 assert.match(worker, /account-restored/);

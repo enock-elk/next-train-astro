@@ -31870,7 +31870,7 @@ const Admin = {
                 securityRow('Dev panel', `${payload?.dev?.status === 'watch' ? 'Watch' : 'Quiet'} · ${Number(payload?.dev?.attempts || 0)} checks`),
                 securityRow('Printed sheets', `${payload?.sheets?.status === 'watch' ? 'Watch' : 'Quiet'} · ${Number(payload?.sheets?.total || 0)} views`),
                 securityRow('Purge guesses', securityEsc(String(Number(payload?.probes?.purge?.total || 0)))),
-                securityRow('Live times', `${Number(payload?.schedules?.total || 0)} reads · ${Number(payload?.schedules?.blocked || 0)} blocked`),
+                securityRow('Live times', `${Number(payload?.schedules?.blocked || 0)} blocked`),
             ].join('');
             const listed = opts.onlyUnviewed
                 ? actors.map((actor, index) => ({ actor, index })).filter((row) => !findingViewed(row.actor))
@@ -33113,7 +33113,7 @@ const Admin = {
                 ${row('Dev panel', `${status(payload?.dev?.status)} · ${Number(payload?.dev?.attempts || 0)} checks`)}
                 ${row('Printed sheets', `${status(payload?.sheets?.status)} · ${Number(payload?.sheets?.total || 0)} views`)}
                 ${row('Locks', `${status(payload?.probes?.status)} · ${Number(payload?.probes?.purge?.total || 0)} purge guesses`)}
-                ${row('Live times', `${status(payload?.schedules?.status)} · ${Number(payload?.schedules?.total || 0)} reads`)}
+                ${row('Live times', `${status(payload?.schedules?.status)} · ${Number(payload?.schedules?.blocked || 0)} blocked`)}
                 ${row('Networks on watch', String(actors))}
                 <button type="button" id="abuse-open-full" class="mt-3 w-full rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold py-2.5">Open Security</button>
                 <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-2">Last 3 days. Each network lists every watch, the address, and the time.</p>

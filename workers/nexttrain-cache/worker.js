@@ -10,7 +10,38 @@
  * preview (admin diagnostics / Deep Network Scan) can reach the edge cache.
  */
 
-import { isRegionSchedule, recordBlocked, recordProbe, recordScheduleRead } from '../abuse-log.js';
+import {
+  SCHEDULE_HOUR_WATCH,
+  clientIp,
+  hashNet,
+  hourStamp,
+  isRegionSchedule,
+  recordBlocked,
+  recordProbe,
+  recordScheduleWatch,
+} from '../abuse-log.js';
+
+const SCHEDULE_COUNT_ORIGIN = 'https://nexttrain-abuse-count.local';
+
+/** Count timetable reads in the local cache. Write KV only after one network crosses the watch line. */
+async function noteScheduleRead(env, request, pathname) {
+  const net = await hashNet(clientIp(request), env?.ABUSE_IP_SALT);
+  const hour = hourStamp();
+  const cache = caches.default;
+  const loggedKey = new Request(`${SCHEDULE_COUNT_ORIGIN}/schedule-logged/${hour}/${net}`);
+  if (await cache.match(loggedKey)) return;
+  const countKey = new Request(`${SCHEDULE_COUNT_ORIGIN}/schedule/${hour}/${net}`);
+  const hit = await cache.match(countKey);
+  const count = (hit ? Number(await hit.text()) || 0 : 0) + 1;
+  await cache.put(countKey, new Response(String(count), {
+    headers: { 'Cache-Control': 'max-age=10800' },
+  }));
+  if (count <= SCHEDULE_HOUR_WATCH) return;
+  await cache.put(loggedKey, new Response('1', {
+    headers: { 'Cache-Control': 'max-age=10800' },
+  }));
+  await recordScheduleWatch(env, request, pathname, count);
+}
 
 function noteBlocked(env, ctx, request) {
   try { ctx.waitUntil(recordBlocked(env, request).catch(() => {})); } catch { /* still refuse */ }
@@ -225,7 +256,7 @@ export default {
     }
 
     if (request.method === 'GET' && isRegionSchedule(url.pathname)) {
-      try { ctx.waitUntil(recordScheduleRead(env, request, url.pathname).catch(() => {})); } catch { /* the file still returns */ }
+      try { ctx.waitUntil(noteScheduleRead(env, request, url.pathname).catch(() => {})); } catch { /* the file still returns */ }
     }
 
     return response;

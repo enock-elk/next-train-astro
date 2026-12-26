@@ -9,6 +9,7 @@ import {
     acceptDevReport,
     acceptProbe,
     acceptSchedule,
+    acceptScheduleWatch,
     acceptSheet,
     emptyBucket,
     hashNet,
@@ -70,7 +71,9 @@ ok(edgeCfg.includes('nexttrain.co.za/tracks/rail-tracks-*'), 'rail files are rou
 ok(!edgeCfg.includes('nexttrain.co.za/_astro/'), 'hashed assets stay off the worker');
 
 const cache = read('workers/nexttrain-cache/worker.js');
-ok(cache.includes('recordBlocked') && cache.includes('recordScheduleRead'), 'the cache edge counts refusals and schedule reads');
+ok(cache.includes('recordBlocked') && cache.includes('noteScheduleRead'), 'the cache edge counts refusals and watches heavy timetable reads');
+ok(!cache.includes('recordScheduleRead'), 'an ordinary timetable read does not write KV');
+ok(cache.includes('SCHEDULE_HOUR_WATCH') && cache.includes('recordScheduleWatch'), 'KV is written only after one network crosses the timetable watch line');
 ok(cache.includes('isRegionSchedule'), 'only region schedule files are counted');
 
 const telemetry = read('workers/nexttrain-telemetry/worker.js');
@@ -170,6 +173,12 @@ ok(summarizeAbuse([schedules]).schedules.status === 'quiet', '12 schedule reads 
 acceptSchedule(schedules, { net: 'gggg7777', country: 'ZA', path: '/schedules/gauteng.json', now });
 ok(summarizeAbuse([schedules]).schedules.watch[0].count === 13, '13 schedule reads in one hour is Watch');
 ok(summarizeAbuse([schedules]).schedules.watch[0].files?.[0]?.path === '/schedules/gauteng.json', 'a timetable watch names the region file');
+const watched = emptyBucket();
+acceptScheduleWatch(watched, { net: 'gggg7777', country: 'ZA', path: '/schedules/gauteng.json', now, count: 12 });
+ok(summarizeAbuse([watched]).schedules.status === 'quiet', 'a stored count of 12 stays quiet');
+acceptScheduleWatch(watched, { net: 'gggg7777', country: 'ZA', path: '/schedules/gauteng.json', now, count: 13 });
+ok(summarizeAbuse([watched]).schedules.watch[0].count === 13, 'a stored count of 13 is Watch');
+ok(admin.includes('blocked`)}'), 'Security shows firewall refusals beside Live times');
 
 const blocked = emptyBucket();
 for (let i = 0; i < 30; i += 1) acceptBlocked(blocked, { net: 'hhhh8888', country: '' });

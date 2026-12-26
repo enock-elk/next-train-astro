@@ -408,6 +408,8 @@ assert(admin.includes('data-ls-region'), 'live sharing has region tabs');
 assert(admin.includes('groupRideShareLogs'), 'live sharing groups start/stop into sessions');
 assert(admin.includes('data-ls-session'), 'share sessions are expandable');
 assert(admin.includes('openAdminChangelogLookup'), 'admin can look up operator build notes');
+assert(admin.includes('admin-changelog-earlier'), 'admin version modal can open earlier build notes');
+assert(admin.includes('renderAdminChangelogEarlier'), 'earlier build notes stay scrollable from the tapped version');
 assert(admin.includes('admin-changelog-header-btn'), 'System Health has a build notes accordion');
 assert(admin.includes('data-admin-changelog'), 'feedback version opens build notes');
 assert(

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.26.5': [
+        'The day note title names the holiday schedule, such as Day of Goodwill Schedule. A line with no trains says Pretoria <-> Pienaarspoort has no service today. Status labels say No Service. The bottom-nav chip snaps to the tapped tab. An admin version modal can open earlier build notes and scroll down through them. No database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.26.4': [
         'The board effective date follows the sheet in use. A public holiday does not keep the weekday date after the holiday approval arrives. A holiday sheet with stations and no trains keeps that station list, and the date comes from the holiday sheet in the other direction when this direction has no date. A trip plan shows one day override: the named holiday wins over the scaled-down sheet. The scaled-down notice does not link to the festive page. The photo viewer skips a missing slide. One holiday-approval read at schedule load, the same small read the holiday notice already makes. No commuter What\'s New. forceShow stays false.',
     ],

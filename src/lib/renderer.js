@@ -155,7 +155,7 @@ function emptyBoardHeadline(kind, dayName, holidayName) {
     const dayBit = firstTrainDayBit(dayName);
     if (kind === 'holiday' && holidayName) return `No ${holidayName} service · first ${dayBit}:`;
     if (kind === 'weekend') return `No weekend service · first ${dayBit}:`;
-    if (kind === 'noservice') return `No service today · first ${dayBit}:`;
+    if (kind === 'noservice') return `No Service today · first ${dayBit}:`;
     return `No more trains today · first ${dayBit}:`;
 }
 
@@ -1804,11 +1804,11 @@ export async function takeGridSnapshot(direction = 'A', dayType = 'weekday') {
 
     const htmlA = schedA 
         ? Renderer._buildGridHTML(schedA, firebaseKeyA || keyA, activeRouteId, dummyDayIdx, false, true, selectedDay) 
-        : `<div class="p-8 text-center italic border rounded" style="color:${mutedColor}; border-color:${borderColor}">No service scheduled for this direction.</div>`;
+        : `<div class="p-8 text-center italic border rounded" style="color:${mutedColor}; border-color:${borderColor}">No Service scheduled for this direction.</div>`;
         
     const htmlB = schedB 
         ? Renderer._buildGridHTML(schedB, firebaseKeyB || keyB, activeRouteId, dummyDayIdx, false, true, selectedDay) 
-        : `<div class="p-8 text-center italic border rounded" style="color:${mutedColor}; border-color:${borderColor}">No service scheduled for this direction.</div>`;
+        : `<div class="p-8 text-center italic border rounded" style="color:${mutedColor}; border-color:${borderColor}">No Service scheduled for this direction.</div>`;
     const primaryDirection = routePrimaryGridDirection(route);
     const primarySection = primaryDirection === 'B'
         ? { from: destAName, to: destBName, html: htmlB }

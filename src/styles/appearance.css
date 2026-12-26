@@ -509,7 +509,8 @@ html[data-colour-pack="classic"]:not(.dark) #bottom-nav.bottom-nav-bar {
   margin: 0 auto;
   position: relative;
 }
-/* One chip glides to the tapped tab. Until script places it, the
+/* One chip marks the selected tab. It snaps into place, the same way
+   WhatsApp moves its tab highlight. Until script places it, the
    selected glyph still paints its own chip so the bar never flashes empty. */
 #bottom-nav-pill {
   position: absolute;
@@ -527,17 +528,9 @@ html[data-colour-pack="classic"]:not(.dark) #bottom-nav.bottom-nav-bar {
 #bottom-nav-grid.is-pill-ready #bottom-nav-pill {
   opacity: 1;
 }
-@media (prefers-reduced-motion: no-preference) {
-  #bottom-nav-grid.is-pill-ready #bottom-nav-pill {
-    transition:
-      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-      width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-      height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.16s ease;
-  }
-  #bottom-nav-grid.is-pill-still #bottom-nav-pill {
-    transition: none;
-  }
+#bottom-nav-grid.is-pill-ready #bottom-nav-pill,
+#bottom-nav-grid.is-pill-still #bottom-nav-pill {
+  transition: none;
 }
 html[data-admin-authed="1"] #bottom-nav-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));

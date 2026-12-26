@@ -710,7 +710,7 @@ export function openTrainExclusionSheet(routeId, trainNumber, dayIdx) {
     const iconEl = typeof document !== 'undefined' ? document.getElementById('disruption-icon-svg') : null;
     const trainLabel = String(trainNumber || '').trim() || 'This train';
     if (titleEl) titleEl.textContent = `Train ${trainLabel}`;
-    if (bodyEl) bodyEl.textContent = (rule && rule.reason) ? String(rule.reason) : 'No service on this day';
+    if (bodyEl) bodyEl.textContent = (rule && rule.reason) ? String(rule.reason) : 'No Service on this day';
     if (badgeEl) {
         badgeEl.className = 'w-full text-center text-[10px] font-black uppercase tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 py-2.5 rounded-lg border border-red-200 dark:border-red-800/50';
         badgeEl.textContent = 'NO SERVICE';
@@ -729,7 +729,7 @@ export function openTrainExclusionSheet(routeId, trainNumber, dayIdx) {
     if (replyBtn) {
         replyBtn.onclick = async (e) => {
             e.preventDefault();
-            const reason = (rule && rule.reason) ? String(rule.reason) : 'No service on this day';
+            const reason = (rule && rule.reason) ? String(rule.reason) : 'No Service on this day';
             const snippet = `Train ${trainLabel}: ${reason}`;
             const replyOptions = {
                 label: 'Replying to Advisory:',

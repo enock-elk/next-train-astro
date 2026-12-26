@@ -141,19 +141,21 @@ let headerDayNote = {
 };
 
 function lineServiceName(routeId) {
-    const raw = String(ROUTES[routeId]?.name || '');
-    return raw.replace(/\s*<->\s*/g, ' to ').replace(/\s*↔\s*/g, ' to ').trim();
+    return String(ROUTES[routeId]?.name || '').replace(/\s*↔\s*/g, ' <-> ').trim();
 }
 
-function noServiceBody(routeId, holidayName) {
+function noServiceBody(routeId) {
     const name = lineServiceName(routeId);
-    const line = name ? `${name} has no service today.` : 'This line has no service today.';
-    const holiday = String(holidayName || '').trim();
-    return holiday ? `${holiday}. ${line}` : line;
+    return name ? `${name} has no service today.` : 'This line has no service today.';
 }
 
-function saturdayClosedBody(routeId, _publicHoliday, holidayName) {
-    return noServiceBody(routeId, holidayName);
+function saturdayClosedBody(routeId) {
+    return noServiceBody(routeId);
+}
+
+function scheduleDayKicker(holidayName) {
+    const holiday = String(holidayName || '').trim();
+    return holiday ? `${holiday} Schedule` : "Today's schedule";
 }
 
 /** Copy for the day-line button. An applied admin force uses that message. */
@@ -167,25 +169,28 @@ export function describeHeaderDayNote({
     override = null,
     sheetNote = null,
 } = {}) {
+    const holiday = String(holidayName || '').trim();
+    const kicker = scheduleDayKicker(holiday);
     if (sheetNote?.title || sheetNote?.body) {
         return {
+            kicker,
             title: String(sheetNote.title || '').trim() || 'Schedule',
             body: String(sheetNote.body || '').trim() || 'This line is using a different timetable today.',
         };
     }
     if (override?.title || override?.body) {
         return {
+            kicker,
             title: String(override.title || '').trim() || 'Schedule update',
             body: String(override.body || '').trim() || 'Our team has set this line to the weekday timetable.',
         };
     }
-    const holiday = String(holidayName || '').trim();
     if (dayType === 'sunday') {
-        return { title: 'No service', body: noServiceBody(routeId, holiday) };
+        return { kicker, title: 'No Service', body: noServiceBody(routeId) };
     }
     const publicHoliday = holidayType === 'public_holiday' || holidayType === 'saturday' || dayType === 'public_holiday';
     if (satClosed) {
-        return { title: 'No service', body: saturdayClosedBody(routeId, publicHoliday, holiday) };
+        return { kicker, title: 'No Service', body: saturdayClosedBody(routeId) };
     }
     if (publicHoliday) {
         const sheet = resolveScheduleSheetFamily(dayType === 'public_holiday' ? 'public_holiday' : 'saturday', region);
@@ -193,23 +198,24 @@ export function describeHeaderDayNote({
             ? 'The Western Cape uses its Public Holiday Schedule today.'
             : 'This public holiday uses the Saturday Schedule.';
         return {
+            kicker,
             title: sheet === 'public_holiday' ? 'Public Holiday Schedule' : 'Saturday Schedule',
             body: holiday ? `${holiday}. ${using}` : using,
         };
     }
     if (dayType === 'saturday') {
         const running = 'Saturday trains are running on this line today.';
-        return { title: holiday || 'Saturday Schedule', body: holiday ? `${holiday}. ${running}` : running };
+        return { kicker, title: holiday || 'Saturday Schedule', body: holiday ? `${holiday}. ${running}` : running };
     }
     const running = 'Weekday trains are running on this line today.';
-    return { title: holiday || 'Weekday Schedule', body: holiday ? `${holiday}. ${running}` : running };
+    return { kicker, title: holiday || 'Weekday Schedule', body: holiday ? `${holiday}. ${running}` : running };
 }
 
 function openHeaderDayNote() {
     const kicker = document.getElementById('schedule-day-kicker');
     const titleEl = document.getElementById('schedule-day-title');
     const bodyEl = document.getElementById('schedule-day-body');
-    if (kicker) kicker.textContent = "Today's schedule";
+    if (kicker) kicker.textContent = headerDayNote.kicker || "Today's schedule";
     if (titleEl) titleEl.textContent = headerDayNote.title || 'Schedule';
     if (bodyEl) bodyEl.textContent = headerDayNote.body || '';
     const ok = document.getElementById('schedule-day-ok');
@@ -254,12 +260,12 @@ export function paintHeaderDayLabel(opts = {}) {
     if (sheetMode === 'special' || sheetMode === 'sunday') noService = false;
     const overrideNote = appliedScheduleOverrideNote(region);
     const overrideDayName = String(overrideNote?.title || '').trim();
-    let displayType = dayType === 'sunday' ? 'No service'
+    let displayType = dayType === 'sunday' ? 'No Service'
         : (dayType === 'public_holiday' ? 'Public Holiday Schedule'
         : (dayType === 'saturday' ? 'Saturday Schedule' : 'Weekday Schedule'));
     if (dateKey && HOLIDAY_NAMES[dateKey]) {
         displayType = dayType === 'sunday'
-            ? `${HOLIDAY_NAMES[dateKey]} · No service`
+            ? `${HOLIDAY_NAMES[dateKey]} · No Service`
             : (dayType === 'public_holiday'
                 ? `${HOLIDAY_NAMES[dateKey]} · Public Holiday Schedule`
                 : (dayType === 'saturday'
@@ -272,8 +278,8 @@ export function paintHeaderDayLabel(opts = {}) {
     }
     if (satClosed && dayType !== 'sunday') {
         displayType = (dateKey && HOLIDAY_NAMES[dateKey])
-            ? `${HOLIDAY_NAMES[dateKey]} · No service`
-            : (overrideDayName ? `${overrideDayName} · No service` : 'No service');
+            ? `${HOLIDAY_NAMES[dateKey]} · No Service`
+            : (overrideDayName ? `${overrideDayName} · No Service` : 'No Service');
     }
     if (sheetMode === 'special' || sheetMode === 'sunday') {
         displayType = String(sheetNote?.title || '').trim()

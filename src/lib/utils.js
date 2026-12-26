@@ -181,7 +181,7 @@ export function routeSheetKeyForDay(route, dayType, ab = 'a', asOf = null) {
 }
 
 export function scheduleDayTypeLabel(dayType) {
-    if (dayType === 'sunday') return 'No service';
+    if (dayType === 'sunday') return 'No Service';
     if (dayType === 'public_holiday') return 'Public Holiday Schedule';
     if (dayType === 'saturday') return 'Saturday Schedule';
     if (dayType === 'weekday') return 'Weekday Schedule';

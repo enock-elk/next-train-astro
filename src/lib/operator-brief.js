@@ -345,7 +345,7 @@ export function upcomingOpsNotes(now = Date.now()) {
                     ? 'That day has no service.'
                     : 'Gauteng, KwaZulu-Natal, and Eastern Cape follow the Saturday sheet. Western Cape may use the public-holiday sheet or the Saturday sheet. Hercules to Koedoespoort and East London to Berlin stay closed.',
                 details: noService
-                    ? ['No service in Gauteng, Western Cape, KwaZulu-Natal, or Eastern Cape.']
+                    ? ['No Service in Gauteng, Western Cape, KwaZulu-Natal, or Eastern Cape.']
                     : [
                         'Gauteng, KwaZulu-Natal, and Eastern Cape follow the Saturday sheet.',
                         'Western Cape may use the public-holiday sheet or the Saturday sheet.',
@@ -680,7 +680,7 @@ function tripCard(summary) {
     if (summary.saturday) facts.push({ label: 'Saturday', value: `${summary.saturday} plans in the last 48 hours` });
     if (summary.noSaturdayLine) {
         facts.push({
-            label: 'No service',
+            label: 'No Service',
             value: `${summary.noSaturdayLine} Saturday or holiday plans use a line that has no trains that day.`,
         });
     }

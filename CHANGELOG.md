@@ -1,5 +1,9 @@
 # Changelog
 
+## V11_12.26.8
+
+- no release notes. A restored account gets one email after the person signs in again.
+
 ## V11_12.26.7
 
 - The privacy page and the delete-account page no longer say how long a closed account record is kept.

@@ -165,6 +165,8 @@ assert.match(worker, /ACCOUNT_EMAIL/);
 assert.match(worker, /icon-192\.png/);
 assert.match(worker, /Your account was deleted/);
 assert.match(worker, /Your account was restored/);
+assert.match(worker, /const copyTo = 'admin@nexttrain.co.za'/);
+assert.match(worker, /\.\.\.\(bcc \? \{ bcc \} : \{\}\)/);
 assert.equal(publicJoinedMs({
     profile: {},
     user: { accountCreatedAt: 1700000000000, createdAt: 1710000000000 },

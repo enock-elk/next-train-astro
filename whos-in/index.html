@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4efe7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="See who is working today, and the December leave balances.">
+  <link rel="canonical" href="https://ac-festive-leave.apps.grok.bot/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AC Festive Leave 2026">
+  <meta property="og:locale" content="en_ZA">
+  <meta property="og:title" content="AC Festive Leave 2026">
+  <meta property="og:description" content="See who is working today, and the December leave balances.">
+  <meta property="og:url" content="https://ac-festive-leave.apps.grok.bot/">
+  <meta property="og:image" content="https://ac-festive-leave.apps.grok.bot/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="AC Festive Leave 2026">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AC Festive Leave 2026">
+  <meta name="twitter:description" content="See who is working today, and the December leave balances.">
+  <meta name="twitter:image" content="https://ac-festive-leave.apps.grok.bot/og.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AC Leave">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>AC Festive Leave 2026</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main>
+    <h1 class="brand">AC Festive Leave 2026</h1>
+    <header>
+      <div class="mast">
+        <p class="weekday" id="weekday"></p>
+        <div class="mast-line">
+          <p class="num" id="num"></p>
+          <div class="when-stack">
+            <p class="when"><span id="month"></span> <span class="year" id="year"></span></p>
+            <p class="flag" id="flag" hidden></p>
+          </div>
+        </div>
+      </div>
+      <div class="tools">
+        <div class="controls">
+          <button type="button" class="icon-btn" id="prev" aria-label="Previous day">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>
+          </button>
+          <input id="date" type="date" aria-label="Choose a date">
+          <button type="button" class="icon-btn" id="next" aria-label="Next day">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>
+          </button>
+          <button type="button" class="today" id="today">Today</button>
+          <button type="button" class="icon-btn" id="refresh" aria-label="Refresh">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.1-5.2M19.5 4.5V9H15"/></svg>
+          </button>
+        </div>
+        <div class="meta">
+          <button type="button" class="text-btn" id="team-btn">Team</button>
+          <button type="button" class="text-btn" id="sheet-btn">Sheet</button>
+          <p class="sync" id="sync" role="status"></p>
+        </div>
+      </div>
+    </header>
+
+    <section class="install" id="install" hidden>
+      <div>
+        <p class="install-title">Install</p>
+        <p class="install-copy" id="install-copy">Add AC Festive Leave to this device.</p>
+      </div>
+      <div class="install-actions">
+        <button type="button" id="install-go">Install</button>
+        <button type="button" class="text-btn" id="install-later">Not now</button>
+      </div>
+    </section>
+
+    <section class="gate" id="gate" hidden>
+      <label for="sheet">Sheet link</label>
+      <input id="sheet" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/…">
+      <button type="button" id="open-sheet">Open</button>
+      <p class="gate-msg" id="gate-msg" role="status"></p>
+    </section>
+
+    <div class="rail" id="rail" role="listbox" aria-label="Days on the sheet"></div>
+
+    <section class="chooser" id="chooser" hidden>
+      <h2>Which team?</h2>
+      <div id="team-groups"></div>
+    </section>
+
+    <section class="board" id="board" hidden aria-live="polite">
+      <article class="col featured">
+        <div class="featured-head">
+          <h2 id="team-heading">Team</h2>
+          <button type="button" class="text-btn" id="change-team">Change team</button>
+        </div>
+        <div class="names" id="featured"></div>
+      </article>
+    </section>
+
+    <section class="also" id="also" hidden>
+      <h2>Also in</h2>
+      <div class="rest" id="rest"></div>
+    </section>
+
+    <section class="counts" id="counts" aria-label="Staff counts">
+      <article class="count">
+        <p class="count-num" id="count-working"></p>
+        <p class="count-label">Staff working</p>
+      </article>
+      <article class="count">
+        <p class="count-num" id="count-away"></p>
+        <p class="count-label">Staff away from home</p>
+      </article>
+      <article class="count">
+        <p class="count-num" id="count-home"></p>
+        <p class="count-label">Staff at home</p>
+      </article>
+    </section>
+
+    <section class="ledger" id="ledger" hidden>
+      <details class="ledger-fold">
+        <summary>
+          <h2>Leave balances</h2>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5"/></svg>
+        </summary>
+        <div class="ledger-panel">
+          <p class="ledger-note">Days requested, then the balance after those days. After Dec does not include days accumulated over December.</p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Current</th>
+                <th scope="col"><span class="wide-label">Requested</span><span class="narrow-label">Days</span></th>
+                <th scope="col">After Dec</th>
+              </tr>
+            </thead>
+            <tbody id="leave"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

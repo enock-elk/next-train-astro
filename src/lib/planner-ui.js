@@ -1237,11 +1237,11 @@ function plannerHolidayFallbackLabel(holiday) {
     const parts = iso.split('-').map(Number);
     const dow = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1).getDay();
     const operating = resolveOperatingDayType(dow, holiday.scheduleType, region);
-    if (operating === 'sunday') return dow === 0 ? 'Sunday' : 'No service';
+    if (operating === 'sunday') return dow === 0 ? 'Sunday' : 'No Service';
     if (operating === 'public_holiday') return 'Public Holiday Schedule';
     if (operating === 'saturday') return 'Saturday Schedule';
     if (operating === 'weekday') return 'Weekday Schedule';
-    return 'No service';
+    return 'No Service';
 }
 
 /** Holiday name when known, otherwise the schedule that is actually in place. */
@@ -1269,7 +1269,7 @@ function plannerSearchDayLabel() {
     }
     if (day === 'public_holiday') return 'Public Holiday';
     if (day === 'saturday') return 'Saturday';
-    if (day === 'sunday') return plannerActiveWeekday() === 0 ? 'Sunday' : 'No service';
+    if (day === 'sunday') return plannerActiveWeekday() === 0 ? 'Sunday' : 'No Service';
     return 'Weekdays';
 }
 
@@ -1616,7 +1616,7 @@ function plannerDayDisplayText(value, isoDate = selectedPlannerDate) {
     if (value === 'weekday') return 'Weekday (Mon-Fri)';
     if (value === 'saturday') return satLabel;
     if (value === 'public_holiday') return 'Public Holiday';
-    if (value === 'sunday') return plannerNoServiceHoliday() && plannerActiveWeekday() !== 0 ? 'No service' : 'Sunday';
+    if (value === 'sunday') return plannerNoServiceHoliday() && plannerActiveWeekday() !== 0 ? 'No Service' : 'Sunday';
     return 'Weekday (Mon-Fri)';
 }
 
@@ -6070,7 +6070,7 @@ export function getPlanningDayLabel() {
         return plannerHolidayFallbackLabel(holiday);
     }
     const day = selectedPlannerDay || getCurrentDayType();
-    if (day === 'sunday') return "No service";
+    if (day === 'sunday') return "No Service";
     if (day === 'public_holiday') return "Public Holiday Schedule";
     if (day === 'saturday') return "Saturday Schedule";
     return "Weekday Schedule";
@@ -6095,7 +6095,7 @@ export function updatePlannerHeader(dayLabel, showShare = true) {
         let selText = selDay === 'weekday' ? 'Weekday Schedule'
             : (selDay === 'public_holiday' ? 'Public Holiday Schedule'
             : (selDay === 'saturday' ? 'Saturday Schedule'
-            : (plannerActiveWeekday() === 0 ? 'Sunday' : 'No service')));
+            : (plannerActiveWeekday() === 0 ? 'Sunday' : 'No Service')));
         if (holiday) {
             selText = plannerHolidayDisplayLabel(holiday);
         } else if (dated) {
@@ -6414,7 +6414,7 @@ export function renderSundayRolloverResult(container, trips, selectedIndex = 0) 
     // Merge sunday-mapped holiday into this notice (no separate holiday banner).
     const holidayName = isHolidaySunday ? holiday.name : '';
     const rolloverTitle = holidayName
-        || (isHolidaySunday ? plannerHolidayFallbackLabel(holiday) : (plannedOnSunday ? 'No Sunday Service' : 'No service'));
+        || (isHolidaySunday ? plannerHolidayFallbackLabel(holiday) : (plannedOnSunday ? 'No Sunday Service' : 'No Service'));
 
     // No "tomorrow" line here. The next operating day is usually Monday when the planned day has no trains.
     let bodyHtml = isHolidaySunday

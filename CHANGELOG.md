@@ -1,5 +1,9 @@
 # Changelog
 
+## V11_12.26.5
+
+- no release notes. The day note title names the holiday schedule. A closed line keeps the route name with the two-way mark, and status labels say No Service. The bottom-nav chip snaps to the tapped tab. An admin version modal can open earlier build notes.
+
 ## V11_12.26.4
 
 - The board and the full timetable use the same public-holiday date. A holiday sheet with no trains keeps its own stations. A trip plan shows one day override, and a named holiday wins over the scaled-down sheet.

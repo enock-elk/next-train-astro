@@ -70,16 +70,16 @@ for (const [id, route] of Object.entries(ROUTES)) {
         var satClosed = !!(routeId && SATURDAY_PLACEHOLDER_ROUTES && SATURDAY_PLACEHOLDER_ROUTES.indexOf(routeId) !== -1)
           && dayType !== 'sunday' && dayType !== 'weekday';
         var quiet = dayType === 'sunday' || satClosed;
-        var type = dayType === 'sunday' ? 'No service'
+        var type = dayType === 'sunday' ? 'No Service'
           : (dayType === 'public_holiday' ? 'Public Holiday Schedule'
           : (dayType === 'saturday' ? 'Saturday Schedule' : 'Weekday Schedule'));
         if (holidayName) {
-          type = dayType === 'sunday' ? (holidayName + ' · No service')
+          type = dayType === 'sunday' ? (holidayName + ' · No Service')
             : (dayType === 'public_holiday' ? (holidayName + ' · Public Holiday Schedule')
             : (dayType === 'saturday' ? (holidayName + ' · Saturday Schedule')
             : (holidayName + ' · Weekday Schedule')));
         }
-        if (satClosed) type = holidayName ? (holidayName + ' · No service') : 'No service';
+        if (satClosed) type = holidayName ? (holidayName + ' · No Service') : 'No Service';
         el.classList.toggle('nt-day-quiet', quiet);
         var typeClass = quiet
           ? 'font-bold text-red-600 dark:text-red-400'

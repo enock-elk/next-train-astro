@@ -136,7 +136,7 @@ assert(resolveOperatingDayType(6, 'sunday', 'GP') === 'sunday', 'a Saturday holi
 assert(resolveOperatingDayType(6, 'sunday', 'WC') === 'sunday', 'a Western Cape Saturday holiday marked Sunday stays no service');
 assert(resolveOperatingDayType(5, 'sunday', 'GP') === 'sunday', 'a weekday holiday marked Sunday stays no service');
 assert(resolveOperatingDayType(0, 'saturday', 'GP') === 'sunday', 'calendar Sunday stays Sunday');
-assert(scheduleDayTypeLabel('sunday') === 'No service', 'no-service label does not name Sunday');
+assert(scheduleDayTypeLabel('sunday') === 'No Service', 'no-service label does not name Sunday');
 assert(scheduleDayTypeLabel('saturday') === 'Saturday Schedule', 'Saturday label names the Saturday Schedule');
 assert(scheduleDayTypeLabel('public_holiday') === 'Public Holiday Schedule', 'public holiday label names the Public Holiday Schedule');
 assert(scheduleDayTypeLabel('weekday') === 'Weekday Schedule', 'weekday label names the Weekday Schedule');

@@ -94,7 +94,8 @@ assert(/#bottom-nav \.bottom-nav-item\.is-active \.nt-nav-glyph \{\s*background:
 assert(css.includes('#bottom-nav-pill'), 'bottom nav has a shared selection pill');
 assert(css.includes('#bottom-nav-grid.is-pill-ready #bottom-nav-pill'), 'the shared pill shows once it is placed');
 assert(css.includes('#bottom-nav-grid.is-pill-ready .bottom-nav-item.is-active .nt-nav-glyph'), 'the shared pill replaces the per-tab chip');
-assert(css.includes('transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)'), 'the shared pill glides to the tapped tab');
+assert(!css.includes('transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)'), 'the shared pill does not glide across the bar');
+assert(css.includes('#bottom-nav-grid.is-pill-still #bottom-nav-pill'), 'the shared pill snaps onto the tapped tab');
 assert(css.includes('.toggle-checkbox.is-traveling'), 'toggle thumbs stretch while they travel');
 assert(css.includes('scaleX(1.2) scaleY(0.82)'), 'toggle thumbs squash on press');
 assert(css.includes('#bottom-nav .bottom-nav-item.is-active .nt-nav-icon-line { display: none;'), 'active tab hides the outline icon');
@@ -179,7 +180,7 @@ assert(!/button#current-day \{[\s\S]{0,420}border:\s*1px solid/.test(css), 'the 
 assert(!/button#current-day \{[\s\S]{0,420}linear-gradient/.test(css), 'the day button has no outer oval shading');
 assert(css.includes('nt-day-quiet'), 'No service stays a quiet day pill on the day button');
 assert(css.includes('#changelog-modal'), 'What\'s New skips the bottom-nav clearance gap');
-assert(logic.includes("title: 'No service'") || logic.includes('No service'), 'Sunday note title is sentence case');
+assert(logic.includes("title: 'No Service'") || logic.includes('No Service'), 'Sunday note title says No Service');
 assert(logic.includes('nt-day-quiet'), 'header day label toggles the quiet class');
 assert(!header.includes('header-day-label'), 'Header day line is not a second bold title');
 assert(header.includes('fitHeaderDayLabel') || logic.includes('fitHeaderDayLabel'), 'day line fit helper is present');
@@ -614,7 +615,8 @@ assert(sidenavShare.includes('setPrefsOpen(false, false)'), 'Theme accordion sta
 
 const uiJs = readFileSync(new URL('../src/lib/ui.js', import.meta.url), 'utf8');
 assert(uiJs.includes('export function triggerNavTick'), 'bottom-nav tap has its own short tick');
-assert(uiJs.includes('export function glideBottomNavPill'), 'bottom-nav selection chip glides to the tapped tab');
+assert(uiJs.includes('export function glideBottomNavPill'), 'bottom-nav selection chip snaps to the tapped tab');
+assert(uiJs.includes('const still = true'), 'bottom-nav selection chip does not travel across the bar');
 assert(uiJs.includes('export function bindToggleSquash'), 'toggle thumbs squash on press and travel');
 assert(!uiJs.includes("pill.style.opacity = '0'"), 'the shared pill is not left invisible after the bar appears');
 assert(uiJs.includes('navigator.vibrate(10)'), 'the tab tick is a 10ms vibration');

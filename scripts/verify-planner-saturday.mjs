@@ -141,8 +141,11 @@ if (presence.includes('not a contact list')) fail('Who’s here must not say it 
 if (!presence.includes('It’s a live room count, so you can tell when the line is quiet or active.')) {
     fail('Who’s here keeps the live room count sentence');
 }
-if (!logic.includes("replace(/\\s*<->\\s*/g, ' to ')") || !logic.includes('lineServiceName(routeId)')) {
-    fail('no-service note still names the line');
+if (!logic.includes('lineServiceName(routeId)') || !logic.includes("replace(/\\s*↔\\s*/g, ' <-> ')")) {
+    fail('no-service note still names the line with the two-way mark');
+}
+if (!logic.includes('Schedule`') && !logic.includes("Schedule'")) {
+    fail('the day note title can name the holiday schedule');
 }
 if (!logic.includes('This public holiday uses the Saturday Schedule.')) {
     fail('public holiday note must name the Saturday Schedule outside the Western Cape');

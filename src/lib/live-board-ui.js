@@ -869,7 +869,7 @@ export function openScheduleModal(destination, dayOverride = null) {
         }
 
         if (exclusionType && exclusionType !== 'special') {
-            rightPillHTML = '<span class="text-sm font-semibold text-red-600 dark:text-red-400">No service</span>';
+            rightPillHTML = '<span class="text-sm font-semibold text-red-600 dark:text-red-400">No Service</span>';
         } else if (sharedTag) {
             rightPillHTML = sharedTag;
         } else if (type === 'Direct') {

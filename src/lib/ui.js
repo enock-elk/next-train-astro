@@ -2605,7 +2605,8 @@ export function glideBottomNavPill(opts = {}) {
     const h = Math.round(glyphBox.height * 10) / 10;
     const key = `${active.id}:${x}:${y}:${w}:${h}`;
     const first = !grid.classList.contains('is-pill-ready');
-    const still = first || !!opts.instant || prefersReducedMotion();
+    // WhatsApp-style: the chip appears on the tapped tab. It does not travel across the bar.
+    const still = true;
     if (!opts.force && key === _navPillKey && !first) return;
     _navPillKey = key;
     if (still) grid.classList.add('is-pill-still');

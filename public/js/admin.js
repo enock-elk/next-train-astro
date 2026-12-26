@@ -31271,6 +31271,48 @@ const Admin = {
         else modal.classList.remove('hidden');
     },
 
+    renderAdminChangelogEarlier: (modal) => {
+        const host = modal || document.getElementById('admin-changelog-modal');
+        if (!host) return;
+        const body = host.querySelector('#admin-changelog-notes');
+        const earlierBtn = host.querySelector('#admin-changelog-earlier');
+        const key = String(host.dataset.changelogKey || '').trim();
+        if (!body) return;
+        if (host.dataset.changelogEarlier === '1') {
+            host.dataset.changelogEarlier = '0';
+            if (earlierBtn) earlierBtn.textContent = 'Earlier versions';
+            const notes = (typeof window.lookupAdminChangelog === 'function')
+                ? window.lookupAdminChangelog(key)
+                : ((window.ADMIN_CHANGELOG && window.ADMIN_CHANGELOG[key]) || null);
+            if (!notes || !notes.length) body.textContent = 'No notes for this build.';
+            else body.innerHTML = `<ul class="list-disc pl-4 space-y-1">${notes.map((n) => `<li>${ntAdminSecureEscape(String(n))}</li>`).join('')}</ul>`;
+            body.scrollTop = 0;
+            return;
+        }
+        const versions = (typeof window.listAdminChangelogVersions === 'function')
+            ? window.listAdminChangelogVersions()
+            : Object.keys(window.ADMIN_CHANGELOG || {});
+        const start = Math.max(0, versions.indexOf(key));
+        const slice = versions.slice(start);
+        if (!slice.length) {
+            body.textContent = 'No earlier versions.';
+        } else {
+            body.innerHTML = slice.map((version) => {
+                const notes = (typeof window.lookupAdminChangelog === 'function')
+                    ? window.lookupAdminChangelog(version)
+                    : ((window.ADMIN_CHANGELOG && window.ADMIN_CHANGELOG[version]) || null);
+                const lines = Array.isArray(notes) && notes.length
+                    ? `<ul class="list-disc pl-4 space-y-1">${notes.map((n) => `<li>${ntAdminSecureEscape(String(n))}</li>`).join('')}</ul>`
+                    : '<p class="text-[12px] text-gray-500 dark:text-gray-400">No notes for this build.</p>';
+                const current = version === key ? ' data-changelog-current="1"' : '';
+                return `<section class="pb-3 mb-3 border-b border-gray-200 dark:border-gray-700 last:border-0"${current}><p class="font-mono text-[11px] font-black tracking-widest text-gray-500 dark:text-gray-400 mb-1">${ntAdminSecureEscape(version)}</p>${lines}</section>`;
+            }).join('');
+        }
+        host.dataset.changelogEarlier = '1';
+        if (earlierBtn) earlierBtn.textContent = 'This version only';
+        body.scrollTop = 0;
+    },
+
     openAdminChangelogLookup: (version, context = null) => {
         const now = Date.now();
         if (window.__ntAdminChangelogOpenAt && (now - window.__ntAdminChangelogOpenAt) < 450) return;
@@ -31294,13 +31336,17 @@ const Admin = {
                     <div id="admin-changelog-preview" class="hidden text-[12px] leading-snug mb-2 shrink-0"></div>
                     <p id="admin-changelog-meta" class="hidden text-[11px] text-gray-500 dark:text-gray-400 leading-snug mb-1 shrink-0"></p>
                     <p id="admin-changelog-diag" class="hidden text-[11px] leading-snug text-gray-500 dark:text-gray-400 break-words mb-2 shrink-0"></p>
-                    <div id="admin-changelog-notes" class="text-sm text-gray-700 dark:text-gray-300 space-y-1.5 mb-4 min-h-0 flex-1 overflow-y-auto custom-scrollbar overscroll-contain"></div>
+                    <div id="admin-changelog-notes" class="text-sm text-gray-700 dark:text-gray-300 space-y-1.5 mb-3 min-h-0 flex-1 overflow-y-auto custom-scrollbar overscroll-contain"></div>
+                    <button type="button" id="admin-changelog-earlier" class="w-full mb-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 font-bold py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 shrink-0">Earlier versions</button>
                     <button type="button" id="admin-changelog-close" class="w-full bg-slate-700 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl shrink-0">Close</button>
                 </div>`;
             document.body.appendChild(modal);
             modal.querySelector('#admin-changelog-close')?.addEventListener('click', () => {
                 if (typeof window.closeSmoothModal === 'function') window.closeSmoothModal('admin-changelog-modal', true);
                 else modal.classList.add('hidden');
+            });
+            modal.querySelector('#admin-changelog-earlier')?.addEventListener('click', () => {
+                Admin.renderAdminChangelogEarlier(modal);
             });
             modal.addEventListener('click', (e) => {
                 if (e.target !== modal) return;
@@ -31313,6 +31359,17 @@ const Admin = {
             };
             modal.addEventListener('touchmove', stopBgScroll, { passive: false });
             modal.addEventListener('wheel', stopBgScroll, { passive: false });
+        }
+        if (!modal.querySelector('#admin-changelog-earlier')) {
+            const closeBtn = modal.querySelector('#admin-changelog-close');
+            const earlierBtn = document.createElement('button');
+            earlierBtn.type = 'button';
+            earlierBtn.id = 'admin-changelog-earlier';
+            earlierBtn.className = 'w-full mb-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 font-bold py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 shrink-0';
+            earlierBtn.textContent = 'Earlier versions';
+            earlierBtn.addEventListener('click', () => Admin.renderAdminChangelogEarlier(modal));
+            if (closeBtn) closeBtn.insertAdjacentElement('beforebegin', earlierBtn);
+            else modal.querySelector('.bg-white, .dark\\:bg-gray-800')?.appendChild(earlierBtn);
         }
         modal.style.zIndex = '260';
         modal.style.overscrollBehavior = 'none';
@@ -31380,12 +31437,20 @@ const Admin = {
                 diagEl.classList.add('hidden');
             }
         }
+        modal.dataset.changelogKey = key || '';
+        modal.dataset.changelogEarlier = '0';
+        const earlierBtn = modal.querySelector('#admin-changelog-earlier');
+        if (earlierBtn) {
+            earlierBtn.textContent = 'Earlier versions';
+            earlierBtn.classList.remove('hidden');
+        }
         if (body) {
             if (!notes || !notes.length) {
                 body.textContent = 'No notes for this build.';
             } else {
                 body.innerHTML = `<ul class="list-disc pl-4 space-y-1">${notes.map((n) => `<li>${ntAdminSecureEscape(String(n))}</li>`).join('')}</ul>`;
             }
+            body.scrollTop = 0;
         }
         if (typeof window.openSmoothModal === 'function') {
             // Defer so the same tap cannot hit the new overlay and close it.

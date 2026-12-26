@@ -49,6 +49,7 @@ assert(!/class="[^"]*hidden/.test(lifeline), 'lifeline is not Tailwind-hidden');
 // It ships on every indexed page, so an <h1> here would outrank the real one.
 assert(!/<h1[\s>]/.test(lifeline), 'lifeline headline is not an <h1>');
 assert(lifeline.includes('Next Train could not finish updating'), 'lifeline copy is unchanged');
+assert(lifeline.includes('data-nosnippet'), 'search snippets skip the recovery notice');
 
 const fallback = readFileSync(new URL('../src/components/ShellFallbackStyles.astro', import.meta.url), 'utf8');
 assert(fallback.includes('is:inline'), 'shell fallback styles are inline so they cannot 404');

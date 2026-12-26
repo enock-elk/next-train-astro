@@ -58,7 +58,7 @@ const timetableCards = corridors.filter((card) => (
   || card.saturday.towardB.trains.length
 ));
 const introCopy = listedWithoutTimes
-  ? `${station.name} is on the sheet in ${province} but has no published departures yet. The corridor and the stops on either side are below. Open Next Train for the next live departure on a station that does have times.`
+  ? `${station.name} is a Metrorail stop in ${province}. The current timetable does not show departure times for this stop yet. The line and the stops on either side are below. Open Next Train for the next train at a nearby station that does have times.`
   : `Weekday and Saturday Metrorail departures from ${station.name} in ${province}. Use the GPS map for this stop, then open Next Train for the next live departure & more.`;
 
 const jsonLd = buildStationJsonLd({
@@ -108,8 +108,8 @@ const lineLinks = corridors.map((c) => ({
             <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
               {station.name} station
             </h1>
-            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
-              {listedWithoutTimes ? 'On the sheet' : 'Active'}
+            <span class={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${listedWithoutTimes ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200'}`}>
+              {listedWithoutTimes ? 'No times yet' : 'Active'}
             </span>
           </div>
 
@@ -189,7 +189,7 @@ const lineLinks = corridors.map((c) => ({
         )}
         <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
           {listedWithoutTimes
-            ? 'This stop is on the sheet but has no published departures yet. The stops on either side are in boarding order.'
+            ? 'This stop does not have published departure times yet. The stops on either side are in travel order.'
             : 'Expand a corridor to see every timed stop in boarding order.'}
         </p>
         <div class="mt-4 space-y-3">
@@ -254,7 +254,7 @@ const lineLinks = corridors.map((c) => ({
         <h2 class="text-lg font-bold text-slate-900 dark:text-white">Station timetable</h2>
         <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
           {listedWithoutTimes
-            ? 'This stop is on the sheet but has no published departures yet.'
+            ? 'This stop does not have published departure times yet.'
             : 'Full weekday lists in each direction. Short workings show the train\'s last stop on this sheet.'}
         </p>
       </div>

@@ -126,7 +126,10 @@ ok(named.greeting === 'Good morning, Enock', 'the draft payload carries Good mor
 ok(!JSON.stringify(named).includes('enockelk@gmail.com'), 'the email address stays out of the draft payload');
 ok(liaisonRules('KZN').includes('more than 7 days'), 'a week-old message gets a late-reply line');
 ok(liaisonRules('GP').includes('word it freshly'), 'ops issues get a fresh independence line');
-ok(liaisonRules('GP').includes('separate app'), 'ops issues may use a short independence line');
+ok(liaisonRules('GP').includes('looks after the app'), 'ops issues may use a short independence line');
+ok(liaisonRules('GP').includes('unfortunately not able to assist'), 'the draft is told not to refuse in a cold line');
+ok(communityStyleRules().includes('Hope you\'re well'), 'community drafts follow the room reply style');
+ok(draftLockRules().includes('Stay humble and useful'), 'the locked rules keep the PRASA line kind');
 ok(liaisonRules('GP').includes('Do not write "theirs to sort out"'), 'independence stays warm');
 ok(INDEPENDENCE_LINES.every((line) => !/theirs to sort|not our problem/i.test(line)), 'canned independence lines stay warm');
 ok(!/theirs to sort/i.test(remixIndependence('Next Train is not part of PRASA, so this is theirs to sort out.', 'kzn-delay')), 'a blunt independence line is rewritten');
@@ -390,7 +393,8 @@ const remixSeen = new Set([
     'Staff were not at the gate',
 ].map((seed) => remixIndependence('Since Next Train is an independent app we developed, we are unfortunately not able to assist with this one.', seed)));
 ok(remixSeen.size >= 2, 'different messages do not share one independence line');
-ok(!/independent app we developed|not directly linked to PRASA/i.test([...remixSeen].join('\n')), 'both stock lines are replaced');
+ok(!/independent app we developed|not directly linked to PRASA|unfortunately not able/i.test([...remixSeen].join('\n')), 'both stock lines are replaced');
+ok(INDEPENDENCE_LINES.every((line) => !/unfortunately|cannot help|no influence|do not work for PRASA/i.test(line)), 'canned independence lines stay kind');
 ok(systemInstructionFor({ region: 'GP', surface: 'community', stylePrompt: 'Be silly.' }).includes('Do not write a greeting line'), 'a saved community prompt still gets the greeting lock');
 ok(draftLockRules().includes('Do not write a greeting line'), 'the greeting lock is explicit');
 ok(communityStyleRules().includes('brief and considerate'), 'community drafts are asked to stay short');

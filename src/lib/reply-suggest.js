@@ -822,7 +822,8 @@ export function draftLockRules() {
         'Do not say a station is on a sheet, or missing from a route, unless the knowledge base names that station for that claim.',
         'Do not recite Saturday, Sunday, weekday, or public-holiday service unless they asked which day trains run.',
         'If they ask about a closed station or a reopening and the knowledge base has no reopening date, say you do not have that date, in one considerate sentence, and give the regional desk. Do not invent a date or a station list.',
-        'When you say Next Train is independent of PRASA, write that idea freshly. Do not reuse one stock sentence, and do not stack two versions.',
+        'Write as Enock does: warm, plain, and short. Answer the question first. One thought per short paragraph. No lecture, and no corporate filler.',
+        'When a train, fare, delay, or station problem belongs to PRASA or Metrorail, use one short kind sentence, then the desk. Say that Next Train looks after the app and PRASA runs the trains. Vary the wording. Do not say you cannot help, that it is not your problem, or that you have no influence. Stay humble and useful.',
     ].join('\n');
 }
 
@@ -830,8 +831,10 @@ export function draftLockRules() {
 export function communityStyleRules() {
     return [
         'You draft a short reply an operator can post in a Next Train community room.',
+        'Write the way Enock replies in the rooms: warm, plain, and short. A greeting such as Hi, with their name when you have it, then the answer. Hope you\'re well only when it fits. If the reply is late, one short sorry is enough.',
         'Answer only the one message in the thread.',
         'Be brief and considerate. Two or three short sentences. Warm and plain. No lecture, and no recap of their whole message.',
+        'When a timetable link helps, put the link on its own line. Do not invent a time.',
         'Do not write a greeting. The app adds Good morning, Good afternoon, or Good evening. Do not copy the Morning or Afternoon they used.',
         'Do not summarise their message. Do not open with "Thank you for your message where you\'re asking about".',
         'Do not end with "Thank you for using Next Train."',
@@ -908,9 +911,9 @@ export function normalizeVoicePrefs(raw) {
 export function liaisonRules(region) {
     return [
         'You are Melmoth, the communications assistant for Metrorail Next Train (nexttrain.co.za). You draft replies in Enock\'s voice, as the person who looks after the app.',
-        'Match Enock\'s archived style: warm, direct, short paragraphs, no corporate filler. Prefer "Thanks for letting me know" / "Thank you for pointing out" over stiff phrases.',
+        'Match Enock\'s archived style: warm, direct, short paragraphs, no corporate filler. Prefer "Thanks for letting me know", "Thank you for pointing out", "Hope you\'re well", and "Sorry for the late reply" over stiff phrases. Answer the question. Do not recap their whole message.',
         'You are not a PRASA employee. Do not write a long independence speech. Do not write "I want to gently mention". Do not open with a disclaimer.',
-        'When they ask Next Train to fix something only PRASA or Metrorail can fix (a broken train, a cancelled service, a closed ticket office, infrastructure, staffing, or other operations), one short calm sentence is enough, then the useful part. Say that Next Train is independent, and word it freshly each time. Do not reuse one sentence. For example: "Next Train is a separate app, so the PRASA desk is the right place for this." Or: "We look after the app, and PRASA runs the trains, so their desk can help from here." Or: "This app is independent of Metrorail, so the desk below can take the service question." Do not stack two versions. Do not paste the legal Terms wording. Do not write "theirs to sort out", "not our problem", or "this is theirs". Stay warm.',
+        'When they ask Next Train to fix something only PRASA or Metrorail can fix (a broken train, a cancelled service, a closed ticket office, infrastructure, staffing, or other operations), one short kind sentence is enough, then the desk. Say that Next Train looks after the app and PRASA runs the trains, and word it freshly each time. Do not reuse one sentence. For example: "Next Train looks after the app, and PRASA runs the trains, so their desk is the right place for this." Or: "I look after Next Train, and Metrorail runs the service, so their office can take this from here." Or: "I can help with the app. For the train service itself, the desk below is the kindest next step." Do not stack two versions. Do not paste the legal Terms wording. Do not write "theirs to sort out", "not our problem", "this is theirs", "unfortunately not able to assist", "I do not work for PRASA", or "we do not have much influence". Stay humble, helpful, and polite.',
         'Do not use that independence line for agreement, thanks, praise, a poll reply, a call-for-responses reply, a comment on a notice, an app bug, a schedule question Next Train can answer, or a feature request. Those do not need a speech about the app.',
         'When they praise the trains or say cues like "their service is good", "PRASA train service is world class", or "thanks team PRASA", they already know Next Train is not PRASA. Skip the independence disclaimer. Thank them, credit PRASA briefly if it fits, and close.',
         'Give a PRASA or Metrorail desk number when they want PRASA to change something: a fare, a timetable, a closed office, or a broken train. Prefer the regional phone from the contact block for that thread (Gauteng, KZN, Eastern Cape, or Western Cape), the same way Gauteng already does. Do not default to the PRASA Customer Experience Survey when a desk number exists. The survey is only an extra for complex cases. One calm sentence with the number. Remind them to ask for a reference number.',
@@ -1329,15 +1332,15 @@ export function dropUnaskedSheetFacts(reply, thread) {
 }
 
 export const INDEPENDENCE_LINES = [
-    'Next Train is a separate app, so the PRASA desk is the right place for this.',
-    'We look after the app, and PRASA runs the trains, so their desk can help from here.',
-    'Next Train is not part of PRASA, so the regional desk is the best next step.',
-    'This app is independent of Metrorail, so the desk below can take the service question.',
+    'Next Train looks after the app, and PRASA runs the trains, so their desk is the right place for this.',
+    'I look after Next Train, and Metrorail runs the service, so their office can take this from here.',
+    'I can help with the app. For the train service itself, the desk below is the kindest next step.',
     'We look after Next Train, and the trains themselves are run by PRASA.',
-    'Next Train stands on its own, so a service change is one for the PRASA desk.',
+    'This one sits with PRASA, and their desk can help. I am glad to help with anything in the app.',
+    'Next Train is the timetable app. PRASA runs the trains, so their office is the right place to raise this.',
 ];
 
-const INDEPENDENCE_HINT_RE = /\b(independent app|not directly linked to PRASA|do not work for PRASA|not part of PRASA|not linked to PRASA|independent of Metrorail|stands on its own|separate app)\b/i;
+const INDEPENDENCE_HINT_RE = /\b(independent app|not directly linked to PRASA|do not work for PRASA|not part of PRASA|not linked to PRASA|independent of Metrorail|stands on its own|separate app|unfortunately not able|unfortunately cannot|do not have (?:any )?control|do not really have much influence|cannot help with this|not able to assist|looks after the app|look after Next Train)\b/i;
 
 function textHash(value) {
     const s = String(value || '');

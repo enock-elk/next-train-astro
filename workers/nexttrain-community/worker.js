@@ -2168,11 +2168,14 @@ async function sendAccountMail(env, to, subject, letter, templateId, name) {
     if (!address || !address.includes('@') || !key || !letter) return false;
     const from = String(env.ACCOUNT_MAIL_FROM || 'Next Train <accounts@nexttrain.co.za>');
     const greeting = String(name || '').trim() ? `Hello ${String(name).trim()},` : 'Hello,';
+    const copyTo = 'admin@nexttrain.co.za';
+    const bcc = address.toLowerCase() === copyTo ? undefined : [copyTo];
     if (templateId) {
         const sent = await postAccountMail(env, {
             from,
-            reply_to: 'admin@nexttrain.co.za',
+            reply_to: copyTo,
             to: [address],
+            ...(bcc ? { bcc } : {}),
             subject,
             template: {
                 id: templateId,
@@ -2186,8 +2189,9 @@ async function sendAccountMail(env, to, subject, letter, templateId, name) {
     }
     return postAccountMail(env, {
         from,
-        reply_to: 'admin@nexttrain.co.za',
+        reply_to: copyTo,
         to: [address],
+        ...(bcc ? { bcc } : {}),
         subject,
         text: letter.text,
         html: letter.html,

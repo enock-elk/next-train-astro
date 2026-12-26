@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.26.9': [
+        'Account deletion and restore letters still send from accounts@nexttrain.co.za, and replies still go to admin@nexttrain.co.za. Each of those letters is also copied to admin@nexttrain.co.za, so the shared mailbox keeps the outbound copy. The send uses the mail key already on the worker. No extra database read, and no commuter read. Deploy nexttrain-community. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.26.8': [
         'When a deleted account signs in again and the same account is restored, the community worker emails that person once from accounts@nexttrain.co.za. Replies go to admin@nexttrain.co.za. A later sign-in does not send that letter again. The deletion and restore letters use the published Resend templates, with the Next Train mark, a left-aligned card, and the same footer. If a template send fails, the worker still sends the same letter from the app. The send uses the mail key already on the worker. No extra database read, and no commuter read. Deploy nexttrain-community. No commuter What\'s New. forceShow stays false.',
     ],

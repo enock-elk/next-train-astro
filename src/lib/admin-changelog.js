@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.26.2': [
+        'The selected bottom-nav chip glides to the tapped tab. Toggle thumbs squash on press and stretch while they travel. Reduced motion keeps the old snap. No database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.26.1': [
         'Live timetable reads no longer write the security log on every request. The cache edge counts those reads locally and writes once when one network passes 12 reads in an hour. Check Security shows firewall refusals on the Live times row. Deploy nexttrain-cache and nexttrain-telemetry. No database read. No commuter What\'s New. forceShow stays false.',
     ],

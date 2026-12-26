@@ -155,6 +155,10 @@ assert.equal(deletedAccount.retainUntil, 1710000000000 + (6 * 30 * 24 * 60 * 60 
 assert.match(worker, /AUDIT_KEEP_MS = 6 \* 30 \* 24 \* 60 \* 60 \* 1000/);
 assert.doesNotMatch(worker, /After 36 months|After 6 months|for 36 months|for 6 months/);
 assert.match(worker, /The personal fields on it are later removed/);
+assert.match(worker, /Your Next Train account was restored/);
+assert.match(worker, /You signed in again, and Next Train restored the same account/);
+assert.match(worker, /const firstReturn = !prior\.returnedAt/);
+assert.match(worker, /sendAccountRestoredEmail/);
 assert.equal(publicJoinedMs({
     profile: {},
     user: { accountCreatedAt: 1700000000000, createdAt: 1710000000000 },

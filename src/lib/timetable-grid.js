@@ -2,7 +2,7 @@
  * Full timetable grid UI + route deep-link handling
  */
 import { ROUTES, HOLIDAY_NAMES } from './config.js';
-import { safeStorage, escapeHTML, displayStationName, routeArrowSvg, routePrimaryGridDirection, scheduleCacheSlot, normalizeScheduleSheetDay, schedulesBelongToRoute, routeSheetKeyForDay } from './utils.js';
+import { safeStorage, escapeHTML, displayStationName, routeArrowSvg, routePrimaryGridDirection, scheduleCacheSlot, normalizeScheduleSheetDay, schedulesBelongToRoute, routeSheetKeyForDay, usableScheduleDate } from './utils.js';
 import { $currentRouteId, $userRegion, $schedules, $fullDatabase, $globalExclusions, $globalDisruptions, $opsOverlaysReady } from '../store.js';
 import { loadAllSchedules, ensureRoutePinnedForRegion, processRouteDataFromDBAsync } from './logic.js';
 import { showToast, triggerHaptic, openSmoothModal, closeSmoothModal, switchTab, toggleDropdownScrim, yieldToPaint } from './ui.js';
@@ -685,8 +685,13 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
     const noServiceSheet = noSatService || noPubService || noSunService;
     // Station list for no-weekend routes comes from the matching weekday sheet
     const weekdaySheetKey = `weekday_to_${direction.toLowerCase()}`;
+    // A holiday sheet can list the stations and still have no trains. Keep that
+    // station list. The weekday sheet for this spur is the long Northern Line.
+    const holidayStationSheet = noPubService && scheds[sheetKey]?.rows?.length
+        ? scheds[sheetKey]
+        : null;
     const schedule = noServiceSheet
-        ? (scheds[weekdaySheetKey] || scheds.weekday_to_a || scheds.weekday_to_b)
+        ? (holidayStationSheet || scheds[weekdaySheetKey] || scheds.weekday_to_a || scheds.weekday_to_b)
         : scheds[sheetKey];
     if (!noServiceSheet && !schedule?.rows?.length) {
         showToast(`No ${sheetDayType === 'public_holiday' ? 'public holiday' : sheetDayType} schedule available for this route.`, 'error');
@@ -774,9 +779,19 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
     const destName = displayStationName(window.Renderer._applyUIIntercepts(direction === 'A' ? route.destA : route.destB));
     const oppositeDestName = displayStationName(window.Renderer._applyUIIntercepts(direction === 'A' ? route.destB : route.destA));
     let effectiveDate = 'Standard Schedule';
-    if (schedule.lastUpdated) {
-        const cleanDate = String(schedule.lastUpdated).replace(/^last updated[:\s-]*/i, '').trim();
+    const dateCandidates = [schedule?.lastUpdated];
+    if (sheetDayType === 'public_holiday') {
+        dateCandidates.push(scheds.pub_to_a?.lastUpdated, scheds.pub_to_b?.lastUpdated);
+        if (!scheduleHasService(scheds.pub_to_a) && !scheduleHasService(scheds.pub_to_b)) {
+            dateCandidates.push(scheds.saturday_to_a?.lastUpdated, scheds.saturday_to_b?.lastUpdated);
+        }
+    }
+    const rawDate = dateCandidates.find((value) => usableScheduleDate(value));
+    if (rawDate) {
+        const cleanDate = String(rawDate).replace(/^last updated[:\s-]*/i, '').trim();
         effectiveDate = `Effective: ${cleanDate}`;
+    } else if (noServiceSheet) {
+        effectiveDate = 'Effective: Unknown';
     }
 
     const headerTitle = modal.querySelector('h3');

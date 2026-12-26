@@ -1652,6 +1652,7 @@ function stepLightbox(dir) {
 function showLightboxSlide(index) {
     if (index < 0 || index >= lbSlides.length) return;
     const slide = lbSlides[index];
+    if (!slide) return;
     lbSlide = index;
     lbAxis = '';
     lbDragX = 0;
@@ -1684,6 +1685,10 @@ function adoptLightboxNeighbor(index) {
         recycle.style.transform = '';
     }
     const slide = lbSlides[index];
+    if (!slide) {
+        lbStepping = false;
+        return;
+    }
     lbSlide = index;
     lbAxis = '';
     lbDragX = 0;

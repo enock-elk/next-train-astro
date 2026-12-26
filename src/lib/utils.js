@@ -114,6 +114,14 @@ export function normalizeScheduleSheetDay(dayType, region) {
     return resolveScheduleSheetFamily(dayType, region);
 }
 
+/** Sheet dates the board and grid may print. UNSPECIFIED is not a date. */
+export function usableScheduleDate(raw) {
+    if (raw == null) return false;
+    const clean = String(raw).replace(/^last updated[:\s-]*/i, '').trim();
+    if (!clean || clean.length < 6) return false;
+    return !/^(undefined|null|unspecified|unknown)$/i.test(clean);
+}
+
 /**
  * Cache slot on the per-route schedules object: weekday_to_a | saturday_to_b | pub_to_a | special_to_a | sunday_to_b.
  * Pass the route when a Sunday or Special sheet may replace that route only.

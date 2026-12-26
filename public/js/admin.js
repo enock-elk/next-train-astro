@@ -17555,6 +17555,8 @@ const Admin = {
                 appVersion: row.appVersion || '',
                 points: Number(row.points) || 0,
                 returnedAt: Number(row.returnedAt) || 0,
+                returnCount: Math.max(0, Math.floor(Number(row.returnCount) || 0)),
+                deleteCount: Math.max(0, Math.floor(Number(row.deleteCount) || 0)),
                 done,
             });
         };
@@ -17592,6 +17594,30 @@ const Admin = {
         const rows = [...byUid.values()].sort((a, b) => (b.deletedAt || b.requestedAt) - (a.deletedAt || a.requestedAt));
         const openRows = rows.filter((row) => !row.done);
         const deletedRows = rows.filter((row) => row.done);
+        let liveIds = null;
+        try {
+            const dirRes = await fetch(`${base}account_directory.json?shallow=true&auth=${encodeURIComponent(secret)}`);
+            if (dirRes.ok) {
+                const keys = await dirRes.json();
+                if (keys && typeof keys === 'object') liveIds = new Set(Object.keys(keys));
+            }
+        } catch { /* the deletion rows still count without the live list */ }
+        const everIds = new Set(liveIds ? [...liveIds] : []);
+        rows.forEach((row) => { if (row.uid) everIds.add(row.uid); });
+        const returnedRows = deletedRows.filter((row) => row.returnedAt || row.returnCount > 0 || (liveIds && liveIds.has(row.uid)));
+        const deleteEvents = deletedRows.reduce((sum, row) => sum + Math.max(1, row.deleteCount || 1), 0);
+        const stat = (label, value) => `
+            <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2">
+                <p class="text-[10px] font-black uppercase tracking-wider text-gray-400">${label}</p>
+                <p class="text-lg font-black text-gray-900 dark:text-white">${value}</p>
+            </div>`;
+        const statsHtml = `
+            <div class="grid grid-cols-3 gap-2 mb-3">
+                ${stat('Accounts ever', liveIds ? String(everIds.size) : '—')}
+                ${stat('Deletes', String(deleteEvents))}
+                ${stat('Returned', String(returnedRows.length))}
+            </div>
+            <p class="text-[10px] text-gray-400 px-1 mb-3">Accounts ever counts live accounts plus accounts that were deleted. Returned means the same account was created, deleted, and created again.</p>`;
         const utBadge = document.getElementById('ut-unread-badge');
         if (utBadge) {
             utBadge.textContent = Admin.formatBadgeCount(openRows.length);
@@ -17619,6 +17645,7 @@ const Admin = {
             ? deletedRows.map((row) => card(row, `${emailBtn(row)}<button type="button" data-ad-open="${esc(row.uid)}" class="text-[10px] font-black uppercase tracking-wider text-white bg-slate-700 hover:bg-slate-800 px-3 py-1.5 rounded-lg">Open record</button>`)).join('')
             : '<p class="text-xs text-gray-400 text-center py-3">No deleted accounts yet.</p>';
         list.innerHTML = `
+            ${statsHtml}
             <p class="text-[10px] font-black uppercase tracking-wider text-gray-400 px-1 mb-1">Open requests</p>
             ${openHtml}
             <p class="text-[10px] font-black uppercase tracking-wider text-gray-400 px-1 mt-4 mb-1">Deleted accounts</p>
@@ -17840,7 +17867,7 @@ const Admin = {
         },
         'account-deletions': {
             title: 'Deletion requests',
-            body: 'A person who deletes their own account leaves the active list and stays here, on the same user ID. Open record shows the retained name, email, devices, and dates, and logs that view. Personal fields are removed after 36 months unless a hold is set. The community worker emails the person when the mail key is set, from accounts@nexttrain.co.za, and replies go to admin@nexttrain.co.za. Draft email opens the same letter if that send did not go out.',
+            body: 'A person who deletes their own account leaves the active list and stays here, on the same user ID. The totals count accounts ever, deletes, and accounts that came back. Open record shows the retained name, email, devices, and dates, and logs that view. Personal fields are removed after 36 months unless a hold is set. The community worker emails the person when the mail key is set, from accounts@nexttrain.co.za, and replies go to admin@nexttrain.co.za. Draft email opens the same letter if that send did not go out.',
         },
         'live-share': {
             title: 'Live sharing',

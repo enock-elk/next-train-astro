@@ -1,5 +1,9 @@
 # Changelog
 
+## V11_12.26.6
+
+- no release notes. The Deletions tab shows accounts ever, deletes, and accounts that returned after a delete.
+
 ## V11_12.26.5
 
 - no release notes. The day note title names the holiday schedule. A closed line keeps the route name with the two-way mark, and status labels say No Service. The bottom-nav chip snaps to the tapped tab. An admin version modal can open earlier build notes.

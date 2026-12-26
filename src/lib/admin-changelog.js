@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.26.6': [
+        'Accounts and bans, Deletions, shows accounts ever, deletes, and accounts that came back after a delete. Opening that tab reads the live account keys once, on top of the deletion list already loaded. No timer, and no commuter read. A later delete keeps the return count. Deploy nexttrain-community. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.26.5': [
         'The day note title names the holiday schedule, such as Day of Goodwill Schedule. A line with no trains says Pretoria <-> Pienaarspoort has no service today. Status labels say No Service. The bottom-nav chip snaps to the tapped tab. An admin version modal can open earlier build notes and scroll down through them. No database read. No commuter What\'s New. forceShow stays false.',
     ],

@@ -53,7 +53,8 @@ ok(ghosts.every((s) => (s.corridorNeighbours || []).length > 0), 'every ghost st
   const sampleAbout = buildStationAbout(sample, sampleCards);
   ok(sampleCards.length > 0, 'a ghost station builds a corridor card');
   ok(sampleAbout.includes(sampleCards[0]?.routeName || '___missing___'), 'ghost about names the corridor');
-  ok(sampleAbout.includes('no published departures yet'), 'ghost about says there are no published departures yet');
+  ok(sampleAbout.includes('does not show departure times'), 'ghost about says departure times are not shown yet');
+  ok(!/on the sheet|listed on the Metrorail sheet/i.test(sampleAbout), 'ghost about does not use sheet wording');
   ok(!sampleCards.some((c) => (c.weekday?.towardA?.trains?.length || 0) + (c.weekday?.towardB?.trains?.length || 0) > 0), 'ghost cards do not invent departure clocks');
 }
 
@@ -199,6 +200,8 @@ ok(!buildStationMapPath(pretoria, { embed: true }).includes('legend=open'), 'pre
 
 const mapApp = readFileSync(new URL('../public/js/map-app.js', import.meta.url), 'utf8');
 ok(mapApp.includes('focusStationFromQuery'), 'map-app focuses ?station= from the URL');
+ok(mapApp.includes('placeFocusedInactiveStop'), 'a stop with coordinates but no times still gets a map pin');
+ok(mapApp.includes("fillColor: '#9ca3af'"), 'that pin is grey, so it does not look like an active stop');
 ok(mapApp.includes('nt-map-station-focus'), 'map-app marks station-focus mode');
 ok(mapApp.includes('!stationFocusQuery.station'), 'station focus skips embed corridor fitBounds');
 ok(mapApp.includes('stationFocusZoom'), 'station focus uses a street-level zoom');
@@ -239,7 +242,10 @@ ok(!mapComp.includes('seo-station-map-lightbox-title'), 'station map lightbox dr
 ok(mapComp.includes('data-seo-station-map-close'), 'station map lightbox still has a close control');
 
 const stationPage = readFileSync(new URL('../src/pages/stations/[slug].astro', import.meta.url), 'utf8');
-ok(stationPage.includes('no published departures yet'), 'station page can say a listed stop has no published departures yet');
+ok(stationPage.includes('does not show departure times'), 'station page can say a stop has no departure times yet');
+ok(stationPage.includes('No times yet'), 'a stop without times is labelled for commuters');
+ok(!stationPage.includes('On the sheet'), 'station page does not use the admin sheet label');
+ok(stationPage.includes('bg-slate-200 text-slate-700'), 'a stop without times is not painted active green');
 ok(stationPage.includes('seoIntroParagraphs'), 'station SEO intro is split into paragraphs');
 ok(stationPage.includes('next live departure & more'), 'station SEO intro mentions departure and more');
 ok(stationPage.includes('SeoStationReviews'), 'station page mounts reviews at the bottom');

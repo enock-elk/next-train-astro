@@ -1,5 +1,9 @@
 # Changelog
 
+## V11_12.26.10
+
+- Station pages for a stop with no listed times use commuter wording, a grey status mark, and a grey map pin. Co-Pilot reply style and the PRASA handoff line are operator-only.
+
 ## V11_12.26.9
 
 - no release notes.

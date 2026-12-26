@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.26.10': [
+        'Co-Pilot community and Feedback Hub drafts follow the short warm replies already posted in the rooms and the inbox. A PRASA handoff is one kind sentence, varied, and it no longer says the app cannot help. Station pages for a stop with no times say that in commuter words, use a grey No times yet mark, and the map preview pins that stop in grey. The recovery notice is marked so search snippets skip it. No extra database read. Deploy nexttrain-reply, and Deploy production for the station pages. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.26.9': [
         'Account deletion and restore letters still send from accounts@nexttrain.co.za, and replies still go to admin@nexttrain.co.za. Each of those letters is also copied to admin@nexttrain.co.za, so the shared mailbox keeps the outbound copy. The send uses the mail key already on the worker. No extra database read, and no commuter read. Deploy nexttrain-community. No commuter What\'s New. forceShow stays false.',
     ],

@@ -2487,6 +2487,61 @@
                 marker._ntMajor = isMajor;
                 stationLayerItems.push({ name, routes: data.routes, marker, labelClass, isMajor });
             });
+            // A station page can open a stop that has coordinates but no published times.
+            // Those stops are kept off the live marker list, so the preview would otherwise
+            // sit on an empty patch of map. A grey pin marks the stop without calling it active.
+            (function placeFocusedInactiveStop() {
+                const raw = stationFocusQuery.station || '';
+                const latQ = stationFocusQuery.lat;
+                const lonQ = stationFocusQuery.lon;
+                if (!raw && (latQ == null || lonQ == null)) return;
+                const normKey = (value) => String(value || '')
+                    .replace(/ STATION$/i, '')
+                    .replace(/[-_]+/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim()
+                    .toUpperCase();
+                const want = normKey(raw);
+                const already = want && stationLayerItems.some((s) => normKey(s.name) === want);
+                if (already) return;
+                let lat = latQ;
+                let lon = lonQ;
+                if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && want && STATION_COORDINATES[want]) {
+                    lat = STATION_COORDINATES[want][0];
+                    lon = STATION_COORDINATES[want][1];
+                }
+                if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && want && geometryStations[want]) {
+                    lat = geometryStations[want].lat;
+                    lon = geometryStations[want].lon;
+                }
+                if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+                const labelClass = 'font-medium text-[9.5px] text-gray-700 dark:text-gray-300 tooltip-dynamic tooltip-halo minor-station-tooltip';
+                const marker = L.circleMarker([lat, lon], {
+                    radius: 6,
+                    fillColor: '#9ca3af',
+                    color: '#4b5563',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 1,
+                    pane: 'nt-stations'
+                }).addTo(map);
+                marker._ntInactive = true;
+                if (raw) {
+                    marker.bindTooltip(commuterMapStationName(raw), {
+                        permanent: true,
+                        direction: 'top',
+                        offset: [0, -5],
+                        className: labelClass
+                    });
+                }
+                stationLayerItems.push({
+                    name: want || raw || 'STOP',
+                    routes: new Set(),
+                    marker,
+                    labelClass,
+                    isMajor: false
+                });
+            })();
             raiseStationMarkers();
 
             // SEO / deep-link: isolate the named stop at street-level zoom (pan to see the line).
@@ -2516,7 +2571,11 @@
                     try {
                         if (typeof item.marker.setRadius === 'function') item.marker.setRadius(7);
                         if (typeof item.marker.setStyle === 'function') {
-                            item.marker.setStyle({ color: '#1d4ed8', weight: 3, fillColor: '#ffffff' });
+                            if (item.marker._ntInactive) {
+                                item.marker.setStyle({ color: '#4b5563', weight: 3, fillColor: '#9ca3af' });
+                            } else {
+                                item.marker.setStyle({ color: '#1d4ed8', weight: 3, fillColor: '#ffffff' });
+                            }
                         }
                         item.marker.bringToFront?.();
                     } catch (_) {}

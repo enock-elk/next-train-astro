@@ -772,7 +772,7 @@ export function buildStationQuickFacts(station, corridors) {
   const province = regionName(station?.region);
   if (province) facts.push({ label: 'Region', value: province });
   if (station?.listedWithoutTimes) {
-    facts.push({ label: 'Times', value: 'No published departures yet' });
+    facts.push({ label: 'Times', value: 'No departure times listed yet' });
   }
 
   const lineNames = (corridors || []).map((c) => c.routeName).filter(Boolean);
@@ -820,9 +820,9 @@ export function buildStationAbout(station, corridors) {
     const place = station?.name || 'This stop';
     const province = regionName(station?.region) || 'South Africa';
     const lineNames = (corridors || []).map((c) => c.routeName).filter(Boolean);
-    let about = `${place} is listed on the Metrorail sheet in ${province}`;
-    if (lineNames.length === 1) about += ` on the ${lineNames[0]} corridor`;
-    else if (lineNames.length > 1) about += `, on ${lineNames.length} published corridors`;
+    let about = `${place} is a Metrorail stop in ${province}`;
+    if (lineNames.length === 1) about += ` on the ${lineNames[0]} line`;
+    else if (lineNames.length > 1) about += `, on ${lineNames.length} Metrorail lines`;
     about += '.';
     const placements = [];
     for (const c of corridors || []) {
@@ -831,8 +831,8 @@ export function buildStationAbout(station, corridors) {
       if (left && right) placements.push(`between ${left} and ${right} on ${c.routeName}`);
       else if (left || right) placements.push(`next to ${left || right} on ${c.routeName}`);
     }
-    if (placements.length) about += ` On the current sheets it sits ${placements.join('; ')}.`;
-    about += ' This stop is on the sheet but has no published departures yet. Neighbouring stations that do have times are linked below. When a later timetable adds clocks for this stop, they will appear on this page.';
+    if (placements.length) about += ` It sits ${placements.join('; ')}.`;
+    about += ' The current timetable does not show departure times for this stop yet. Nearby stations that do have times are linked below. When a later timetable adds times for this stop, they will appear on this page.';
     return about;
   }
   const place = station?.name || 'This station';
@@ -887,13 +887,13 @@ export function stationMetaDescription(station, corridors) {
   if (station?.listedWithoutTimes) {
     const place = station?.name || 'This stop';
     const province = regionName(station?.region) || 'South Africa';
-    const line = (corridors || []).map((c) => c.routeName).find(Boolean) || 'its Metrorail corridor';
+    const line = (corridors || []).map((c) => c.routeName).find(Boolean) || 'its Metrorail line';
     const neigh = corridors?.[0]?.neighbors;
     const between = neigh?.towardOrigin && neigh?.towardDest
       ? ` Between ${neigh.towardOrigin} and ${neigh.towardDest}.`
       : '';
     return clipMetaDescription(
-      `${place} is listed on the ${line} sheet in ${province}.${between} No published departures yet.`,
+      `${place} is a Metrorail stop on the ${line} line in ${province}.${between} Departure times are not listed yet.`,
     );
   }
   const place = station?.name || 'This station';

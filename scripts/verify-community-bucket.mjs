@@ -159,6 +159,9 @@ assert.match(worker, /Your Next Train account was restored/);
 assert.match(worker, /You signed in again, and Next Train restored the same account/);
 assert.match(worker, /const firstReturn = !prior\.returnedAt/);
 assert.match(worker, /sendAccountRestoredEmail/);
+assert.match(worker, /account-deleted/);
+assert.match(worker, /account-restored/);
+assert.match(worker, /ACCOUNT_EMAIL/);
 assert.equal(publicJoinedMs({
     profile: {},
     user: { accountCreatedAt: 1700000000000, createdAt: 1710000000000 },

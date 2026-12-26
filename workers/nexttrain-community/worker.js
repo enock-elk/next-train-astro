@@ -2074,7 +2074,7 @@ function accountDeletedLetter(name, email) {
         '',
         'The request was for:',
         '',
-        `• ${address}`,
+        address,
         '',
         'What was removed',
         'The live account row, the public profile, the push registration, and presence.',
@@ -2087,17 +2087,24 @@ function accountDeletedLetter(name, email) {
         'If you did not ask for this, or you want to ask about the retained record, write to admin@nexttrain.co.za.',
         '',
         'Thank you for trying out Next Train.',
+        '',
+        'Next Train',
+        'accounts@nexttrain.co.za',
+        'Replies go to admin@nexttrain.co.za',
     ].join('\n');
     const esc = (value) => String(value || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const html = `<p>${esc(hello)}</p>
+    const html = `<div style="text-align:left;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:#1a1a1a;">
+<p>${esc(hello)}</p>
 <p>We closed your Next Train account and removed the live profile.</p>
 <p>The request was for:</p>
-<p>• ${esc(address)}</p>
+<p>${esc(address)}</p>
 <p><strong>What was removed</strong><br>The live account row, the public profile, the push registration, and presence.</p>
 <p><strong>What is kept</strong><br>A restricted operator record is kept for safety, abuse, and dispute review. That record is not used to run the app. The personal fields on it are later removed, unless a documented hold still applies.</p>
 <p>The sign-in itself stays. If you sign in again with the same Google, Facebook, or email account, Next Train restores the same account.</p>
 <p>If you did not ask for this, or you want to ask about the retained record, write to <a href="mailto:admin@nexttrain.co.za">admin@nexttrain.co.za</a>.</p>
-<p>Thank you for trying out Next Train.</p>`;
+<p>Thank you for trying out Next Train.</p>
+<p>Next Train<br>accounts@nexttrain.co.za<br>Replies go to <a href="mailto:admin@nexttrain.co.za">admin@nexttrain.co.za</a></p>
+</div>`;
     return { text, html };
 }
 
@@ -2111,29 +2118,35 @@ function accountRestoredLetter(name, email) {
         '',
         'The account is:',
         '',
-        `• ${address}`,
+        address,
         '',
         'Your original join date is kept. The live profile is back.',
         '',
         'If you did not sign in, write to admin@nexttrain.co.za.',
         '',
         'Thank you for trying out Next Train.',
+        '',
+        'Next Train',
+        'accounts@nexttrain.co.za',
+        'Replies go to admin@nexttrain.co.za',
     ].join('\n');
     const esc = (value) => String(value || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const html = `<p>${esc(hello)}</p>
+    const html = `<div style="text-align:left;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:#1a1a1a;">
+<p>${esc(hello)}</p>
 <p>You signed in again, and Next Train restored the same account.</p>
 <p>The account is:</p>
-<p>• ${esc(address)}</p>
+<p>${esc(address)}</p>
 <p>Your original join date is kept. The live profile is back.</p>
 <p>If you did not sign in, write to <a href="mailto:admin@nexttrain.co.za">admin@nexttrain.co.za</a>.</p>
-<p>Thank you for trying out Next Train.</p>`;
+<p>Thank you for trying out Next Train.</p>
+<p>Next Train<br>accounts@nexttrain.co.za<br>Replies go to <a href="mailto:admin@nexttrain.co.za">admin@nexttrain.co.za</a></p>
+</div>`;
     return { text, html };
 }
 
-async function sendAccountMail(env, to, subject, letter) {
-    const address = String(to || '').trim();
+async function postAccountMail(env, payload) {
     const key = String(env?.RESEND_API_KEY || '').trim();
-    if (!address || !address.includes('@') || !key || !letter) return false;
+    if (!key) return false;
     try {
         const res = await fetch('https://api.resend.com/emails', {
             method: 'POST',
@@ -2141,14 +2154,7 @@ async function sendAccountMail(env, to, subject, letter) {
                 Authorization: `Bearer ${key}`,
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({
-                from: String(env.ACCOUNT_MAIL_FROM || 'Next Train <accounts@nexttrain.co.za>'),
-                reply_to: 'admin@nexttrain.co.za',
-                to: [address],
-                subject,
-                text: letter.text,
-                html: letter.html,
-            }),
+            body: JSON.stringify(payload),
         });
         return res.ok;
     } catch {
@@ -2156,14 +2162,46 @@ async function sendAccountMail(env, to, subject, letter) {
     }
 }
 
+async function sendAccountMail(env, to, subject, letter, templateId, name) {
+    const address = String(to || '').trim();
+    const key = String(env?.RESEND_API_KEY || '').trim();
+    if (!address || !address.includes('@') || !key || !letter) return false;
+    const from = String(env.ACCOUNT_MAIL_FROM || 'Next Train <accounts@nexttrain.co.za>');
+    const greeting = String(name || '').trim() ? `Hello ${String(name).trim()},` : 'Hello,';
+    if (templateId) {
+        const sent = await postAccountMail(env, {
+            from,
+            reply_to: 'admin@nexttrain.co.za',
+            to: [address],
+            subject,
+            template: {
+                id: templateId,
+                variables: {
+                    GREETING: greeting,
+                    ACCOUNT_EMAIL: address,
+                },
+            },
+        });
+        if (sent) return true;
+    }
+    return postAccountMail(env, {
+        from,
+        reply_to: 'admin@nexttrain.co.za',
+        to: [address],
+        subject,
+        text: letter.text,
+        html: letter.html,
+    });
+}
+
 async function sendAccountDeletedEmail(env, to, name) {
     const address = String(to || '').trim();
-    return sendAccountMail(env, address, 'Your Next Train account was deleted', accountDeletedLetter(name, address));
+    return sendAccountMail(env, address, 'Your Next Train account was deleted', accountDeletedLetter(name, address), 'account-deleted', name);
 }
 
 async function sendAccountRestoredEmail(env, to, name) {
     const address = String(to || '').trim();
-    return sendAccountMail(env, address, 'Your Next Train account was restored', accountRestoredLetter(name, address));
+    return sendAccountMail(env, address, 'Your Next Train account was restored', accountRestoredLetter(name, address), 'account-restored', name);
 }
 
 async function googleOperatorUser(request, env) {

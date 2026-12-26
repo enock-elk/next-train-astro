@@ -1976,6 +1976,9 @@ export function buildDeletedAccountRecord({ uid, profile, directory, pub, prior,
         deletedAt: now,
         status: 'done',
         reason: String(prior?.reason || profile?.deletionRequestedReason || 'user_request').slice(0, 40),
+        returnedAt: Number(prior?.returnedAt) || 0,
+        returnCount: Math.max(0, Math.floor(Number(prior?.returnCount) || 0), Number(prior?.returnedAt) ? 1 : 0),
+        deleteCount: Math.max(1, Math.floor(Number(prior?.deleteCount) || 0) + (prior?.status === 'done' ? 1 : 0)),
     };
     const deviceId = String(profile?.chatDeviceId || prior?.deviceId || Object.keys(deviceIds)[0] || '').slice(0, 80);
     if (deviceId) record.deviceId = deviceId;
@@ -1990,6 +1993,9 @@ export function buildDeletedAccountRecord({ uid, profile, directory, pub, prior,
     record.requestedAt = Number(prior?.requestedAt) || now;
     record.deletedAt = now;
     record.retainUntil = now + AUDIT_KEEP_MS;
+    if (!record.returnedAt) delete record.returnedAt;
+    if (!record.returnCount) delete record.returnCount;
+    record.deleteCount = Math.max(1, Math.floor(Number(record.deleteCount) || 1));
     return record;
 }
 
@@ -2319,8 +2325,10 @@ async function handleAccountRestore(request, env) {
         const created = earliestAccountMs(prior.accountCreatedAt, prior.createdAt) || Date.now();
         const now = Date.now();
         const profile = await rtdbGet(env, `users/${uid}`).catch(() => null);
+        const priorReturns = Math.max(0, Math.floor(Number(prior.returnCount) || 0));
         const updates = {
             [`account_deletions/${uid}/returnedAt`]: now,
+            [`account_deletions/${uid}/returnCount`]: prior.returnedAt ? Math.max(1, priorReturns) : priorReturns + 1,
             [`account_directory/${uid}/createdAt`]: created,
             [`account_directory/${uid}/accountCreatedAt`]: created,
             [`account_directory/${uid}/joinedAt`]: earliestAccountMs(prior.joinedAt, created) || created,

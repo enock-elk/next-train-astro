@@ -233,7 +233,9 @@ assert(helpers.ntAdminDevPanelIdFromHash('#roadmap-ticket') === '', 'ticket over
 assert(helpers.ntAdminCanonicalPanelId('alert-panel--inapp') === 'alert-panel', 'in-app hub hash still mounts Service Alerts');
 assert(helpers.ntAdminCanonicalPanelId('alert-panel--speech') === 'alert-panel', 'read aloud hash still mounts Service Alerts');
 assert(helpers.ntAdminCanonicalPanelId('account-deletions-panel') === 'user-trust-panel', 'deletion requests open inside User Trust');
-assert(admin.includes('Accounts ever') && admin.includes('Returned'), 'deletions tab shows account, delete, and return totals');
+assert(admin.includes('Accounts ever') && admin.includes('Returned') && admin.includes('Never returned'), 'deletions tab shows account, delete, return, and never-returned totals');
+assert(admin.includes('grid grid-cols-2 gap-2 mb-3'), 'deletion totals use a two-by-two grid');
+assert(admin.includes('On Next Train for'), 'each deleted account shows how long it was on Next Train');
 assert(admin.includes('account_directory.json?shallow=true'), 'deletion totals read the live account keys once');
 assert(helpers.ntAdminCanonicalPanelId('feedback-panel') === 'feedback-panel', 'other panel ids stay unchanged');
 assert(helpers.ntAdminDrillPanelTitle('push-notifications-panel') === 'Notifications', 'FCM drill title is Notifications, not the panel id');

@@ -1,5 +1,10 @@
 # Changelog
 
+## V11_12.26.7
+
+- The privacy page and the delete-account page no longer say how long a closed account record is kept.
+- Deletions shows never returned, and each deleted account shows how long it was on Next Train.
+
 ## V11_12.26.6
 
 - no release notes. The Deletions tab shows accounts ever, deletes, and accounts that returned after a delete.

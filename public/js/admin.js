@@ -17483,7 +17483,7 @@ const Admin = {
             'The live account row, the public profile, the push registration, and presence.',
             '',
             'What is kept',
-            'A restricted operator record is kept for safety, abuse, and dispute review. That record is not used to run the app. After 36 months the personal fields on it are removed, unless a documented hold still applies.',
+            'A restricted operator record is kept for safety, abuse, and dispute review. That record is not used to run the app. The personal fields on it are later removed, unless a documented hold still applies.',
             '',
             'The sign-in itself stays. If you sign in again with the same Google, Facebook, or email account, Next Train restores the same account.',
             '',
@@ -17604,20 +17604,42 @@ const Admin = {
         } catch { /* the deletion rows still count without the live list */ }
         const everIds = new Set(liveIds ? [...liveIds] : []);
         rows.forEach((row) => { if (row.uid) everIds.add(row.uid); });
-        const returnedRows = deletedRows.filter((row) => row.returnedAt || row.returnCount > 0 || (liveIds && liveIds.has(row.uid)));
+        const cameBack = (row) => !!(row.returnedAt || row.returnCount > 0 || (liveIds && liveIds.has(row.uid)));
+        const returnedRows = deletedRows.filter(cameBack);
+        const neverReturnedRows = deletedRows.filter((row) => !cameBack(row));
         const deleteEvents = deletedRows.reduce((sum, row) => sum + Math.max(1, row.deleteCount || 1), 0);
+        const tenureLabel = (createdAt, endedAt) => {
+            const start = Number(createdAt) || 0;
+            const end = Number(endedAt) || 0;
+            if (!start || !end || end < start) return '';
+            const ms = end - start;
+            const days = Math.floor(ms / 86400000);
+            if (days < 1) return 'Less than a day';
+            if (days < 14) return days === 1 ? '1 day' : `${days} days`;
+            if (days < 60) {
+                const weeks = Math.max(2, Math.round(days / 7));
+                return weeks === 1 ? '1 week' : `${weeks} weeks`;
+            }
+            if (days < 365) {
+                const months = Math.max(2, Math.round(days / 30));
+                return months === 1 ? '1 month' : `${months} months`;
+            }
+            const years = Math.max(1, Math.round(days / 365));
+            return years === 1 ? '1 year' : `${years} years`;
+        };
         const stat = (label, value) => `
             <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2">
                 <p class="text-[10px] font-black uppercase tracking-wider text-gray-400">${label}</p>
                 <p class="text-lg font-black text-gray-900 dark:text-white">${value}</p>
             </div>`;
         const statsHtml = `
-            <div class="grid grid-cols-3 gap-2 mb-3">
+            <div class="grid grid-cols-2 gap-2 mb-3">
                 ${stat('Accounts ever', liveIds ? String(everIds.size) : '—')}
                 ${stat('Deletes', String(deleteEvents))}
                 ${stat('Returned', String(returnedRows.length))}
+                ${stat('Never returned', String(neverReturnedRows.length))}
             </div>
-            <p class="text-[10px] text-gray-400 px-1 mb-3">Accounts ever counts live accounts plus accounts that were deleted. Returned means the same account was created, deleted, and created again.</p>`;
+            <p class="text-[10px] text-gray-400 px-1 mb-3">Accounts ever counts live accounts plus accounts that were deleted. Returned means the same account was created, deleted, and created again. Never returned means the account was deleted and has not signed in again.</p>`;
         const utBadge = document.getElementById('ut-unread-badge');
         if (utBadge) {
             utBadge.textContent = Admin.formatBadgeCount(openRows.length);
@@ -17632,6 +17654,7 @@ const Admin = {
                 ${row.deviceId ? `<p class="font-mono text-[10px] text-gray-400 break-all">device ${esc(row.deviceId)}</p>` : ''}
                 ${row.createdAt ? `<p class="text-[10px] text-gray-400 mt-1">Created ${esc(Admin.formatDate(row.createdAt))}</p>` : ''}
                 <p class="text-[10px] text-gray-400">${row.done ? 'Deleted' : 'Requested'} ${esc(Admin.formatDate(row.deletedAt || row.requestedAt))}</p>
+                ${row.done && tenureLabel(row.createdAt, row.deletedAt) ? `<p class="text-[10px] text-gray-400">On Next Train for ${esc(tenureLabel(row.createdAt, row.deletedAt))}</p>` : ''}
                 ${row.returnedAt ? `<p class="text-[10px] text-gray-400">Signed in again ${esc(Admin.formatDate(row.returnedAt))}</p>` : ''}
                 ${row.region || row.appVersion || row.points ? `<p class="text-[10px] text-gray-400">${esc([row.region, row.appVersion, row.points ? `${row.points} points` : ''].filter(Boolean).join(' · '))}</p>` : ''}
                 <div class="mt-2 flex flex-wrap gap-2">${actions}</div>
@@ -17703,7 +17726,13 @@ const Admin = {
                 names ? `Names: ${names}` : '',
                 row.deletedAt ? `Deleted ${Admin.formatDate(row.deletedAt)}` : '',
                 row.returnedAt ? `Signed in again ${Admin.formatDate(row.returnedAt)}` : '',
-                row.retainUntil ? `Kept until ${Admin.formatDate(row.retainUntil)}` : '',
+                (() => {
+                    const deletedAt = Number(row.deletedAt) || 0;
+                    const stored = Number(row.retainUntil) || 0;
+                    const policy = deletedAt ? deletedAt + (6 * 30 * 24 * 60 * 60 * 1000) : 0;
+                    const keepUntil = stored && policy ? Math.min(stored, policy) : (stored || policy);
+                    return keepUntil ? `Kept until ${Admin.formatDate(keepUntil)}` : '';
+                })(),
                 row.deidentifiedAt ? `Personal fields removed ${Admin.formatDate(row.deidentifiedAt)}` : '',
             ].filter(Boolean);
             let sheet = document.getElementById('deleted-account-record');
@@ -17867,7 +17896,7 @@ const Admin = {
         },
         'account-deletions': {
             title: 'Deletion requests',
-            body: 'A person who deletes their own account leaves the active list and stays here, on the same user ID. The totals count accounts ever, deletes, and accounts that came back. Open record shows the retained name, email, devices, and dates, and logs that view. Personal fields are removed after 36 months unless a hold is set. The community worker emails the person when the mail key is set, from accounts@nexttrain.co.za, and replies go to admin@nexttrain.co.za. Draft email opens the same letter if that send did not go out.',
+            body: 'A person who deletes their own account leaves the active list and stays here, on the same user ID. The totals count accounts ever, deletes, accounts that came back, and accounts that never returned. Each deleted account shows the created date, the deleted date, and how long it was on Next Train. Open record shows the retained name, email, devices, and dates, and logs that view. Personal fields are removed after 6 months unless a hold is set. The community worker emails the person when the mail key is set, from accounts@nexttrain.co.za, and replies go to admin@nexttrain.co.za. Draft email opens the same letter if that send did not go out.',
         },
         'live-share': {
             title: 'Live sharing',

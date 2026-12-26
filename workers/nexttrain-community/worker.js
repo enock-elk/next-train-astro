@@ -1999,7 +1999,7 @@ export function buildDeletedAccountRecord({ uid, profile, directory, pub, prior,
     return record;
 }
 
-const AUDIT_KEEP_MS = 36 * 30 * 24 * 60 * 60 * 1000;
+const AUDIT_KEEP_MS = 6 * 30 * 24 * 60 * 60 * 1000;
 
 async function clearDeletedAccountLiveBits(env, uid, deviceIds) {
     const updates = {};
@@ -2023,7 +2023,9 @@ async function deidentifyExpiredDeletions(env) {
         checked += 1;
         if (row.legalHold === true || row.deidentifiedAt) return;
         const deletedAt = Number(row.deletedAt) || 0;
-        const retainUntil = Number(row.retainUntil) || (deletedAt ? deletedAt + AUDIT_KEEP_MS : 0);
+        const policyUntil = deletedAt ? deletedAt + AUDIT_KEEP_MS : 0;
+        const storedUntil = Number(row.retainUntil) || 0;
+        const retainUntil = storedUntil && policyUntil ? Math.min(storedUntil, policyUntil) : (storedUntil || policyUntil);
         if (!retainUntil || retainUntil > now) return;
         ['email', 'displayName', 'providerName', 'deviceId', 'deviceIds', 'retainedNames', 'aliases'].forEach((key) => {
             updates[`account_deletions/${uid}/${key}`] = null;
@@ -2078,7 +2080,7 @@ function accountDeletedLetter(name, email) {
         'The live account row, the public profile, the push registration, and presence.',
         '',
         'What is kept',
-        'A restricted operator record is kept for safety, abuse, and dispute review. That record is not used to run the app. After 36 months the personal fields on it are removed, unless a documented hold still applies.',
+        'A restricted operator record is kept for safety, abuse, and dispute review. That record is not used to run the app. The personal fields on it are later removed, unless a documented hold still applies.',
         '',
         'The sign-in itself stays. If you sign in again with the same Google, Facebook, or email account, Next Train restores the same account.',
         '',
@@ -2092,7 +2094,7 @@ function accountDeletedLetter(name, email) {
 <p>The request was for:</p>
 <p>• ${esc(address)}</p>
 <p><strong>What was removed</strong><br>The live account row, the public profile, the push registration, and presence.</p>
-<p><strong>What is kept</strong><br>A restricted operator record is kept for safety, abuse, and dispute review. That record is not used to run the app. After 36 months the personal fields on it are removed, unless a documented hold still applies.</p>
+<p><strong>What is kept</strong><br>A restricted operator record is kept for safety, abuse, and dispute review. That record is not used to run the app. The personal fields on it are later removed, unless a documented hold still applies.</p>
 <p>The sign-in itself stays. If you sign in again with the same Google, Facebook, or email account, Next Train restores the same account.</p>
 <p>If you did not ask for this, or you want to ask about the retained record, write to <a href="mailto:admin@nexttrain.co.za">admin@nexttrain.co.za</a>.</p>
 <p>Thank you for trying out Next Train.</p>`;

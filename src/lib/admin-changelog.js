@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.26.7': [
+        'Deletions shows accounts ever, deletes, returned, and never returned, in a two-by-two grid. Never returned means the account was deleted and has not signed in again. Each deleted account keeps the created and deleted dates, and a new line says how long that account was on Next Train, in days, weeks, months, or years. The deletion letter, privacy page, and delete-account page no longer name the keep period. The operator record is kept for 6 months, then personal fields are removed unless a hold is set. Records already stored with a longer keep date follow the 6 month period. Opening Deletions still reads the live account keys once. No timer, and no commuter read. Deploy nexttrain-community. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.26.6': [
         'Accounts and bans, Deletions, shows accounts ever, deletes, and accounts that came back after a delete. Opening that tab reads the live account keys once, on top of the deletion list already loaded. No timer, and no commuter read. A later delete keeps the return count. Deploy nexttrain-community. No commuter What\'s New. forceShow stays false.',
     ],

@@ -15,7 +15,7 @@
  * What’s New is only important commuter info. Most versions skip a card.
  * Always add ADMIN_CHANGELOG[APP_VERSION] (System Health Build notes).
  */
-export const APP_VERSION = "V11_12.26.6";
+export const APP_VERSION = "V11_12.26.7";
 
 /** Public support channels (About modal, lifeboat help.html, Safe Mode). */
 export const SUPPORT_EMAIL = 'admin@nexttrain.co.za';
@@ -274,7 +274,7 @@ export const LEGAL_TEXTS = {
         <h4 class="font-bold text-lg mb-2 mt-4">4. Your POPIA Rights (South Africa)</h4>
         <p class="mb-3">Under the Protection of Personal Information Act (POPIA), you have the right to request access to, correction of, or deletion of any personal data you have voluntarily provided to us (such as an account or a feedback email).</p>
         <p class="mb-3">To delete a commuter account: open Next Train → Options → Account → Delete account. You can also follow the steps at <a href="account-delete.html?from=account" class="text-blue-600 dark:text-blue-400 underline font-semibold">nexttrain.co.za/account-delete.html</a> or email <a href="mailto:admin@nexttrain.co.za" class="text-blue-600 dark:text-blue-400 underline font-semibold">admin@nexttrain.co.za</a> from the address on the account.</p>
-        <p class="mb-3">Deleting an account closes it in the app. The public profile, live account row, push registration, and presence are removed. A restricted operator record can be kept for 36 months for safety, abuse, and dispute review. That record is not used to run the live app. After 36 months the personal fields are removed, unless a documented hold still applies. Signing in again with the same Google or Facebook account restores the same account.</p>
+        <p class="mb-3">Deleting an account closes it in the app. The public profile, live account row, push registration, and presence are removed. A restricted operator record is kept for safety, abuse, and dispute review. That record is not used to run the live app. The personal fields on that record are later removed, unless a documented hold still applies. Signing in again with the same Google or Facebook account restores the same account.</p>
     `
 };
 

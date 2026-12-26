@@ -155,6 +155,8 @@ function featureFor(id) {
 {
     assert(mapApp.includes("'ct-well':"), 'STATIC_ROUTE_PATHS encodes the Wellington Northern Line from network-map_wc.png');
     assert(mapApp.includes("'eerst-dtoit':"), 'STATIC_ROUTE_PATHS encodes the Stellenbosch spur');
+    const dtoitBlock = mapApp.match(/'eerst-dtoit': \[([^\]]+)\]/);
+    assert(dtoitBlock && !dtoitBlock[1].includes('CAPE TOWN') && dtoitBlock[1].includes('EERSTE RIVER') && dtoitBlock[1].includes('DU TOIT'), 'STATIC Du Toit path starts at Eerste River, not Cape Town');
     assert(mapApp.includes("'ct-strnd':"), 'STATIC_ROUTE_PATHS encodes the Strand fork');
     assert(mapApp.includes("'ct-simon':"), 'STATIC_ROUTE_PATHS encodes the Southern Line');
     const wellBlock = mapApp.match(/'ct-well': \[([^\]]+)\]/);

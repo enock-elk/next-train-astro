@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.26.3': [
+        'Eerste River to Du Toit paints the Stellenbosch spur from Eerste River, not from Cape Town. The map line editor Delete tool shows every dot, and Delete stretch removes the points between two taps as one undo step. No database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.26.2': [
         'The selected bottom-nav chip glides to the tapped tab. Toggle thumbs squash on press and stretch while they travel. Reduced motion keeps the old snap. No database read. No commuter What\'s New. forceShow stays false.',
     ],

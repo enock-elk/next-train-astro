@@ -188,6 +188,9 @@ assert(mapPage.includes('id="nt-track-editor"'), 'map page ships the line editor
 assert(mapPage.includes('data-track-tool="move"'), 'editor defaults to Move');
 assert(mapPage.includes('nt-track-editor-stations-toggle'), 'station list is behind a Stations control');
 assert(mapPage.includes('html.nt-map-tab #nt-track-editor'), 'Map tab embed hides the editor');
+assert(mapPage.includes('id="nt-track-delete-stretch"'), 'map editor offers Delete stretch');
+assert(mapApp.includes('deleteStretch') && mapApp.includes('function setDeleteStretch'), 'track editor can delete a stretch of points');
+assert(mapApp.includes("'eerst-dtoit': [\"EERSTE RIVER\", \"LYNEDOCH\", \"VLOTTENBURG\", \"STELLENBOSCH\", \"DU TOIT\"]"), 'static Du Toit path starts at Eerste River');
 
 const bake = readFileSync(new URL('../scripts/build-rail-tracks.mjs', import.meta.url), 'utf8');
 assert(!/skip long chord/.test(bake), 'the bake never drops a hop, so a route cannot stop short of its terminus');
@@ -703,6 +706,23 @@ assert(!mapApp.includes('railHops !== stops.length - 1'), 'network map also keep
 }
 const wcTracks = readFileSync(new URL('../public/tracks/rail-tracks-WC.geojson', import.meta.url), 'utf8');
 assert(wcTracks.includes('"routeId":"ct-bellv"'), 'WC bake includes Cape Town to Bellville');
+{
+    const wc = JSON.parse(wcTracks);
+    const dtoit = wc.features.find((f) => f.properties?.routeId === 'eerst-dtoit');
+    const dtoitNames = dtoit?.properties?.stationNames || [];
+    const dtoitCoords = dtoit?.geometry?.coordinates || [];
+    assert(dtoitNames[0] === 'DU TOIT' || dtoitNames[0] === 'EERSTE RIVER', 'Eerste River to Du Toit bake starts at a spur terminus');
+    assert(dtoitNames.includes('EERSTE RIVER') && dtoitNames.includes('DU TOIT') && dtoitNames.includes('STELLENBOSCH'), 'Eerste River to Du Toit bake keeps the Stellenbosch spur stations');
+    assert(!dtoitNames.includes('CAPE TOWN') && !dtoitNames.includes('BELLVILLE') && !dtoitNames.includes('MUTUAL'), 'Eerste River to Du Toit bake does not run back to Cape Town');
+    assert(dtoitNames.length <= 8, 'Eerste River to Du Toit bake is the short spur, not the Northern Line sheet');
+    const capeTown = [-33.9221, 18.4250];
+    let capeNear = Infinity;
+    for (const [lon, lat] of dtoitCoords) {
+        const d = haversineM(lat, lon, capeTown[0], capeTown[1]);
+        if (d < capeNear) capeNear = d;
+    }
+    assert(capeNear > 15000, `Eerste River to Du Toit line stays off Cape Town (got ${Math.round(capeNear)}m)`);
+}
 {
     const wc = JSON.parse(readFileSync(new URL('../public/tracks/rail-tracks-WC.geojson', import.meta.url), 'utf8'));
     const nolu = wc.features.find((f) => f.properties?.routeId === 'ct-nolu');

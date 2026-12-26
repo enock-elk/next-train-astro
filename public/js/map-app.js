@@ -325,7 +325,7 @@
             'ct-kraai': ["CAPE TOWN", "WOODSTOCK", "SALT RIVER", "KOEBERG RD", "MAITLAND", "WOLTEMADE", "MUTUAL", "THORNTON", "GOODWOOD", "VASCO", "ELSIES RIVER", "PAROW", "TYGERBERG", "BELLVILLE", "STIKLAND", "BRACKENFELL", "EIKENFONTEIN", "KRAAIFONTEIN"],
             'ct-eerst': ["CAPE TOWN", "WOODSTOCK", "SALT RIVER", "KOEBERG RD", "MAITLAND", "WOLTEMADE", "MUTUAL", "THORNTON", "GOODWOOD", "VASCO", "ELSIES RIVER", "PAROW", "TYGERBERG", "BELLVILLE", "KUILS RIVER", "BLACKHEATH", "MELTONROSE", "EERSTE RIVER"],
             'ct-strnd': ["CAPE TOWN", "WOODSTOCK", "SALT RIVER", "KOEBERG RD", "MAITLAND", "WOLTEMADE", "MUTUAL", "THORNTON", "GOODWOOD", "VASCO", "ELSIES RIVER", "PAROW", "TYGERBERG", "BELLVILLE", "KUILS RIVER", "BLACKHEATH", "MELTONROSE", "EERSTE RIVER", "FAURE", "FIRGROVE", "SOMERSET WEST", "VAN DER STEL", "STRAND"],
-            'eerst-dtoit': ["CAPE TOWN", "WOODSTOCK", "SALT RIVER", "KOEBERG RD", "MAITLAND", "WOLTEMADE", "MUTUAL", "THORNTON", "GOODWOOD", "VASCO", "ELSIES RIVER", "PAROW", "TYGERBERG", "BELLVILLE", "KUILS RIVER", "BLACKHEATH", "MELTONROSE", "EERSTE RIVER", "LYNEDOCH", "VLOTTENBURG", "STELLENBOSCH", "DU TOIT"],
+            'eerst-dtoit': ["EERSTE RIVER", "LYNEDOCH", "VLOTTENBURG", "STELLENBOSCH", "DU TOIT"],
             'ct-simon': ["CAPE TOWN", "WOODSTOCK", "SALT RIVER", "OBSERVATORY", "MOWBRAY", "ROSEBANK", "RONDEBOSCH", "NEWLANDS", "CLAREMONT", "HARFIELD ROAD", "KENILWORTH", "WYNBERG", "WITTEBOME", "PLUMSTEAD", "STEURHOF", "DIEPRIVIER", "HEATHFIELD", "RETREAT", "STEENBERG", "LAKESIDE", "FALSE BAY", "MUIZENBERG", "ST JAMES", "KALK BAY", "FISH HOEK", "SUNNY COVE", "GLENCAIRN", "SIMON'S TOWN"],
 
             // --- KWAZULU-NATAL ---
@@ -2680,16 +2680,21 @@
             const brushLayer = L.layerGroup().addTo(map);
             const vertexIcon = L.divIcon({ className: 'nt-track-vertex', iconSize: [16, 16], iconAnchor: [8, 8] });
             const vertexEndIcon = L.divIcon({ className: 'nt-track-vertex is-end', iconSize: [16, 16], iconAnchor: [8, 8] });
+            const vertexDeleteIcon = L.divIcon({ className: 'nt-track-vertex', iconSize: [22, 22], iconAnchor: [11, 11] });
+            const vertexDeleteEndIcon = L.divIcon({ className: 'nt-track-vertex is-end', iconSize: [22, 22], iconAnchor: [11, 11] });
+            const vertexDeleteAnchorIcon = L.divIcon({ className: 'nt-track-vertex is-delete-anchor', iconSize: [22, 22], iconAnchor: [11, 11] });
             const TRACK_EDIT_HINTS = {
                 move: 'Drag a dot along the rails. Zoom in for more dots.',
                 add: 'Tap the line where the extra dot should go.',
-                delete: 'Tap a dot to remove it.',
+                delete: 'Tap a dot to remove it. Delete stretch removes every dot between two taps.',
                 brush: 'Drag the circle. Points inside are swept out to the rim. Pinch to resize.',
                 stations: 'Drag a station pin. The rail line stays where it is.',
                 fork: 'Tap Duff\'s Road split for the two lines. Or tap the junction, then the stations on each arm.'
             };
             const TRACK_EDIT_TOOLS = ['move', 'add', 'delete', 'brush', 'stations', 'fork'];
             let trackEditTool = 'move';
+            let deleteStretch = false;
+            let deleteAnchor = null;
             let brushCircle = null;
             let brushHandle = null;
             let brushRadiusM = 700;
@@ -2738,9 +2743,36 @@
                 return Math.max(1, Math.ceil(n / 120));
             }
 
+            function deleteHintText() {
+                if (!deleteStretch) return TRACK_EDIT_HINTS.delete;
+                if (deleteAnchor == null) return 'Tap the first dot of the stretch.';
+                return 'Tap the last dot. Every dot between them is removed.';
+            }
+
+            function syncDeleteStretchChrome() {
+                const btn = document.getElementById('nt-track-delete-stretch');
+                if (btn) {
+                    btn.classList.toggle('is-on', deleteStretch && trackEditTool === 'delete');
+                    btn.setAttribute('aria-pressed', deleteStretch && trackEditTool === 'delete' ? 'true' : 'false');
+                }
+                const hint = document.getElementById('nt-track-editor-hint');
+                if (hint && trackEditTool === 'delete') hint.textContent = deleteHintText();
+            }
+
+            function setDeleteStretch(on) {
+                deleteStretch = !!on && trackEditTool === 'delete';
+                deleteAnchor = null;
+                syncDeleteStretchChrome();
+                if (trackEdit) rebuildTrackVertices();
+            }
+
             function setTrackEditTool(tool) {
                 const prev = trackEditTool;
                 trackEditTool = TRACK_EDIT_TOOLS.indexOf(tool) >= 0 ? tool : 'move';
+                if (trackEditTool !== 'delete') {
+                    deleteStretch = false;
+                    deleteAnchor = null;
+                }
                 const html = document.documentElement;
                 html.classList.toggle('nt-track-tool-add', trackEditTool === 'add');
                 html.classList.toggle('nt-track-tool-delete', trackEditTool === 'delete');
@@ -2753,7 +2785,8 @@
                     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
                 });
                 const hint = document.getElementById('nt-track-editor-hint');
-                if (hint) hint.textContent = TRACK_EDIT_HINTS[trackEditTool] || TRACK_EDIT_HINTS.move;
+                if (hint) hint.textContent = trackEditTool === 'delete' ? deleteHintText() : (TRACK_EDIT_HINTS[trackEditTool] || TRACK_EDIT_HINTS.move);
+                syncDeleteStretchChrome();
                 syncBrush();
                 if (trackEdit) rebuildTrackVertices();
                 if (trackEditTool === 'fork' && prev !== 'fork' && trackEdit) hydrateForkTool();
@@ -2817,13 +2850,17 @@
                 trackEditLayer.clearLayers();
                 if (!trackEdit || !trackEdit.coords) return;
                 const coords = trackEdit.coords;
-                const stride = vertexStride(map.getZoom(), coords.length);
+                const deleting = trackEditTool === 'delete';
+                const stride = deleting ? 1 : vertexStride(map.getZoom(), coords.length);
                 const canDrag = trackEditTool === 'move';
                 for (let i = 0; i < coords.length; i++) {
                     const isEnd = i === 0 || i === coords.length - 1;
                     if (!isEnd && i % stride !== 0) continue;
+                    const icon = deleting
+                        ? (deleteAnchor === i ? vertexDeleteAnchorIcon : (isEnd ? vertexDeleteEndIcon : vertexDeleteIcon))
+                        : (isEnd ? vertexEndIcon : vertexIcon);
                     const marker = L.marker(coords[i], {
-                        icon: isEnd ? vertexEndIcon : vertexIcon,
+                        icon,
                         draggable: canDrag,
                         pane: 'nt-track-edit',
                         keyboard: false
@@ -2848,6 +2885,34 @@
                         if (trackEditTool !== 'delete') return;
                         if (!trackEdit || trackEdit.coords.length <= 2) return;
                         const idx = marker._ntVert;
+                        if (deleteStretch) {
+                            if (deleteAnchor == null) {
+                                deleteAnchor = idx;
+                                syncDeleteStretchChrome();
+                                rebuildTrackVertices();
+                                return;
+                            }
+                            if (idx === deleteAnchor) {
+                                deleteAnchor = null;
+                                syncDeleteStretchChrome();
+                                rebuildTrackVertices();
+                                return;
+                            }
+                            const from = Math.min(deleteAnchor, idx);
+                            const to = Math.max(deleteAnchor, idx);
+                            const removeCount = to - from + 1;
+                            if (trackEdit.coords.length - removeCount < 2) {
+                                const hint = document.getElementById('nt-track-editor-hint');
+                                if (hint) hint.textContent = 'Leave at least two dots on the line.';
+                                return;
+                            }
+                            snapshotTrackEdit();
+                            trackEdit.coords.splice(from, removeCount);
+                            deleteAnchor = null;
+                            applyEditPreview();
+                            syncDeleteStretchChrome();
+                            return;
+                        }
                         snapshotTrackEdit();
                         trackEdit.coords.splice(idx, 1);
                         applyEditPreview();
@@ -2923,6 +2988,8 @@
                 clearBrush();
                 trackEdit = null;
                 trackEditTool = 'move';
+                deleteStretch = false;
+                deleteAnchor = null;
                 document.documentElement.classList.remove(
                     'nt-track-editing',
                     'nt-track-tool-add',
@@ -2938,6 +3005,7 @@
 
             function undoTrackEditor() {
                 if (!trackEdit || !trackEdit.undo.length) return;
+                deleteAnchor = null;
                 const prev = trackEdit.undo.pop();
                 trackEdit.coords = cloneLatLngs(prev.coords);
                 const r = drawnRoutes.find((x) => x.routeId === trackEdit.routeId);
@@ -2945,6 +3013,7 @@
                 const area = document.getElementById('nt-track-editor-stations');
                 if (area) area.value = prev.names.join('\n');
                 applyEditPreview();
+                syncDeleteStretchChrome();
             }
 
             function downloadTrackPatch() {
@@ -3512,6 +3581,11 @@
                     e.stopPropagation();
                     setTrackEditTool(btn.getAttribute('data-track-tool'));
                 });
+            });
+            document.getElementById('nt-track-delete-stretch')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (trackEditTool !== 'delete') setTrackEditTool('delete');
+                setDeleteStretch(!deleteStretch);
             });
             document.getElementById('nt-track-editor-stations')?.addEventListener('change', () => {
                 if (!trackEdit) return;

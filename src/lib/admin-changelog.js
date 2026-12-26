@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.26.1': [
+        'Live timetable reads no longer write the security log on every request. The cache edge counts those reads locally and writes once when one network passes 12 reads in an hour. Check Security shows firewall refusals on the Live times row. Deploy nexttrain-cache and nexttrain-telemetry. No database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.25.18': [
         'Device Back on an open System Controls or System Diagnostics section returns to that panel home. The next Back returns to the Dev Hub grid, then closes Dev Hub. The header arrow and the in-panel Back follow the same steps. No database read. No commuter What\'s New. forceShow stays false.',
     ],

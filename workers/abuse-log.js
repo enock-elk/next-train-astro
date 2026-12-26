@@ -206,6 +206,27 @@ export function acceptSchedule(bucket, { net, country, path, now, facts }) {
     slot.files = files;
 }
 
+/** Store a heavy reader once. Ordinary timetable reads stay off KV. */
+export function acceptScheduleWatch(bucket, { net, country, path, now, facts, count }) {
+    const seen = Number(count || 0);
+    if (!bucket?.schedules || seen <= SCHEDULE_HOUR_WATCH) return;
+    const slot = touchNet(bucket.schedules.byNet, net, country, facts, now);
+    if (!slot) return;
+    slot.count = Math.max(Number(slot.count || 0), seen);
+    bucket.schedules.total = Math.max(Number(bucket.schedules.total || 0), seen);
+    if (!path) return;
+    const files = Array.isArray(slot.files) ? slot.files : [];
+    const clean = String(path).slice(0, 80);
+    const row = files.find((item) => item.path === clean);
+    if (row) {
+        row.count = Math.max(Number(row.count || 0), seen);
+        row.last = now || row.last;
+    } else if (files.length < 12) {
+        files.push({ path: clean, count: seen, first: now || 0, last: now || 0 });
+    }
+    slot.files = files;
+}
+
 export function acceptBlocked(bucket, { net, country, now, facts }) {
     bucket.blocked.total += 1;
     touchNet(bucket.blocked.byNet, net, country, facts, now);
@@ -543,6 +564,22 @@ export async function recordScheduleRead(env, request, pathname) {
     const path = pathname || (() => { try { return new URL(request.url).pathname; } catch { return ''; } })();
     await withBucket(env, now, (bucket) => {
         acceptSchedule(bucket, { net, country: clientCountry(request), path, now, facts: clientFacts(request, path) });
+    });
+}
+
+export async function recordScheduleWatch(env, request, pathname, count) {
+    const now = Date.now();
+    const net = await hashNet(clientIp(request), env?.ABUSE_IP_SALT);
+    const path = pathname || (() => { try { return new URL(request.url).pathname; } catch { return ''; } })();
+    await withBucket(env, now, (bucket) => {
+        acceptScheduleWatch(bucket, {
+            net,
+            country: clientCountry(request),
+            path,
+            now,
+            facts: clientFacts(request, path),
+            count,
+        });
     });
 }
 

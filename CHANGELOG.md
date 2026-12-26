@@ -1,5 +1,9 @@
 # Changelog
 
+## V11_12.26.3
+
+- The Eerste River to Du Toit map line runs the Stellenbosch spur from Eerste River. The line editor Delete tool shows every point, and Delete stretch removes the points between two taps.
+
 ## V11_12.26.2
 
 - no release notes.

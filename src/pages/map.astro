@@ -667,6 +667,7 @@ const regionSeoSlugs = Object.fromEntries(
       #nt-track-editor-actions button,
       #nt-track-editor-fork button,
       #nt-track-editor-move-pins-wrap button,
+      #nt-track-editor-delete-wrap button,
       #nt-track-editor-stations-toggle,
       #nt-track-editor-collapse,
       #nt-track-editor-done {
@@ -684,6 +685,7 @@ const regionSeoSlugs = Object.fromEntries(
       html.dark #nt-track-editor-actions button,
       html.dark #nt-track-editor-fork button,
       html.dark #nt-track-editor-move-pins-wrap button,
+      html.dark #nt-track-editor-delete-wrap button,
       html.dark #nt-track-editor-stations-toggle,
       html.dark #nt-track-editor-collapse,
       html.dark #nt-track-editor-done {
@@ -704,6 +706,23 @@ const regionSeoSlugs = Object.fromEntries(
       }
       #nt-track-editor-fork-actions button { flex: 1 1 30%; }
       #nt-track-editor-fork-actions #nt-track-fork-preset { flex: 1 1 100%; }
+      #nt-track-editor-delete-wrap { display: none; margin-top: 0.4rem; }
+      html.nt-track-tool-delete #nt-track-editor-delete-wrap {
+        display: flex;
+        gap: 0.35rem;
+        align-items: center;
+      }
+      #nt-track-editor-delete-wrap button { flex: 1; }
+      #nt-track-editor-delete-wrap button.is-on {
+        background: #111827;
+        color: #fff;
+        border-color: #111827;
+      }
+      html.dark #nt-track-editor-delete-wrap button.is-on {
+        background: #f3f4f6;
+        color: #111827;
+        border-color: #f3f4f6;
+      }
       html.nt-track-tool-brush #nt-track-editor-move-pins-wrap {
         display: flex;
         align-items: center;
@@ -808,8 +827,17 @@ const regionSeoSlugs = Object.fromEntries(
       }
       .nt-track-vertex.is-end { border-color: #111827; background: #fde68a; }
       html.nt-track-tool-delete .nt-track-vertex {
+        width: 22px;
+        height: 22px;
+        margin-left: -11px;
+        margin-top: -11px;
         border-color: #dc2626;
         cursor: pointer;
+      }
+      .nt-track-vertex.is-delete-anchor {
+        background: #fecaca;
+        border-color: #991b1b;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.35);
       }
   </style>
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify({
@@ -980,6 +1008,9 @@ const regionSeoSlugs = Object.fromEntries(
       <button type="button" data-track-tool="fork">Fork</button>
     </div>
     <p id="nt-track-editor-hint">Drag a dot along the rails. Zoom in for more dots.</p>
+    <div id="nt-track-editor-delete-wrap">
+      <button type="button" id="nt-track-delete-stretch">Delete stretch</button>
+    </div>
     <div id="nt-track-editor-move-pins-wrap">
       <label for="nt-track-editor-move-pins"><input type="checkbox" id="nt-track-editor-move-pins" /> Move station pins</label>
       <button type="button" id="nt-track-brush-smaller">Smaller</button>

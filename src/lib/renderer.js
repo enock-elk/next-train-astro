@@ -1426,9 +1426,10 @@ export const Renderer = {
         };
 
         const stations = [];
+        const stationOnly = !weekdaySchedule.rows.some((row) => rowHasData(row));
         weekdaySchedule.rows.forEach((row) => {
             if (!row.STATION || String(row.STATION).toLowerCase().includes('updated')) return;
-            if (!rowHasData(row)) return;
+            if (!stationOnly && !rowHasData(row)) return;
             const clean = Renderer._applyUIIntercepts(String(row.STATION).replace(/ STATION/gi, '').trim());
             if (clean && !stations.includes(clean)) stations.push(clean);
         });

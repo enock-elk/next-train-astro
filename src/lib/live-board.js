@@ -17,7 +17,7 @@ import {
     usesPublicHolidayScheduleSheet, resolveOperatingDayType, scheduleCacheSlot, routeSheetKeyForDay,
     simUsesSpecificDate, exclusionAppliesToSurface, resolveStationLatLon, weekdaySheetsForRoute,
     displayStationName, stationLabelsMatch,
-    schedulesBelongToRoute, provisionalMapFromSchedule
+    schedulesBelongToRoute, provisionalMapFromSchedule, usableScheduleDate
 } from './utils.js';
 import {
     parseJSONSchedule, currentTime, currentDayType, currentDayIndex,
@@ -2230,21 +2230,24 @@ export function populateStationList() {
 
 export function updateLastUpdatedText() {
     if (!getFullDatabase()) return;
-    let displayDate = getFullDatabase().lastUpdated || "Unknown";
-    const isValidDate = (d) => d && d !== "undefined" && d !== "null" && String(d).length > 5;
-    
+    const schedules = getSchedules() || {};
     const region = getCurrentRegion();
     const dayType = getCurrentDayType();
-    const slot = scheduleCacheSlot(dayType, region, 'a', ROUTES[getCurrentRouteId()] || null);
-    const activeSched = getSchedules()?.[slot];
-    if (activeSched && isValidDate(activeSched.lastUpdated)) {
-        displayDate = activeSched.lastUpdated;
+    const route = ROUTES[getCurrentRouteId()] || null;
+    const slot = scheduleCacheSlot(dayType, region, 'a', route);
+    const other = slot.endsWith('_a') ? `${slot.slice(0, -1)}b` : `${slot.slice(0, -1)}a`;
+    const candidates = [schedules[slot]?.lastUpdated, schedules[other]?.lastUpdated];
+    // A public holiday uses the holiday sheet, or the Saturday sheet it fell back to.
+    // The weekday date is not the date of that sheet.
+    if (dayType === 'public_holiday') {
+        candidates.push(schedules.saturday_to_a?.lastUpdated, schedules.saturday_to_b?.lastUpdated);
     } else if (dayType === 'sunday' || usesWeekdayScheduleSheet(dayType, region)) {
-        if (getSchedules().weekday_to_a && isValidDate(getSchedules().weekday_to_a.lastUpdated)) displayDate = getSchedules().weekday_to_a.lastUpdated;
+        candidates.push(schedules.weekday_to_a?.lastUpdated);
+    } else {
+        candidates.push(getFullDatabase().lastUpdated);
     }
-    
-    displayDate = formatEffectiveDate(displayDate);
-    
+    const picked = candidates.find((value) => usableScheduleDate(value));
+    const displayDate = formatEffectiveDate(picked || 'Unknown');
     if (displayDate && lastUpdatedEl()) lastUpdatedEl().textContent = `Effective from: ${displayDate}`;
 }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## V11_12.26.4
+
+- The board and the full timetable use the same public-holiday date. A holiday sheet with no trains keeps its own stations. A trip plan shows one day override, and a named holiday wins over the scaled-down sheet.
+
 ## V11_12.26.3
 
 - The Eerste River to Du Toit map line runs the Stellenbosch spur from Eerste River. The line editor Delete tool shows every point, and Delete stretch removes the points between two taps.

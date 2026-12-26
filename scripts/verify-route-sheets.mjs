@@ -16,7 +16,7 @@ import {
     setRouteSheetDatabaseReader,
     suggestedSheetTab,
 } from '../src/lib/route-sheets.js';
-import { routeSheetKeyForDay, scheduleCacheSlot } from '../src/lib/utils.js';
+import { routeSheetKeyForDay, scheduleCacheSlot, usableScheduleDate } from '../src/lib/utils.js';
 import { setCachedFestiveNotice } from '../src/lib/festive-notice.js';
 
 let failed = 0;
@@ -48,6 +48,10 @@ assert(routeSheetKeyForDay(pien, 'saturday', 'a') === 'pien_to_pta_sat', 'Saturd
 assert(routeSheetKeyForDay(pien, 'sunday', 'a') === null, 'bare Sunday does not borrow weekday');
 assert(scheduleCacheSlot('sunday', 'GP', 'a') === 'weekday_to_a', 'untargeted Sunday cache slot stays weekday');
 assert(routeSheetKeyForDay(kap, 'public_holiday', 'a') === kap.sheetKeys.pub_to_a, 'WC public holiday key unchanged');
+assert(usableScheduleDate('14 December 2026'), 'a sheet date is usable');
+assert(usableScheduleDate('Last Updated: 14 December 2026'), 'a labelled sheet date is usable');
+assert(!usableScheduleDate('UNSPECIFIED'), 'UNSPECIFIED is not a sheet date');
+assert(!usableScheduleDate('Last Updated: UNSPECIFIED'), 'a labelled UNSPECIFIED stamp is not a sheet date');
 
 setCachedRouteSheets({
     routes: {

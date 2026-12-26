@@ -668,11 +668,16 @@ if (!ui.includes("WC_FESTIVE_END = '2027-01-10'")) fail('Cape Town festive windo
 if (!ui.includes('Cape Town festive sheet')) fail('a Western Cape trip points at the festive sheet');
 if (!ui.includes('festiveBannerMode')) fail('the festive banner follows the Dev Hub switch');
 if (!ui.includes("mode === 'off'")) fail('an off festive banner stays hidden');
+if (ui.includes('festive season timetable')) fail('the scaled-down planner notice must not link to the festive page');
+if (!ui.includes('function buildDayOverrideNotice')) fail('a trip plan shows one day-override notice');
 if (!ui.includes('paintFareChoice(\'no\')')) fail('trip fare No must take the highlighted choice');
 for (const fn of ['renderTripResult', 'renderAllDepartedResult', 'renderNextDayResult', 'renderSundayRolloverResult', 'renderImpossibleTodayResult']) {
     const start = ui.indexOf(`function ${fn}`);
     const body = start >= 0 ? ui.slice(start, start + 1800) : '';
-    if (!body.includes('buildFestiveScheduleNotice')) fail(`${fn} must attach the festive banner`);
+    if (!body.includes('buildDayOverrideNotice')) fail(`${fn} must attach one day-override notice`);
+    if (body.includes('buildHolidayNoticeHtml') && body.includes('buildFestiveScheduleNotice')) {
+        fail(`${fn} must not stack the holiday notice with the scaled-down notice`);
+    }
 }
 
 if (failures.length) {

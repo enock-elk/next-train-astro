@@ -29,7 +29,7 @@ import {
 } from './utils.js';
 import { showToast, hideOfflineChrome, scheduleOfflineChrome, openSmoothModal, closeSmoothModal, nudgeHomeAutoNotices } from './ui.js';
 import { roleForHost, plainJobForUrl } from './log-scrub.js';
-import { resolveHolidayDayType } from './holiday-approvals.js';
+import { loadHolidayApprovals, resolveHolidayDayType } from './holiday-approvals.js';
 import {
     fetchScheduleOverride,
     resolveDayTypeWithOverride,
@@ -1783,6 +1783,10 @@ async function loadAllSchedulesInner(force = false) {
     const requestedRouteId = $currentRouteId.get();
     
     try {
+        // Approvals decide whether today is the holiday sheet. Do not wait on
+        // this read before the cached timetable paints.
+        void loadHolidayApprovals();
+
         if (!requestedRouteId) {
             waterfallLog('schedule load skipped no route');
             return;
@@ -2759,12 +2763,14 @@ export function updateTime() {
         const preOverrideDayType = newDayType;
         newDayType = resolveDayTypeWithOverride(newDayType, regionCode);
         
+        const dayTypeBefore = currentDayType;
         if (newDayType !== currentDayType) {
             currentDayType = newDayType; 
             currentDayIndex = day; 
         } else { 
             currentDayIndex = day; 
         }
+        const dayTypeChanged = currentDayType !== dayTypeBefore;
 
         paintHeaderDayLabel({
             calendarDay: day,
@@ -2791,11 +2797,12 @@ export function updateTime() {
             currentMinute = new Date().getMinutes();
         }
 
-        // Recalculate once per minute; in sim mode only when sim minute/day changes (not every second)
+        // Recalculate once per minute; in sim mode only when sim minute/day changes (not every second).
+        // A holiday approval can change the day sheet inside the same minute.
         const simDayKey = simActive ? `${day}|${timeString.slice(0, 5)}` : null;
-        const shouldRecalc = simActive
+        const shouldRecalc = dayTypeChanged || (simActive
             ? (window.__ntLastSimKey !== simDayKey)
-            : (lastRenderedMinute !== currentMinute);
+            : (lastRenderedMinute !== currentMinute));
         if (shouldRecalc) {
             if (simActive) window.__ntLastSimKey = simDayKey;
             else lastRenderedMinute = currentMinute;
@@ -2808,6 +2815,9 @@ export function updateTime() {
                     } finally {
                         window.__ntQuietBoardPaint = false;
                     }
+                }
+                if (dayTypeChanged && typeof window.updateLastUpdatedText === 'function') {
+                    window.updateLastUpdatedText();
                 }
                 
                 if (typeof window.updateFareDisplay === 'function') {

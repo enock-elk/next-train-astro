@@ -11,7 +11,7 @@ import {
     $isSimMode, $userRegion, $currentRouteId, $globalStationIndex, 
     $globalDisruptions, $opsOverlaysReady, $masterStationList, $ghostStationList, $userProfile, $fullDatabase, $simTime
 } from '../store.js';
-import { ROUTES, FARE_CONFIG, fareMultiplierForProfile, fareMultiplierForListedTicket, withBase, SPECIAL_DATES, HOLIDAY_NAMES } from './config.js';
+import { ROUTES, FARE_CONFIG, fareMultiplierForProfile, fareMultiplierForListedTicket, SPECIAL_DATES, HOLIDAY_NAMES } from './config.js';
 import { resolveHolidayDayType } from './holiday-approvals.js';
 import { smoothPathFromStops, nearestPathIndex, loadRegionBundle } from './rail-tracks.js';
 import { applyForksToStops, fetchTrackForks } from './map-overrides.js';
@@ -6266,6 +6266,13 @@ function tripFestiveRegion(trip) {
     return route?.region || $userRegion.get() || 'GP';
 }
 
+/** One day override on a trip. A named holiday beats the scaled-down sheet. */
+function buildDayOverrideNotice(trip, holidayOpts) {
+    const holiday = buildHolidayNoticeHtml(trip, holidayOpts);
+    if (holiday) return holiday;
+    return buildFestiveScheduleNotice(trip);
+}
+
 function buildFestiveScheduleNotice(trip) {
     const query = plannerQueryIsoDate();
     const presented = query ? shiftIsoDate(query, Number(trip?.dayOffset) || 0) : '';
@@ -6277,12 +6284,11 @@ function buildFestiveScheduleNotice(trip) {
         : (isoInFestiveWindow(query) || isoInFestiveWindow(presented));
     if (!inWindow) return '';
     if (mode === 'sheet') {
-        const page = withBase('festive-season.html');
         return buildPlannerNotice({
             tone: 'schedule',
             title: 'Cape Town festive sheet',
             bodyHtml: `<p class="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">Western Cape has a scaled-down sheet from 14 December 2026 to 10 January 2027.</p>
-            <p>The trip below still uses the schedule on file. Open the <a href="${page}" class="font-semibold underline">festive season timetable</a> for the Cape Town sheet.</p>`,
+            <p>The trip below still uses the schedule on file.</p>`,
             icon: 'calendar',
         });
     }
@@ -6311,8 +6317,8 @@ export function renderTripResult(container, trips, selectedIndex = 0, isPartial 
     
     updatePlannerHeader(dayLabel, true);
 
-    // Advisories attach in one stack: festive → holiday → line severed → expect delays → long layover
-    const leading = [buildFestiveScheduleNotice(selectedTrip), buildHolidayNoticeHtml(selectedTrip)].filter(Boolean);
+    // One day override: the holiday sheet beats the scaled-down sheet.
+    const leading = [buildDayOverrideNotice(selectedTrip)].filter(Boolean);
     container.innerHTML = PlannerRenderer.buildCard(selectedTrip, false, trips, selectedIndex, leading)
         + '<div id="planner-crowd-delay-slot"></div>';
     injectPlannerCrowdDelay(selectedTrip);
@@ -6331,7 +6337,7 @@ export function renderAllDepartedResult(container, trips, selectedIndex = 0) {
     const safeO = origin.replace(/'/g, "\\'");
     const safeD = dest.replace(/'/g, "\\'");
 
-    const festiveNotice = buildFestiveScheduleNotice(selectedTrip);
+    const festiveNotice = buildDayOverrideNotice(selectedTrip);
     const departedNotice = buildPlannerNotice({
         tone: 'schedule',
         title: 'All trains departed',
@@ -6345,7 +6351,7 @@ export function renderAllDepartedResult(container, trips, selectedIndex = 0) {
     });
 
     container.innerHTML = `
-        ${stackPlannerNotices(festiveNotice, buildHolidayNoticeHtml(selectedTrip), departedNotice)}
+        ${stackPlannerNotices(festiveNotice, departedNotice)}
         ${PlannerRenderer.buildCard(selectedTrip, false, trips, selectedIndex)}
         <div id="planner-crowd-delay-slot"></div>
     `;
@@ -6358,7 +6364,7 @@ export function renderNextDayResult(container, trips, selectedIndex = 0) {
     const selectedTrip = trips[selectedIndex];
     if (!selectedTrip) return;
 
-    const festiveNotice = buildFestiveScheduleNotice(selectedTrip);
+    const festiveNotice = buildDayOverrideNotice(selectedTrip);
     syncPlannerDayControls(presentedPlannerDayType(selectedTrip));
     const dayLabel = getPlanningDayLabel();
     updatePlannerHeader(dayLabel, true);
@@ -6377,7 +6383,7 @@ export function renderNextDayResult(container, trips, selectedIndex = 0) {
     });
 
     container.innerHTML = `
-        ${stackPlannerNotices(festiveNotice, buildHolidayNoticeHtml(selectedTrip), scheduleNotice)}
+        ${stackPlannerNotices(festiveNotice, scheduleNotice)}
         ${PlannerRenderer.buildCard(selectedTrip, true, trips, selectedIndex)}
         <div id="planner-crowd-delay-slot"></div>
     `;
@@ -6394,7 +6400,7 @@ export function renderSundayRolloverResult(container, trips, selectedIndex = 0) 
     const selectedTrip = trips[selectedIndex];
     if (!selectedTrip) return;
 
-    const festiveNotice = buildFestiveScheduleNotice(selectedTrip);
+    const festiveNotice = buildDayOverrideNotice(selectedTrip, { absorbSunday: true });
     // Read the planned holiday before the day controls move to the next running day.
     const holiday = getPlannerHolidayContext();
     const plannedOnSunday = plannerActiveWeekday() === 0;
@@ -6438,7 +6444,7 @@ export function renderImpossibleTodayResult(container, trips, selectedIndex = 0)
     const selectedTrip = trips[selectedIndex];
     if (!selectedTrip) return;
 
-    const festiveNotice = buildFestiveScheduleNotice(selectedTrip);
+    const festiveNotice = buildDayOverrideNotice(selectedTrip, { absorbSunday: true });
     syncPlannerDayControls(presentedPlannerDayType(selectedTrip));
     const dayLabel = getPlanningDayLabel();
     updatePlannerHeader(dayLabel, true);
@@ -6457,7 +6463,7 @@ export function renderImpossibleTodayResult(container, trips, selectedIndex = 0)
     });
 
     container.innerHTML = `
-        ${stackPlannerNotices(festiveNotice, buildHolidayNoticeHtml(selectedTrip, { absorbSunday: true }), unavailableNotice)}
+        ${stackPlannerNotices(festiveNotice, unavailableNotice)}
         ${PlannerRenderer.buildCard(selectedTrip, true, trips, selectedIndex)}
         <div id="planner-crowd-delay-slot"></div>
     `;

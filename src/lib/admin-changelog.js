@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.27.2': [
+        'SEO landings paint the header day from the same Sunday sheet the board uses. A line with Sunday times shows Sunday Schedule. A line with none stays No Service. The check reads the schedule dump already used to build those pages. A commuter phone does not download anything extra. Deploy production. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.27.1': [
         'Account letters use a white formal card and ask mail apps to leave that card light. Closing the in-app Google list offers the full account chooser on the next tap, including Use another account. A shared trip on a no-service day plans today and looks ahead. Security names the nearest station and a mobile provider when the network is one. The operator brief compares Firebase, Cloudflare, and GitHub schedule stamps when an operator opens it. SEO builds use Firebase when the Cloudflare stamp is behind. Opening the brief reads four Firebase stamps, the cached region files, and the small GitHub stamp file. A commuter phone does not. Deploy nexttrain-community, nexttrain-telemetry, nexttrain-edge, and nexttrain-cache, and Deploy production. No commuter What\'s New. forceShow stays false.',
     ],

@@ -29,6 +29,8 @@ import {
 } from '../src/lib/seo-routes.js';
 import {
   buildRouteSeoTimetable,
+  seoRouteHasSundayTrains,
+  seoHeaderSundayRuns,
   buildWcPublicHolidayTimetables,
   bidirectionalTitle,
   corridorPairLabel,
@@ -239,10 +241,36 @@ if (!/saturday/i.test(metaSat) || !/sunday/i.test(metaSat)) {
 }
 if (metaSat.length > 160) fail(`Saturday route meta must stay within 160 chars (${metaSat.length})`);
 const capeMeta = routeMetaDescription('Cape Town', 'Bellville', 'Western Cape', { hasSaturday: true });
+const kraaiMeta = routeMetaDescription('Cape Town', 'Kraaifontein', 'Western Cape', { hasSaturday: true, hasSunday: true });
+if (!/sunday trains/i.test(kraaiMeta) || /no sunday service/i.test(kraaiMeta)) {
+  fail(`Kraaifontein meta must name Sunday trains: "${kraaiMeta}"`);
+}
+if (kraaiMeta.length > 160) fail(`Kraaifontein route meta must stay within 160 chars (${kraaiMeta.length})`);
 if (!/Cape Town to Bellville/i.test(capeMeta) || !/train times and schedule/i.test(capeMeta)) {
   fail(`Cape Town meta should lead with Cape Town to Bellville train times and schedule: "${capeMeta}"`);
 }
 if (capeMeta.length > 160) fail(`Cape Town route meta must stay within 160 chars (${capeMeta.length})`);
+if (!seoRouteHasSundayTrains(ROUTES['ct-kraai'])) {
+  fail('ct-kraai Sunday sheets in the dump must count as Sunday trains');
+}
+if (seoRouteHasSundayTrains(ROUTES['pta-mabopane'])) {
+  fail('pta-mabopane must stay without Sunday trains');
+}
+if (!seoHeaderSundayRuns({ routeId: 'ct-kraai' })) {
+  fail('SEO header for ct-kraai must use the Sunday sheet');
+}
+if (seoHeaderSundayRuns({ routeId: 'pta-mabopane' })) {
+  fail('SEO header for pta-mabopane must stay No Service on Sunday');
+}
+{
+  const headerSrc = readFileSync(new URL('../src/components/SeoPageHeader.astro', import.meta.url), 'utf8');
+  if (!headerSrc.includes('Sunday Schedule') || !headerSrc.includes('data-sunday-runs')) {
+    fail('SEO header must paint Sunday Schedule from the route Sunday sheet');
+  }
+  if (/day === 0 \? 'No Service'/.test(headerSrc)) {
+    fail('SEO header must not hardcode Sunday as No Service');
+  }
+}
 
 {
   const indexAstro = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
@@ -1017,6 +1045,16 @@ if (existsSync(DIST)) {
     if (!html.includes('Pretoria North')) fail('Mabopane route HTML missing Pretoria North');
     if (!html.includes('Pretoria West')) fail('Mabopane route HTML missing Pretoria West');
     if (!html.includes('Stations on this corridor')) fail('Mabopane route HTML missing stations list');
+    if (!html.includes('data-sunday-runs="0"')) fail('Mabopane SEO header must mark Sunday as no trains');
+  }
+  const kraai = join(DIST, 'routes/cape-town-to-kraaifontein.html');
+  if (existsSync(kraai)) {
+    const html = readFileSync(kraai, 'utf8');
+    if (!html.includes('data-sunday-runs="1"')) fail('Kraaifontein SEO header must mark Sunday trains from the dump');
+    if (!html.includes('Sunday Schedule')) fail('Kraaifontein SEO header script must be able to paint Sunday Schedule');
+    if (html.includes('>No Sunday service<')) fail('Kraaifontein route page must not say No Sunday service');
+    if (/No Sunday service/.test(html)) fail('Kraaifontein route page must not claim there is no Sunday service');
+    if (!html.includes('Sunday trains in Next Train')) fail('Kraaifontein route page must say Sunday trains are in Next Train');
   }
 
   const kemp = join(DIST, 'routes/pretoria-to-kempton-park.html');

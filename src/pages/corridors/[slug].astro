@@ -85,6 +85,7 @@ const jsonLd = {
     regionLabel={province}
     ctaHref={isPtaJhb ? ptaJhbPlannerHref : undefined}
     ctaLabel={isPtaJhb ? 'Plan Pretoria to Johannesburg' : undefined}
+    routeIds={entry.routes.map(({ route }) => route.id)}
   />
 
   <main class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100">

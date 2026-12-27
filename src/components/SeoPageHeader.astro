@@ -4,25 +4,33 @@
  * The region shortcut stays off this row. No logo, no theme toggle.
  */
 import { withBase } from '../lib/config.js';
+import { seoHeaderSundayRuns } from '../lib/seo-timetable.js';
 
 interface Props {
   region?: string;
   regionLabel?: string;
   ctaHref?: string;
   ctaLabel?: string;
+  routeId?: string;
+  routeIds?: string[];
 }
 
 const region = ['GP', 'WC', 'KZN', 'EC'].includes(Astro.props.region || '')
   ? Astro.props.region
   : '';
 const regionLabel = Astro.props.regionLabel || '';
+const sundayRuns = seoHeaderSundayRuns({
+  routeId: Astro.props.routeId || '',
+  routeIds: Astro.props.routeIds || null,
+  region,
+});
 const homeHref = region
   ? withBase(`/?region=${encodeURIComponent(region)}`)
   : withBase('/');
 const ctaHref = Astro.props.ctaHref || homeHref;
 ---
 
-<header id="app-header" class="app-header shrink-0 px-3 py-2.5 z-30 relative flex items-center justify-between gap-2 border-b">
+<header id="app-header" class="app-header shrink-0 px-3 py-2.5 z-30 relative flex items-center justify-between gap-2 border-b" data-sunday-runs={sundayRuns ? '1' : '0'}>
   <div class="min-w-0 shrink-0 header-brand-block">
     <a
       href={homeHref}
@@ -103,10 +111,19 @@ const ctaHref = Astro.props.ctaHref || homeHref;
       var el = document.getElementById('current-day');
       if (!el) return;
       var names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-      var d = new Date();
-      var day = d.getDay();
-      var type = day === 0 ? 'No Service' : (day === 6 ? 'Saturday Schedule' : 'Weekday Schedule');
-      var typeClass = day === 0
+      var shortDays = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      var weekday = '';
+      try {
+        weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Johannesburg', weekday: 'short' }).format(new Date());
+      } catch (e) { weekday = ''; }
+      var day = Object.prototype.hasOwnProperty.call(shortDays, weekday) ? shortDays[weekday] : new Date().getDay();
+      var header = document.getElementById('app-header');
+      var sundayRuns = !!(header && header.getAttribute('data-sunday-runs') === '1');
+      var sundayOpen = day === 0 && sundayRuns;
+      var type = day === 0
+        ? (sundayOpen ? 'Sunday Schedule' : 'No Service')
+        : (day === 6 ? 'Saturday Schedule' : 'Weekday Schedule');
+      var typeClass = day === 0 && !sundayOpen
         ? 'font-bold text-red-600 dark:text-red-400'
         : 'font-bold text-blue-600 dark:text-blue-400';
       el.innerHTML = names[day] + ' · <span class="' + typeClass + '">' + type + '</span>';

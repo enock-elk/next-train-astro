@@ -9,6 +9,7 @@ import { FARE_CONFIG, ROUTES } from './config.js';
 import { getGridOrderManifest, orderGridTrainIds } from './grid-order.js';
 import { isRealTime, isExpressSkip, isVariantStationName, timeToSeconds, flattenPublicHolidays, formatTimeDisplay } from './utils.js';
 import { displayRouteName, gridStationLabel, stationLabel, wcRoutesWithHolidaySheets } from './seo-routes.js';
+import { extraSheetKey, rawSheetHasTrains } from './route-sheets.js';
 import { buildBreadcrumbList, clipMetaDescription } from './seo-meta.js';
 import {
   extractStationChain,
@@ -616,7 +617,9 @@ export function routeMetaDescription(origin, dest, province, opts = {}) {
     const pair = `${origin} to ${dest}`;
     const provinceBit = province ? ` in ${province}` : '';
     let satBit = ' No Sunday service.';
-    if (opts.hasSaturday === true) satBit = ' Saturday schedule on this page. No Sunday service.';
+    if (opts.hasSunday === true && opts.hasSaturday === true) satBit = ' Saturday schedule on this page. Sunday trains in Next Train.';
+    else if (opts.hasSunday === true) satBit = ' Sunday trains in Next Train.';
+    else if (opts.hasSaturday === true) satBit = ' Saturday schedule on this page. No Sunday service.';
     else if (opts.hasSaturday === false) satBit = ' No Saturday or Sunday service.';
     const raw = `${pair} ${SEO_SCHEDULE_YEAR} Metrorail (PRASA) train times and schedule${provinceBit}.${satBit}`;
     return clipMetaDescription(raw);
@@ -823,4 +826,32 @@ export function seoRouteDistanceKm(route, dump = loadScheduleDump()) {
 export function seoRouteDistanceLabel(km) {
     if (km == null || !Number.isFinite(km) || km <= 0) return null;
     return `${km.toFixed(1)} km along published stops`;
+}
+
+function seoSheetHasTrains(key) {
+    if (!key) return false;
+    const rows = getSheet(loadScheduleDump(), key);
+    return rawSheetHasTrains({ sheet: rows }, 'sheet');
+}
+
+/** Same Sunday-sheet rule as the in-app header: times in either direction. */
+export function seoRouteHasSundayTrains(route) {
+    if (!route) return false;
+    return seoSheetHasTrains(extraSheetKey(route, 'sunday', 'a'))
+        || seoSheetHasTrains(extraSheetKey(route, 'sunday', 'b'));
+}
+
+/**
+ * SEO header Sunday chip. A route page uses that route. A station or corridor
+ * uses its routes. A region page uses any active route in the region.
+ * A page with no route or region uses any active route.
+ */
+export function seoHeaderSundayRuns({ routeId = '', routeIds = null, region = '' } = {}) {
+    const id = String(routeId || '').trim();
+    if (id) return seoRouteHasSundayTrains(ROUTES[id]);
+    const ids = Array.isArray(routeIds) ? routeIds.map((value) => String(value || '').trim()).filter(Boolean) : [];
+    if (ids.length) return ids.some((routeKey) => seoRouteHasSundayTrains(ROUTES[routeKey]));
+    const routes = Object.values(ROUTES).filter((route) => route && route.isActive && route.id !== 'special_event');
+    const scoped = region ? routes.filter((route) => route.region === region) : routes;
+    return scoped.some((route) => seoRouteHasSundayTrains(route));
 }

@@ -88,7 +88,7 @@ const lineLinks = corridors.map((c) => ({
   seoRouteId={station.routeIds[0] || ''}
 >
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
-  <SeoPageHeader region={station.region} regionLabel={province} ctaHref={liveBoardHref} />
+  <SeoPageHeader region={station.region} regionLabel={province} ctaHref={liveBoardHref} routeIds={station.routeIds} />
 
   <main class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100">
     <div class="max-w-6xl mx-auto px-4 pt-6 sm:pt-8 pb-2">

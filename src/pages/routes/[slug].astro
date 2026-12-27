@@ -25,6 +25,7 @@ import SeoRouteCommunity from '../../components/SeoRouteCommunity.astro';
 import JhbFit from '../../components/JhbFit.astro';
 import {
   buildRouteSeoTimetable,
+  seoRouteHasSundayTrains,
   buildRouteJsonLd,
   bidirectionalTitle,
   corridorPairLabel,
@@ -72,16 +73,23 @@ const firstA = firstLastSummaryLine(timetable.weekday.a);
 const satNote = timetable.hasSaturday
   ? 'Saturday trains are listed further down this page.'
   : 'This corridor has no Saturday sheet in the published dump.';
+const hasSunday = seoRouteHasSundayTrains(route);
 const fares = buildRouteFareTable(route);
 const adultSingle = (!fares.inferred && fares.tickets[0]?.value) ? fares.tickets[0].value : '';
 const title = routeDocumentTitle(origin, dest);
 const description = routeMetaDescription(origin, dest, province, {
   hasSaturday: timetable.hasSaturday,
+  hasSunday,
   nearby: seed.nearby,
   trainIds: seoTrainIdSample(timetable),
   maxSingle: fares.tickets[0]?.value,
   inferredZone: fares.inferred,
 });
+const operatingNote = hasSunday
+  ? String(seed.operatingNote || '')
+      .replace(' Sundays and a few holidays such as Christmas Day have no service.', ' Sunday trains on this line are in Next Train.')
+      .replace('Metrorail generally does not run on Sundays.', 'Sunday trains on this line are in Next Train.')
+  : seed.operatingNote;
 const canonicalPath = `/routes/${seed.slug}.html`;
 const pageUrl = `https://nexttrain.co.za${canonicalPath}`;
 const liveBoardHref = withBase(buildRouteBoardAppPath(route.id));
@@ -107,7 +115,7 @@ const jsonLd = buildRouteJsonLd({
   name,
   origin,
   dest,
-  operatingNote: seed.operatingNote,
+  operatingNote,
   timetable,
   regionLabel: province,
   regionUrl: regionEntry ? `https://nexttrain.co.za/regions/${regionEntry.slug}.html` : '',
@@ -141,7 +149,7 @@ const related = [
   seoRouteId={route.id}
 >
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
-  <SeoPageHeader region={route.region} regionLabel={province} ctaHref={liveBoardHref} />
+  <SeoPageHeader region={route.region} regionLabel={province} ctaHref={liveBoardHref} routeId={route.id} />
 
   <main class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100">
     <div class="max-w-2xl mx-auto px-2 sm:px-4 pt-6 sm:pt-8">
@@ -192,7 +200,7 @@ const related = [
         </div>
         <div class="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60 px-3 py-2.5">
           <p class="text-[10px] font-black uppercase tracking-widest text-slate-500">Sunday</p>
-          <p class="mt-1 font-semibold text-slate-900 dark:text-white">No Sunday service</p>
+          <p class="mt-1 font-semibold text-slate-900 dark:text-white">{hasSunday ? 'Sunday trains in Next Train' : 'No Sunday service'}</p>
         </div>
         {adultSingle && (
           <div class="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60 px-3 py-2.5 col-span-2">
@@ -214,7 +222,7 @@ const related = [
         </p>
         <p>
           <span class="font-semibold text-slate-800 dark:text-slate-100">Sundays and public holidays.</span>
-          {seed.operatingNote}
+          {operatingNote}
           {route.region === 'WC' && route.sheetKeys?.pub_to_a && (
             <>
               {' '}

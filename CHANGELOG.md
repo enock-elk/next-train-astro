@@ -2,75 +2,116 @@
 
 ## V11_12.27.1
 
-- no release notes.
+- Account letters use a white formal card, and mail apps are asked to leave that card light.
+- Closing the in-app Google list offers the full account chooser on the next tap, including Use another account.
+- A shared trip opened on a day with no trains plans today, looks ahead, and keeps the holiday notice.
+- What's New still shows each date once, on the newest release of that day.
+- A Security watch can name the nearest station, and it marks a mobile provider when the network is one.
+- The operator brief compares Firebase, Cloudflare, and GitHub schedule stamps when an operator opens it. A weekday Kempton sheet that does not list Pretoria is flagged.
+- SEO builds use Firebase when the Cloudflare region stamp is behind, and they keep Western Cape public holiday sheets from the fallback dump.
+- Opening the brief reads four Firebase stamps, the cached region files, and the small GitHub stamp file. A commuter phone does not.
+- Deploy nexttrain-community, nexttrain-telemetry, nexttrain-edge, and nexttrain-cache, then Deploy production.
 
 ## V11_12.26.12
 
-- no release notes.
+- A deleted account that signs in again asks before it comes back. The sheet says the person has been on Next Train within the last 6 months.
+- Reactivate restores the old account. Cancel sign-in signs that session out and leaves the account closed.
+- Account deletion and restore letters still send from accounts@, and replies still go to admin@. Those letters are no longer copied to admin@.
+- The phone still reads that person's own deletion row once at sign-in. No timer, and no extra commuter read.
+- Deploy nexttrain-community, and Deploy production for the sheet.
 
 ## V11_12.26.11
 
-- no release notes.
+- A deleted account that signs in again sends one restore letter.
+- Sign-in was calling restore twice, and both calls sent the letter before either write landed. The worker now claims the return before it sends. The phone also waits for the first restore call to finish.
+- One extra conditional write on that return, and no commuter read.
+- Deploy nexttrain-community.
 
 ## V11_12.26.10
 
-- Station pages for a stop with no listed times use commuter wording, a grey status mark, and a grey map pin. Co-Pilot reply style and the PRASA handoff line are operator-only.
+- Station pages for a stop with no listed times use commuter wording, a grey No times yet mark, and a grey map pin.
+- Co-Pilot community and Feedback Hub drafts follow the short warm replies already posted. A PRASA handoff is one kind sentence and no longer says the app cannot help.
+- The recovery notice is marked so search snippets skip it.
+- Deploy nexttrain-reply, and Deploy production for the station pages.
 
 ## V11_12.26.9
 
-- no release notes.
+- Account deletion and restore letters still send from accounts@nexttrain.co.za, and replies still go to admin@nexttrain.co.za.
+- Each of those letters was also copied to admin@nexttrain.co.za. That copy was later stopped in V11_12.26.12.
+- Deploy nexttrain-community.
 
 ## V11_12.26.8
 
-- no release notes. A restored account gets one email after the person signs in again.
+- When a deleted account signs in again and the same account is restored, the person is emailed once from accounts@nexttrain.co.za. Replies go to admin@nexttrain.co.za. A later sign-in does not send that letter again.
+- The deletion and restore letters use the published Resend templates, with the Next Train mark, a left-aligned card, and the same footer. If a template send fails, the worker still sends the same letter from the app.
+- Deploy nexttrain-community.
 
 ## V11_12.26.7
 
-- The privacy page and the delete-account page no longer say how long a closed account record is kept.
-- Deletions shows never returned, and each deleted account shows how long it was on Next Train.
+- Deletions shows accounts ever, deletes, returned, and never returned. Never returned means the account was deleted and has not signed in again.
+- Each deleted account keeps the created and deleted dates, and a line says how long that account was on Next Train.
+- The deletion letter, privacy page, and delete-account page no longer name the keep period.
+- The operator record is kept for 6 months, then personal fields are removed unless a hold is set.
+- Deploy nexttrain-community.
 
 ## V11_12.26.6
 
-- no release notes. The Deletions tab shows accounts ever, deletes, and accounts that returned after a delete.
+- Accounts and bans, Deletions, shows accounts ever, deletes, and accounts that came back after a delete.
+- Opening that tab reads the live account keys once, on top of the deletion list already loaded. No timer, and no commuter read.
+- Deploy nexttrain-community.
 
 ## V11_12.26.5
 
-- no release notes. The day note title names the holiday schedule. A closed line keeps the route name with the two-way mark, and status labels say No Service. The bottom-nav chip snaps to the tapped tab. An admin version modal can open earlier build notes.
+- The day note title names the holiday schedule, such as Day of Goodwill Schedule.
+- A line with no trains says the route has no service today. Status labels say No Service.
+- The bottom-nav chip snaps to the tapped tab.
+- An admin version modal can open earlier build notes and scroll down through them.
 
 ## V11_12.26.4
 
-- The board and the full timetable use the same public-holiday date. A holiday sheet with no trains keeps its own stations. A trip plan shows one day override, and a named holiday wins over the scaled-down sheet.
+- The board and the full timetable use the same public-holiday date. A public holiday does not keep the weekday date after the holiday approval arrives.
+- A holiday sheet with stations and no trains keeps that station list. The date comes from the holiday sheet in the other direction when this direction has no date.
+- A trip plan shows one day override. The named holiday wins over the scaled-down sheet. The scaled-down notice does not link to the festive page.
+- The photo viewer skips a missing slide.
 
 ## V11_12.26.3
 
-- The Eerste River to Du Toit map line runs the Stellenbosch spur from Eerste River. The line editor Delete tool shows every point, and Delete stretch removes the points between two taps.
+- The Eerste River to Du Toit map line runs the Stellenbosch spur from Eerste River, not from Cape Town.
+- The line editor Delete tool shows every point. Delete stretch removes the points between two taps as one undo step.
 
 ## V11_12.26.2
 
-- no release notes.
+- The selected bottom-nav chip glides to the tapped tab.
+- Toggle thumbs squash on press and stretch while they travel. Reduced motion keeps the old snap.
 
 ## V11_12.26.1
 
-- no release notes.
+- Live timetable reads no longer write the security log on every request. The cache edge counts those reads locally and writes once when one network passes 12 reads in an hour.
+- Check Security shows firewall refusals on the Live times row.
+- Deploy nexttrain-cache and nexttrain-telemetry.
 
 ## V11_12.25.18
 
-- no release notes.
+- Device Back on an open System Controls or System Diagnostics section returns to that panel home. The next Back returns to the Dev Hub grid, then closes Dev Hub.
+- The header arrow and the in-panel Back follow the same steps.
 
 ## V11_12.25.17
 
-- no release notes.
+- Feedback keeps the signed-in operator through a token refresh, so Commuter Feedback does not ask for an operator sign-in while Dev Hub is already open.
+- Security and Check Security sit closer to the screen edge, and the scrollbar stays outside the finding text.
+- Device Back on an open Community Monitor route closes that route on the first press.
 
 ## V11_12.25.16
 
 - Trip Planner no-service notices name the region, such as Metrorail GP.
-- Check Security can acknowledge a finding so a viewed notice stays cleared on this phone.
+- Check Security marks each finding New or Viewed. Acknowledge keeps that finding from opening Check Security again on this phone, until the count or last seen time changes.
+- Cancel hides the same new findings for this session only.
 - Read aloud on a security summary plays after the tap unlocks the player.
 
 ## V11_12.25.15
 
 - Trip Planner travel day names the public holiday, such as Christmas Day.
-- Planner results and the no-service notice name that holiday. A missing name falls back to No service, or to the Saturday Schedule when that sheet is running.
+- Planner results and the no-service notice name that holiday. A missing name falls back to No service, or to the Saturday Schedule, Public Holiday Schedule, or Weekday Schedule when that sheet is running.
 
 ## V11_12.25.14
 
@@ -85,7 +126,8 @@
 
 ## V11_12.25.12
 
-- no release notes.
+- Security watch lines go back to the previous day: 8 Dev Hub checks, 25 sheets in 10 minutes, 6 saves of one image, 5 refused operator checks, 3 refused map files, 13 timetable reads, and 30 firewall refusals.
+- Deploy nexttrain-telemetry.
 
 ## V11_12.25.11
 
@@ -94,19 +136,28 @@
 
 ## V11_12.25.10
 
-- no release notes.
+- Phone Back closes the Security view and leaves Dev Hub where it was.
+- Live Telemetry is Active Users, then Ad Revenue, then Sentry. Opening Sentry lists today's Sentry issues.
+- Full Snapshot keeps a status toast with a close mark, and the image includes the user graph.
+- Overall snapshot, under Sentry, saves one image of the user numbers, the user graph, ad revenue, the ad graph, and a short summary of the numbers already on screen.
+- Deploy nexttrain-telemetry.
 
 ## V11_12.25.9
 
-- no release notes.
+- Live Telemetry is three blocks: Active Users, Sentry, then Ad Revenue. Each block shows its table, then its graph, then its controls.
+- Full Snapshot sits under the user graph. The user tiles have the same frames as the ad tiles.
 
 ## V11_12.25.8
 
-- no release notes.
+- Security rows keep the label on the left and wrap the value on the right.
+- Each finding has Summarise this finding, and Read aloud plays that summary.
+- Community Monitor uses the same plus as the community composer, highlights the bubble, and opens the profile card from a name.
+- Deploy nexttrain-reply.
 
 ## V11_12.25.7
 
-- no release notes.
+- Security opens a full view. Each network lists the address, place, network operator, browser, the timetable files, the time, and every watch that network tripped.
+- Community Monitor highlights the selected message, names the header actions, swipes right to quote, and uses the community composer.
 
 ## V11_12.25.6
 
@@ -114,11 +165,13 @@
 - System Controls and System Diagnostics keep the list and grid button on the title row.
 - Closing Dev Mode returns to About, and the first Back closes About.
 - Holding Copy logs no longer selects Cancel.
+- Dev Hub home shows the operator first name from the account.
 
 ## V11_12.25.5
 
 - A holiday marked no service stays no service when the date falls on Saturday.
 - The holiday notice, day chip, Today's schedule, and planner name No service, Saturday Schedule, Public Holiday Schedule, or Weekday Schedule.
+- The Western Cape public holiday list treats a Sunday holiday as no trains, including Day of Goodwill.
 
 ## V11_12.25.4
 
@@ -130,17 +183,21 @@
 
 ## V11_12.25.3
 
-- A passed authenticator code trusts that device for 48 hours.
+- A passed authenticator code trusts that device for 48 hours. A different device still asks.
+- Deploy nexttrain-community.
 
 ## V11_12.25.2
 
-- A passed authenticator code trusts that device for 12 hours.
+- A passed authenticator code trusts that device for 12 hours. A different device still asks.
+- Deploy nexttrain-community.
 
 ## V11_12.25.1
 
-- Accounts Filters marks each active setting. Region share counts every account.
+- Accounts Filters marks each active setting. Region share counts every account, including no region.
+- An account card uses the community points chip, puts the region before the route, and puts Joined and Created on their own lines.
 - Check Security lists the watch, and a printed sheet name opens that file.
-- The account deletion letter says what was removed and what is kept.
+- The account deletion letter says what was removed, what is kept, and that questions go to admin@nexttrain.co.za.
+- Deploy nexttrain-telemetry and nexttrain-community.
 
 ## V11_12.24.12
 
@@ -149,9 +206,49 @@
 
 ## V11_12.24.11
 
-- Operator authenticator sign-in stores the 12-hour session even if the Auth claim write is late, and the database rules accept that session.
+- Operator authenticator sign-in stores the session even if the Auth claim write is late, and the database rules accept that session.
 - Hold Copy All on the black box to copy a shorter log window. A tap still copies all time.
-- Account delete closes the live profile and keeps a restricted operator record for 36 months.
+- Account delete closes the live profile, clears that account's push registration and presence, and keeps a restricted operator record.
+- Deploy firebase-database.rules.json and nexttrain-community.
+
+## V11_12.24.10
+
+- Authenticator setup follows the usual steps. Scan the QR code, or copy the key if the code cannot be scanned.
+- Next asks for the 6-digit code, then Verify. Backup codes show after that, with Copy.
+- An unfinished setup keeps the same key until it is confirmed.
+- Deploy nexttrain-community.
+
+## V11_12.24.9
+
+- State Monitor keeps the red count on the card and drops the number from the title.
+- Dev Hub tiles read Accounts and Bans, Incident Manager, Grid Order, System Diagnostics, and Special Events.
+
+## V11_12.24.8
+
+- Holiday Notices can set a region period and a route period. The route period wins.
+- The app then uses the scaled, Saturday, Sunday, public-holiday, or weekday sheet for that window. An empty sheet keeps the usual day.
+- Account delete removes the live profile from the active list and keeps the deletion row.
+- Operators sign in with Google, then an authenticator code, before Dev Hub opens.
+- Deploy firebase-database.rules.json, nexttrain-community, nexttrain-reply, and nexttrain-telemetry.
+
+## V11_12.24.7
+
+- User Accounts and Bans load when the panel opens.
+- Schedule QA menus stay under the field that opened them.
+- Active, Scheduled, and Archived alerts show the title and can be searched by title or message.
+- Revive asks for the old posting date or a new one. The archive button says Revive.
+- Privacy and Terms Close uses the same Close style as the other sheets.
+- The timetable export toast cycles one, two, then three dots until the image is saved.
+
+## V11_12.24.6
+
+- The Community For you pill opens its sheet from the pill. The sheet keeps the header X and the bottom Close.
+
+## V11_12.24.5
+
+- On nexttrain.co.za, Google sign-in uses the helper on that same host. An iPhone leaves for Google and comes back, and Safari can finish the session.
+- Other hosts still use auth.nexttrain.co.za.
+- Before Deploy production, add https://nexttrain.co.za/__/auth/handler to the Google web client redirect URIs, and deploy the nexttrain-auth worker.
 
 ## V11_12.24.4
 

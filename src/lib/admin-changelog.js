@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.27.1': [
+        'Account letters use a white formal card and ask mail apps to leave that card light. Closing the in-app Google list offers the full account chooser on the next tap, including Use another account. A shared trip on a no-service day plans today and looks ahead. Security names the nearest station and a mobile provider when the network is one. The operator brief compares Firebase, Cloudflare, and GitHub schedule stamps when an operator opens it. SEO builds use Firebase when the Cloudflare stamp is behind. Opening the brief reads four Firebase stamps, the cached region files, and the small GitHub stamp file. A commuter phone does not. Deploy nexttrain-community, nexttrain-telemetry, nexttrain-edge, and nexttrain-cache, and Deploy production. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.26.12': [
         'A deleted account that signs in again now asks before it comes back. The sheet says the person has been on Next Train within the last 6 months and asks whether to reactivate the old account. Reactivate restores it. Cancel sign-in signs that session out and leaves the account closed. Account deletion and restore letters still send from accounts@, and replies still go to admin@. Those letters are no longer copied to admin@. The phone still reads that person\'s own deletion row once at sign-in. No timer, and no extra commuter read. Deploy nexttrain-community, and Deploy production for the sheet. No commuter What\'s New. forceShow stays false.',
     ],

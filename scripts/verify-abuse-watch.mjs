@@ -13,6 +13,7 @@ import {
     acceptSheet,
     emptyBucket,
     hashNet,
+    nearestStation,
     isRegionSchedule,
     isSheetImage,
     readAbuseSummary,
@@ -206,6 +207,9 @@ const summary = await readAbuseSummary(env, Date.now());
 ok(summary.dev.refused.some((row) => row.email === 'nope@example.com'), 'the summary reads the hour just written');
 ok(JSON.stringify(summary).includes('203.0.113.9'), 'the operator summary keeps the address');
 ok(summary.actors?.some((row) => row.ip === '203.0.113.9'), 'a refused sign-in is grouped under that address');
+ok(nearestStation(-25.75864361043285, 28.189866445989118)?.name === 'PRETORIA', 'Pretoria station is the nearest pin to its own coordinates');
+ok(nearestStation(51.5, -0.12) === null, 'a network far from the railway has no nearest station');
+ok(admin.includes('Nearest station'), 'Security names the nearest station');
 const hashed = await hashNet('203.0.113.9', 'test-salt');
 ok(hashed.length === 8, 'a network is an 8 character hash');
 

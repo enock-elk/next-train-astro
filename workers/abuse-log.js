@@ -4,6 +4,8 @@
  * The same salt must be set on the telemetry, edge, and cache workers.
  */
 
+import { STATION_PINS } from '../src/lib/station-pins.js';
+
 export const ABUSE_TTL_SECONDS = 96 * 60 * 60;
 export const ABUSE_WINDOW_HOURS = 72;
 export const DEV_POSTS_PER_HOUR = 10;
@@ -64,6 +66,29 @@ function clip(value, max) {
 }
 
 /** Facts Cloudflare already attached to this request. Wi-Fi versus mobile is not among them. */
+function kmBetween(lat1, lon1, lat2, lon2) {
+    const toRad = (deg) => deg * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2
+        + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/** Nearest timed station to the network location, only when that point is near the railway. */
+export function nearestStation(lat, lon) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    let best = null;
+    for (const [name, pair] of Object.entries(STATION_PINS)) {
+        const km = kmBetween(lat, lon, pair[0], pair[1]);
+        if (!best || km < best.km) best = { name, km };
+    }
+    if (!best || best.km > 80) return null;
+    return { name: best.name, km: Math.round(best.km * 10) / 10 };
+}
+
+const MOBILE_PROVIDER = /\b(vodacom|mtn|cell\s*c|telkom mobile|rain|liquid telecom)\b/i;
+
 export function clientFacts(request, path = '') {
     const cf = request?.cf && typeof request.cf === 'object' ? request.cf : {};
     const headers = request?.headers;
@@ -72,14 +97,20 @@ export function clientFacts(request, path = '') {
     try {
         if (referer) refererPath = new URL(referer).pathname.slice(0, 120);
     } catch { refererPath = ''; }
+    const org = clip(cf.asOrganization, 80);
+    const near = nearestStation(Number(cf.latitude), Number(cf.longitude));
     return {
         ip: clip(clientIp(request), 64),
         country: clientCountry(request),
         city: clip(cf.city, 60),
         region: clip(cf.region || cf.regionCode, 60),
+        postal: clip(cf.postalCode, 16),
         colo: clip(cf.colo, 8).toUpperCase(),
         asn: cf.asn ? String(cf.asn).slice(0, 12) : '',
-        org: clip(cf.asOrganization, 80),
+        org,
+        link: org && MOBILE_PROVIDER.test(org) ? 'mobile provider' : '',
+        station: near ? near.name : '',
+        stationKm: near ? near.km : '',
         timezone: clip(cf.timezone, 40),
         ua: clip(headers?.get?.('User-Agent') || '', 180),
         lang: clip(headers?.get?.('Accept-Language') || '', 40),
@@ -90,8 +121,8 @@ export function clientFacts(request, path = '') {
 
 function mergeFacts(slot, facts) {
     if (!slot || !facts) return;
-    for (const key of ['ip', 'country', 'city', 'region', 'colo', 'asn', 'org', 'timezone', 'ua', 'lang', 'referer', 'path']) {
-        if (facts[key]) slot[key] = facts[key];
+    for (const key of ['ip', 'country', 'city', 'region', 'postal', 'colo', 'asn', 'org', 'link', 'station', 'stationKm', 'timezone', 'ua', 'lang', 'referer', 'path']) {
+        if (facts[key] !== undefined && facts[key] !== '') slot[key] = facts[key];
     }
 }
 
@@ -105,7 +136,7 @@ function stampSlot(slot, now) {
 export function factsOf(slot) {
     if (!slot) return {};
     const out = {};
-    for (const key of ['ip', 'country', 'city', 'region', 'colo', 'asn', 'org', 'timezone', 'ua', 'lang', 'referer', 'path', 'first', 'last']) {
+    for (const key of ['ip', 'country', 'city', 'region', 'postal', 'colo', 'asn', 'org', 'link', 'station', 'stationKm', 'timezone', 'ua', 'lang', 'referer', 'path', 'first', 'last']) {
         if (slot[key]) out[key] = slot[key];
     }
     return out;

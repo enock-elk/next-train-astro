@@ -111,7 +111,11 @@ function inAppSignIn(auth) {
                     : '';
                 // A finished choice also dismisses the list. The credential callback signs them in.
                 if (reason === 'credential_returned') return;
-                finish(cancelledSignIn());
+                // The in-app list cannot add an account. The next tap opens the full chooser.
+                forceAccountChooser = true;
+                const again = new Error('If your account is not listed, tap Continue with Google again.');
+                again.code = 'nt/google-chooser-next';
+                finish(again);
                 return;
             }
             const skipped = typeof notification?.isSkippedMoment === 'function' && notification.isSkippedMoment();

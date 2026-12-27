@@ -23,7 +23,9 @@ import {
     localBriefNote,
     localCrashReading,
     parseBriefText,
+    parseScheduleStamp,
     scrubOperatorText,
+    summarizeScheduleCopies,
     upcomingOpsNotes,
 } from '../src/lib/operator-brief.js';
 
@@ -110,6 +112,13 @@ ok(brief.cards.some((card) => card.body.includes('R4')), 'a fare gap is stated i
 ok(brief.cards.some((card) => card.title.includes('48 hours')), 'an alert due inside two days is listed');
 ok(brief.cards.some((card) => card.body.includes('Map') && card.body.includes('KZN')), 'a feature switch names its region');
 ok(!JSON.stringify(brief.digest).includes('@'), 'the digest has no email from this sample');
+ok(parseScheduleStamp('12/23/2026, 2:11:16 PM') > parseScheduleStamp('11/17/2026, 8:48:38 AM'), 'a later Firebase stamp parses ahead of an older dump stamp');
+const behindCopies = summarizeScheduleCopies({
+    firebase: { gauteng: '12/26/2026, 3:18:24 PM' },
+    cloudflare: { gauteng: '12/26/2026, 3:18:24 PM' },
+    github: { gauteng: '11/17/2026, 8:48:38 AM' },
+});
+ok(behindCopies.behind && behindCopies.issues.some((line) => line.includes('Gauteng') && line.includes('GitHub fallback')), 'Firebase ahead of the GitHub fallback is flagged');
 
 const dirty = scrubOperatorText('Write to enockelk@gmail.com or 0788227993. Bearer abc.def');
 ok(dirty.includes('[email]') && dirty.includes('[phone]') && dirty.includes('[token]'), 'emails, phones, and tokens are removed');

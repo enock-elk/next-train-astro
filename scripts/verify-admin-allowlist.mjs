@@ -111,6 +111,7 @@ ok(!googleSignIn.includes('navigator.credentials') && !googleSignIn.includes('gs
 ok(googleSignIn.includes("reason === 'credential_returned'") && !googleSignIn.includes('isNotDisplayed'), 'a finished Google choice is not read as a cancel');
 ok(readFileSync(join(ROOT, 'src/lib/account.js'), 'utf8').includes('const attempt = startGoogleSignIn(window.firebaseAuth,'), 'account Google sign-in starts before any wait');
 ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page still lets the operator pick an account');
+ok(googleSignIn.includes('If your account is not listed, tap Continue with Google again.'), 'closing the in-app list offers the full Google chooser on the next tap');
 {
     const account = readFileSync(join(ROOT, 'src/lib/account.js'), 'utf8');
     const facebook = account.slice(account.indexOf('export async function signInWithFacebook'), account.indexOf('function deletionRequestDraft'));

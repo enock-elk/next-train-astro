@@ -978,9 +978,11 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
       window.addEventListener('load', function () {
         setTimeout(function () {
           window.sentryOnLoad = function () {
+            var ntSentryVersion = (document.querySelector('meta[name="app-version"]') || {}).content || '';
             Sentry.init({
               dsn: 'https://ae241b469e4c06ae7644f55c2a796782@o4511038845222912.ingest.us.sentry.io/4511039214518272',
               sampleRate: 0.3,
+              release: ntSentryVersion || undefined,
               ignoreErrors: [
                 'ResizeObserver loop limit exceeded',
                 'ResizeObserver loop completed with undelivered notifications.',
@@ -1013,6 +1015,13 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
               beforeSend: function (event, hint) {
                 var err = hint && hint.originalException;
                 if (err && typeof err === 'object' && err.injectUri && err.errorMessage && err.errorObject && err.column != null && err.lineNumber != null && err.url) return null;
+                if (!ntSentryVersion || !event) return event;
+                event.tags = event.tags || {};
+                event.tags.app_version = ntSentryVersion;
+                var prefix = ntSentryVersion + ' · ';
+                if (event.message && String(event.message).indexOf(prefix) !== 0) event.message = prefix + event.message;
+                var first = event.exception && event.exception.values && event.exception.values[0];
+                if (first && first.value && String(first.value).indexOf(prefix) !== 0) first.value = prefix + first.value;
                 return event;
               }
             });

@@ -1,5 +1,11 @@
 # Changelog
 
+## V11_12.31.3
+
+- Irene shows on the Pretoria to Irene map.
+- Sentry errors include the app version.
+- Operators can view Firebase timetables and earlier copies.
+
 ## V11_12.31.2
 
 - Ad export follows the unit and bucket on screen.

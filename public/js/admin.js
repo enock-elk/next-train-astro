@@ -32654,6 +32654,47 @@ const Admin = {
                     </div>
                 </div>
 
+                <!-- Live Firebase timetable, including metadata and earlier copies -->
+                <div id="fb-tt-accordion" class="bg-sky-50 dark:bg-sky-900/20 rounded-xl border border-sky-200 dark:border-sky-800 overflow-hidden shadow-sm transition-all">
+                    <button type="button" id="fb-tt-header-btn" class="w-full px-3 py-3 bg-sky-100/50 dark:bg-sky-900/40 text-left text-[10px] font-black text-sky-900 dark:text-sky-200 uppercase tracking-widest flex items-center justify-between focus:outline-none transition-colors hover:bg-sky-200/50 dark:hover:bg-sky-900/60">
+                        <span class="flex items-center">
+                            <svg class="w-4 h-4 mr-2 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h10M4 18h10"></path></svg>
+                            Firebase timetables
+                        </span>
+                        <svg id="fb-tt-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="fb-tt-body" class="p-3 hidden space-y-3">
+                        <p class="text-[9px] text-sky-800 dark:text-sky-300 font-medium leading-snug">
+                            Reads one Firebase region file when you open a sheet. Earlier copies stay on an operator-only history path. A phone does not download that history.
+                        </p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="block text-[10px] font-bold text-sky-800 dark:text-sky-300 uppercase">Region
+                                <select id="fb-tt-region" class="mt-1 w-full h-10 px-2 rounded-lg bg-white dark:bg-gray-800 border border-sky-200 dark:border-sky-800/50 text-xs text-gray-900 dark:text-white outline-none">
+                                    <option value="GP">Gauteng</option>
+                                    <option value="WC">Western Cape</option>
+                                    <option value="KZN">KwaZulu-Natal</option>
+                                    <option value="EC">Eastern Cape</option>
+                                </select>
+                            </label>
+                            <label class="block text-[10px] font-bold text-sky-800 dark:text-sky-300 uppercase">Copy
+                                <select id="fb-tt-copy" class="mt-1 w-full h-10 px-2 rounded-lg bg-white dark:bg-gray-800 border border-sky-200 dark:border-sky-800/50 text-xs text-gray-900 dark:text-white outline-none">
+                                    <option value="live">Live Firebase</option>
+                                </select>
+                            </label>
+                        </div>
+                        <label class="block text-[10px] font-bold text-sky-800 dark:text-sky-300 uppercase">Sheet
+                            <select id="fb-tt-sheet" class="mt-1 w-full h-10 px-2 rounded-lg bg-white dark:bg-gray-800 border border-sky-200 dark:border-sky-800/50 text-xs text-gray-900 dark:text-white outline-none"></select>
+                        </label>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="fb-tt-load-btn" class="flex-1 min-h-[40px] bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 rounded-lg text-[10px] uppercase tracking-wide">Load sheet</button>
+                            <button type="button" id="fb-tt-save-btn" class="min-h-[40px] px-3 bg-white dark:bg-gray-700 border border-sky-200 dark:border-sky-800 text-sky-800 dark:text-sky-200 font-bold py-2 rounded-lg text-[10px] uppercase tracking-wide">Save a copy now</button>
+                            <button type="button" id="fb-tt-restore-btn" class="hidden min-h-[40px] px-3 bg-white dark:bg-gray-700 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-200 font-bold py-2 rounded-lg text-[10px] uppercase tracking-wide">Restore this copy</button>
+                        </div>
+                        <div id="fb-tt-meta" class="text-[10px] text-sky-900 dark:text-sky-100 font-medium leading-snug"></div>
+                        <div id="fb-tt-results" class="max-h-80 overflow-auto custom-scrollbar text-[10px]"></div>
+                    </div>
+                </div>
+
                 <!-- Printed timetable sheets and service alert posters shipped with this build -->
                 <div id="archive-accordion" class="bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200 dark:border-amber-800 overflow-hidden shadow-sm transition-all">
                     <button type="button" id="archive-header-btn" class="w-full px-3 py-3 bg-amber-100/50 dark:bg-amber-900/40 text-left text-[10px] font-black text-amber-900 dark:text-amber-200 uppercase tracking-widest flex items-center justify-between focus:outline-none transition-colors hover:bg-amber-200/50 dark:hover:bg-amber-900/60">
@@ -32824,6 +32865,185 @@ const Admin = {
                 }
             };
         }
+
+        const fbTtHeader = document.getElementById('fb-tt-header-btn');
+        const fbTtBody = document.getElementById('fb-tt-body');
+        const fbTtChevron = document.getElementById('fb-tt-chevron');
+        const fbTtRegion = document.getElementById('fb-tt-region');
+        const fbTtCopy = document.getElementById('fb-tt-copy');
+        const fbTtSheet = document.getElementById('fb-tt-sheet');
+        const fbTtLoad = document.getElementById('fb-tt-load-btn');
+        const fbTtSave = document.getElementById('fb-tt-save-btn');
+        const fbTtRestore = document.getElementById('fb-tt-restore-btn');
+        const fbTtMeta = document.getElementById('fb-tt-meta');
+        const fbTtResults = document.getElementById('fb-tt-results');
+        const fbTtEsc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        }[ch]));
+        const fbTtNode = { GP: 'gauteng', WC: 'westerncape', KZN: 'kzn', EC: 'easterncape' };
+        const fbTtBase = () => (typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/');
+        const fbTtIsSheet = (key, value) => {
+            if (!key || /_(meta|columnOrder|zone)$/.test(key) || key === 'lastUpdated' || key === 'publicHolidaysLastUpdated') return false;
+            return Array.isArray(value) || (value && typeof value === 'object' && (Array.isArray(value.rows) || Object.keys(value).some((k) => /^\d+$/.test(k))));
+        };
+        const fbTtSheetKind = (key) => {
+            if (/_sun$/.test(key)) return 'Sunday';
+            if (/_special$/.test(key)) return 'Special';
+            if (/_scaled$/.test(key)) return 'Scaled';
+            if (/_temp$/.test(key)) return 'Temporary';
+            if (/_pub$/.test(key) || /public/.test(key)) return 'Public holiday';
+            if (/_sat$/.test(key)) return 'Saturday';
+            if (/_weekday$/.test(key)) return 'Weekday';
+            return 'Sheet';
+        };
+        const fbTtFillSheets = (db) => {
+            if (!fbTtSheet) return;
+            const keys = Object.keys(db || {}).filter((key) => fbTtIsSheet(key, db[key])).sort();
+            fbTtSheet.innerHTML = keys.map((key) => `<option value="${fbTtEsc(key)}">${fbTtEsc(fbTtSheetKind(key))} · ${fbTtEsc(key)}</option>`).join('');
+        };
+        const fbTtPaint = (db, sheetKey) => {
+            if (!fbTtMeta || !fbTtResults) return;
+            const rows = ntAdminScheduleRows(db, sheetKey);
+            const meta = db?.[`${sheetKey}_meta`];
+            const order = db?.[`${sheetKey}_columnOrder`];
+            const zone = db?.[`${sheetKey}_zone`];
+            const regionStamp = db?.lastUpdated || db?.publicHolidaysLastUpdated || '';
+            fbTtMeta.innerHTML = [
+                regionStamp ? `Region stamp: ${fbTtEsc(regionStamp)}` : '',
+                meta != null ? `Sheet stamp: ${fbTtEsc(typeof meta === 'string' ? meta : JSON.stringify(meta))}` : 'No sheet metadata',
+                order != null ? `Column order: ${fbTtEsc(Array.isArray(order) ? order.join(', ') : JSON.stringify(order))}` : '',
+                zone != null ? `Zone: ${fbTtEsc(typeof zone === 'string' ? zone : JSON.stringify(zone))}` : '',
+                `${rows.length} station rows`,
+            ].filter(Boolean).join('<br>');
+            if (!rows.length) {
+                fbTtResults.innerHTML = '<p class="text-[11px] font-semibold text-sky-800 dark:text-sky-200">This sheet has no station rows.</p>';
+                return;
+            }
+            const trainKeys = [];
+            const seen = new Set();
+            rows.forEach((row) => Object.keys(row || {}).forEach((key) => {
+                if (key === 'STATION' || key === 'COORDINATES' || key === 'KM_MARK' || key === 'row_index' || seen.has(key)) return;
+                seen.add(key);
+                trainKeys.push(key);
+            }));
+            const head = `<tr><th class="sticky left-0 bg-white dark:bg-gray-900 px-1 py-1 text-left">Station</th>${trainKeys.map((key) => `<th class="px-1 py-1 text-left">${fbTtEsc(key)}</th>`).join('')}</tr>`;
+            const body = rows.map((row) => {
+                const station = fbTtEsc(row?.STATION || '');
+                const cells = trainKeys.map((key) => `<td class="px-1 py-1 whitespace-nowrap">${fbTtEsc(row?.[key] || '')}</td>`).join('');
+                return `<tr class="border-t border-sky-100 dark:border-sky-900"><td class="sticky left-0 bg-white dark:bg-gray-900 px-1 py-1 font-bold">${station}</td>${cells}</tr>`;
+            }).join('');
+            fbTtResults.innerHTML = `<table class="min-w-full border-collapse">${head}${body}</table>`;
+        };
+        const fbTtLoadHistoryList = async (region) => {
+            if (!fbTtCopy) return;
+            const node = fbTtNode[region];
+            const secret = await Admin.getAuthKey();
+            fbTtCopy.innerHTML = '<option value="live">Live Firebase</option>';
+            if (!node || !secret) return;
+            try {
+                const res = await fetch(`${fbTtBase()}schedule_history/${node}.json?shallow=true&auth=${encodeURIComponent(secret)}&t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const stamps = await res.json();
+                Object.keys(stamps || {}).sort().reverse().forEach((stamp) => {
+                    const when = Number(stamp) ? new Date(Number(stamp)).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg' }) : stamp;
+                    fbTtCopy.insertAdjacentHTML('beforeend', `<option value="${fbTtEsc(stamp)}">${fbTtEsc(when)}</option>`);
+                });
+            } catch { /* history is optional until rules and the function are deployed */ }
+        };
+        const fbTtReadCopy = async () => {
+            const region = fbTtRegion?.value || 'GP';
+            const node = fbTtNode[region];
+            const copy = fbTtCopy?.value || 'live';
+            if (!node) throw new Error('Unknown region');
+            if (copy === 'live') {
+                const raw = await Admin.fetchDiagJson(`${fbTtBase()}schedules/${node}.json?t=${Date.now()}`);
+                return { region, node, copy, db: ntAdminUnwrapRegionScheduleDb(region, raw), raw };
+            }
+            const secret = await Admin.getAuthKey();
+            if (!secret) throw new Error('Sign in to open an earlier copy');
+            const raw = await Admin.fetchDiagJson(`${fbTtBase()}schedule_history/${node}/${encodeURIComponent(copy)}.json?auth=${encodeURIComponent(secret)}&t=${Date.now()}`);
+            return { region, node, copy, db: ntAdminUnwrapRegionScheduleDb(region, raw), raw };
+        };
+        if (fbTtHeader && fbTtBody) {
+            fbTtHeader.onclick = async () => {
+                const opening = fbTtBody.classList.contains('hidden');
+                fbTtBody.classList.toggle('hidden');
+                if (fbTtChevron) fbTtChevron.classList.toggle('-rotate-90', fbTtBody.classList.contains('hidden'));
+                if (!opening) return;
+                const active = typeof currentRegion !== 'undefined' ? currentRegion : 'GP';
+                if (fbTtRegion && ['GP', 'WC', 'KZN', 'EC'].includes(active)) fbTtRegion.value = active;
+                await fbTtLoadHistoryList(fbTtRegion?.value || 'GP');
+            };
+        }
+        fbTtRegion?.addEventListener('change', async () => {
+            Admin._fbTtDb = null;
+            if (fbTtCopy) fbTtCopy.value = 'live';
+            await fbTtLoadHistoryList(fbTtRegion.value || 'GP');
+        });
+        fbTtLoad && (fbTtLoad.onclick = async () => {
+            if (fbTtResults) fbTtResults.innerHTML = '<p class="text-[11px] text-sky-800 dark:text-sky-200">Loading the Firebase sheet.</p>';
+            try {
+                const loaded = await fbTtReadCopy();
+                Admin._fbTtDb = loaded;
+                const prevSheet = fbTtSheet?.value || '';
+                fbTtFillSheets(loaded.db);
+                const sheetKey = (prevSheet && fbTtIsSheet(prevSheet, loaded.db?.[prevSheet]))
+                    ? prevSheet
+                    : (fbTtSheet?.value || Object.keys(loaded.db || {}).find((key) => fbTtIsSheet(key, loaded.db[key])));
+                if (fbTtSheet && sheetKey) fbTtSheet.value = sheetKey;
+                fbTtPaint(loaded.db, sheetKey);
+                if (fbTtRestore) fbTtRestore.classList.toggle('hidden', loaded.copy === 'live');
+            } catch (err) {
+                if (fbTtResults) fbTtResults.innerHTML = `<p class="text-[11px] font-semibold text-red-700">${fbTtEsc(err.message || 'The sheet did not load.')}</p>`;
+            }
+        });
+        fbTtSheet?.addEventListener('change', () => {
+            if (Admin._fbTtDb?.db) fbTtPaint(Admin._fbTtDb.db, fbTtSheet.value);
+        });
+        fbTtSave && (fbTtSave.onclick = async () => {
+            const region = fbTtRegion?.value || 'GP';
+            const node = fbTtNode[region];
+            const secret = await Admin.getAuthKey();
+            if (!node || !secret) {
+                if (typeof showToast === 'function') showToast('Sign in to save a timetable copy', 'error');
+                return;
+            }
+            try {
+                const raw = await Admin.fetchDiagJson(`${fbTtBase()}schedules/${node}.json?t=${Date.now()}`);
+                const stamp = String(Date.now());
+                const res = await fetch(`${fbTtBase()}schedule_history/${node}/${stamp}.json?auth=${encodeURIComponent(secret)}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(raw),
+                });
+                if (!res.ok) throw new Error('Save failed');
+                if (typeof showToast === 'function') showToast('Timetable copy saved', 'success');
+                await fbTtLoadHistoryList(region);
+            } catch {
+                if (typeof showToast === 'function') showToast('Could not save a timetable copy', 'error');
+            }
+        });
+        fbTtRestore && (fbTtRestore.onclick = async () => {
+            const loaded = Admin._fbTtDb;
+            if (!loaded || loaded.copy === 'live' || !loaded.raw) return;
+            const ok = await Admin.secureConfirm('Restore timetable', 'This writes the earlier copy over the live Firebase region file.');
+            if (!ok) return;
+            const secret = await Admin.getAuthKey();
+            if (!secret) return;
+            try {
+                const res = await fetch(`${fbTtBase()}schedules/${loaded.node}.json?auth=${encodeURIComponent(secret)}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(loaded.raw),
+                });
+                if (!res.ok) throw new Error('Restore failed');
+                if (typeof showToast === 'function') showToast('Live Firebase timetable restored', 'success');
+                if (fbTtCopy) fbTtCopy.value = 'live';
+                await fbTtLoadHistoryList(loaded.region);
+            } catch {
+                if (typeof showToast === 'function') showToast('Could not restore that copy', 'error');
+            }
+        });
 
         const archiveHeader = document.getElementById('archive-header-btn');
         const archiveBody = document.getElementById('archive-body');

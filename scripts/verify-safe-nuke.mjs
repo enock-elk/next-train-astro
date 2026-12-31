@@ -180,6 +180,8 @@ assert(hub.includes("deleteIndexedDatabase('GuardianIdentityDB')"), 'Reset this 
 const layoutSentry = readFileSync(new URL('../src/layouts/Layout.astro', import.meta.url), 'utf8');
 const contentSentry = readFileSync(new URL('../src/layouts/ContentLayout.astro', import.meta.url), 'utf8');
 assert(layoutSentry.includes('err.injectUri') && contentSentry.includes('err.injectUri'), 'Sentry ignores an injected browser rejection');
+assert(layoutSentry.includes('app_version') && contentSentry.includes('app_version'), 'Sentry tags the app version');
+assert(layoutSentry.includes("ntSentryVersion + ' · '") && contentSentry.includes("ntSentryVersion + ' · '"), 'Sentry error subjects start with the app version');
 assert(layoutSentry.includes("This browser doesn't support the API's required features"), 'Sentry ignores unsupported Firebase messaging');
 const identitySrc = readFileSync(new URL('../src/lib/utils.js', import.meta.url), 'utf8');
 const scheduleSrc = readFileSync(new URL('../src/lib/logic.js', import.meta.url), 'utf8');

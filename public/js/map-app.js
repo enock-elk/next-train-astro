@@ -1868,8 +1868,17 @@
                 if (route.region !== currentRegion || route.id === 'special_event') return;
 
                 // Track Hubs and Terminals to size markers properly later
-                if (route.destA) ends.add(route.destA.replace(/ STATION/gi, '').trim().toUpperCase());
-                if (route.destB) ends.add(route.destB.replace(/ STATION/gi, '').trim().toUpperCase());
+                const routeEnds = new Set();
+                if (route.destA) {
+                    const endA = route.destA.replace(/ STATION/gi, '').trim().toUpperCase();
+                    ends.add(endA);
+                    routeEnds.add(endA);
+                }
+                if (route.destB) {
+                    const endB = route.destB.replace(/ STATION/gi, '').trim().toUpperCase();
+                    ends.add(endB);
+                    routeEnds.add(endB);
+                }
                 if (route.transferStation) hubs.add(route.transferStation.replace(/ STATION/gi, '').trim().toUpperCase());
                 if (route.relayStation) hubs.add(route.relayStation.replace(/ STATION/gi, '').trim().toUpperCase());
 
@@ -1919,10 +1928,13 @@
                         const trainKeys = Object.keys(row).filter(k => k !== stationKey && k !== coordKey && k !== 'KM_MARK' && k !== 'row_index');
                         trainKeys.forEach(k => sheetTrainKeys.add(k));
                         const servedTrains = trainKeys.filter(k => row[k] && String(row[k]).trim() !== "" && String(row[k]).trim() !== "-").length;
-                        const hasData = servedTrains > 0;
 
                         const sName = sNameOrig.replace(/ STATION/gi, '').toUpperCase();
                         if (sName === 'VARIANT') continue;
+                        // A blank terminus row still belongs on this route. Live
+                        // Pretoria-Irene sheets lost the Irene times, and the
+                        // line filter then hid Irene while Kempton still showed it.
+                        const hasData = servedTrains > 0 || routeEnds.has(sName);
 
                         let lat = null, lon = null;
                         // Station pins stay on the config dictionary. A sheet

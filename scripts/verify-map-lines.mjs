@@ -673,6 +673,10 @@ assert(
     'network map paints the corridor from the stops its trains actually serve',
 );
 assert(
+    mapApp.includes('routeEnds.has(sName)'),
+    'a blank terminus row still stays on its own route, so Irene shows on Pretoria to Irene',
+);
+assert(
     mapApp.includes("GHOST_GEOMETRY_REGIONS = new Set(['KZN'])"),
     'KZN keeps painting its ghost rows so its shape is left exactly as it is',
 );

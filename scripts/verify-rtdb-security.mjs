@@ -126,6 +126,8 @@ assert.doesNotMatch(community, /diagnostics: feedbackDiagnostics\(\),\s*\n\s*\};
 assert.match(rules.users.$uid['.validate'], /shadowBanned/, 'an account cannot lift its own ban');
 assert.match(rules.shadow_bans['.read'], /enockelk@gmail\.com/, 'the ban index is operator-only');
 assert.match(rules.shadow_bans.$id['.validate'], /!newData\.hasChild\('email'\)/, 'the ban index cannot store an email');
+assert.match(rules.schedule_history['.read'], /enockelk@gmail\.com/, 'timetable history is operator-only');
+assert.equal(rules.schedule_history['.read'] === rules.schedules['.read'], false, 'phones cannot read timetable history');
 assert.match(rules.shadow_ban_history['.read'], /enockelk@gmail\.com/, 'ban history is operator-only');
 assert.match(rules.shadow_ban_history.$id['.validate'], /!newData\.hasChild\('email'\)/, 'ban history cannot store an email');
 assert.match(rules.shadow_ban_history.$id['.validate'], /!newData\.hasChild\('phone'\)/, 'ban history cannot store a phone id');

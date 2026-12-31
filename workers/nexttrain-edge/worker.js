@@ -3,17 +3,19 @@
  * no-store for the update probes.
  *
  * GitHub Pages sends max-age=600 (the PSI "efficient cache lifetimes" hit).
- * Routes are /app-version.json, /sw.js, /images/schedules/*, and
- * /tracks/rail-tracks-*.geojson (the baked rail lines).
+ * Routes are /app-version.json, /sw.js, /images/schedules/*,
+ * /tracks/rail-tracks-*.geojson (the baked rail lines), and /js/admin.js.
+ * The same rail and admin rules also run on lab.nexttrain.co.za.
  * /_astro/* and /icons/* are not routed here. HTML is not routed here.
  *
  * A rail file is served only to a same-origin fetch from the map. Opening
  * the address, or downloading it with curl, gets nothing. The lines still
- * have to reach the phone that paints the map.
+ * have to reach the phone that paints the map. admin.js uses the same rule.
  */
 import { isSheetImage, recordProbe, recordSheetView } from '../abuse-log.js';
 
 const RAIL_TRACK = /^\/tracks\/rail-tracks-(?:GP|WC|KZN|EC)\.geojson$/;
+const ADMIN_SCRIPT = /^\/js\/admin\.js$/;
 
 /** True only for the map's own fetch. A tab open and a bare download are refused. */
 export function railTrackFetchAllowed(request) {
@@ -27,12 +29,12 @@ export function railTrackFetchAllowed(request) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (RAIL_TRACK.test(url.pathname)) {
+    if (RAIL_TRACK.test(url.pathname) || ADMIN_SCRIPT.test(url.pathname)) {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         return new Response('', { status: 404, headers: { 'Cache-Control': 'no-store' } });
       }
       if (!railTrackFetchAllowed(request)) {
-        try { ctx?.waitUntil?.(recordProbe(env, request, 'tracks').catch(() => {})); } catch { /* still refuse */ }
+        try { ctx?.waitUntil?.(recordProbe(env, request, ADMIN_SCRIPT.test(url.pathname) ? 'admin' : 'tracks').catch(() => {})); } catch { /* still refuse */ }
         return new Response('', {
           status: 404,
           headers: {

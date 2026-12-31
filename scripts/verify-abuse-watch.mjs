@@ -69,6 +69,8 @@ ok(edge.includes("url.pathname === '/app-version.json'"), 'update probes stay on
 ok(edgeCfg.includes('nexttrain.co.za/images/schedules/*'), 'printed sheets are routed');
 ok(edge.includes('railTrackFetchAllowed') && edge.includes("site === 'same-origin'"), 'a rail file is served only to the map on this site');
 ok(edgeCfg.includes('nexttrain.co.za/tracks/rail-tracks-*'), 'rail files are routed through the edge worker');
+ok(edgeCfg.includes('lab.nexttrain.co.za/tracks/rail-tracks-*'), 'lab rail files use the same edge rule');
+ok(edge.includes('ADMIN_SCRIPT') && edgeCfg.includes('nexttrain.co.za/js/admin.js') && edgeCfg.includes('lab.nexttrain.co.za/js/admin.js'), 'admin.js is refused unless the page on this site asks for it');
 ok(!edgeCfg.includes('nexttrain.co.za/_astro/'), 'hashed assets stay off the worker');
 
 const cache = read('workers/nexttrain-cache/worker.js');
@@ -82,7 +84,7 @@ ok(telemetry.includes("url.pathname === '/abuse/dev'"), 'dev reports have a rout
 ok(telemetry.includes("url.pathname === '/admin/abuse-summary'"), 'the summary is an operator route');
 ok(telemetry.includes('requireConfiguredKey: true'), 'the summary does not skip auth');
 ok(cache.includes('recordProbe'), 'a refused purge is counted');
-ok(edge.includes("recordProbe(env, request, 'tracks')"), 'a refused map file is counted');
+ok(edge.includes("recordProbe(env, request, ADMIN_SCRIPT.test(url.pathname) ? 'admin' : 'tracks')"), 'a refused map file is counted');
 ok(telemetry.includes("recordProbe(env, request, 'operator')"), 'a refused operator check is counted');
 
 const notes = read('src/lib/admin-changelog.js');

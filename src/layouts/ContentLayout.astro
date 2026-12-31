@@ -10,7 +10,7 @@ import SeoAlerts from '../components/SeoAlerts.astro';
 import ShellFallbackStyles from '../components/ShellFallbackStyles.astro';
 import StuckUpdateGuard from '../components/StuckUpdateGuard.astro';
 import BlackBoxCapture from '../components/BlackBoxCapture.astro';
-import { MANIFEST_FILENAME, normalizeBase, withBase } from '../lib/config.js';
+import { APP_VERSION, MANIFEST_FILENAME, normalizeBase, withBase } from '../lib/config.js';
 
 interface Props {
   title: string;
@@ -117,6 +117,7 @@ const resolvedHtmlClass = [forceDark ? 'dark' : '', htmlClass].filter(Boolean).j
     {labNoIndex && <meta name="nt-channel" content="lab" />}
     <link rel="canonical" href={canonical} />
     <meta name="theme-color" content={themeColor} />
+    <meta name="app-version" content={APP_VERSION} />
 
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonical} />
@@ -388,9 +389,11 @@ const resolvedHtmlClass = [forceDark ? 'dark' : '', htmlClass].filter(Boolean).j
       window.addEventListener('load', function () {
         setTimeout(function () {
           window.sentryOnLoad = function () {
+            var ntSentryVersion = (document.querySelector('meta[name="app-version"]') || {}).content || '';
             Sentry.init({
               dsn: 'https://ae241b469e4c06ae7644f55c2a796782@o4511038845222912.ingest.us.sentry.io/4511039214518272',
               sampleRate: 0.3,
+              release: ntSentryVersion || undefined,
               ignoreErrors: [
                 'ResizeObserver loop limit exceeded',
                 'ResizeObserver loop completed with undelivered notifications.',
@@ -423,6 +426,13 @@ const resolvedHtmlClass = [forceDark ? 'dark' : '', htmlClass].filter(Boolean).j
               beforeSend: function (event, hint) {
                 var err = hint && hint.originalException;
                 if (err && typeof err === 'object' && err.injectUri && err.errorMessage && err.errorObject && err.column != null && err.lineNumber != null && err.url) return null;
+                if (!ntSentryVersion || !event) return event;
+                event.tags = event.tags || {};
+                event.tags.app_version = ntSentryVersion;
+                var prefix = ntSentryVersion + ' · ';
+                if (event.message && String(event.message).indexOf(prefix) !== 0) event.message = prefix + event.message;
+                var first = event.exception && event.exception.values && event.exception.values[0];
+                if (first && first.value && String(first.value).indexOf(prefix) !== 0) first.value = prefix + first.value;
                 return event;
               }
             });

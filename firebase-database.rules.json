@@ -578,6 +578,16 @@
       }
     },
 
+    "schedule_history": {
+      ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && (auth.token.nt2faUntil > now || root.child('operator_2fa_ok').child(auth.uid).child('until').val() > now)))",
+      "$region": {
+        ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && (auth.token.nt2faUntil > now || root.child('operator_2fa_ok').child(auth.uid).child('until').val() > now)))",
+        "$stamp": {
+          ".write": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && (auth.token.nt2faUntil > now || root.child('operator_2fa_ok').child(auth.uid).child('until').val() > now)))"
+        }
+      }
+    },
+
     "shadow_ban_history": {
       ".read": "auth != null && (((auth.token.email === 'enockelk@gmail.com' || auth.token.email === 'thandeka05nxumalo@gmail.com') && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && (auth.token.nt2faUntil > now || root.child('operator_2fa_ok').child(auth.uid).child('until').val() > now)))",
       "$id": {

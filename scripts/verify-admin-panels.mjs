@@ -256,6 +256,8 @@ assert(admin.includes("data-admin-subview"), 'Notifications is a subview, not a 
 assert(admin.includes('openAlertHubInapp'), 'in-app tile drills into the existing alerts manager');
 assert(admin.includes('openAlertHubSpeech'), 'read aloud opens its own view');
 assert(admin.includes('id="sched-qa-count-btn"'), 'schedule QA count is a button');
+assert(admin.includes('id="fb-tt-accordion"') && admin.includes('schedule_history'), 'Firebase timetable viewer lists live sheets and earlier copies');
+assert(admin.includes('_scaled') && admin.includes('_temp') && admin.includes('_sun'), 'Firebase timetable viewer names scaled, temporary, and Sunday sheets');
 assert(!admin.includes('sched-qa-where'), 'schedule QA does not dump findings into the accordion');
 assert(!admin.includes("body.classList.remove('hidden');\n                chevron?.classList.remove('-rotate-90');"), 'schedule QA does not open itself');
 

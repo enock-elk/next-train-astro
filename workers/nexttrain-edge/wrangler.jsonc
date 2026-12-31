@@ -11,7 +11,10 @@
     { "pattern": "nexttrain.co.za/app-version.json", "zone_name": "nexttrain.co.za" },
     { "pattern": "nexttrain.co.za/sw.js", "zone_name": "nexttrain.co.za" },
     { "pattern": "nexttrain.co.za/images/schedules/*", "zone_name": "nexttrain.co.za" },
-    { "pattern": "nexttrain.co.za/tracks/rail-tracks-*", "zone_name": "nexttrain.co.za" }
+    { "pattern": "nexttrain.co.za/tracks/rail-tracks-*", "zone_name": "nexttrain.co.za" },
+    { "pattern": "lab.nexttrain.co.za/tracks/rail-tracks-*", "zone_name": "nexttrain.co.za" },
+    { "pattern": "lab.nexttrain.co.za/js/admin.js", "zone_name": "nexttrain.co.za" },
+    { "pattern": "nexttrain.co.za/js/admin.js", "zone_name": "nexttrain.co.za" }
   ],
   "vars": {
     "ABUSE_IP_SALT": "nexttrain-abuse-v1"

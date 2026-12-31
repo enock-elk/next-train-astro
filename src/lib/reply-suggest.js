@@ -7,6 +7,7 @@
 import { classifyAttachmentUrl, sanitizeAttachmentDisplayUrl, sniffAttachmentBytes } from './attachments.js';
 import { sanitizeAlertImageUrl, sanitizeAlertPdfUrl } from './alerts-feed.js';
 import { describeRoute, replyKnowledgeText } from './reply-knowledge.js';
+import { draftBreaksScheduleFact } from './reply-schedule-fact.js';
 import { noticeQuotePlain, parseFeedbackAlertQuote, parseQuotedTrip } from './feedback-quote.js';
 
 export const SUGGEST_SIMILAR_LIMIT = 8;
@@ -552,6 +553,7 @@ export function sanitizeSuggestPayload(input) {
         })).filter((row) => row.admin),
         note: clip(String(source.note || ''), SUGGEST_NOTE_MAX),
         draftContext: clip(String(source.draftContext || ''), SUGGEST_CONTEXT_MAX),
+        scheduleFact: clip(String(source.scheduleFact || ''), 1200),
         greeting: sanitizeGreeting(source.greeting),
         appVersion: clip(String(source.appVersion || ''), 32),
         files: sanitizeThreadFiles(source.files),
@@ -821,6 +823,7 @@ export function draftLockRules() {
         'Do not write a greeting line. The app adds exactly one: Good morning, Good afternoon, or Good evening, with their name when the note gives one. Do not copy Morning, Afternoon, or Evening from their message. A second greeting is wrong.',
         'Do not say a station is on a sheet, or missing from a route, unless the knowledge base names that station for that claim.',
         'Do not recite Saturday, Sunday, weekday, or public-holiday service unless they asked which day trains run.',
+        'If Context for this draft has a schedule fact, use that fact. Do not add hours, a festive window, or a first train unless the fact states them. If the fact says no trains, say there is no service.',
         'If they ask about a closed station or a reopening and the knowledge base has no reopening date, say you do not have that date, in one considerate sentence, and give the regional desk. Do not invent a date or a station list.',
         'Write as Enock does: warm, plain, and short. Answer the question first. One thought per short paragraph. No lecture, and no corporate filler.',
         'When a train, fare, delay, or station problem belongs to PRASA or Metrorail, use one short kind sentence, then the desk. Say that Next Train looks after the app and PRASA runs the trains. Vary the wording. Do not say you cannot help, that it is not your problem, or that you have no influence. Stay humble and useful.',
@@ -1040,6 +1043,11 @@ export function buildSuggestUserText(payload, sharedNote, now = Date.now()) {
     lines.push('');
     lines.push('Context for this draft (operator confirmed, use it):');
     lines.push(clean.draftContext || '(none)');
+    if (clean.scheduleFact) {
+        lines.push('');
+        lines.push('Schedule fact for this draft (the day the app is showing, use it):');
+        lines.push(clean.scheduleFact);
+    }
     return lines.join('\n');
 }
 
@@ -1426,6 +1434,10 @@ export function applyDraftGuard(result, region, thread, options = {}) {
     const guard = guardDraft(reply, region);
     if (!guard.ok) {
         return { action: 'halt', reply: '', reason: guard.reason, questions: guard.questions };
+    }
+    const scheduleBreak = draftBreaksScheduleFact(reply, options.scheduleFact);
+    if (scheduleBreak) {
+        return { action: 'halt', reply: '', reason: scheduleBreak, questions: ['Check the day on the board, then suggest again.'] };
     }
     reply = dropUnaskedSheetFacts(reply, thread);
     const seed = (Array.isArray(thread) ? thread : []).map((row) => String(row?.text || '')).join('\n');

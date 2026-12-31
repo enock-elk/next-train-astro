@@ -52,6 +52,7 @@ import {
     parseSuggestResult,
     sanitizeSuggestPayload,
     SUGGEST_NOTE_MAX,
+    unansweredCommuterMessages,
 } from '../../src/lib/reply-suggest.js';
 import {
     buildTextAssistRequest,
@@ -67,6 +68,11 @@ import {
     isPublicPreviewUrl,
     parseLinkPreviewHtml,
 } from '../../src/lib/link-preview.js';
+import {
+    asksScheduleDay,
+    buildReplyScheduleFact,
+} from '../../src/lib/reply-schedule-fact.js';
+import { DYNAMIC_BASE_URL, REGIONS, ROUTES } from '../../src/lib/config.js';
 
 const ADMIN_EMAILS = new Set(['enockelk@gmail.com', 'thandeka05nxumalo@gmail.com']);
 /** New API keys cannot call 2.5 Flash-Lite. 3.5 Flash-Lite is the current low-cost fit. */
@@ -779,6 +785,55 @@ async function callGemini(env, geminiBody) {
     return { data };
 }
 
+async function readPublicJson(path) {
+    const res = await fetch(`${DYNAMIC_BASE_URL}${path}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('read failed');
+    return res.json();
+}
+
+async function loadReplyScheduleFact(payload) {
+    const open = unansweredCommuterMessages(payload.thread);
+    const latest = open[open.length - 1] || payload.thread[payload.thread.length - 1];
+    const text = open.map((row) => row.text).join('\n') || String(latest?.text || '');
+    if (!asksScheduleDay(text)) {
+        return { asked: false, ok: true, text: '', noService: false, hours: [] };
+    }
+    const route = ROUTES[payload.routeId] || null;
+    const region = payload.region || route?.region || '';
+    const node = REGIONS[region]?.dbNode;
+    let approvals = null;
+    let festive = null;
+    let routeSheets = null;
+    let schedule = null;
+    try {
+        approvals = await readPublicJson('holiday_approvals.json');
+        festive = await readPublicJson('config/festive.json');
+        routeSheets = await readPublicJson('config/route_sheets.json');
+        if (node) schedule = await readPublicJson(node);
+    } catch {
+        return {
+            asked: true,
+            ok: false,
+            text: '',
+            noService: false,
+            hours: [],
+            reason: 'The schedule for that day could not be read.',
+        };
+    }
+    return buildReplyScheduleFact({
+        text,
+        routeId: payload.routeId,
+        region,
+        askedAt: latest?.at || Date.now(),
+        configs: {
+            approvals: approvals && typeof approvals === 'object' ? approvals : {},
+            festive: festive && typeof festive === 'object' ? festive : null,
+            routeSheets: routeSheets && typeof routeSheets === 'object' ? routeSheets : null,
+            schedule: schedule && typeof schedule === 'object' ? schedule : null,
+        },
+    });
+}
+
 async function suggestReply(request, env) {
     if (!env?.GEMINI_API_KEY) {
         return json(env, request, 503, { error: 'GEMINI_API_KEY is not set on the reply worker.' });
@@ -804,6 +859,18 @@ async function suggestReply(request, env) {
     } catch (err) {
         return json(env, request, 400, { error: err.message || 'Could not read a thread file.' });
     }
+    const scheduleFact = await loadReplyScheduleFact(payload);
+    if (scheduleFact.asked && !scheduleFact.ok) {
+        return json(env, request, 200, {
+            action: 'halt',
+            reply: '',
+            reason: scheduleFact.reason || 'The schedule for that day could not be read.',
+            questions: ['Check the board for that day, then suggest again.'],
+        });
+    }
+    if (scheduleFact.asked && scheduleFact.text) {
+        payload.scheduleFact = scheduleFact.text;
+    }
     let geminiBody;
     try {
         const operatorContext = await readOperatorContext(env);
@@ -824,6 +891,7 @@ async function suggestReply(request, env) {
     const parsed = applyDraftGuard(parseSuggestResult(geminiText(gemini.data)), payload.region, payload.thread, {
         surface: payload.surface,
         alias: payload.alias,
+        scheduleFact,
     });
     return json(env, request, 200, {
         action: parsed.action,

@@ -44,6 +44,7 @@ import {
     whatsappReplyUrl,
 } from '../src/lib/reply-suggest.js';
 import { communityScheduleFact, describeRoute } from '../src/lib/reply-knowledge.js';
+import { buildReplyScheduleFact, draftBreaksScheduleFact } from '../src/lib/reply-schedule-fact.js';
 import { whatsappMarkupToHtml } from '../src/lib/rich-text.js';
 import {
     buildTextAssistRequest,
@@ -515,6 +516,9 @@ const worker = readFileSync(join(ROOT, 'workers/nexttrain-reply/worker.js'), 'ut
 ok(!worker.includes('inbox.json'), 'reply worker does not read the inbox tree');
 ok(!worker.includes('feedback.json'), 'reply worker does not read the feedback tree');
 ok(worker.includes('gemini-3.5-flash-lite'), 'reply worker uses 3.5 Flash-Lite');
+ok(worker.includes('holiday_approvals.json'), 'suggest reads the holiday approval for the day asked');
+ok(worker.includes('config/festive.json') && worker.includes('config/route_sheets.json'), 'suggest reads the festive and route-sheet windows');
+ok(!worker.includes('full-database.json'), 'suggest does not download the full timetable dump');
 ok(!worker.includes('gemini-2.5-flash-lite'), 'reply worker no longer calls 2.5 Flash-Lite');
 ok(worker.includes("pathname === '/edit'"), 'write assist has its own route');
 ok(worker.includes("pathname === '/speak'"), 'read-aloud has its own operator route');
@@ -707,6 +711,47 @@ const spoken = plainSpeech('**Bottom line:** treat *your* email. `FRUEZC`\n- Do 
 ok(!spoken.includes('*') && !spoken.includes('`') && spoken.includes('Bottom line') && spoken.includes('your') && spoken.includes('FRUEZC') && spoken.includes('Do not share'), 'read aloud drops asterisks, ticks, and bullet marks');
 ok(adminJs.includes('id="alert-speech-dock"') && adminJs.includes('id="alert-speech-tab-archive"'), 'read aloud keeps the controls under the text and has an archive');
 ok(adminJs.includes('archive: true'), 'playing from read aloud keeps the audio');
+
+const newYearAskedAt = Date.parse('2026-12-31T21:10:00.000Z');
+const newYearFact = buildReplyScheduleFact({
+    text: 'Is tomorrow train there',
+    routeId: 'germ-leralla',
+    region: 'GP',
+    askedAt: newYearAskedAt,
+    configs: {
+        approvals: {
+            '2027-01-01': {
+                dateKey: '01-01',
+                regions: { GP: { status: 'approved', dayType: 'sunday' } },
+            },
+        },
+        festive: null,
+        routeSheets: null,
+        schedule: null,
+    },
+});
+ok(newYearFact.ok && newYearFact.noService, 'tomorrow after 31 Dec is no service when New Year is approved as Sunday');
+ok(newYearFact.text.includes('1 January 2027'), 'the fact names New Year’s Day');
+ok(newYearFact.text.includes('Germiston to Leralla has no trains tomorrow'), 'the fact says that line has no trains tomorrow');
+ok(!/9 AM|5 PM/i.test(newYearFact.text), 'the fact does not invent festive hours');
+const badDraft = 'Yes, trains are running on the festive season schedule from 9 AM to 5 PM.';
+ok(!!draftBreaksScheduleFact(badDraft, newYearFact), 'a festive draft is rejected when the fact says no service');
+const guarded = applyDraftGuard({ action: 'draft', reply: badDraft }, 'GP', [{ from: 'commuter', text: 'Is tomorrow train there' }], { scheduleFact: newYearFact });
+ok(guarded.action === 'halt', 'Suggest reply halts the festive draft for a no-service day');
+const goodDraft = applyDraftGuard({
+    action: 'draft',
+    reply: 'Thank you for your message where you\'re asking about tomorrow.\n\nGermiston to Leralla has no trains tomorrow. It is New Year\'s Day.\n\nThank you for using Next Train.',
+}, 'GP', [{ from: 'commuter', text: 'Is tomorrow train there' }], { scheduleFact: newYearFact });
+ok(goodDraft.action === 'draft', 'a no-service draft is kept');
+ok(knowledgeBase().includes('approved region day wins'), 'the holiday note says an approved day wins');
+ok(!knowledgeBase().includes('2026 holidays:'), 'the holiday note is not frozen on 2026');
+const factPrompt = buildSuggestUserText({
+    thread: [{ from: 'commuter', text: 'Is tomorrow train there', at: newYearAskedAt }],
+    routeId: 'germ-leralla',
+    region: 'GP',
+    scheduleFact: newYearFact.text,
+}, '');
+ok(factPrompt.includes('Germiston to Leralla has no trains tomorrow'), 'the schedule fact is sent with the draft');
 
 if (failures.length) {
     console.error('verify-reply-suggest FAILED:\n - ' + failures.join('\n - '));

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_01.01.1': [
+        'Suggest reply reads the holiday approval, festive window, and route-sheet window once, and gives Co-Pilot the day the board is showing. A question about today or tomorrow is answered from that fact. If the fact says no service, a draft that says trains are running, or that names hours the fact does not contain, is halted. The holiday note is no longer frozen on 2026. One operator tap. No timer, and no commuter download. Deploy nexttrain-reply. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.31.3': [
         'Sentry error subjects start with the app version. Firebase timetables in System Diagnostics reads one region file from Firebase when an operator opens a sheet, and lists weekday, Saturday, Sunday, public holiday, special, scaled, and temporary sheets with metadata, column order, and zone. Earlier copies live on operator-only schedule_history. Opening the list is a shallow read. Opening a copy downloads that one stamp. A phone does not read history. A Cloud Function copies the previous region file when schedules/{region} is written, and keeps 12 stamps. Save a copy now writes one stamp. Restore writes that stamp back over the live region file. Pretoria to Irene keeps Irene on the map when the sheet lists the terminus with no times. The baked line is unchanged. Live and lab serve rail files and admin.js only to a same-origin fetch. GitHub Pages cannot run that Worker, and the source repos stay public so Pages keeps working. Deploy firebase-database.rules.json, the Cloud Functions, nexttrain-edge, and Deploy production. Map gold hash for map-app.js is updated on this branch. Fast-forward map-gold after this lands on main. What\'s New names Irene on the Pretoria to Irene map. forceShow stays false.',
     ],

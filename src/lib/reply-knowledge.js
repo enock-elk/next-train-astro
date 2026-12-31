@@ -125,12 +125,14 @@ function fareText() {
 }
 
 function holidayText() {
-    const days = listWcPublicHolidayDays(2026);
-    const lines = days.map((day) => `${day.label} ${day.name}: ${day.runs ? 'Saturday or public-holiday sheet where that region has one' : 'no service'}.`);
+    const year = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg', year: 'numeric' }).format(new Date()));
+    const years = [year, year + 1];
+    const lines = years.flatMap((item) => listWcPublicHolidayDays(item).map((day) => `${day.label} ${day.name}: default ${day.runs ? 'Saturday or public-holiday sheet where that region has one' : 'no service'}.`));
     return [
         'There is no Sunday train service.',
         'Public holidays are not always the same as Saturday. In Gauteng, KwaZulu-Natal, and Eastern Cape, a holiday mapped to Saturday follows the Saturday sheet. A holiday mapped to Sunday has no service. Western Cape may use its Public Holiday sheet instead of Saturday. PRASA announces which.',
-        '2026 holidays:',
+        'The holiday list below is the default calendar. An approved region day wins over that default. The schedule fact in Context for this draft is the day the app is showing. Use that fact. Do not add hours, a festive window, or a first train unless the fact states them.',
+        `${years[0]} and ${years[1]} default holidays:`,
         ...lines,
         'Hercules to Koedoespoort (herc-koed) and East London to Berlin (ec-berlin) have no Saturday trains and no public-holiday trains, even when other lines run.',
         `Hercules and Koedoespoort (${HERC_KOED_JUNCTIONS.join(' and ')}) are junctions. They still have Saturday trains on other routes, so a change via Pretoria can still work. A station that exists only on herc-koed, such as Gezina, has no Saturday service.`,

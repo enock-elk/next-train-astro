@@ -53,6 +53,12 @@ export function getCachedHolidayApprovals() {
     return cachedApprovals;
 }
 
+/** Seed the approval cache from a read the reply worker already made. */
+export function setCachedHolidayApprovals(data) {
+    cachedApprovals = data && typeof data === 'object' && !data.error ? data : {};
+    loadedAt = Date.now();
+}
+
 export async function loadHolidayApprovals(force = false) {
     if (!force && !isHolidayApprovalEnforced()) {
         cachedApprovals = cachedApprovals || {};

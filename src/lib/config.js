@@ -15,7 +15,7 @@
  * What’s New is only important commuter info. Most versions skip a card.
  * Always add ADMIN_CHANGELOG[APP_VERSION] (System Health Build notes).
  */
-export const APP_VERSION = "V11_12.27.2";
+export const APP_VERSION = "V11_12.31.1";
 
 /** Public support channels (About modal, lifeboat help.html, Safe Mode). */
 export const SUPPORT_EMAIL = 'admin@nexttrain.co.za';

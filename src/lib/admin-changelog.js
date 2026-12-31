@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.31.1': [
+        'SEO titles and route pages now say 2027. The homepage title, the guide title, and each route title and description use that year. Award, fare, festive, and public-holiday dates stay on the year they belong to. A commuter phone does not download anything extra. Deploy production. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_12.27.2': [
         'SEO landings paint the header day from the same Sunday sheet the board uses. A line with Sunday times shows Sunday Schedule. A line with none stays No Service. The check reads the schedule dump already used to build those pages. A commuter phone does not download anything extra. Deploy production. No commuter What\'s New. forceShow stays false.',
     ],

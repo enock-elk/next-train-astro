@@ -3,7 +3,7 @@
  *
  * Library tests (no dist): weekday grids from full-database.json follow
  * MANUAL_GRID_ORDER; first/last trains exist for flagship OD corridors.
- * HTML tests (after astro build): light first-paint, destA-first 2026 titles,
+ * HTML tests (after astro build): light first-paint, destA-first 2027 titles,
  * schedule/PRASA/fare/train-number meta, From X towards Y grids, fare table,
  * real <table> times, FAQPage JSON-LD, crawlable home/guide links.
  *
@@ -224,8 +224,8 @@ if (!meta.includes('Pretoria to Mabopane')) fail(`meta must use in-app route nam
 if (!/schedule/i.test(meta)) fail(`meta must include schedule: "${meta}"`);
 if (!/train times/i.test(meta)) fail(`meta must include train times: "${meta}"`);
 if (!/PRASA/i.test(meta) || !/Metrorail/i.test(meta)) fail(`meta must name PRASA and Metrorail: "${meta}"`);
-if (!/2026/.test(meta)) fail(`meta must name the year: "${meta}"`);
-if (!/^Pretoria to Mabopane 2026 Metrorail/.test(meta)) {
+if (!/2027/.test(meta)) fail(`meta must name the year: "${meta}"`);
+if (!/^Pretoria to Mabopane 2027 Metrorail/.test(meta)) {
   fail(`meta must lead with the route and year: "${meta}"`);
 }
 if (meta.length > 160) fail(`route meta must stay within 160 chars (${meta.length}): "${meta}"`);
@@ -274,8 +274,8 @@ if (seoHeaderSundayRuns({ routeId: 'pta-mabopane' })) {
 
 {
   const indexAstro = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
-  if (!indexAstro.includes("const pageTitle = 'Metrorail Next Train | 2026 PRASA Train Times and Schedules';")) {
-    fail('homepage document title must stay Metrorail Next Train | 2026 PRASA Train Times and Schedules');
+  if (!indexAstro.includes("const pageTitle = 'Metrorail Next Train | 2027 PRASA Train Times and Schedules';")) {
+    fail('homepage document title must stay Metrorail Next Train | 2027 PRASA Train Times and Schedules');
   }
   if (!indexAstro.includes('Get PRASA Metrorail timetables and schedules for Gauteng (Pretoria, Johannesburg), Cape Town, Durban and East London.')) {
     fail('homepage meta description must lead with Get PRASA Metrorail timetables…');
@@ -899,7 +899,7 @@ if (existsSync(DIST)) {
       fail('Naledi route HTML must name trains from Johannesburg towards Naledi');
     }
     if (!html.includes(`Johannesburg to Naledi ${SEO_SCHEDULE_YEAR} Train Times`)) {
-      fail('Naledi route H1/title should use Johannesburg to Naledi 2026 Train Times');
+      fail('Naledi route H1/title should use Johannesburg to Naledi 2027 Train Times');
     }
     if (!html.includes('Metrorail (PRASA)')) {
       fail('Naledi route HTML must name Metrorail (PRASA)');
@@ -971,8 +971,8 @@ if (existsSync(DIST)) {
   if (!indexHtml.includes('johannesburg-to-naledi')) {
     fail('homepage HTML should link the Naledi landing');
   }
-  if (!indexHtml.includes('PRASA Train Times')) {
-    fail('homepage title should include PRASA Train Times');
+  if (!indexHtml.includes('2027 PRASA Train Times')) {
+    fail('homepage title should include 2027 PRASA Train Times');
   }
   if (!/Get PRASA Metrorail timetables and schedules for Gauteng \(Pretoria, Johannesburg\), Cape Town, Durban and East London/i.test(indexHtml)) {
     fail('homepage meta should lead with Get PRASA Metrorail timetables…');
@@ -1009,6 +1009,9 @@ if (existsSync(DIST)) {
   const guideHtml = readFileSync(join(DIST, 'guide.html'), 'utf8');
   if (!guideHtml.includes('routes.html') || !guideHtml.includes('johannesburg-to-naledi')) {
     fail('guide.html should list featured route timetables');
+  }
+  if (!guideHtml.includes('Updated for 2027')) {
+    fail('guide.html title and description should say Updated for 2027');
   }
   if (!guideHtml.includes('You can send a delay note. Sharing a trip location is optional.')) {
     fail('guide.html must use the same delay-note FAQ sentence');

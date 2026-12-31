@@ -563,13 +563,13 @@ export function buildRouteJsonLd({
 }
 
 /** Corridor ends in in-app order (destA then destB) — used in H1, <title>, and metadata. */
-export const SEO_SCHEDULE_YEAR = 2026;
+export const SEO_SCHEDULE_YEAR = 2027;
 
 export function corridorPairLabel(origin, dest) {
     return `${origin} to ${dest}`;
 }
 
-/** `{A} to {B} 2026 Train Times` — destA-first, same order as ROUTES.name. */
+/** `{A} to {B} 2027 Train Times` — destA-first, same order as ROUTES.name. */
 export function bidirectionalTitle(origin, dest) {
     return `${origin} to ${dest} ${SEO_SCHEDULE_YEAR} Train Times`;
 }

@@ -223,19 +223,20 @@ const regionSeoSlugs = Object.fromEntries(
       .leaflet-popup.map-station-popup .leaflet-popup-content-wrapper,
       .leaflet-popup.nt-map-popup .leaflet-popup-tip,
       .leaflet-popup.map-station-popup .leaflet-popup-tip {
-        background: #ffffff;
-        color: #111827;
+        background: var(--nt-surface, #ffffff);
+        color: var(--nt-text, #111827);
+        border: 1px solid var(--nt-border, #e5e7eb);
         border-radius: 16px;
         box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
       }
-      .nt-map-card { text-align: left; min-width: 9rem; }
+      .nt-map-card { text-align: left; min-width: 9rem; color: var(--nt-text, #111827); }
       .nt-map-card-kicker {
         margin: 0 0 0.15rem;
         font-size: 10px;
         font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        color: #64748b;
+        color: var(--nt-text-muted, #64748b);
       }
       .nt-map-card-title {
         margin: 0;
@@ -243,22 +244,22 @@ const regionSeoSlugs = Object.fromEntries(
         font-weight: 800;
         letter-spacing: -0.02em;
         line-height: 1.2;
-        color: #0f172a;
+        color: var(--nt-text, #0f172a);
       }
       .nt-map-card-meta {
         margin: 0.28rem 0 0;
         font-size: 12px;
         font-weight: 650;
-        color: #334155;
+        color: var(--nt-text, #334155);
       }
       .nt-map-card .map-popup-routes { margin-top: 0.45rem; }
       .leaflet-popup.map-station-popup .leaflet-popup-close-button {
-        color: #111827;
+        color: var(--nt-text, #111827);
       }
       .leaflet-popup.map-station-popup .leaflet-popup-content {
         margin: 10px 28px 10px 12px;
         min-width: 9.5rem;
-        color: #111827;
+        color: var(--nt-text, #111827);
       }
       .map-popup-name {
         display: block;
@@ -266,10 +267,10 @@ const regionSeoSlugs = Object.fromEntries(
         font-weight: 800;
         letter-spacing: 0.02em;
         margin: 0 0 0.4rem;
-        color: #111827;
+        color: var(--nt-text, #111827);
       }
       .dark .leaflet-popup.map-station-popup .map-popup-name,
-      .dark .map-popup-name { color: #111827; }
+      .dark .map-popup-name { color: var(--nt-text, #111827); }
       .map-popup-routes {
         display: flex;
         flex-direction: column;
@@ -282,10 +283,10 @@ const regionSeoSlugs = Object.fromEntries(
         font-size: 11px;
         font-weight: 600;
         line-height: 1.25;
-        color: #4b5563;
+        color: var(--nt-text-muted, #4b5563);
       }
       .dark .leaflet-popup.map-station-popup .map-popup-route,
-      .dark .map-popup-route { color: #374151; }
+      .dark .map-popup-route { color: var(--nt-text-muted, #4b5563); }
       .map-popup-swatch {
         width: 8px;
         height: 8px;
@@ -320,11 +321,11 @@ const regionSeoSlugs = Object.fromEntries(
         background: transparent !important;
         border-color: transparent !important;
         box-shadow: none !important;
-        color: #111827;
+        color: var(--nt-text, #111827);
         font-size: 0 !important;
         gap: 0;
       }
-      html.dark.nt-map-needs-region #map-back-link { color: #fff; }
+      html.dark.nt-map-needs-region #map-back-link { color: var(--nt-text, #fff); }
       html.nt-map-needs-region #map-back-link svg { width: 1.5rem; height: 1.5rem; }
       #map-region-gate {
         position: absolute; inset: 0; z-index: 80;

@@ -40,6 +40,11 @@ function sheetKeyFor(route, dir, day) {
     if (weekday && /_weekday$/.test(String(weekday))) return String(weekday).replace(/_weekday$/, '_scaled');
     return null;
   }
+  if (day === 'temporary') {
+    const weekday = keys[`weekday_to_${ab}`];
+    if (weekday && /_weekday$/.test(String(weekday))) return String(weekday).replace(/_weekday$/, '_temp');
+    return null;
+  }
   if (day === 'saturday') {
     return keys[`saturday_to_${ab}`] || null;
   }

@@ -132,7 +132,7 @@ function syncToFirebase() {
   }
 }
 
-// Any tab ending in _Sun or _Special is included. Missing tabs are skipped.
+// Any tab ending in _Sun, _Special, _Scaled, or _Temp is included. Missing tabs are skipped.
 function sheetNamesToSync(ss) {
   const names = SHEET_NAMES.slice();
   const seen = {};
@@ -141,7 +141,7 @@ function sheetNamesToSync(ss) {
   for (let i = 0; i < sheets.length; i++) {
     const name = sheets[i].getName();
     if (seen[name]) continue;
-    if (!/_(Sun|Special)$/.test(name)) continue;
+    if (!/_(Sun|Special|Scaled|Temp)$/.test(name)) continue;
     names.push(name);
     seen[name] = true;
   }

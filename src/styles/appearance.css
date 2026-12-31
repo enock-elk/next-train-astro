@@ -1264,18 +1264,23 @@ html.dark[data-colour-pack="earthy"] .nt-install-btn {
   color: #1c1b18;
 }
 .leaflet-popup.nt-map-popup .leaflet-popup-content-wrapper,
-.leaflet-popup.nt-map-popup .leaflet-popup-tip {
+.leaflet-popup.nt-map-popup .leaflet-popup-tip,
+.leaflet-popup.map-station-popup .leaflet-popup-content-wrapper,
+.leaflet-popup.map-station-popup .leaflet-popup-tip {
+  background: var(--nt-surface) !important;
+  color: var(--nt-text) !important;
+  border: 1px solid var(--nt-border) !important;
   border-radius: 16px !important;
   box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18) !important;
 }
-.nt-map-card { text-align: left; min-width: 9rem; }
+.nt-map-card { text-align: left; min-width: 9rem; color: var(--nt-text); }
 .nt-map-card-kicker {
   margin: 0 0 0.15rem;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #64748b !important;
+  color: var(--nt-text-muted) !important;
 }
 .nt-map-card-title {
   margin: 0;
@@ -1283,13 +1288,25 @@ html.dark[data-colour-pack="earthy"] .nt-install-btn {
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.2;
-  color: #0f172a !important;
+  color: var(--nt-text) !important;
 }
 .nt-map-card-meta {
   margin: 0.28rem 0 0;
   font-size: 12px;
   font-weight: 650;
-  color: #334155 !important;
+  color: var(--nt-text) !important;
+}
+.leaflet-popup.nt-map-popup .map-popup-name,
+.leaflet-popup.map-station-popup .map-popup-name {
+  color: var(--nt-text) !important;
+}
+.leaflet-popup.nt-map-popup .map-popup-route,
+.leaflet-popup.map-station-popup .map-popup-route {
+  color: var(--nt-text-muted) !important;
+}
+.leaflet-popup.nt-map-popup .leaflet-popup-close-button,
+.leaflet-popup.map-station-popup .leaflet-popup-close-button {
+  color: var(--nt-text) !important;
 }
 html[data-colour-pack="earthy"]:not(.dark) #grid-container .nt-station-col.bg-blue-100 {
   background-color: #e7e1d4 !important;
@@ -2700,12 +2717,11 @@ html.dark .dark\:text-gray-200 {
   color: var(--nt-text) !important;
 }
 
-/* Station labels sit on a white Leaflet card, or as halo text on the tiles.
-   Pack remaps must not turn that name white on a bright card. */
+/* Map cards follow the colour pack. Station labels on the tiles keep their halo. */
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-  background: #ffffff !important;
-  color: #111827 !important;
+  background: var(--nt-surface) !important;
+  color: var(--nt-text) !important;
 }
 .leaflet-popup-content,
 .leaflet-popup-content .text-gray-900,
@@ -2715,7 +2731,7 @@ html.dark .dark\:text-gray-200 {
 html.dark .leaflet-popup-content .dark\:text-white,
 html.dark .leaflet-popup-content .dark\:text-gray-100,
 html.dark .leaflet-popup-content .dark\:text-gray-200 {
-  color: #111827 !important;
+  color: var(--nt-text) !important;
 }
 .leaflet-popup-content .text-gray-400,
 .leaflet-popup-content .text-gray-500,
@@ -2723,10 +2739,10 @@ html.dark .leaflet-popup-content .dark\:text-gray-200 {
 html.dark .leaflet-popup-content .dark\:text-gray-300,
 html.dark .leaflet-popup-content .dark\:text-gray-400,
 html.dark .leaflet-popup-content .dark\:text-gray-500 {
-  color: #4b5563 !important;
+  color: var(--nt-text-muted) !important;
 }
 .leaflet-popup-close-button {
-  color: #111827 !important;
+  color: var(--nt-text) !important;
 }
 .leaflet-tooltip.tooltip-halo {
   color: #1f2937 !important;

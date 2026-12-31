@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_12.31.2': [
+        'Ad CSV and graph export follow the unit and bucket on screen. Rands exports rands, dollars exports dollars, and impressions exports counts. State Monitor keeps a notice title and cuts the body preview on a word. A temporary sheet window is set in Holiday Notices for one route, with a start and an end. While that window is open and the _temp tab has times, the board, planner, and timetable use that sheet. Scaled and Temporary appear in the day lists only while those windows are open. The phone still reads the small route-sheet config on open and when the app becomes visible. No short timer. An iOS Safari tab keeps a remembered location grant and does not open the system sheet again on a later visit that reports prompt. Sentry ignores an injected browser rejection and unsupported Firebase messaging. A closing IndexedDB connection falls back to the saved copy. Map lines and station dots have a wider tap area. Map cards, popups, and Back follow the colour pack. Lifted and expired bans stay in an operator-only history row, read once when the Bans tab opens. No email and no phone id. Telemetry snapshot summaries use one labeled figure each. Deploy firebase-database.rules.json for shadow_ban_history, and Deploy production. Map gold hashes for map-app.js and map.astro are updated on this branch. Fast-forward map-gold after this lands on main. What\'s New names the temporary timetable, the Scaled day, and the map tap and card change. forceShow stays false.',
+    ],
     'V11_12.31.1': [
         'SEO titles and route pages now say 2027. The homepage title, the guide title, and each route title and description use that year. Award, fare, festive, and public-holiday dates stay on the year they belong to. A commuter phone does not download anything extra. Deploy production. No commuter What\'s New. forceShow stays false.',
     ],

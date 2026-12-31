@@ -30,6 +30,7 @@ import { buildPlannerShareUrl, buildRouteShareUrl, parsePlannerDeepLink, stripSh
 import { consumeShareDeeplinkSnapshot, peekShareDeeplinkSnapshot, armSlowDeeplinkToast, lockShareBoot } from './deeplink.js';
 import { ensureRoutePinnedForRegion, loadAllSchedules } from './logic.js';
 import { festiveBannerMode, onFestiveNoticeChange } from './festive-notice.js';
+import { scaledWindowOpen, tempWindowOpen } from './route-sheets.js';
 import { showToast, switchTab, triggerHaptic, openSmoothModal, closeSmoothModal, unlockBackgroundScroll } from './ui.js';
 import {
     logRoutingFail,
@@ -1621,6 +1622,8 @@ function plannerDayDisplayText(value, isoDate = selectedPlannerDate) {
     if (value === 'saturday') return satLabel;
     if (value === 'public_holiday') return 'Public Holiday';
     if (value === 'sunday') return plannerNoServiceHoliday() && plannerActiveWeekday() !== 0 ? 'No Service' : 'Sunday';
+    if (value === 'scaled') return 'Scaled';
+    if (value === 'temporary') return 'Temporary';
     return 'Weekday (Mon-Fri)';
 }
 
@@ -2816,6 +2819,14 @@ export async function openTripMapRenderer(routeData) {
                     lineCap: 'round',
                     lineJoin: 'round'
                 }).addTo(routeLayerGroup);
+                L.polyline(currentPath, {
+                    color: '#3b82f6',
+                    weight: 18,
+                    opacity: 0,
+                    lineCap: 'round',
+                    lineJoin: 'round',
+                    interactive: true
+                }).addTo(routeLayerGroup);
                 tripMapRouteLine = polyline;
 
                 const majorLabelClass = 'font-bold text-[11px] text-gray-900 dark:text-white z-50 tooltip-dynamic tooltip-halo';
@@ -2867,6 +2878,13 @@ export async function openTripMapRenderer(routeData) {
                                 permanent: true, direction: 'top', offset: [0, -5], className: major ? majorLabelClass : minorLabelClass
                             });
                             bindTripStation(m, 'Stop', stop.name, stop.time, stop.timeOut).addTo(routeLayerGroup);
+                            const hit = L.circleMarker([stop.lat, stop.lon], {
+                                radius: major ? 14 : 12,
+                                opacity: 0,
+                                fillOpacity: 0,
+                                interactive: true
+                            }).addTo(routeLayerGroup);
+                            hit.on('click', () => m.openPopup());
                             tripMapMarkers.push(m);
                         }
                     });
@@ -4300,8 +4318,17 @@ export function initPlanner() {
         let selText = plannerDayDisplayText(selDay, selectedPlannerDate);
         const region = $userRegion.get() || 'GP';
         const satLabel = 'Saturday';
+        const regionRoutes = Object.values(ROUTES).filter((route) => route && route.region === region && route.isActive !== false);
+        const showScaled = regionRoutes.some((route) => scaledWindowOpen(route));
+        const showTemp = regionRoutes.some((route) => tempWindowOpen(route));
         const pubLi = region === 'WC'
             ? `<li data-day="public_holiday" onclick="if(typeof window._selectMainDay === 'function') window._selectMainDay(event, 'public_holiday', 'Public Holiday')" class="p-4 text-sm font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors border-b border-gray-100 dark:border-gray-700 ${selDay === 'public_holiday' && !selectedPlannerDate ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">Public Holiday</li>`
+            : '';
+        const scaledLi = showScaled
+            ? `<li data-day="scaled" onclick="if(typeof window._selectMainDay === 'function') window._selectMainDay(event, 'scaled', 'Scaled')" class="p-4 text-sm font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors border-b border-gray-100 dark:border-gray-700 ${selDay === 'scaled' && !selectedPlannerDate ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">Scaled</li>`
+            : '';
+        const tempLi = showTemp
+            ? `<li data-day="temporary" onclick="if(typeof window._selectMainDay === 'function') window._selectMainDay(event, 'temporary', 'Temporary')" class="p-4 text-sm font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors border-b border-gray-100 dark:border-gray-700 ${selDay === 'temporary' && !selectedPlannerDate ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">Temporary</li>`
             : '';
 
         daySelectDiv.innerHTML = `
@@ -4314,6 +4341,8 @@ export function initPlanner() {
                 <li data-day="weekday" onclick="if(typeof window._selectMainDay === 'function') window._selectMainDay(event, 'weekday', 'Weekday (Mon-Fri)')" class="p-4 text-sm font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors border-b border-gray-100 dark:border-gray-700 ${selDay === 'weekday' && !selectedPlannerDate ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">Weekday (Mon-Fri)</li>
                 <li data-day="saturday" onclick="if(typeof window._selectMainDay === 'function') window._selectMainDay(event, 'saturday', '${satLabel}')" class="p-4 text-sm font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors border-b border-gray-100 dark:border-gray-700 ${selDay === 'saturday' && !selectedPlannerDate ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">${satLabel}</li>
                 ${pubLi}
+                ${scaledLi}
+                ${tempLi}
                 <li data-day="sunday" onclick="if(typeof window._selectMainDay === 'function') window._selectMainDay(event, 'sunday', 'Sunday')" class="p-4 text-sm font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors border-b border-gray-100 dark:border-gray-700 ${selDay === 'sunday' && !selectedPlannerDate ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">Sunday</li>
                 <li data-day="specific" onclick="if(typeof window._selectMainDay === 'function') window._selectMainDay(event, 'specific', 'Pick a date…')" class="p-4 text-sm font-bold hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors ${selectedPlannerDate ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : ''}">Pick a date…</li>
             </ul>

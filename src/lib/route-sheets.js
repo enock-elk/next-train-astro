@@ -3,7 +3,8 @@
  *
  * Weekday and Saturday keys stay on ROUTES.sheetKeys. A Sunday tab
  * PTA-to-PIEN_Sun syncs as pta_to_pien_sun. A special tab
- * PTA-to-PIEN_Special syncs as pta_to_pien_special.
+ * PTA-to-PIEN_Special syncs as pta_to_pien_special. A scaled tab
+ * syncs as pta_to_pien_scaled. A temporary tab syncs as pta_to_pien_temp.
  *
  * config/route_sheets can turn a route on. A Sunday tab that already has
  * times is used on a Sunday, and when the Sunday sheet is opened directly.
@@ -128,13 +129,13 @@ export function routeSheetEntryApplies(entry, asOf = null) {
  */
 export function extraSheetKey(route, family, ab = 'a') {
     const dir = ab === 'b' || ab === 'B' ? 'b' : 'a';
-    const slot = family === 'sunday' ? 'sunday' : (family === 'special' ? 'special' : (family === 'scaled' ? 'scaled' : ''));
+    const slot = family === 'sunday' ? 'sunday' : (family === 'special' ? 'special' : (family === 'scaled' ? 'scaled' : (family === 'temp' ? 'temp' : '')));
     if (!slot) return '';
     const explicit = route?.sheetKeys?.[`${slot}_to_${dir}`];
     if (explicit) return String(explicit);
     const weekday = route?.sheetKeys?.[`weekday_to_${dir}`];
     if (!weekday || !/_weekday$/.test(String(weekday))) return '';
-    const suffix = slot === 'sunday' ? 'sun' : (slot === 'special' ? 'special' : 'scaled');
+    const suffix = slot === 'sunday' ? 'sun' : (slot === 'special' ? 'special' : (slot === 'temp' ? 'temp' : 'scaled'));
     return String(weekday).replace(/_weekday$/, `_${suffix}`);
 }
 
@@ -142,8 +143,8 @@ export function extraSheetKey(route, family, ab = 'a') {
 export function suggestedSheetTab(route, family, ab = 'a') {
     const key = extraSheetKey(route, family, ab);
     if (!key) return '';
-    const suffix = key.endsWith('_sun') ? 'Sun' : (key.endsWith('_scaled') ? 'Scaled' : 'Special');
-    const base = key.replace(/_(sun|special|scaled)$/, '');
+    const suffix = key.endsWith('_sun') ? 'Sun' : (key.endsWith('_scaled') ? 'Scaled' : (key.endsWith('_temp') ? 'Temp' : 'Special'));
+    const base = key.replace(/_(sun|special|scaled|temp)$/, '');
     const parts = base.split('_').map((part) => (part === 'to' ? 'to' : part.toUpperCase()));
     return `${parts.join('-')}_${suffix}`;
 }
@@ -199,7 +200,7 @@ export function rawSheetHasTrains(db, key) {
 }
 
 export function familyHasTrains(db, route, family) {
-    if (!db || !route || (family !== 'sunday' && family !== 'special' && family !== 'scaled')) return false;
+    if (!db || !route || (family !== 'sunday' && family !== 'special' && family !== 'scaled' && family !== 'temp')) return false;
     return rawSheetHasTrains(db, extraSheetKey(route, family, 'a'))
         || rawSheetHasTrains(db, extraSheetKey(route, family, 'b'));
 }
@@ -282,6 +283,35 @@ export function periodSheetMiss(route, asOf = null) {
  */
 export function scaledSheetReady(route, asOf = null) {
     return periodSheetReady(route, asOf) === 'scaled';
+}
+
+/** True when this route has a temporary start and end, and asOf falls inside them. */
+export function tempWindowOpen(route, asOf = null) {
+    const id = typeof route === 'string' ? route : route?.id;
+    const when = asOf != null ? asOf : asOfOverride;
+    return routePeriodCovers(routeRow(id)?.temp, when);
+}
+
+/**
+ * Temporary sheet replaces the normal day key while that route's window is open
+ * and the _temp tab has times. An empty tab keeps the usual sheet.
+ */
+export function tempSheetReady(route, asOf = null) {
+    const id = typeof route === 'string' ? route : route?.id;
+    const routeObj = route && typeof route === 'object' && route.sheetKeys ? route : ROUTES[id];
+    if (!routeObj || !tempWindowOpen(routeObj, asOf)) return false;
+    const db = readDatabase();
+    if (!db) return false;
+    return familyHasTrains(db, routeObj, 'temp');
+}
+
+/** Festive window is open for this route, even when the scaled tab is still empty. */
+export function scaledWindowOpen(route, asOf = null) {
+    const id = typeof route === 'string' ? route : route?.id;
+    const routeObj = route && typeof route === 'object' && route.sheetKeys ? route : ROUTES[id];
+    if (!routeObj) return false;
+    const when = asOf != null ? asOf : asOfOverride;
+    return chosenPeriodSheet(routeObj, when) === 'scaled';
 }
 
 /**

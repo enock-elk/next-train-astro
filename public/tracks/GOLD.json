@@ -2,7 +2,7 @@
   "branch": "map-gold",
   "frozenAt": "570d703c244fc1a3bfc9ebe6e7aa7f799415649c",
   "version": "V9_09.20.11",
-  "note": "Gold snapshot: Eerste River to Du Toit is the Stellenbosch spur from Eerste River. The line editor Delete tool can remove a stretch of points. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
+  "note": "Gold snapshot: map tap targets are wider, and Back plus map cards follow the colour pack. Track geometry is unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
   "files": {
     "public/tracks/rail-tracks-EC.geojson": {
       "md5": "43409bfd05405205e596f0d03345ab18",
@@ -21,12 +21,12 @@
       "sha256": "50a8d51dbbb0077a2a44f607c2a1f39a1629e02d19e2edc0e37a12d8789c5268"
     },
     "public/js/map-app.js": {
-      "md5": "778d0ef427674c680230fcd5f0d6fb52",
-      "sha256": "286c18ac77c482ef8c55df43fe59779907e88f024f019c44e4ab532d673a4f62"
+      "md5": "fdc21340130589cd0a3fd108884fa358",
+      "sha256": "30c82016fec01665ee9adb35c967c7acf6deac23b9ad2f0508cacfcaf638c9ed"
     },
     "src/pages/map.astro": {
-      "md5": "3d4dcb2450dc8dce3f28bb048e5f64bb",
-      "sha256": "52e490fd8fbf5d6c2b9e305bd2fdbbc059190749e2eae960c3d41ae97bd3834b"
+      "md5": "dba00beb73544892dd2dbdd75b2a7a04",
+      "sha256": "33882c82dff3efdbc428f4f64c5ffc3ebac936613a6ce2d95597bd4a4ec1020c"
     },
     "src/components/MapView.astro": {
       "md5": "bff57f1357f3de3171db2805a8937de1",

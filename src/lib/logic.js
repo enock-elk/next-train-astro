@@ -1289,13 +1289,17 @@ export async function saveToLocalCache(key, data, signal = null) {
         const db = await withTimeout(initDB(), IDB_CACHE_TIMEOUT_MS, 'idb-open');
         if (signal && signal.aborted) return false;
         return new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, 'readwrite');
-            tx.objectStore(STORE_NAME).put(cacheEntry, key);
-            tx.oncomplete = () => {
-                waterfallLog(`cache write idb key=${key}`);
-                resolve(true);
-            };
-            tx.onerror = () => reject(tx.error);
+            try {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put(cacheEntry, key);
+                tx.oncomplete = () => {
+                    waterfallLog(`cache write idb key=${key}`);
+                    resolve(true);
+                };
+                tx.onerror = () => reject(tx.error);
+            } catch (err) {
+                reject(err);
+            }
         });
     } catch (e) {
         try {
@@ -1340,16 +1344,20 @@ export async function loadFromLocalCache(key, signal = null) {
         }
 
         const fromIdb = await withTimeout(new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, 'readonly');
-            const request = tx.objectStore(STORE_NAME).get(key);
-            request.onsuccess = () => {
-                if (signal && signal.aborted) return resolve(null);
-                if (request.result) {
-                    memoryFallbackCache[key] = request.result;
-                    resolve(request.result);
-                } else resolve(null);
-            };
-            request.onerror = () => reject(request.error);
+            try {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const request = tx.objectStore(STORE_NAME).get(key);
+                request.onsuccess = () => {
+                    if (signal && signal.aborted) return resolve(null);
+                    if (request.result) {
+                        memoryFallbackCache[key] = request.result;
+                        resolve(request.result);
+                    } else resolve(null);
+                };
+                request.onerror = () => reject(request.error);
+            } catch (err) {
+                reject(err);
+            }
         }), IDB_CACHE_TIMEOUT_MS, 'idb-read');
         if (fromIdb) {
             lastLocalCacheTier = 'idb';
@@ -1470,6 +1478,8 @@ export async function processRouteDataFromDBAsync(route, targetDB) {
         special_to_b: await getSched(extraSheetKey(route, 'special', 'b')),
         scaled_to_a: await getSched(extraSheetKey(route, 'scaled', 'a')),
         scaled_to_b: await getSched(extraSheetKey(route, 'scaled', 'b')),
+        temp_to_a: await getSched(extraSheetKey(route, 'temp', 'a')),
+        temp_to_b: await getSched(extraSheetKey(route, 'temp', 'b')),
     };
 
     // WC public-holiday sheets (*_pub). Missing/empty → fall back to saturday so UI never breaks.
@@ -1576,7 +1586,7 @@ export async function buildGlobalStationIndexAsync(targetDB) {
             const rank = (key) => (String(key).startsWith('weekday') ? 0 : String(key).startsWith('saturday') ? 1 : 2);
             return rank(a) - rank(b);
         });
-        ['sunday', 'special'].forEach((family) => {
+        ['sunday', 'special', 'scaled', 'temp'].forEach((family) => {
             ['a', 'b'].forEach((ab) => {
                 const dbKey = extraSheetKey(route, family, ab);
                 if (dbKey) sheetKeys.push([`${family}_to_${ab}`, dbKey]);

@@ -7,7 +7,7 @@ import { $currentRouteId, $userRegion, $schedules, $fullDatabase, $globalExclusi
 import { loadAllSchedules, ensureRoutePinnedForRegion, processRouteDataFromDBAsync } from './logic.js';
 import { showToast, triggerHaptic, openSmoothModal, closeSmoothModal, switchTab, toggleDropdownScrim, yieldToPaint } from './ui.js';
 import { simulateNextActiveService, routeHasSaturdayService, routeHasSundayService, scheduleHasService, openTrainMarkSheet, openProvisionalTrainSheet } from './live-board.js';
-import { effectiveRouteSheetMode, operatingCalendarIso, periodSheetReady, scaledSheetReady } from './route-sheets.js';
+import { effectiveRouteSheetMode, operatingCalendarIso, periodSheetReady, scaledSheetReady, scaledWindowOpen, tempSheetReady, tempWindowOpen } from './route-sheets.js';
 import {
     buildRouteShareUrl,
     parseRouteDeepLinkParams,
@@ -91,7 +91,7 @@ const GRID_INTENT_BLOCKING_MODALS = [
 
 function scheduleBundleHasRows(scheds) {
     if (!scheds || typeof scheds !== 'object') return false;
-    return ['weekday_to_a', 'weekday_to_b', 'saturday_to_a', 'saturday_to_b', 'sunday_to_a', 'sunday_to_b', 'scaled_to_a', 'scaled_to_b', 'pub_to_a', 'pub_to_b']
+    return ['weekday_to_a', 'weekday_to_b', 'saturday_to_a', 'saturday_to_b', 'sunday_to_a', 'sunday_to_b', 'scaled_to_a', 'scaled_to_b', 'temp_to_a', 'temp_to_b', 'pub_to_a', 'pub_to_b']
         .some((key) => Array.isArray(scheds[key]?.rows) && scheds[key].rows.length > 0);
 }
 
@@ -379,7 +379,7 @@ function bindGridExclusionRefresh() {
 }
 
 function buildGridShareUrl(routeId, direction, dayType) {
-    const day = (dayType === 'saturday' || dayType === 'sunday' || dayType === 'public_holiday' || dayType === 'scaled')
+    const day = (dayType === 'saturday' || dayType === 'sunday' || dayType === 'public_holiday' || dayType === 'scaled' || dayType === 'temporary')
         ? dayType
         : 'weekday';
     const dir = direction === 'B' ? 'B' : 'A';
@@ -409,6 +409,7 @@ export function parseRouteDeepLink() {
     else if (raw.day === 'saturday') day = 'saturday';
     else if (raw.day === 'sunday') day = 'sunday';
     else if (raw.day === 'scaled') day = 'scaled';
+    else if (raw.day === 'temporary') day = 'temporary';
     return {
         routeId: raw.routeId,
         view: raw.view,
@@ -613,7 +614,7 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
             hasServiceToday = scheduleHasService(scheds[slot]) || routeHasSaturdayService(scheds);
         } else if (currentDayType === 'sunday') {
             const sundayAsOf = targetDayIdx === 0 ? null : operatingCalendarIso();
-            if (periodSheetReady(route, sundayAsOf)) {
+            if (tempSheetReady(route, sundayAsOf) || periodSheetReady(route, sundayAsOf)) {
                 const slot = scheduleCacheSlot('sunday', route.region, direction.toLowerCase(), route, sundayAsOf);
                 hasServiceToday = scheduleHasService(scheds[slot]);
             } else {
@@ -651,12 +652,15 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
     }
 
     // Sunday uses this route's Sunday or Special tab when that tab has times.
-    // An open scaled window uses the _scaled tab instead, on every day type.
-    const periodSheet = periodSheetReady(route);
-    const scaledOn = periodSheet === 'scaled' || scaledSheetReady(route);
-    const periodOn = !!periodSheet;
-    const gridMode = periodSheet || effectiveRouteSheetMode(route, selectedDay);
-    const sheetDayType = periodSheet === 'scaled'
+    // An open temporary window uses the _temp tab. An open scaled window uses _scaled.
+    const tempOn = tempSheetReady(route);
+    const periodSheet = tempOn ? '' : periodSheetReady(route);
+    const scaledOn = !tempOn && (periodSheet === 'scaled' || scaledSheetReady(route));
+    const periodOn = tempOn || !!periodSheet;
+    const gridMode = tempOn ? 'temp' : (periodSheet || effectiveRouteSheetMode(route, selectedDay));
+    const sheetDayType = tempOn
+        ? 'temporary'
+        : (periodSheet === 'scaled'
         ? 'scaled'
         : (periodSheet === 'sun' || gridMode === 'sunday'
             ? 'sunday'
@@ -670,7 +674,7 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
                             ? gridMode
                             : (selectedDay === 'sunday'
                                 ? 'sunday'
-                                : normalizeScheduleSheetDay(selectedDay, route.region)))))));
+                                : normalizeScheduleSheetDay(selectedDay, route.region))))))))
     const sheetKey = scheduleCacheSlot(
         selectedDay,
         route.region,
@@ -808,12 +812,15 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
     const isPub = sheetDayType === 'public_holiday';
     const isSun = sheetDayType === 'sunday';
     const isScaled = sheetDayType === 'scaled';
+    const isTemp = sheetDayType === 'temporary';
     const hasSunday = routeHasSundayService(scheds);
+    const showScaled = scaledWindowOpen(route);
+    const showTemp = tempWindowOpen(route);
     const wkLabel = 'Mon - Fri';
     const satLabel = isWc ? 'Saturday' : 'Sat / Hol';
     const pubLabel = 'Public holiday';
     const sunLabel = 'Sunday';
-    const dayDisplay = isScaled ? 'Scaled' : (isSun ? sunLabel : (isPub ? pubLabel : (isSat ? satLabel : wkLabel)));
+    const dayDisplay = isTemp ? 'Temporary' : (isScaled ? 'Scaled' : (isSun ? sunLabel : (isPub ? pubLabel : (isSat ? satLabel : wkLabel))));
     const shareUrl = buildGridShareUrl(routeId, direction, sheetDayType);
 
     if (typeof window !== 'undefined') {
@@ -860,6 +867,14 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
                     <li data-day="sunday" role="option" class="px-4 py-3 text-sm font-bold cursor-pointer ${isWc ? 'border-b' : ''} flex items-center ${isSun ? 'is-on' : ''}">
                         ${sunLabel}
                     </li>` : '';
+        const scaledOption = showScaled ? `
+                    <li data-day="scaled" role="option" class="px-4 py-3 text-sm font-bold cursor-pointer border-b flex items-center ${isScaled ? 'is-on' : ''}">
+                        Scaled
+                    </li>` : '';
+        const tempOption = showTemp ? `
+                    <li data-day="temporary" role="option" class="px-4 py-3 text-sm font-bold cursor-pointer border-b flex items-center ${isTemp ? 'is-on' : ''}">
+                        Temporary
+                    </li>` : '';
         const pubOption = isWc ? `
                     <li data-day="public_holiday" role="option" class="px-4 py-3 text-sm font-bold cursor-pointer flex items-center ${isPub ? 'is-on' : ''}">
                         ${pubLabel}
@@ -879,6 +894,8 @@ export async function renderFullScheduleGrid(direction = null, dayOverride = nul
                         ${satLabel}${!routeHasSaturdayService(scheds) ? '<span class="ml-2 text-[11px] font-semibold text-amber-600 dark:text-amber-400">No trains</span>' : ''}
                     </li>
                     ${sundayOption}
+                    ${scaledOption}
+                    ${tempOption}
                     ${pubOption}
                 </ul>
                 <button type="button" id="grid-swap-dir-btn" class="inline-flex items-center justify-center gap-0.5 text-[10px] font-bold rounded-full px-2 py-1 focus:outline-none shrink-0 whitespace-nowrap max-w-[11rem]" title="Swap direction">

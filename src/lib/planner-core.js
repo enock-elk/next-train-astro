@@ -17,7 +17,7 @@ import {
     currentDayIndex as logicCurrentDayIndex,
 } from './logic.js';
 import { getLookaheadDayInfo, isTrainExcluded, isWeekdayPatternExcluded, realTrainTerminus, siblingCorridorRouteId, siblingSheetKey } from './live-board.js';
-import { effectiveRouteSheetMode, extraSheetKey, isoIsCalendarSunday, operatingCalendarIso, periodSheetReady, pushRouteSheetAsOf, scaledSheetReady } from './route-sheets.js';
+import { effectiveRouteSheetMode, extraSheetKey, isoIsCalendarSunday, operatingCalendarIso, periodSheetReady, pushRouteSheetAsOf, scaledSheetReady, tempSheetReady } from './route-sheets.js';
 import { getRuntimeGridOrderRecord } from './grid-order.js';
 import {
     classifySaturdayPlaceholderTrip,
@@ -541,6 +541,12 @@ export function findAllLegsBetween(stationA, stationB, routeSet, dayType, contex
 
 export function getDirectionsForRoute(route, dayType, asOf = null) {
     if (!route?.sheetKeys) return [];
+    if (tempSheetReady(route, asOf)) {
+        return [
+            { key: extraSheetKey(route, 'temp', 'a') },
+            { key: extraSheetKey(route, 'temp', 'b') },
+        ].filter((d) => !!d.key);
+    }
     const period = periodSheetReady(route, asOf);
     if (period === 'scaled' || scaledSheetReady(route, asOf)) {
         return [
@@ -1467,7 +1473,7 @@ export async function planUnifiedTrip(origin, dest, dayType, externalContext = {
         window._plannerRolloverOffset = 0;
     }
 
-    const isExplicitOverride = (dayType === 'weekday' || dayType === 'saturday' || dayType === 'sunday' || dayType === 'public_holiday') && dayType !== getCurrentDayType();
+    const isExplicitOverride = (dayType === 'weekday' || dayType === 'saturday' || dayType === 'sunday' || dayType === 'public_holiday' || dayType === 'scaled' || dayType === 'temporary') && dayType !== getCurrentDayType();
 
     if (!isExplicitOverride && dayType !== getCurrentDayType()) {
         let baseDate = new Date();

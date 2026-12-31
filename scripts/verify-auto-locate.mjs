@@ -224,7 +224,8 @@ assert(await geolocationAlreadyGranted({ state: 'prompt', remembered: true, inst
 assert(await geolocationAlreadyGranted({ state: 'unknown', remembered: false, installed: true }) === true, 'installed PWA/TWA with unknown Permissions API may locate');
 assert(await geolocationAlreadyGranted({ state: 'unknown', remembered: false, installed: false }) === false, 'browser tab with unknown permission does not locate');
 assert(await geolocationAlreadyGranted({ state: 'granted', remembered: false, installed: true, ios: true }) === true, 'iOS locates when the Permissions API says granted');
-assert(await geolocationAlreadyGranted({ state: 'prompt', remembered: true, installed: true, ios: true }) === true, 'iOS locates on entry from a remembered grant');
+assert(await geolocationAlreadyGranted({ state: 'prompt', remembered: true, installed: true, ios: true }) === true, 'iOS home screen locates on entry from a remembered grant');
+assert(await geolocationAlreadyGranted({ state: 'prompt', remembered: true, installed: false, ios: true }) === false, 'an iOS Safari tab does not open the system sheet again from a remembered grant');
 assert(await geolocationAlreadyGranted({ state: 'unknown', remembered: true, installed: true, ios: true }) === true, 'iOS locates from a remembered grant while permission is unknown');
 assert(await geolocationAlreadyGranted({ state: 'prompt', remembered: false, installed: true, ios: true }) === false, 'iOS does not startup-locate before location was allowed');
 assert(await geolocationAlreadyGranted({ state: 'unknown', remembered: false, installed: true, ios: true }) === false, 'iOS installed without a remembered grant does not startup-locate');
@@ -282,7 +283,7 @@ assert(locateSrc.includes("name: 'geolocation'"), 'permission query is geolocati
 assert(locateSrc.includes("state === 'granted'"), 'granted permission locates');
 assert(locateSrc.includes("state === 'denied'"), 'denied permission never locates');
 assert(locateSrc.includes("installed && state !== 'denied'"), 'installed apps locate unless OS geolocation is denied');
-assert(locateSrc.includes('if (remembered) return true'), 'a remembered grant locates even when the Permissions API says prompt');
+assert(locateSrc.includes('if (remembered)') && locateSrc.includes('ios && !installed && state === \'prompt\''), 'a remembered grant is kept, and an iOS Safari tab does not open the sheet again');
 assert(locateSrc.includes('if (ios) return false'), 'iOS without a remembered grant does not use the installed eager locate');
 const permissionsSrc = readFileSync(new URL('../src/lib/permissions.js', import.meta.url), 'utf8');
 assert(permissionsSrc.includes("locationState === 'granted' || hasRememberedGeoGrant()"), 'a remembered grant is ready for a watch');

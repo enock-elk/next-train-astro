@@ -177,6 +177,14 @@ assert(hub.includes('resetPhoneKeepDeviceId'), 'Reset this App keeps a device id
     assert(resetBody.indexOf('probeReachability(3500)') < resetBody.indexOf('resetPhoneKeepDeviceId()'), 'Reset this App probes before it wipes');
 }
 assert(hub.includes("deleteIndexedDatabase('GuardianIdentityDB')"), 'Reset this phone clears the pinned identity store');
+const layoutSentry = readFileSync(new URL('../src/layouts/Layout.astro', import.meta.url), 'utf8');
+const contentSentry = readFileSync(new URL('../src/layouts/ContentLayout.astro', import.meta.url), 'utf8');
+assert(layoutSentry.includes('err.injectUri') && contentSentry.includes('err.injectUri'), 'Sentry ignores an injected browser rejection');
+assert(layoutSentry.includes("This browser doesn't support the API's required features"), 'Sentry ignores unsupported Firebase messaging');
+const identitySrc = readFileSync(new URL('../src/lib/utils.js', import.meta.url), 'utf8');
+const scheduleSrc = readFileSync(new URL('../src/lib/logic.js', import.meta.url), 'utf8');
+assert(identitySrc.includes('db.onclose') && identitySrc.includes("db.transaction('IdentityStore'"), 'the identity store drops a closed IndexedDB connection');
+assert(scheduleSrc.includes('catch (err)') && scheduleSrc.includes('db.transaction(STORE_NAME'), 'the schedule store guards a closing IndexedDB transaction');
 assert(hub.includes('next_train_device_id'), 'Reset this phone writes the user id back');
 assert(!hub.includes("path + '?v=' + Date.now()"), 'Reset this phone does not invent a numeric hop');
 assert(hub.includes("source !== 'system_killswitch'"), 'admin NUKE never resets look or flushes prefs');

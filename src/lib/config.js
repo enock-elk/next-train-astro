@@ -15,7 +15,7 @@
  * What’s New is only important commuter info. Most versions skip a card.
  * Always add ADMIN_CHANGELOG[APP_VERSION] (System Health Build notes).
  */
-export const APP_VERSION = "V11_12.31.1";
+export const APP_VERSION = "V11_12.31.2";
 
 /** Public support channels (About modal, lifeboat help.html, Safe Mode). */
 export const SUPPORT_EMAIL = 'admin@nexttrain.co.za';
@@ -1002,6 +1002,18 @@ export const HERC_KOED_JUNCTIONS = ['KOEDOESPOORT', 'HERCULES'];
 // comma, a period, or a hyphen. Do not explain strategy or "we fixed."
 // Leave every forceShow false. Never auto-open What's New over the welcome screen.
 export const CHANGELOG_DATA = [
+    {
+        id: "V11_12.31.2",
+        title: "Timetable and map",
+        date: "31 Dec 2026",
+        forceShow: false,
+        features: [
+            "A temporary timetable shows while that window is open.",
+            "Scaled shows in the day list only during the festive window.",
+            "Map lines and stations are easier to tap.",
+            "Map cards follow the colour pack."
+        ]
+    },
     {
         id: "V11_12.25.16",
         title: "Regional no service",

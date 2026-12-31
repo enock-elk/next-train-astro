@@ -1006,8 +1006,15 @@ const cartoKey = String(import.meta.env.PUBLIC_CARTO_API_KEY || '').trim();
                 'database connection is closing',
                 'auth/network-request-failed',
                 'is not a child of this node',
-                'ntInitStationReviews'
-              ]
+                'ntInitStationReviews',
+                "This browser doesn't support the API's required features",
+                'messaging/unsupported-browser'
+              ],
+              beforeSend: function (event, hint) {
+                var err = hint && hint.originalException;
+                if (err && typeof err === 'object' && err.injectUri && err.errorMessage && err.errorObject && err.column != null && err.lineNumber != null && err.url) return null;
+                return event;
+              }
             });
             console.log('🛡️ Guardian: Sentry initialized (Deferred).');
           };

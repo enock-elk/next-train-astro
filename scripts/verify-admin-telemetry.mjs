@@ -276,6 +276,8 @@ ok(adminJs.includes('100dvh') && adminJs.includes('landscape:'), 'analytics dril
 }
 ok(adminJs.includes('data-gsm-tab'), 'State Monitor has feature tabs');
 ok(adminJs.includes('State Monitor'), 'State Monitor title is State Monitor');
+ok(adminJs.includes('gsmNoticeCopy') && adminJs.includes('clipOnWord') && !adminJs.includes('rawBody.slice(72, 232)'), 'State Monitor keeps the title and cuts the body preview on a word');
+ok(adminJs.includes('id="ut-ban-history"') && adminJs.includes('shadow_ban_history') && adminJs.includes('paintBanHistory'), 'lifted and expired bans stay in a closed previous-bans list');
 ok(!adminJs.includes('State Monitor (${total})'), 'State Monitor title leaves the count on the red badge');
 ok(adminJs.includes('gsm-sort'), 'State Monitor has a sort control');
 ok(adminJs.includes("id: 'grid'") && adminJs.includes("id: 'exclusions'"), 'GSM tabs include grid notices and exclusions');
@@ -644,7 +646,9 @@ ok(adminJs.includes('>Ad Revenue<') && !adminJs.includes('id="ad-revenue-landsca
 ok(adminJs.includes("telemetry-users-block') || telBody).appendChild(exportBtn)"), 'Full Snapshot sits with the user numbers');
 ok(adminJs.includes("usersBlock.after(adPanel)") && adminJs.includes('telBody.appendChild(sentryBlock)'), 'Ad Revenue sits under Active Users, and Sentry sits under Ad Revenue');
 ok(adminJs.includes('id = \'tel-overall-export-btn\'') && adminJs.includes('exportOverallTelemetry') && adminJs.includes('sentryForExport.after(overallBtn)'), 'Overall snapshot sits under Sentry');
-ok(adminJs.includes('_overallTelemetrySummaryHtml') && adminJs.includes('grid-template-columns:repeat(2,minmax(0,1fr))') && !adminJs.includes('padding-left:18px;color:#1c1c1e;font-size:13px'), 'Overall snapshot summary uses labeled tiles');
+ok(adminJs.includes('_overallTelemetrySummaryHtml') && adminJs.includes("label: 'Graph start'") && adminJs.includes("label: 'Places'") && adminJs.includes('grid-template-columns:repeat(3,minmax(0,1fr))') && !adminJs.includes('Today ${today}'), 'Overall snapshot summary uses labeled tiles');
+ok(adminJs.includes("filename}_${stamp}") || adminJs.includes('NextTrain_Telemetry'), 'telemetry export still saves a snapshot');
+ok((adminJs.match(/_overallTelemetrySummaryHtml\(Admin\._overallTelemetryPoints\(\)\)/g) || []).length >= 2, 'the full snapshot and the overall snapshot both use the labeled summary');
 ok(adminJs.includes("_telemetryChartHtml('users')") && adminJs.includes('untilDismiss: true') && adminJs.includes('dismissible: true'), 'Full Snapshot keeps a dismissible status toast and includes the user graph');
 ok(adminJs.includes('top-full mt-1') && !adminJs.includes('bottom-full mb-1'), 'the ad range menu opens downward');
 ok(adminJs.includes('nt-ad-control'), 'ad dates and the range menu use the button control class');
@@ -674,6 +678,7 @@ ok(adminJs.includes('offerChartExport') && adminJs.includes("label: 'Excel (.csv
 ok(adminJs.includes('openGraphLandscape') && adminJs.includes('_telemetryExportFrame(1100') && adminJs.includes('wide: true'), 'telemetry graphs open landscape and export that wide frame');
 ok(adminJs.includes("adChart.id = 'ad-impressions-panel'") && adminJs.includes('openAdImpressions'), 'the impressions graph opens full screen');
 ok(adminJs.includes('data-ad-unit="impressions"') && adminJs.includes('data-ad-unit="usd"') && adminJs.includes('data-ad-unit="zar"') && adminJs.includes('_adMoneySeries'), 'the ad graph can show impressions, dollars, or rands');
+ok(adminJs.includes('ad_revenue_${unitWord}_') && adminJs.includes("unit === 'zar' ? 'Rands'") && adminJs.includes('Admin._adPlot(labels, series, bucket)') && adminJs.includes('ad_revenue_${adUnitWord}_'), 'the ad spreadsheet and graph follow the unit and bucket on screen');
 ok(adminJs.includes("showToast(Admin._telemetryLoadToast") && adminJs.includes('untilDismiss: true') && adminJs.includes('hideToastIfMessage(Admin._telemetryLoadToast)'), 'telemetry load shows a dismissible toast and clears it on success');
 const bridgeJs = readFileSync(join(ROOT, 'src/lib/admin-island.js'), 'utf8');
 const toastJs = readFileSync(join(ROOT, 'src/lib/ui.js'), 'utf8');

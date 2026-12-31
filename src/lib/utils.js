@@ -1,6 +1,6 @@
 // --- METRORAIL NEXT TRAIN UTILITIES (V7 06.17 - Guardian Edition) ---
 // Pure, stateless helper functions shared across the application.
-import { effectiveRouteSheetMode, extraSheetKey, periodSheetReady, scaledSheetReady } from './route-sheets.js';
+import { effectiveRouteSheetMode, extraSheetKey, periodSheetReady, tempSheetReady } from './route-sheets.js';
 
 /** True when admin time-sim is pinned to a specific calendar date (not Weekday/Sat/Sun). */
 export function simUsesSpecificDate() {
@@ -128,6 +128,7 @@ export function usableScheduleDate(raw) {
  */
 export function scheduleCacheSlot(dayType, region, ab = 'a', route = null, asOf = null) {
     const dir = ab === 'b' || ab === 'B' ? 'b' : 'a';
+    if (route && tempSheetReady(route, asOf)) return `temp_to_${dir}`;
     const period = route ? periodSheetReady(route, asOf) : '';
     if (period === 'scaled') return `scaled_to_${dir}`;
     if (period === 'sun') return `sunday_to_${dir}`;
@@ -161,6 +162,7 @@ export function schedulesBelongToRoute(schedules, routeId) {
 export function routeSheetKeyForDay(route, dayType, ab = 'a', asOf = null) {
     const dir = ab === 'b' || ab === 'B' ? 'b' : 'a';
     const keys = route?.sheetKeys || {};
+    if (route && tempSheetReady(route, asOf)) return extraSheetKey(route, 'temp', dir) || null;
     const period = route ? periodSheetReady(route, asOf) : '';
     if (period === 'scaled') return extraSheetKey(route, 'scaled', dir) || null;
     if (period === 'sun') return extraSheetKey(route, 'sunday', dir) || null;
@@ -1547,7 +1549,21 @@ export const safeStorage = {
                 const request = indexedDB.open('GuardianIdentityDB', 1);
                 request.onerror = (e) => reject(e.target.error || new Error("IDB Open Error"));
                 request.onsuccess = (e) => {
-                    this._idbInstance = e.target.result;
+                    const db = e.target.result;
+                    db.onclose = () => {
+                        if (this._idbInstance === db) {
+                            this._idbInstance = null;
+                            this._idbOpenPromise = null;
+                        }
+                    };
+                    db.onversionchange = () => {
+                        try { db.close(); } catch { /* already closing */ }
+                        if (this._idbInstance === db) {
+                            this._idbInstance = null;
+                            this._idbOpenPromise = null;
+                        }
+                    };
+                    this._idbInstance = db;
                     resolve(this._idbInstance);
                 };
                 request.onupgradeneeded = (e) => {
@@ -1580,19 +1596,23 @@ export const safeStorage = {
         try {
             const db = await this._initIDB();
             return new Promise((resolve) => {
-                const tx = db.transaction('IdentityStore', 'readonly');
-                const request = tx.objectStore('IdentityStore').get(key);
-                request.onsuccess = () => {
-                    if (request.result && request.result.value) {
-                        console.log(`🛡️ Guardian: Resurrected ${key} from IndexedDB after ITP purge.`);
-                        // Restore it to fast synchronous storage for the rest of the session
-                        this._writeLocal(key, request.result.value);
-                        resolve(request.result.value);
-                    } else {
-                        resolve(null);
-                    }
-                };
-                request.onerror = () => resolve(null); // Fail gracefully
+                try {
+                    const tx = db.transaction('IdentityStore', 'readonly');
+                    const request = tx.objectStore('IdentityStore').get(key);
+                    request.onsuccess = () => {
+                        if (request.result && request.result.value) {
+                            console.log(`🛡️ Guardian: Resurrected ${key} from IndexedDB after ITP purge.`);
+                            // Restore it to fast synchronous storage for the rest of the session
+                            this._writeLocal(key, request.result.value);
+                            resolve(request.result.value);
+                        } else {
+                            resolve(null);
+                        }
+                    };
+                    request.onerror = () => resolve(null); // Fail gracefully
+                } catch {
+                    resolve(null);
+                }
             });
         } catch (e) {
             console.warn("🛡️ Guardian: IDB read failed.", e);
@@ -1604,10 +1624,14 @@ export const safeStorage = {
         try {
             const db = await this._initIDB();
             return new Promise((resolve) => {
-                const tx = db.transaction('IdentityStore', 'readwrite');
-                tx.objectStore('IdentityStore').put({ value: value, timestamp: Date.now() }, key);
-                tx.oncomplete = () => resolve(true);
-                tx.onerror = () => resolve(false);
+                try {
+                    const tx = db.transaction('IdentityStore', 'readwrite');
+                    tx.objectStore('IdentityStore').put({ value: value, timestamp: Date.now() }, key);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                } catch {
+                    resolve(false);
+                }
             });
         } catch (e) {
             console.warn("🛡️ Guardian: IDB mirror write failed.", e);
@@ -1619,10 +1643,14 @@ export const safeStorage = {
         try {
             const db = await this._initIDB();
             return new Promise((resolve) => {
-                const tx = db.transaction('IdentityStore', 'readwrite');
-                tx.objectStore('IdentityStore').delete(key);
-                tx.oncomplete = () => resolve(true);
-                tx.onerror = () => resolve(false);
+                try {
+                    const tx = db.transaction('IdentityStore', 'readwrite');
+                    tx.objectStore('IdentityStore').delete(key);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                } catch {
+                    resolve(false);
+                }
             });
         } catch {
             return false;

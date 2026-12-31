@@ -1,5 +1,15 @@
 # Changelog
 
+## V11_12.31.2
+
+- Ad export follows the unit and bucket on screen.
+- State Monitor keeps the notice title and cuts the preview on a word.
+- A temporary sheet can be set for one route, and Scaled or Temporary shows in the day lists only while that window is open.
+- An iOS Safari tab does not open the location sheet again when a grant is already remembered.
+- Map lines and stations are easier to tap, and map cards follow the colour pack.
+- Lifted bans stay in a closed previous-bans list.
+- Telemetry snapshot summaries show each figure with its own label.
+
 ## V11_12.31.1
 
 - no release notes.

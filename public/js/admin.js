@@ -7521,6 +7521,8 @@ const Admin = {
                 ${tile('All-time', document.getElementById('stat-alltime')?.textContent || '--')}
             </div>
             ${Admin._telemetryChartHtml('users')}
+            <div style="font-size:12px;font-weight:700;letter-spacing:0.04em;color:#8e8e93;margin:18px 0 8px;">SUMMARY</div>
+            ${Admin._overallTelemetrySummaryHtml(Admin._overallTelemetryPoints())}
             ${Admin._telemetryExportFooterHtml({ kicker: `Exported by ${Admin._telemetryExporterName()}`, detail: Admin.formatDate(new Date()) })}
         `;
             return root;
@@ -7533,27 +7535,40 @@ const Admin = {
         const today = text('stat-today');
         const week = text('stat-weekly');
         const month = text('stat-monthly');
-        if (today !== '--') rows.push({ label: 'Users', value: `Today ${today} · 7 days ${week} · 30 days ${month}` });
+        if (today !== '--') rows.push({ label: 'Today', value: today });
+        if (week !== '--') rows.push({ label: '7 days', value: week });
+        if (month !== '--') rows.push({ label: '30 days', value: month });
         const counts = Array.isArray(Admin._lastChart?.counts) ? Admin._lastChart.counts.filter((n) => Number.isFinite(Number(n))) : [];
         if (counts.length >= 2) {
             const first = Number(counts[0]);
             const last = Number(counts[counts.length - 1]);
             const high = Math.max(...counts.map(Number));
             const low = Math.min(...counts.map(Number));
-            const move = last === first ? 'flat' : (last > first ? 'up' : 'down');
-            rows.push({ label: 'User graph', value: `${Admin.formatNumber(first)} to ${Admin.formatNumber(last)}, ${move} · high ${Admin.formatNumber(high)} · low ${Admin.formatNumber(low)}` });
+            rows.push({ label: 'Graph start', value: Admin.formatNumber(first) });
+            rows.push({ label: 'Graph end', value: Admin.formatNumber(last) });
+            rows.push({ label: 'High', value: Admin.formatNumber(high) });
+            rows.push({ label: 'Low', value: Admin.formatNumber(low) });
         }
         const revenue = text('ad-revenue-value');
         const hits = text('ad-revenue-hits');
         const perDay = text('ad-revenue-period');
-        const range = text('ad-revenue-range-label');
-        if (revenue !== '--') rows.push({ label: 'Ad revenue', value: `${range} ${revenue} · ${hits} impressions · ${perDay} a day` });
-        const devices = String(document.getElementById('ad-revenue-devices')?.textContent || '').replace(/\s+/g, ' ').trim();
-        if (devices) rows.push({ label: 'Devices', value: devices });
-        const geo = String(document.getElementById('ad-revenue-geos')?.textContent || '').replace(/\s+/g, ' ').trim();
-        if (geo) rows.push({ label: 'Places', value: geo.slice(0, 180) });
+        if (revenue !== '--') rows.push({ label: 'Revenue', value: revenue });
+        if (hits !== '--') rows.push({ label: 'Impressions', value: hits });
+        if (perDay !== '--') rows.push({ label: 'Per day', value: perDay });
+        const ad = Admin._adRevenue || {};
+        const desktop = Number(ad.desktop);
+        const mobile = Number(ad.mobile);
+        if (Number.isFinite(desktop) || Number.isFinite(mobile)) {
+            rows.push({ label: 'Devices', value: `Desktop ${Number.isFinite(desktop) ? desktop.toFixed(0) : '--'}% · Mobile ${Number.isFinite(mobile) ? mobile.toFixed(0) : '--'}%` });
+        }
+        const names = (typeof Intl !== 'undefined' && Intl.DisplayNames) ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
+        const places = (Array.isArray(ad.geos) ? ad.geos : []).slice(0, 4).map((row) => {
+            const label = names?.of(row.code) || row.code || '';
+            return `${label} ${Admin.formatNumber(row.hits || 0)}`.trim();
+        }).filter(Boolean);
+        if (places.length) rows.push({ label: 'Places', value: places.join(' · ') });
         const sentry = text('stat-errors');
-        if (sentry !== '--') rows.push({ label: 'Sentry', value: `${sentry} today` });
+        if (sentry !== '--') rows.push({ label: 'Sentry', value: sentry });
         if (!rows.length) rows.push({ label: 'Summary', value: 'The numbers on screen are not loaded yet.' });
         return rows;
     },
@@ -7562,12 +7577,15 @@ const Admin = {
         const esc = (value) => String(value || '').replace(/[&<>"']/g, (ch) => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
         }[ch]));
-        const body = (Array.isArray(rows) ? rows : []).map((row) => `
-            <div style="background:#F2F2F7;padding:14px 14px 12px;border-radius:14px;text-align:left;min-width:0;">
-                <div style="font-size:11px;font-weight:500;color:#8e8e93;letter-spacing:0.01em;margin-bottom:6px;">${esc(row.label)}</div>
-                <div style="font-size:14px;font-weight:600;line-height:1.35;color:#1c1c1e;overflow-wrap:anywhere;">${esc(row.value)}</div>
-            </div>`).join('');
-        return `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">${body}</div>`;
+        const body = (Array.isArray(rows) ? rows : []).map((row) => {
+            const long = String(row.value || '').length > 18;
+            return `
+            <div style="background:#F2F2F7;padding:18px 8px 16px;border-radius:14px;text-align:center;min-width:0;">
+                <div style="font-size:11px;font-weight:500;color:#8e8e93;letter-spacing:0.01em;margin-bottom:8px;">${esc(row.label)}</div>
+                <div style="font-size:${long ? '14px' : '28px'};font-weight:700;letter-spacing:-0.4px;color:#1c1c1e;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;">${esc(row.value)}</div>
+            </div>`;
+        }).join('');
+        return `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;">${body}</div>`;
     },
 
     exportOverallTelemetry: async () => {
@@ -7800,30 +7818,36 @@ const Admin = {
     },
 
     exportAdRevenueSheet: () => {
-        const data = Admin._adRevenue || {};
-        const labels = Array.isArray(data.labels) ? data.labels : [];
-        const series = Array.isArray(data.series) ? data.series : [];
+        const chart = Admin._adChart || {};
+        const labels = Array.isArray(chart.labels) ? chart.labels : [];
+        const series = Array.isArray(chart.series) ? chart.series : [];
         if (!labels.length) {
             if (typeof showToast === 'function') showToast('Search a period before exporting.', 'info');
             return;
         }
-        const hits = series.reduce((sum, n) => sum + (Number(n) || 0), 0);
-        const revenue = Number(data.revenue) || 0;
-        const coin = data.coin || 'USD';
-        const rate = Number(Admin._fx?.rate);
-        const headers = ['Date', 'Viewable impressions', `Amount (${coin})`];
-        if (rate > 0) headers.push('Amount (ZAR)');
-        const lines = [headers.join(',')];
-        labels.forEach((day, i) => {
-            const dayHits = Number(series[i]) || 0;
-            const amount = hits > 0 ? (revenue * dayHits) / hits : 0;
-            const cells = [day, dayHits, amount.toFixed(2)];
-            if (rate > 0) cells.push((amount * rate).toFixed(2));
-            lines.push(cells.map((cell) => Admin._csvCell(cell)).join(','));
+        const bucket = Admin._adBucket === 'WAU' || Admin._adBucket === 'MAU' ? Admin._adBucket : 'DAU';
+        const unit = Admin._adUnit === 'usd' || Admin._adUnit === 'zar' ? Admin._adUnit : 'impressions';
+        if (unit !== 'impressions' && !(Number(Admin._adRevenue?.revenue) >= 0 && Number.isFinite(Number(Admin._adRevenue?.revenue)))) {
+            if (typeof showToast === 'function') showToast('Ad revenue is still loading.', 'info');
+            return;
+        }
+        if (unit === 'zar' && !(Number(Admin._fx?.rate) > 0)) {
+            if (typeof showToast === 'function') showToast('The exchange rate is still loading.', 'info');
+            return;
+        }
+        const plot = Admin._adPlot(labels, series, bucket);
+        const unitWord = unit === 'zar' ? 'rands' : (unit === 'usd' ? 'dollars' : 'impressions');
+        const valueHeader = unit === 'zar' ? 'Rands' : (unit === 'usd' ? 'Dollars' : 'Viewable impressions');
+        const periodHeader = bucket === 'WAU' ? 'Week' : (bucket === 'MAU' ? 'Month' : 'Date');
+        const lines = [[periodHeader, valueHeader].map((cell) => Admin._csvCell(cell)).join(',')];
+        plot.labels.forEach((label, i) => {
+            const value = Number(plot.series[i]) || 0;
+            const cell = unit === 'impressions' ? value : value.toFixed(2);
+            lines.push([label, cell].map((part) => Admin._csvCell(part)).join(','));
         });
-        const start = document.getElementById('ad-revenue-start')?.value || data.start || 'start';
-        const end = document.getElementById('ad-revenue-end')?.value || data.end || 'end';
-        Admin.downloadFile(`ad_revenue_${start}_${end}.csv`, lines.join('\n'), 'text/csv;charset=utf-8');
+        const start = document.getElementById('ad-revenue-start')?.value || chart.start || 'start';
+        const end = document.getElementById('ad-revenue-end')?.value || chart.end || 'end';
+        Admin.downloadFile(`ad_revenue_${unitWord}_${start}_${end}.csv`, lines.join('\n'), 'text/csv;charset=utf-8');
         if (typeof showToast === 'function') showToast('Spreadsheet saved to device!', 'success');
     },
 
@@ -8014,8 +8038,12 @@ const Admin = {
             });
             
             canvas.toBlob(async (blob) => {
-                const timestampStr = new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 12); 
-                const fileName = Admin.stampDownloadName(`NextTrain_LineChart_${timestampStr}.png`);
+                const timestampStr = new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 12);
+                const adUnit = Admin._adUnit === 'usd' || Admin._adUnit === 'zar' ? Admin._adUnit : 'impressions';
+                const adUnitWord = adUnit === 'zar' ? 'rands' : (adUnit === 'usd' ? 'dollars' : 'impressions');
+                const fileName = Admin.stampDownloadName(which === 'ads'
+                    ? `ad_revenue_${adUnitWord}_${timestampStr}.png`
+                    : `NextTrain_LineChart_${timestampStr}.png`);
                 const file = new File([blob], fileName, { type: "image/png" });
                 const blobUrl = URL.createObjectURL(blob);
                 
@@ -9140,6 +9168,34 @@ const Admin = {
         return '';
     },
 
+    clipOnWord: (text, max) => {
+        const value = String(text || '').trim();
+        if (value.length <= max) return value;
+        const slice = value.slice(0, max);
+        const cut = Math.max(slice.lastIndexOf(' '), slice.lastIndexOf('\n'));
+        return (cut >= Math.floor(max * 0.4) ? slice.slice(0, cut) : slice).trim();
+    },
+
+    gsmNoticeCopy: (title, rawBody, fallback) => {
+        const heading = String(title || '').trim();
+        let body = String(rawBody || '').trim();
+        if (heading && body.toLowerCase().startsWith(heading.toLowerCase())) {
+            body = body.slice(heading.length).replace(/^[\s:.\-]+/, '').trim();
+        }
+        if (heading) {
+            return { label: heading, preview: Admin.clipOnWord(body, 160) };
+        }
+        const firstBreak = body.search(/\n/);
+        const firstLine = (firstBreak >= 0 ? body.slice(0, firstBreak) : body).trim();
+        const rest = firstBreak >= 0 ? body.slice(firstBreak + 1).trim() : '';
+        if (firstLine && firstLine.length <= 72) {
+            return { label: firstLine, preview: Admin.clipOnWord(rest, 160) };
+        }
+        const label = Admin.clipOnWord(firstLine || body, 72) || fallback;
+        const remainder = body.slice(label.length).replace(/^[\s:.\-]+/, '').trim();
+        return { label, preview: Admin.clipOnWord(remainder, 160) };
+    },
+
     gsmNoticeImageSrc: (raw) => {
         const value = String(raw || '').trim();
         if (!value) return '';
@@ -9368,10 +9424,11 @@ const Admin = {
                                         .trim();
                                     const imgTag = msgHtml.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);
                                     const img = (Array.isArray(item.imageUrls) && item.imageUrls[0]) || item.imageUrl || (imgTag && imgTag[1]) || '';
+                                    const copy = Admin.gsmNoticeCopy(title, rawBody, `${sev} channel post`);
                                     activeItems.push({
                                         type: 'Alert',
-                                        label: title || rawBody.slice(0, 72) || `${sev} channel post`,
-                                        preview: rawBody && title ? rawBody.slice(0, 160) : (title ? '' : rawBody.slice(72, 232)),
+                                        label: copy.label,
+                                        preview: copy.preview,
                                         imageUrl: img,
                                         severity: item.severity || 'info',
                                         createdAt: item.createdAt || item.timestamp || item.postedAt || 0,
@@ -17456,6 +17513,26 @@ const Admin = {
             if (deviceId) await clearFlag(`devices/${encodeURIComponent(deviceId)}/flags`);
             const dropIndex = async (id) => {
                 if (!id) return;
+                const rowRes = await fetch(`${dynamicEndpoint}shadow_bans/${encodeURIComponent(id)}.json?auth=${secret}`);
+                const row = rowRes.ok ? await rowRes.json() : null;
+                if (row && typeof row === 'object') {
+                    const liftedAt = Date.now();
+                    const historyKey = `${String(id).replace(/[.#$[\]/]/g, '_').slice(0, 80)}_${liftedAt}`;
+                    await fetch(`${dynamicEndpoint}shadow_ban_history/${encodeURIComponent(historyKey)}.json?auth=${secret}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            id: String(row.id || id).slice(0, 128),
+                            until: Number(row.until) || 0,
+                            mode: String(row.mode || 'offline').slice(0, 24),
+                            bannedAt: Number(row.bannedAt) || liftedAt,
+                            reason: String(row.reason || '').slice(0, 160),
+                            source: String(row.source || '').slice(0, 24),
+                            liftedAt,
+                            outcome: 'lifted',
+                        }),
+                    });
+                }
                 await fetch(`${dynamicEndpoint}shadow_bans/${encodeURIComponent(id)}.json?auth=${secret}`, { method: 'DELETE' });
             };
             try {
@@ -18234,6 +18311,12 @@ const Admin = {
                     <div id="ut-bans-list" class="admin-sheet-list">
                         <p class="text-xs text-gray-400 text-center py-3">Open panel to load bans...</p>
                     </div>
+                    <details id="ut-ban-history" class="mt-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40">
+                        <summary class="cursor-pointer list-none px-3 py-3 text-[15px] font-semibold text-gray-900 dark:text-white">Previous bans</summary>
+                        <div id="ut-ban-history-list" class="admin-sheet-list px-2 pb-2">
+                            <p class="text-xs text-gray-400 text-center py-3">Open panel to load previous bans...</p>
+                        </div>
+                    </details>
                 </div>
                 <div id="ut-pane-accounts" role="tabpanel" class="ut-pane">
                     <div id="ut-accounts-banner" class="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-3 py-2.5 mb-2">
@@ -19297,8 +19380,16 @@ const Admin = {
                 };
                 const indexRes = await fetch(`${dynamicEndpoint}shadow_bans.json${auth}`);
                 const index = indexRes.ok ? (await indexRes.json() || {}) : {};
+                const historyRes = await fetch(`${dynamicEndpoint}shadow_ban_history.json${auth}`);
+                const history = historyRes.ok ? (await historyRes.json() || {}) : {};
+                const expired = [];
                 Object.entries(index || {}).forEach(([id, row]) => {
                     if (!row || typeof row !== 'object' || String(id).startsWith('_')) return;
+                    const until = Number(row.until) || 0;
+                    if (until > 0 && now > until) {
+                        expired.push([id, row]);
+                        return;
+                    }
                     pushBan(id, {
                         displayName: row.displayName || null,
                         flags: {
@@ -19323,7 +19414,34 @@ const Admin = {
                 await readFlags(`users/${encodeURIComponent(me)}/flags`, me, 'user');
                 if (ownDevice && ownDevice !== me) await readFlags(`devices/${encodeURIComponent(ownDevice)}/flags`, ownDevice, 'device');
 
+                for (const [id, row] of expired) {
+                    const liftedAt = Date.now();
+                    const historyKey = `${String(id).replace(/[.#$[\]/]/g, '_').slice(0, 80)}_${liftedAt}`;
+                    const saved = {
+                        id: String(row.id || id).slice(0, 128),
+                        until: Number(row.until) || 0,
+                        mode: String(row.mode || 'offline').slice(0, 24),
+                        bannedAt: Number(row.bannedAt) || liftedAt,
+                        reason: String(row.reason || '').slice(0, 160),
+                        source: String(row.source || '').slice(0, 24),
+                        liftedAt,
+                        outcome: 'expired',
+                    };
+                    try {
+                        const put = await fetch(`${dynamicEndpoint}shadow_ban_history/${encodeURIComponent(historyKey)}.json${auth}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(saved),
+                        });
+                        if (put.ok) {
+                            history[historyKey] = saved;
+                            await fetch(`${dynamicEndpoint}shadow_bans/${encodeURIComponent(id)}.json${auth}`, { method: 'DELETE' });
+                        }
+                    } catch { /* the expired row stays until the next open */ }
+                }
+
                 bans.sort((a, b) => (b.bannedAt || 0) - (a.bannedAt || 0));
+                Admin.paintBanHistory(history);
 
                 if (!bans.length) {
                     list.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">No active shadow bans.</p>';
@@ -19373,6 +19491,35 @@ const Admin = {
             } catch (e) {
                 list.innerHTML = `<p class="text-xs text-red-500 text-center py-3">Failed to load bans: ${e.message || e}</p>`;
             }
+        };
+
+        Admin.paintBanHistory = (history) => {
+            const list = document.getElementById('ut-ban-history-list');
+            if (!list) return;
+            const rows = Object.values(history || {})
+                .filter((row) => row && typeof row === 'object' && row.id)
+                .sort((a, b) => (Number(b.liftedAt) || 0) - (Number(a.liftedAt) || 0));
+            if (!rows.length) {
+                list.innerHTML = '<p class="text-xs text-gray-400 text-center py-3">No previous bans.</p>';
+                return;
+            }
+            list.innerHTML = '';
+            rows.forEach((row) => {
+                const card = document.createElement('div');
+                card.className = 'admin-sheet-card';
+                const outcome = row.outcome === 'expired' ? 'Expired' : 'Lifted';
+                const when = Number(row.liftedAt) > 0 ? Admin.formatDate(row.liftedAt) : '';
+                const modeStr = typeof banModeLabel === 'function' ? banModeLabel(row.mode) : String(row.mode || '');
+                card.innerHTML = `
+                    <p class="admin-sheet-card-title">${String(row.id).replace(/</g, '&lt;')}</p>
+                    <div class="admin-sheet-pills">
+                        <span class="admin-sheet-pill">${outcome}</span>
+                        <span class="admin-sheet-pill">${String(modeStr).replace(/</g, '&lt;')}</span>
+                        ${when ? `<span class="admin-sheet-card-meta">${when}</span>` : ''}
+                    </div>
+                `;
+                list.appendChild(card);
+            });
         };
 
         Admin.trustQueryKey = (query) => {
@@ -34242,6 +34389,20 @@ const Admin = {
                     </div>
                 </div>
                 <div class="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                    <button type="button" id="route-temp-header" class="w-full px-3 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white flex items-center justify-between focus:outline-none">
+                        <span>Temporary sheet</span>
+                        <svg id="route-temp-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="route-temp-body" class="hidden px-3 pb-3 space-y-3">
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400 leading-snug">While this window is open, that route uses its temporary sheet if the tab has times. An empty tab keeps the usual sheet.</p>
+                        <select id="route-temp-route" class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-white"></select>
+                        <input type="datetime-local" id="route-temp-start" class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-white" aria-label="Temporary sheet start">
+                        <input type="datetime-local" id="route-temp-end" class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-white" aria-label="Temporary sheet end">
+                        <button type="button" id="route-temp-save" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm focus:outline-none">Save temporary sheet</button>
+                        <button type="button" id="route-temp-clear" class="w-full bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 font-semibold py-3 rounded-xl text-sm focus:outline-none">Clear temporary sheet</button>
+                    </div>
+                </div>
+                <div class="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
                     <button type="button" id="festive-notice-header" class="w-full px-3 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white flex items-center justify-between focus:outline-none">
                         <span>Festive notice</span>
                         <svg id="festive-notice-chevron" class="w-4 h-4 transform transition-transform -rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -35539,6 +35700,70 @@ const Admin = {
         };
         document.getElementById('route-period-save')?.addEventListener('click', () => writeRoutePeriod(false));
         document.getElementById('route-period-clear')?.addEventListener('click', () => writeRoutePeriod(true));
+        const routeTempHeader = document.getElementById('route-temp-header');
+        const routeTempBody = document.getElementById('route-temp-body');
+        const routeTempChevron = document.getElementById('route-temp-chevron');
+        const routeTempRoute = document.getElementById('route-temp-route');
+        const fillRouteTempRoutes = () => {
+            if (!routeTempRoute || typeof ROUTES === 'undefined') return;
+            routeTempRoute.innerHTML = Object.values(ROUTES)
+                .filter((route) => route && route.isActive !== false && route.id)
+                .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
+                .map((route) => `<option value="${route.id}">${String(route.name || route.id).replace(/</g, '')}</option>`)
+                .join('');
+        };
+        const loadRouteTemp = async () => {
+            fillRouteTempRoutes();
+            const id = routeTempRoute?.value;
+            if (!id) return;
+            try {
+                const endpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+                const res = await fetch(`${endpoint}config/route_sheets/routes/${encodeURIComponent(id)}/temp.json`);
+                const temp = res.ok ? await res.json() : null;
+                const startEl = document.getElementById('route-temp-start');
+                const endEl = document.getElementById('route-temp-end');
+                if (startEl) startEl.value = festiveLocalValue(temp?.start);
+                if (endEl) endEl.value = festiveLocalValue(temp?.end);
+            } catch { /* the fields stay as they are */ }
+        };
+        if (routeTempHeader && routeTempBody) {
+            routeTempHeader.onclick = () => {
+                const open = routeTempBody.classList.toggle('hidden') === false;
+                routeTempChevron?.classList.toggle('-rotate-90', !open);
+                if (open) loadRouteTemp();
+            };
+        }
+        routeTempRoute?.addEventListener('change', () => loadRouteTemp());
+        const writeRouteTemp = async (clear) => {
+            const id = routeTempRoute?.value;
+            const secret = await Admin.getAuthKey();
+            if (!id || !secret) {
+                if (typeof showToast === 'function') showToast('Authentication required', 'error');
+                return;
+            }
+            const start = festiveLocalToMs(document.getElementById('route-temp-start')?.value || '');
+            const end = festiveLocalToMs(document.getElementById('route-temp-end')?.value || '');
+            if (!clear && (!start || !end || end <= start)) {
+                if (typeof showToast === 'function') showToast('A temporary sheet needs a start and an end.', 'error');
+                return;
+            }
+            try {
+                const endpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+                const res = await window.guardianFetch(`${endpoint}config/route_sheets/routes/${encodeURIComponent(id)}/temp.json?auth=${secret}`, {
+                    method: clear ? 'DELETE' : 'PUT',
+                    body: clear ? undefined : JSON.stringify({ active: true, start, end }),
+                }, 10000);
+                if (!res.ok) throw new Error('Save failed');
+                if (typeof showToast === 'function') showToast(clear ? 'Temporary sheet cleared' : 'Temporary sheet saved', 'success');
+                if (typeof window.fetchRouteSheets === 'function') {
+                    try { await window.fetchRouteSheets(true); } catch { /* ignore */ }
+                }
+            } catch {
+                if (typeof showToast === 'function') showToast('Failed to save temporary sheet', 'error');
+            }
+        };
+        document.getElementById('route-temp-save')?.addEventListener('click', () => writeRouteTemp(false));
+        document.getElementById('route-temp-clear')?.addEventListener('click', () => writeRouteTemp(true));
         const championsHeader = document.getElementById('champions-header');
         const championsBody = document.getElementById('champions-body');
         const championsChevron = document.getElementById('champions-chevron');

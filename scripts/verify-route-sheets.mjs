@@ -12,9 +12,12 @@ import {
     periodSheetMiss,
     periodSheetReady,
     routeSheetEntryApplies,
+    scaledWindowOpen,
     setCachedRouteSheets,
     setRouteSheetDatabaseReader,
     suggestedSheetTab,
+    tempSheetReady,
+    tempWindowOpen,
 } from '../src/lib/route-sheets.js';
 import { routeSheetKeyForDay, scheduleCacheSlot, usableScheduleDate } from '../src/lib/utils.js';
 import { setCachedFestiveNotice } from '../src/lib/festive-notice.js';
@@ -39,6 +42,8 @@ assert(suggestedSheetTab(pien, 'special', 'b') === 'PTA-to-PIEN_Special', 'Speci
 assert(extraSheetKey(berlin, 'sunday', 'b') === 'eastl_to_berln_sun', 'Eastern Cape Sunday key');
 assert(extraSheetKey(pien, 'scaled', 'b') === 'pta_to_pien_scaled', 'scaled replaces the day suffix on the route key');
 assert(extraSheetKey(ROUTES['ct-kraai'], 'scaled', 'b') === 'ct_to_kraai_scaled', 'Kraaifontein scaled key ends in scaled');
+assert(extraSheetKey(pien, 'temp', 'b') === 'pta_to_pien_temp', 'a temporary tab syncs as pta_to_pien_temp');
+assert(suggestedSheetTab(pien, 'temp', 'b') === 'PTA-to-PIEN_Temp', 'Temporary tab name');
 assert(!Object.values(ROUTES['kzn-crossmoor'].sheetKeys).some((key) => /_sun$|_special$/.test(key)), 'existing sheetKeys stay weekday and Saturday');
 
 setCachedRouteSheets(null);
@@ -116,13 +121,21 @@ assert(routeSheetKeyForDay(strand, 'sunday', 'a') === null, 'Sunday without a do
 
 const grid = await import('node:fs').then((fs) => fs.readFileSync(new URL('../src/lib/timetable-grid.js', import.meta.url), 'utf8'));
 assert(grid.includes('data-day="sunday"'), 'the timetable day list can offer Sunday');
+assert(grid.includes('data-day="scaled"') && grid.includes('scaledWindowOpen'), 'the timetable day list offers Scaled only while the festive window is open');
+assert(grid.includes('data-day="temporary"') && grid.includes('tempWindowOpen'), 'the timetable day list offers Temporary only while the temporary window is open');
+const plannerUi = await import('node:fs').then((fs) => fs.readFileSync(new URL('../src/lib/planner-ui.js', import.meta.url), 'utf8'));
+assert(plannerUi.includes('data-day="scaled"') && plannerUi.includes('scaledWindowOpen'), 'the planner day list offers Scaled only while the festive window is open');
+assert(plannerUi.includes('data-day="temporary"') && plannerUi.includes('tempWindowOpen'), 'the planner day list offers Temporary only while the temporary window is open');
+const adminJs = await import('node:fs').then((fs) => fs.readFileSync(new URL('../public/js/admin.js', import.meta.url), 'utf8'));
+assert(adminJs.includes('id="route-temp-save"') && adminJs.includes('/temp.json'), 'Holiday Notices can save a temporary sheet window');
+assert(adminJs.includes('A temporary sheet needs a start and an end.'), 'a temporary sheet needs both times');
 assert(grid.includes('routeHasSundayService'), 'Sunday is offered only when that line has Sunday times');
 assert(grid.includes("else if (raw.day === 'sunday') day = 'sunday'"), 'a Sunday timetable link opens Sunday');
 assert(!grid.includes("raw.day === 'saturday' || raw.day === 'sunday') day = 'saturday'"), 'a Sunday timetable link is not folded onto Saturday');
 const boardUi = await import('node:fs').then((fs) => fs.readFileSync(new URL('../src/lib/live-board-ui.js', import.meta.url), 'utf8'));
 assert(!boardUi.includes("dayOverride === 'sunday' ? 'weekday'"), 'Check Sunday schedule reads the Sunday sheet');
 const plannerCore = await import('node:fs').then((fs) => fs.readFileSync(new URL('../src/lib/planner-core.js', import.meta.url), 'utf8'));
-assert(plannerCore.includes("dayType === 'sunday' || dayType === 'public_holiday') && dayType !== getCurrentDayType()"), 'picking Sunday in Trip Planner is an explicit Sunday search');
+assert(plannerCore.includes("dayType === 'sunday' || dayType === 'public_holiday' || dayType === 'scaled' || dayType === 'temporary') && dayType !== getCurrentDayType()"), 'picking Sunday in Trip Planner is an explicit Sunday search');
 const og = await import('node:fs').then((fs) => fs.readFileSync(new URL('../workers/nexttrain-og/src/schedule.js', import.meta.url), 'utf8'));
 assert(og.includes("replace(/_weekday$/, '_sun')"), 'a Sunday share preview reads the Sunday sheet');
 
@@ -165,6 +178,41 @@ assert(periodSheetMiss(ROUTES['ct-kraai'], '2026-12-27') === 'kraai_to_ct_scaled
 assert(routeSheetKeyForDay(ROUTES['ct-kraai'], 'weekday', 'b', '2026-12-27') === 'ct_to_kraai_weekday', 'an empty period sheet keeps the weekday key');
 setCachedFestiveNotice({ regions: { GP: { banner: 'off', sheet: 'pub', scaledStart, scaledEnd } } });
 assert(chosenPeriodSheet(ROUTES['pta-pien'], '2026-12-27') === '', 'Gauteng cannot be pointed at a public-holiday sheet');
+setCachedFestiveNotice(null);
+
+const tempStart = Date.parse('2026-12-28T04:00:00+02:00');
+const tempEnd = Date.parse('2026-12-30T22:00:00+02:00');
+setCachedRouteSheets({
+    routes: {
+        'pta-pien': { temp: { active: true, start: tempStart, end: tempEnd } },
+    },
+});
+setRouteSheetDatabaseReader(() => ({
+    pta_to_pien_temp: [{ STATION: 'PRETORIA', '0601': '07:15' }],
+    pien_to_pta_temp: [{ STATION: 'PIENAARSPOORT', '0600': '06:40' }],
+    pta_to_pien_weekday: [{ STATION: 'PRETORIA', '0601': '05:00' }],
+}));
+assert(tempWindowOpen(pien, '2026-12-29') === true, 'the temporary window is open on a day inside it');
+assert(tempWindowOpen(pien, '2026-12-27') === false, 'the day before the temporary window stays closed');
+assert(tempSheetReady(pien, '2026-12-29') === true, 'a timed temporary tab is ready inside the window');
+assert(routeSheetKeyForDay(pien, 'weekday', 'b', '2026-12-29') === 'pta_to_pien_temp', 'an open temporary window replaces the weekday key');
+assert(scheduleCacheSlot('weekday', 'GP', 'b', pien, '2026-12-29') === 'temp_to_b', 'an open temporary window uses the temporary cache slot');
+assert(routeSheetKeyForDay(pien, 'weekday', 'b', '2026-12-27') === 'pta_to_pien_weekday', 'outside the temporary window the weekday key stays');
+assert(tempWindowOpen(mab, '2026-12-29') === false, 'another route is not pulled into the temporary window');
+setRouteSheetDatabaseReader(() => ({
+    pta_to_pien_weekday: [{ STATION: 'PRETORIA', '0601': '05:00' }],
+}));
+assert(tempSheetReady(pien, '2026-12-29') === false, 'an empty temporary tab does not swap the board');
+assert(routeSheetKeyForDay(pien, 'weekday', 'b', '2026-12-29') === 'pta_to_pien_weekday', 'an empty temporary tab keeps the weekday key');
+setCachedFestiveNotice({ regions: { GP: { banner: 'off', scaledStart: tempStart, scaledEnd: tempEnd } } });
+setRouteSheetDatabaseReader(() => ({
+    pta_to_pien_temp: [{ STATION: 'PRETORIA', '0601': '07:15' }],
+    pien_to_pta_temp: [{ STATION: 'PIENAARSPOORT', '0600': '06:40' }],
+    pta_to_pien_scaled: [{ STATION: 'PRETORIA', '0601': '06:30' }],
+    pien_to_pta_scaled: [{ STATION: 'PIENAARSPOORT', '0600': '06:00' }],
+}));
+assert(scaledWindowOpen(pien, '2026-12-29') === true, 'the festive window is open for that route');
+assert(routeSheetKeyForDay(pien, 'weekday', 'b', '2026-12-29') === 'pta_to_pien_temp', 'a temporary sheet wins over the festive scaled sheet');
 setCachedFestiveNotice(null);
 
 setCachedRouteSheets(null);

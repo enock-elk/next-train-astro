@@ -152,7 +152,10 @@ export async function bootFirebase() {
                 window.firebaseRegisterMessaging = registerMessaging;
             }
         } catch (msgErr) {
-            console.warn('Firebase Messaging unavailable', msgErr);
+            const text = String(msgErr?.message || msgErr || '');
+            if (!/doesn't support the API's required features|messaging\/unsupported-browser/i.test(text)) {
+                console.warn('Firebase Messaging unavailable', msgErr);
+            }
         }
 
         _ready = true;

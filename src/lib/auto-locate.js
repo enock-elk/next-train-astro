@@ -369,9 +369,11 @@ export async function geolocationPermissionState() {
  * Installed clients try unless OS geolocation is denied. Browser tabs stay
  * granted-or-remembered so a regular tab does not open a permission sheet.
  * Safari reports prompt at the start of a visit even when the last grant is
- * still valid, so a remembered grant still locates on iPhone and iPad.
- * An iOS client that has never allowed location does not use the installed
- * eager path, which would open the system sheet on entry.
+ * still valid. A remembered grant is kept. On a Safari tab, a later visit that
+ * reports prompt does not call GPS again, because that call opens the system
+ * sheet. A home-screen install keeps the grant longer, so a remembered grant
+ * may still locate there. An iOS client that has never allowed location does
+ * not use the installed eager path, which would open the system sheet on entry.
  * @param {{ state?: string, remembered?: boolean, installed?: boolean, ios?: boolean }} [opts]
  */
 export async function geolocationAlreadyGranted(opts = {}) {
@@ -379,10 +381,14 @@ export async function geolocationAlreadyGranted(opts = {}) {
     if (state === 'granted') return true;
     if (state === 'denied') return false;
     const remembered = opts.remembered != null ? !!opts.remembered : hasRememberedGeoGrant();
-    if (remembered) return true;
     const ios = opts.ios != null ? !!opts.ios : isIosLocationClient();
-    if (ios) return false;
     const installed = opts.installed != null ? !!opts.installed : isInstalledAppClient();
+    if (remembered) {
+        // A Safari tab that reports prompt again would open the system sheet.
+        if (ios && !installed && state === 'prompt') return false;
+        return true;
+    }
+    if (ios) return false;
     // Installed PWA / Play TWA: Permissions API is often missing (unknown) or
     // stuck on prompt after the OS already granted location. Eagerly try.
     if (installed && state !== 'denied') return true;

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_01.01.3': [
+        'Google sign-in opens the full account chooser itself when the in-app list closes or cannot run, and a blocked popup finishes in the same window. A dropped sign-in retries once. Reset this App closes the side menu, stops waiting on a hung sign-out or store wipe, and reloads at once. Points how-to lines say community room. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_01.01.2': [
         'Suggest reply reads the holiday approval, festive window, and route-sheet window once, and gives Co-Pilot the day the board is showing. A question about today or tomorrow is answered from that fact. If the fact says no service, a draft that says trains are running, or that names hours the fact does not contain, is halted. The holiday note is no longer frozen on 2026. One operator tap reads those small config rows and that one region timetable. No timer, and no commuter download. Deploy nexttrain-reply. No commuter What\'s New. forceShow stays false.',
     ],

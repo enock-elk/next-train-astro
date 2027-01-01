@@ -105,13 +105,15 @@ const googleSignIn = readFileSync(join(ROOT, 'src/lib/google-sign-in.js'), 'utf8
 ok(googleSignIn.includes("'https://nexttrain.co.za'") && googleSignIn.includes('use_fedcm_for_prompt: true') && googleSignIn.includes('firebaseSignInWithPopup'), 'Chrome on nexttrain.co.za uses the in-app list and other hosts keep the popup');
 ok(googleSignIn.includes('iosUsesRedirectSignIn') && googleSignIn.includes('beginProviderSignIn'), 'iPhone Google sign-in stays in this window');
 ok(bridge.includes("surface: 'operator'") && bridge.includes('settleOperatorRedirect') && bridge.includes('takeAuthRedirect'), 'a finished operator sign-in reopens the operator sheet');
-ok(bridge.includes('Sign-in did not finish. Check the connection and tap again.'), 'a dropped operator sign-in stays on the sheet');
+ok(bridge.includes('Sign-in did not finish. Check the connection.'), 'a dropped operator sign-in stays on the sheet');
+ok(!/tap again/i.test(bridge), 'operator sign-in does not ask for another tap');
 ok(!/firebaseOnAuthStateChanged[\s\S]{0,400}openDevHubUi/.test(bridge), 'an auth change does not open Dev Hub');
 ok(!googleSignIn.includes('navigator.credentials') && !googleSignIn.includes('gsi/fedcm.json'), 'sign-in does not open the broken Google page');
 ok(googleSignIn.includes("reason === 'credential_returned'") && !googleSignIn.includes('isNotDisplayed'), 'a finished Google choice is not read as a cancel');
-ok(readFileSync(join(ROOT, 'src/lib/account.js'), 'utf8').includes('const attempt = startGoogleSignIn(window.firebaseAuth,'), 'account Google sign-in starts before any wait');
+ok(readFileSync(join(ROOT, 'src/lib/account.js'), 'utf8').includes('attempt = startGoogleSignIn(window.firebaseAuth, surface);'), 'account Google sign-in starts before any wait');
 ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page still lets the operator pick an account');
-ok(googleSignIn.includes('If your account is not listed, tap Continue with Google again.'), 'closing the in-app list offers the full Google chooser on the next tap');
+ok(googleSignIn.includes('openFullChooser') && googleSignIn.includes('startGoogleSignInAfterWait'), 'closing the in-app list opens the full Google chooser');
+ok(!googleSignIn.includes('tap Continue with Google again'), 'Google sign-in does not ask for another tap');
 {
     const account = readFileSync(join(ROOT, 'src/lib/account.js'), 'utf8');
     const facebook = account.slice(account.indexOf('export async function signInWithFacebook'), account.indexOf('function deletionRequestDraft'));

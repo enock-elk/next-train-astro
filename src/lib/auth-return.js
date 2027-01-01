@@ -109,7 +109,7 @@ export function beginProviderSignIn(auth, provider, surface) {
         rememberAuthReturn(surface === 'operator' ? 'operator' : 'account');
         return window.firebaseSignInWithRedirect(auth, provider).then(() => {
             clearAuthReturn();
-            const err = new Error('Sign-in did not finish. Tap again.');
+            const err = new Error('Sign-in did not finish.');
             err.code = 'nt/redirect-stayed';
             throw err;
         }, (err) => {

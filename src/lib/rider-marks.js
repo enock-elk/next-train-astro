@@ -44,14 +44,14 @@ export const MARK_CATALOG = [
     {
         id: 'first_community_post',
         title: 'First community post',
-        how: 'Post once in a route room.',
+        how: 'Post once in a community room.',
         points: MARK_POINTS.first_community_post,
         badge: true,
     },
     {
         id: 'community_message',
         title: 'Community message',
-        how: 'Post or reply in a route room. Points once per service day.',
+        how: 'Post or reply in a community room. Points once per service day.',
         points: MARK_POINTS.community_message,
         badge: false,
     },

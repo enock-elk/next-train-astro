@@ -18,7 +18,7 @@
  */
 import { atom } from 'nanostores';
 import { bootFirebase } from './firebase-boot.js';
-import { preloadGoogleIdentity, startGoogleSignIn } from './google-sign-in.js';
+import { googleSignInReady, preloadGoogleIdentity, startGoogleSignIn, startGoogleSignInAfterWait } from './google-sign-in.js';
 import { beginProviderSignIn, peekAuthReturn, takeAuthRedirect } from './auth-return.js';
 import { rtdbWriteGuard } from './rtdb-rate.js';
 import { isAdminEmail, SUPPORT_EMAIL, APP_VERSION, DYNAMIC_BASE_URL, COMMUNITY_WORKER_URL, COMMUNITY_WORKER_FALLBACK_URL, ROUTES } from './config.js';
@@ -1077,7 +1077,24 @@ async function settleAccountRedirect() {
     }
     showAccountGuestScreen('signin');
     openAccountModal();
-    if (typeof window.showToast === 'function') window.showToast('Sign-in did not finish. Tap again.', 'error');
+    let retried = false;
+    try { retried = sessionStorage.getItem('ntGoogleReturnRetry') === '1'; } catch { /* retry stays available */ }
+    if (!retried && googleSignInReady()) {
+        try { sessionStorage.setItem('ntGoogleReturnRetry', '1'); } catch { /* the retry still runs */ }
+        try {
+            const cred = await startGoogleSignInAfterWait(window.firebaseAuth, { surface: 'account' });
+            if (cred?.user && !cred.user.isAnonymous) {
+                try { sessionStorage.removeItem('ntGoogleReturnRetry'); } catch { /* ignore */ }
+                await noteProviderCredential(cred);
+                await finishAccountSignIn(cred.user);
+                toastWelcomeBack(cred.user);
+                showAccountHub();
+                return;
+            }
+        } catch { /* the sign-in screen stays open */ }
+    }
+    try { sessionStorage.removeItem('ntGoogleReturnRetry'); } catch { /* ignore */ }
+    if (typeof window.showToast === 'function') window.showToast('Google sign-in did not finish. Check the connection.', 'error');
 }
 
 const AUTH_WAIT_MESSAGE = 'Too many attempts. Wait a moment and try again.';
@@ -1210,30 +1227,52 @@ async function guardAuthAttempt(kind = 'signIn') {
     }
 }
 
+async function finishGoogleCredential(cred) {
+    await noteProviderCredential(cred);
+    await finishAccountSignIn(cred.user);
+    return cred.user;
+}
+
 export async function signInWithGoogle(options = {}) {
-    if (!window.firebaseAuth || typeof window.firebaseSignInWithPopup !== 'function' || typeof window.firebaseGoogleProvider !== 'function') {
-        const err = new Error('Sign-in is still loading. Try again.');
-        err.code = 'nt/google-not-ready';
-        throw err;
-    }
     const limited = rtdbWriteGuard('signIn');
     if (limited) {
         const err = new Error(AUTH_WAIT_MESSAGE);
         err.code = 'auth/too-many-requests';
         throw err;
     }
+    preloadGoogleIdentity();
+    const surface = { surface: 'account', context: options.context === 'signup' ? 'signup' : 'signin' };
     // The account list must open before any await. A list opened after a wait
     // is dropped, and the phone reports that as a cancelled sign-in.
-    const attempt = startGoogleSignIn(window.firebaseAuth, {
-        context: options.context === 'signup' ? 'signup' : 'signin',
-        surface: 'account',
-    });
-    const ok = await waitForFirebase();
-    if (!ok) throw new Error('Cloud sign-in unavailable offline.');
-    const cred = await attempt;
-    await noteProviderCredential(cred);
-    await finishAccountSignIn(cred.user);
-    return cred.user;
+    // If Google is not ready yet, wait, then finish in this window.
+    let attempt;
+    if (!googleSignInReady()) {
+        const ready = await waitForFirebase(6000);
+        if (!ready || !googleSignInReady()) {
+            const err = new Error('Sign-in could not start. Check the connection.');
+            err.code = 'nt/google-not-ready';
+            throw err;
+        }
+        attempt = startGoogleSignInAfterWait(window.firebaseAuth, surface);
+    } else {
+        attempt = startGoogleSignIn(window.firebaseAuth, surface);
+        const ok = await waitForFirebase();
+        if (!ok) throw new Error('Cloud sign-in unavailable offline.');
+    }
+    try {
+        return await finishGoogleCredential(await attempt);
+    } catch (e) {
+        const code = e?.code || '';
+        if (code !== 'auth/network-request-failed' && code !== 'nt/redirect-stayed' && code !== 'nt/google-not-ready') throw e;
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        const existing = window.firebaseAuth?.currentUser;
+        if (existing && !existing.isAnonymous) {
+            await finishAccountSignIn(existing);
+            return existing;
+        }
+        if (!googleSignInReady()) throw e;
+        return await finishGoogleCredential(await startGoogleSignInAfterWait(window.firebaseAuth, surface));
+    }
 }
 
 export async function signInWithApple() {
@@ -2806,9 +2845,7 @@ export function bindAccountUi() {
         } catch (e) {
             showErr(e?.code === 'auth/popup-closed-by-user'
                 ? 'Sign-in cancelled.'
-                : (e?.code === 'nt/google-chooser-next' || e?.code === 'nt/google-not-ready')
-                    ? e.message
-                    : (friendlyAuthError(e) || 'Google sign-in failed.'));
+                : (friendlyAuthError(e) || 'Google sign-in failed.'));
         } finally {
             setBusy(false);
         }
@@ -3259,9 +3296,10 @@ function friendlyAuthError(e) {
     if (code === 'auth/too-many-requests' || /too many/i.test(String(e?.message || ''))) {
         return AUTH_WAIT_MESSAGE;
     }
-    if (code === 'auth/network-request-failed' || code === 'nt/redirect-stayed') return 'Sign-in did not finish. Tap again.';
+    if (code === 'auth/network-request-failed' || code === 'nt/redirect-stayed') return 'Sign-in did not finish. Check the connection.';
+    if (code === 'nt/google-not-ready') return 'Sign-in could not start. Check the connection.';
     if (code === 'auth/unauthorized-domain') return 'This site cannot sign in. Open nexttrain.co.za.';
-    if (code === 'auth/popup-blocked') return 'Popup blocked. Allow popups and try again.';
+    if (code === 'auth/popup-blocked') return 'Google could not open. Check the connection.';
     if (code === 'auth/operation-not-allowed') return 'That sign-in is not enabled yet. Try Google or email.';
     if (code === 'auth/expired-action-code' || code === 'auth/invalid-action-code') {
         return 'That link has already been replaced. Send one new email and use only that message.';

@@ -15,7 +15,7 @@ import { isAdminEmail } from './config.js';
 import { showToast, hideToastIfMessage, openSmoothModal, closeSmoothModal } from './ui.js';
 import { bootFirebase } from './firebase-boot.js';
 import { applyAdminAuthedChrome } from './admin-chrome.js';
-import { noteGoogleAccountChooserNeeded, preloadGoogleIdentity, startGoogleSignIn } from './google-sign-in.js';
+import { googleSignInReady, noteGoogleAccountChooserNeeded, preloadGoogleIdentity, startGoogleSignIn, startGoogleSignInAfterWait } from './google-sign-in.js';
 import { peekAuthReturn, takeAuthRedirect } from './auth-return.js';
 import { COMMUNITY_WORKER_FALLBACK_URL, COMMUNITY_WORKER_URL } from './config.js';
 
@@ -647,13 +647,23 @@ function bindBridgeLoginControls() {
             showToast('Network disconnected. Cannot authenticate.', 'error');
             return;
         }
-        if (!window.firebaseAuth) {
-            showToast('Sign-in is still loading. Try again.', 'error');
-            bootFirebase().catch(() => {});
-            return;
+        let waitedForGoogle = false;
+        if (!googleSignInReady()) {
+            waitedForGoogle = true;
+            spinner?.classList.remove('hidden');
+            loginBtn.disabled = true;
+            try { await bootFirebase(); } catch { /* checked below */ }
+            if (!googleSignInReady()) {
+                spinner?.classList.add('hidden');
+                loginBtn.disabled = false;
+                showToast('Sign-in could not start. Check the connection.', 'error');
+                return;
+            }
         }
 
-        const attempt = startGoogleSignIn(window.firebaseAuth, { surface: 'operator' });
+        const attempt = waitedForGoogle
+            ? startGoogleSignInAfterWait(window.firebaseAuth, { surface: 'operator' })
+            : startGoogleSignIn(window.firebaseAuth, { surface: 'operator' });
 
         spinner?.classList.remove('hidden');
         loginBtn.disabled = true;
@@ -665,8 +675,22 @@ function bindBridgeLoginControls() {
                 try { await window.firebaseSignOut?.(window.firebaseAuth); } catch { /* ignore */ }
                 applyAdminAuthedChrome(false);
                 noteGoogleAccountChooserNeeded();
-                showToast('That Google account is not an operator. Tap again and choose the operator account.', 'error');
+                showToast('That Google account is not an operator. Choose the operator account.', 'error');
                 reportDevProbe('refused', user?.email);
+                noteGoogleAccountChooserNeeded();
+                let alreadyRetried = false;
+                try { alreadyRetried = sessionStorage.getItem('ntOperatorChooserRetry') === '1'; } catch { /* retry stays available */ }
+                if (!alreadyRetried) {
+                    try { sessionStorage.setItem('ntOperatorChooserRetry', '1'); } catch { /* the retry still runs */ }
+                    try {
+                        const next = await startGoogleSignInAfterWait(window.firebaseAuth, { surface: 'operator' });
+                        if (next?.user && isAdminEmail(next.user.email)) {
+                            try { sessionStorage.removeItem('ntOperatorChooserRetry'); } catch { /* ignore */ }
+                            const opened = await dismissOperatorSheetAndOpenHub(next.user);
+                            if (opened === true || opened === 'cancelled' || opened === 'authenticator') return;
+                        }
+                    } catch { /* the sheet stays open */ }
+                }
                 return;
             }
             const opened = await dismissOperatorSheetAndOpenHub(user);
@@ -684,12 +708,16 @@ function bindBridgeLoginControls() {
                 }
                 return;
             }
-            if (code === 'nt/google-chooser-next' || code === 'nt/google-not-ready' || code === 'nt/redirect-stayed') {
-                showToast(error.message, 'error');
-                return;
-            }
-            if (code === 'auth/network-request-failed') {
-                showToast('Sign-in did not finish. Check the connection and tap again.', 'error');
+            if (code === 'nt/google-chooser-next' || code === 'nt/google-not-ready' || code === 'nt/redirect-stayed' || code === 'auth/network-request-failed') {
+                try {
+                    const cred = await startGoogleSignInAfterWait(window.firebaseAuth, { surface: 'operator' });
+                    const user = cred?.user || window.firebaseAuth?.currentUser;
+                    if (user && isAdminEmail(user.email)) {
+                        const opened = await dismissOperatorSheetAndOpenHub(user);
+                        if (opened === true || opened === 'cancelled' || opened === 'authenticator') return;
+                    }
+                } catch { /* the sheet stays open */ }
+                showToast('Sign-in did not finish. Check the connection.', 'error');
                 return;
             }
             showToast(`Authentication Failed (${code})`, 'error');
@@ -763,7 +791,19 @@ function settleOperatorRedirect() {
         const result = await takeAuthRedirect();
         if (!result || result.surface !== 'operator') return;
         if (result.error || !result.user) {
-            showToast('Sign-in did not finish. Tap again.', 'error');
+            let alreadyRetried = false;
+            try { alreadyRetried = sessionStorage.getItem('ntOperatorChooserRetry') === '1'; } catch { /* retry stays available */ }
+            if (!alreadyRetried) {
+                try { sessionStorage.setItem('ntOperatorChooserRetry', '1'); } catch { /* the retry still runs */ }
+                try {
+                    const cred = await startGoogleSignInAfterWait(window.firebaseAuth, { surface: 'operator' });
+                    if (cred?.user) {
+                        const opened = await dismissOperatorSheetAndOpenHub(cred.user);
+                        if (opened === true || opened === 'cancelled' || opened === 'authenticator') return;
+                    }
+                } catch { /* the sheet stays open */ }
+            }
+            showToast('Sign-in did not finish. Check the connection.', 'error');
             return;
         }
         const opened = await dismissOperatorSheetAndOpenHub(result.user);
@@ -771,9 +811,21 @@ function settleOperatorRedirect() {
         try { await window.firebaseSignOut?.(window.firebaseAuth); } catch { /* ignore */ }
         applyAdminAuthedChrome(false);
         noteGoogleAccountChooserNeeded();
-        showToast('That Google account is not an operator. Tap again and choose the operator account.', 'error');
+        showToast('That Google account is not an operator. Choose the operator account.', 'error');
+        let alreadyRetried = false;
+        try { alreadyRetried = sessionStorage.getItem('ntOperatorChooserRetry') === '1'; } catch { /* retry stays available */ }
+        if (alreadyRetried) return;
+        try { sessionStorage.setItem('ntOperatorChooserRetry', '1'); } catch { /* the retry still runs */ }
+        try {
+            const next = await startGoogleSignInAfterWait(window.firebaseAuth, { surface: 'operator' });
+            if (next?.user && isAdminEmail(next.user.email)) {
+                try { sessionStorage.removeItem('ntOperatorChooserRetry'); } catch { /* ignore */ }
+                const opened = await dismissOperatorSheetAndOpenHub(next.user);
+                if (opened === true || opened === 'cancelled' || opened === 'authenticator') return;
+            }
+        } catch { /* the sheet stays open */ }
     }).catch(() => {
-        showToast('Sign-in did not finish. Tap again.', 'error');
+        showToast('Sign-in did not finish. Check the connection.', 'error');
     });
 }
 

@@ -626,7 +626,7 @@ assert(
     'Berea Road splits at Duff\'s Road into Bridge City and kwaMashu map lines',
 );
 assert(
-    mapApp.includes("name: 'Berea Road ↔ KwaMashu'"),
+    mapApp.includes("name: 'Berea Road <-> KwaMashu'"),
     'the map dropdown lists Berea Road to KwaMashu',
 );
 assert(

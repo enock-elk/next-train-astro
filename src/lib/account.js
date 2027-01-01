@@ -2116,7 +2116,35 @@ function accountFullName(state) {
 
 function routeTitle(routeId) {
     const raw = String(ROUTES[routeId]?.name || '');
-    return raw.replace(/\s*<->\s*/g, ' to ').replace(/\s*↔\s*/g, ' to ').trim();
+    return raw.replace(/\s*<->\s*/g, ' <-> ').replace(/\s*↔\s*/g, ' <-> ').trim();
+}
+
+function accountJoinedLabel() {
+    const raw = window.firebaseAuth?.currentUser?.metadata?.creationTime || '';
+    const ms = raw ? Date.parse(raw) : 0;
+    if (!Number.isFinite(ms) || ms <= 0) return '';
+    try {
+        const label = new Intl.DateTimeFormat('en-ZA', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'Africa/Johannesburg',
+        }).format(new Date(ms));
+        return label ? `Joined ${label}` : '';
+    } catch {
+        return '';
+    }
+}
+
+function paintAccountJoined(signed) {
+    const label = signed ? accountJoinedLabel() : '';
+    const hub = document.getElementById('account-modal-joined');
+    if (hub) {
+        hub.textContent = label;
+        hub.classList.toggle('hidden', !label);
+    }
+    const edit = document.getElementById('account-profile-joined');
+    if (edit) edit.textContent = label;
 }
 
 function paintIdentityDisc(img, letterEl, choice) {
@@ -2146,6 +2174,7 @@ function paintAccountRoute(state = $account.get()) {
     const title = signed ? routeTitle(id) : '';
     el.textContent = title;
     el.classList.toggle('hidden', !title);
+    paintAccountJoined(signed);
     if (signed && !sessionId && !accountCloudRouteId && state.uid && accountRouteFetchedFor !== state.uid) {
         accountRouteFetchedFor = state.uid;
         const uid = state.uid;
@@ -2166,7 +2195,6 @@ function paintAccountRoute(state = $account.get()) {
 
 function paintAccountProfileHero() {
     const host = document.getElementById('account-profile-avatar');
-    const joined = document.getElementById('account-profile-joined');
     const picker = document.getElementById('account-emoji-picker');
     const state = $account.get();
     const signed = state?.status === 'signed-in';
@@ -2205,24 +2233,7 @@ function paintAccountProfileHero() {
         legalInput.classList.toggle('hidden', full.locked);
         if (!full.locked && document.activeElement !== legalInput) legalInput.value = full.name;
     }
-    if (joined) {
-        const raw = signed ? window.firebaseAuth?.currentUser?.metadata?.creationTime : '';
-        const ms = raw ? Date.parse(raw) : 0;
-        if (Number.isFinite(ms) && ms > 0) {
-            let label = '';
-            try {
-                label = new Intl.DateTimeFormat('en-ZA', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                    timeZone: 'Africa/Johannesburg',
-                }).format(new Date(ms));
-            } catch { label = ''; }
-            joined.textContent = label ? `Joined ${label}` : '';
-        } else {
-            joined.textContent = '';
-        }
-    }
+    paintAccountJoined(signed);
     const photoBtn = document.getElementById('account-picture-photo');
     const photoLabel = document.getElementById('account-picture-photo-label');
     const photoImg = document.getElementById('account-picture-photo-img');

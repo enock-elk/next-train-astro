@@ -1835,13 +1835,13 @@
                 }
                 src.destB = 'BRIDGE CITY';
                 src.bakeId = 'kzn-bridgecity';
-                src.name = 'Berea Road ↔ Bridge City';
+                src.name = 'Berea Road <-> Bridge City';
                 ends.add('BRIDGE CITY');
                 if (kwaStops.length < 2) return;
                 drawnRoutes.splice(i + 1, 0, {
                     routeId: KZN_MAP_KWAMASHU_ID,
                     bakeId: 'kzn-bridgecity',
-                    name: 'Berea Road ↔ KwaMashu',
+                    name: 'Berea Road <-> KwaMashu',
                     color: src.color,
                     isActive: src.isActive,
                     region: src.region,
@@ -2017,7 +2017,7 @@
                 if (routeCoords.length > 1) {
                      drawnRoutes.push({
                          routeId: route.id,
-                         name: route.name.replace(/<->/g, '↔'),
+                         name: route.name.replace(/\s*<->\s*/g, ' <-> '),
                          color: routeLineColor(route.colorClass),
                          isActive: route.isActive,
                          region: route.region,
@@ -2038,7 +2038,7 @@
                 if (mai && mut) {
                     drawnRoutes.push({
                         routeId: 'wc-maitland-mutual',
-                        name: 'Maitland ↔ Mutual',
+                        name: 'Maitland <-> Mutual',
                         color: '#00a650',
                         isActive: true,
                         coords: [mai, mut],
@@ -2717,10 +2717,10 @@
                     row.className = `legend-item ${!item.isActive ? 'opacity-80' : ''}`;
                     row.setAttribute('data-route-id', item.routeId);
                     row.setAttribute('aria-pressed', 'false');
-                    row.setAttribute('aria-label', `Show ${item.name.replace(/<[^>]+>/g, '')}`);
+                    row.setAttribute('aria-label', `Show ${item.name}`);
                     row.innerHTML = `
                             <span class="color-dot" style="background-color: ${dotColor}"></span>
-                            <span class="text-gray-700 dark:text-gray-200 mr-2">${item.name}</span>
+                            <span class="text-gray-700 dark:text-gray-200 mr-2">${escapeMapHtml(item.name)}</span>
                     `;
                     row.addEventListener('click', (e) => {
                         e.stopPropagation();

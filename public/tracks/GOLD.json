@@ -2,7 +2,7 @@
   "branch": "map-gold",
   "frozenAt": "570d703c244fc1a3bfc9ebe6e7aa7f799415649c",
   "version": "V9_09.20.11",
-  "note": "Gold snapshot: Pretoria to Irene keeps the Irene terminus on the map when that sheet row has no times. Track geometry is unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
+  "note": "Gold snapshot: map line names use <-> so a phone does not paint that mark as an emoji. Track geometry is unchanged. Fast-forward map-gold after this lands on main. Never force-push map-gold.",
   "files": {
     "public/tracks/rail-tracks-EC.geojson": {
       "md5": "43409bfd05405205e596f0d03345ab18",
@@ -21,8 +21,8 @@
       "sha256": "50a8d51dbbb0077a2a44f607c2a1f39a1629e02d19e2edc0e37a12d8789c5268"
     },
     "public/js/map-app.js": {
-      "md5": "69fe002de8d91476edbe19560a5261e7",
-      "sha256": "8f7dd2b75a0310d7d50a393c813cad433b3e1f13df938135d7a6eaba7a51640d"
+      "md5": "9dea581a6e344ff8e318fb64c2a5b5b3",
+      "sha256": "dbf65ec3039b1476d34a22e13703a8c7475d21956f7597e026305f05b52664d3"
     },
     "src/pages/map.astro": {
       "md5": "dba00beb73544892dd2dbdd75b2a7a04",

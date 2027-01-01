@@ -30,6 +30,41 @@ const IN_APP_GOOGLE_ORIGINS = new Set([
 const GOOGLE_WEB_CLIENT_ID = '449872137774-10d3t24d4jfi093sv6sgfsi9n25e4p0n.apps.googleusercontent.com';
 
 let forceAccountChooser = false;
+let googleButtonHandler = null;
+
+/** Account sign-in uses Google's button so the sheet can offer another account. */
+export function setGoogleButtonCredentialHandler(handler) {
+    googleButtonHandler = typeof handler === 'function' ? handler : null;
+}
+
+function googleButtonTheme() {
+    return document.documentElement.classList.contains('dark') ? 'outline_dark' : 'outline';
+}
+
+export function renderAccountGoogleButton(host) {
+    if (!host || !canUseInAppGoogleChooser()) return false;
+    if (!window.google?.accounts?.id || typeof window.google.accounts.id.renderButton !== 'function') return false;
+    const width = Math.max(240, Math.min(400, Math.floor(host.clientWidth || host.parentElement?.clientWidth || 320)));
+    window.google.accounts.id.initialize({
+        client_id: GOOGLE_WEB_CLIENT_ID,
+        callback: (response) => {
+            if (typeof googleButtonHandler === 'function') googleButtonHandler(response);
+        },
+        use_fedcm_for_button: true,
+        auto_select: false,
+    });
+    host.replaceChildren();
+    window.google.accounts.id.renderButton(host, {
+        type: 'standard',
+        theme: googleButtonTheme(),
+        size: 'large',
+        text: 'continue_with',
+        shape: 'pill',
+        logo_alignment: 'left',
+        width,
+    });
+    return host.childElementCount > 0;
+}
 
 export function preloadGoogleIdentity() {
     if (typeof document === 'undefined') return;
@@ -272,7 +307,7 @@ function signedInUser(auth) {
  * Start Google sign-in. Call this in the tap handler before any await when
  * the popup path must run (the iPhone case, and the full account chooser).
  * Closing the in-app list returns to the sign-in screen. The full chooser
- * opens from Account not on the list, or when the in-app list cannot run.
+ * opens when the in-app list cannot run.
  * A blocked popup continues in this window. Closing Google settles the tap.
  */
 export function startGoogleSignIn(auth, options = {}) {

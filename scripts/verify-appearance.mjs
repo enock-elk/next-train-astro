@@ -212,6 +212,7 @@ assert(!indexPage.includes('nt-boot-browser'), '14.1 boot does not classify TWA 
 
 const sidenav = readFileSync(new URL('../src/components/Sidenav.astro', import.meta.url), 'utf8');
 assert(sidenav.includes('id="settings-account-btn"'), 'Account row exists in Options');
+assert(!sidenav.includes('border-gray-800 mt-4'), 'Options account row starts at the top of the drawer');
 assert(!/id="settings-account-btn"[^>]*data-admin-authed-only/.test(sidenav), 'Account row is not admin-only; signed-in commuters keep it');
 assert(!sidenav.includes('id="sidenav-legacy-settings"'), 'Passenger Type is not in Options');
 assert(!sidenav.includes('id="sidenav-prefs-block"'), 'Theme and preferences are not in Options');

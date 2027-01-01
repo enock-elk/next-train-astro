@@ -30,7 +30,7 @@ import { ALERT_POSTER_MAX, collectNoticeImageUrls, layoutAlertPost } from '../sr
 
 assert.equal(COMMUNITY_BUCKET_DEPTH, 80);
 assert.equal(COMMUNITY_OPEN_DEPTH, 20);
-assert.equal(COMMUNITY_INDEX_LIMIT, 8);
+assert.equal(COMMUNITY_INDEX_LIMIT, 20);
 assert.equal(communityIndexRow({ timestamp: 5, uid: 'a', body: 'Deleted message', deleted: true }), null);
 assert.deepEqual(communityIndexRow({ timestamp: 9, uid: 'a', body: 'hello' }, {}), { t: 9, u: 'a' });
 assert.equal(countCommunityIndexUnread([{ t: 10, u: 'me' }, { t: 11, u: 'b' }], 'me', 0), 1);

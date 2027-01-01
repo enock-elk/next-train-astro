@@ -17,8 +17,8 @@ import { ALERT_SEE_MORE_WINDOW, isNextTrainAlertImageHost, sanitizeInlineAlertIm
 export const COMMUNITY_BUCKET_DEPTH = 80;
 /** Newest messages a phone fetches when a room opens. Older ones load on scroll up. */
 export const COMMUNITY_OPEN_DEPTH = 20;
-/** Timestamp rows the badge reads per room. Not the message text. */
-export const COMMUNITY_INDEX_LIMIT = 8;
+/** Timestamp rows the badge reads per room. Not the message text. A full window means the count may be higher. */
+export const COMMUNITY_INDEX_LIMIT = 20;
 /** Hard send cap. A normal message fits. A pasted essay does not. */
 export const COMMUNITY_BODY_MAX = 4000;
 export const COMMUNITY_ADMIN_BODY_MAX = 4000;

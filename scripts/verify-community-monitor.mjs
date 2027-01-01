@@ -209,7 +209,7 @@ const activityPayloadSource = community.slice(
 assert.doesNotMatch(activityPayloadSource, /body/, 'activity index does not duplicate message bodies');
 assert.match(community, /admin_state\/\$\{encodeURIComponent\(acct\.uid\)\}\/community_seen/);
 assert.match(community, /users\/\$\{encodeURIComponent\(acct\.uid\)\}\/community_seen/, 'a signed-in account keeps its own seen cursor');
-assert.doesNotMatch(community, /setItem\(unreadSeenKey\(routeId\), String\(Date\.now\(\)\)\);\s*return 0/, 'a first visit does not stamp every room as seen');
+assert.match(community, /function stampUnseenCommunityRooms/, 'a first visit stamps rooms that have no cursor, so the old backlog is not a badge');
 {
     const start = community.indexOf('function communityUnreadCursor');
     const end = community.indexOf('let accountSeenCache');
@@ -255,7 +255,8 @@ assert.match(community, /function loadOlderCommunityPosts/, 'older messages load
     const countSrc = community.slice(countAt, countEnd);
     assert.match(countSrc, /community_index/, 'the unread count reads timestamps');
     assert.doesNotMatch(countSrc, /posts\.json/, 'the unread count does not download message text');
-    assert.doesNotMatch(countSrc, /!cursor\.established\) return 0/, 'a room this phone has not opened is still counted from the index');
+    assert.match(countSrc, /if \(!cursor\.established\) return 0/, 'a room with no cursor does not count the old backlog');
+    assert.match(countSrc, /rows\.length >= COMMUNITY_INDEX_LIMIT/, 'a full timestamp window marks the count as a floor');
     assert.match(countSrc, /params\.set\('orderBy', '"t"'\)/, 'the badge orders the timestamp field once');
     assert.doesNotMatch(countSrc, /orderBy=%22/, 'the badge does not hand-encode the orderBy quotes');
     assert.match(countSrc, /ntTrace/, 'a denied index read is traced');
@@ -294,6 +295,8 @@ this.wait = null;
     assert.deepEqual(kept, { a: 2, b: 0, c: 3 }, 'a failed room read keeps its last count and a finished zero clears');
     const viewing = merged.merge({ a: 4 }, ['a'], [4], 'a');
     assert.deepEqual(viewing, { a: 0 }, 'the open room does not stay on the badge');
+    const capped = merged.merge({}, ['a'], [{ n: 20, capped: true }], '');
+    assert.deepEqual(capped, { a: 20 }, 'a capped unread read still stores the counted floor');
     const waitStart = community.indexOf('function communityUnreadPollWait');
     const waitEnd = community.indexOf('async function countUnreadOnRoute');
     const waits = {};
@@ -366,7 +369,7 @@ assert.match(community, /publishOwnCommunityName/, 'opening Community writes the
 assert.match(communityView, /community-avatar-spacer/, 'Community CSS keeps WhatsApp-style grouped rows');
 assert.match(community, /\$\{left\} left/, 'quota hint is a remaining-messages countdown');
 assert.match(community, /left > 3/, 'quota hint stays hidden until 3 messages remain');
-assert.match(community, /viewing\) cachedUnreadByRoute\[viewing\] = 0/, 'the open room is cleared before a slower unread count returns');
+assert.match(community, /if \(viewing\) \{\s*cachedUnreadByRoute\[viewing\] = 0/, 'the open room is cleared before a slower unread count returns');
 assert.match(community, /ntCommunityRoomV1:/, 'a community room is kept on this phone');
 assert.match(community, /readRoomCache\(routeId\)/, 'opening a room paints the saved messages first');
 assert.match(community, /function paintCachedRoomNow/, 'a saved room is shown before the live sync');

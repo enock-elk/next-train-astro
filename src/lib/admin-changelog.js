@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_01.01.7': [
+        'Options starts on the account row, with no blank strip above it. A first Community visit stamps each room in the region as seen now, so the old backlog does not raise a badge. Opening a room this account has never opened lands on the latest messages and clears that room. The badge then reads timestamps newer than the cursor, up to 20 rows per room, about every 5 minutes. A full window shows the count with a plus. One phone left open for an hour stays within a few hundred kilobytes even if every room fills that window. The first visit writes one seen timestamp per room in the region. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_01.01.6': [
         'Chrome account sign-in uses Google\'s own button, so the account sheet can offer another account. Account not on the list is removed. iPhone still finishes Google in this window. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

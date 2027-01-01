@@ -177,6 +177,8 @@ let unreadRetryTimer = 0;
 let unreadRetryDelay = UNREAD_RETRY_MS;
 /** @type {Record<string, number>} */
 let cachedUnreadByRoute = {};
+/** Rooms whose unread read filled the timestamp window, so the badge is a floor. */
+let cachedUnreadCappedByRoute = {};
 /** Route whose feed is actually on screen. Opening the tab is not enough. */
 let paintedCommunityRouteId = '';
 /** True once auth has moved off the default guest placeholder. */
@@ -3600,7 +3602,14 @@ const ROOM_CACHE_PREFIX = 'ntCommunityRoomV1:';
 
 function beginCommunityOpenAnchor(routeId) {
     const remote = accountSeenCache.map ? accountSeenCache.map[routeId] : null;
-    const cursor = communityUnreadCursor(safeStorage.getItem(unreadSeenKey(routeId)), remote);
+    let cursor = communityUnreadCursor(safeStorage.getItem(unreadSeenKey(routeId)), remote);
+    // First arrival on a room this account has never opened. The backlog is
+    // not an unread inbox. Land on the latest messages and clear that badge.
+    if (!cursor.established && communityFeedIsOpen()) {
+        const seenAt = Date.now();
+        void markCommunityRouteSeen(routeId, { seenAt, force: true });
+        cursor = { lastSeen: seenAt, established: true };
+    }
     communityOpenAnchor = {
         routeId,
         seen: cursor.established ? cursor.lastSeen : 0,
@@ -4227,6 +4236,24 @@ function nudgeUnreadDivider(routeId) {
 
 let communityRevealTries = 0;
 
+/** A first open with no unread line stays on the latest message while the room finishes laying out. */
+function settleLatestCommunityOpen(routeId) {
+    const anchor = communityOpenAnchor;
+    const scroller = communityFeedScroller();
+    if (!scroller || !anchor || anchor.routeId !== routeId || anchor.taken) return;
+    if (anchor.mode !== 'latest' && anchor.mode !== 'short') return;
+    if (scroller.classList.contains('is-parking') || scroller.clientHeight < 40) return;
+    communityFeedPinned = true;
+    communityHoldPost = null;
+    const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    communityScrollGuardUntil = Date.now() + 200;
+    communityLastScrollTop = max;
+    scroller.scrollTop = max;
+    anchor.scrollTop = max;
+    communityTailGap = 0;
+    syncCommunityJump();
+}
+
 function revealCommunityOpen(routeId) {
     const listEl = document.getElementById('community-feed-list');
     const scroller = communityFeedScroller();
@@ -4246,8 +4273,13 @@ function revealCommunityOpen(routeId) {
     communityRevealTries = 0;
     scroller.classList.remove('is-parking');
     setCommunityRoomLoading(false);
+    settleLatestCommunityOpen(routeId);
     syncCommunityJump();
-    requestAnimationFrame(() => nudgeUnreadDivider(routeId));
+    requestAnimationFrame(() => {
+        nudgeUnreadDivider(routeId);
+        settleLatestCommunityOpen(routeId);
+    });
+    setTimeout(() => settleLatestCommunityOpen(routeId), 600);
 }
 
 /** Paint the saved room and drop the cover. A live sync still follows. */
@@ -4339,6 +4371,10 @@ function bindCommunityFeedPin() {
         }
         if (anchor?.mode === 'unread' && !anchor.taken) {
             nudgeUnreadDivider(paintedCommunityRouteId);
+            return;
+        }
+        if (anchor && !anchor.taken && (anchor.mode === 'latest' || anchor.mode === 'short')) {
+            settleLatestCommunityOpen(paintedCommunityRouteId);
             return;
         }
         if (!anchor?.placed) return;
@@ -4881,9 +4917,10 @@ function unreadSeenKey(routeId) {
 }
 
 /**
- * A missing cursor means this session has not opened the route.
- * A signed-in account cursor counts as already seen on another session.
- * Never invent a "seen now" stamp just because the cursor is missing.
+ * A missing cursor means this account has not started this room yet.
+ * The first unread pass stamps that room as seen now, so the old backlog
+ * does not raise a badge. A signed-in account cursor counts as already
+ * seen on another session.
  */
 export function communityUnreadCursor(localRaw, remoteSeen) {
     const local = localRaw == null || localRaw === '' ? NaN : parseInt(localRaw, 10);
@@ -4966,6 +5003,7 @@ export async function markCommunityRouteSeen(routeId = getPinnedRouteId(), opts 
     const seenAt = Number.isFinite(requested) && requested > 0 ? requested : Date.now();
     safeStorage.setItem(unreadSeenKey(routeId), String(seenAt));
     cachedUnreadByRoute[routeId] = 0;
+    delete cachedUnreadCappedByRoute[routeId];
     paintUnreadFromCache();
     const acct = $account.get();
     if (acct?.status === 'signed-in' && acct.uid) {
@@ -5021,7 +5059,10 @@ export async function markCommunityMessageUnread(post, routeId = '') {
 
 function paintUnreadFromCache() {
     const viewing = viewingCommunityRouteId();
-    if (viewing) cachedUnreadByRoute[viewing] = 0;
+    if (viewing) {
+        cachedUnreadByRoute[viewing] = 0;
+        delete cachedUnreadCappedByRoute[viewing];
+    }
     const rooms = Object.entries(cachedUnreadByRoute)
         .filter(([, n]) => n > 0)
         .map(([id, n]) => ({ id, n, label: routeLabel(id) }));
@@ -5098,21 +5139,31 @@ async function fetchIndexNewerThan(routeId, lastSeen) {
 
 /**
  * Keep a room's last count when that read fails. The room on screen counts as read.
- * `counted` uses null for a failed read and a number for a finished one.
+ * `counted` uses null for a failed read and a number, or { n, capped }, for a finished one.
  */
 export function mergeUnreadCounts(prev, routeIds, counted, viewingId = '') {
     const next = {};
     (routeIds || []).forEach((id, i) => {
-        const n = counted ? counted[i] : null;
-        if (n == null) {
+        const raw = counted ? counted[i] : null;
+        if (raw == null) {
             const kept = Number(prev?.[id]) || 0;
             if (kept > 0) next[id] = kept;
             return;
         }
+        const n = typeof raw === 'object' ? (Number(raw.n) || 0) : (Number(raw) || 0);
         next[id] = id && id === viewingId ? 0 : n;
     });
     if (viewingId) next[viewingId] = 0;
     return next;
+}
+
+function unreadCountValue(raw) {
+    if (raw && typeof raw === 'object') return Number(raw.n) || 0;
+    return Number(raw) || 0;
+}
+
+function unreadCountCapped(raw) {
+    return !!(raw && typeof raw === 'object' && raw.capped);
 }
 
 /** How long to wait before the next badge read. Other tabs wait longer. */
@@ -5128,12 +5179,15 @@ async function countUnreadOnRoute(routeId, viewingId, accountSeen) {
             safeStorage.getItem(unreadSeenKey(routeId)),
             accountSeen ? accountSeen[routeId] : null
         );
-        const lastSeen = cursor.established ? cursor.lastSeen : 0;
+        if (!cursor.established) return 0;
+        const lastSeen = cursor.lastSeen;
         const rows = await fetchIndexNewerThan(routeId, lastSeen);
         if (rows == null) return null;
         const acct = $account.get();
         const myUid = acct?.status === 'signed-in' ? (acct.uid || '') : '';
-        return countCommunityIndexUnread(rows, myUid, lastSeen);
+        const n = countCommunityIndexUnread(rows, myUid, lastSeen);
+        if (rows.length >= COMMUNITY_INDEX_LIMIT && n > 0) return { n, capped: true };
+        return n;
     } catch {
         return null;
     }
@@ -5203,6 +5257,8 @@ export async function refreshCommunityUnreadBadge() {
         paintUnreadFromCache();
     }
 
+    stampUnseenCommunityRooms(routes, signedIn ? accountSeen : null);
+
     unreadPolledAt = Date.now();
     const counted = await Promise.all(routes.map((r) => (
         countUnreadOnRoute(r.id, viewing, signedIn ? accountSeen : null)
@@ -5215,6 +5271,13 @@ export async function refreshCommunityUnreadBadge() {
         counted,
         stillViewing
     );
+    cachedUnreadCappedByRoute = {};
+    routes.forEach((route, i) => {
+        if (route.id === stillViewing) return;
+        if (unreadCountCapped(counted[i]) && unreadCountValue(counted[i]) > 0) {
+            cachedUnreadCappedByRoute[route.id] = true;
+        }
+    });
     cachedUnreadByRoute = next;
     noteUnreadCounted();
     paintUnreadFromCache();
@@ -5288,6 +5351,19 @@ function finishCommunityRender(routeId) {
     revealCommunityOpen(routeId);
 }
 
+/** First unread pass: a room with no cursor starts now, so the old backlog is not a badge. */
+function stampUnseenCommunityRooms(routes, accountSeen) {
+    const seenAt = Date.now();
+    (routes || []).forEach((route) => {
+        const id = route?.id;
+        if (!id) return;
+        const remote = accountSeen ? accountSeen[id] : null;
+        const cursor = communityUnreadCursor(safeStorage.getItem(unreadSeenKey(id)), remote);
+        if (cursor.established) return;
+        void markCommunityRouteSeen(id, { seenAt, force: true });
+    });
+}
+
 function seenCursorForRoute(routeId) {
     const remote = accountSeenCache.map ? accountSeenCache.map[routeId] : null;
     const cursor = communityUnreadCursor(safeStorage.getItem(unreadSeenKey(routeId)), remote);
@@ -5301,6 +5377,13 @@ function detectedCommunityUnread(routeId, seen) {
 }
 
 function prepareCommunityOpen(routeId) {
+    if (communityFeedIsOpen() && routeId) {
+        const remote = accountSeenCache.map ? accountSeenCache.map[routeId] : null;
+        const cursor = communityUnreadCursor(safeStorage.getItem(unreadSeenKey(routeId)), remote);
+        if (!cursor.established) {
+            void markCommunityRouteSeen(routeId, { seenAt: Date.now(), force: true });
+        }
+    }
     const seen = seenCursorForRoute(routeId);
     const anchor = communityOpenAnchor;
     if (!anchor || anchor.routeId !== routeId) {
@@ -5485,12 +5568,13 @@ function syncCommunityRoutePicker(routeId) {
     const openId = paintedCommunityRouteId && routeSel.value === paintedCommunityRouteId ? routeSel.value : '';
     const triggerUnread = document.getElementById('community-route-unread');
     if (triggerUnread) {
-        const other = Object.entries(cachedUnreadByRoute)
-            .filter(([id, n]) => n > 0 && id !== openId)
-            .reduce((sum, [, n]) => sum + n, 0);
+        const otherRooms = Object.entries(cachedUnreadByRoute)
+            .filter(([id, n]) => n > 0 && id !== openId);
+        const other = otherRooms.reduce((sum, [, n]) => sum + n, 0);
+        const otherCapped = otherRooms.some(([id]) => cachedUnreadCappedByRoute[id]);
         if (other > 0) {
             triggerUnread.classList.remove('hidden');
-            triggerUnread.textContent = other > 99 ? '99+' : String(other);
+            triggerUnread.textContent = other > 99 ? '99+' : (otherCapped ? `${other}+` : String(other));
         } else {
             triggerUnread.classList.add('hidden');
             triggerUnread.textContent = '0';
@@ -5502,8 +5586,9 @@ function syncCommunityRoutePicker(routeId) {
         list.innerHTML = allRoutes.map((r) => {
             const selected = r.id === routeSel.value;
             const unread = r.id === openId ? 0 : (cachedUnreadByRoute[r.id] || 0);
+            const unreadLabel = unread > 99 ? '99+' : (cachedUnreadCappedByRoute[r.id] ? `${unread}+` : String(unread));
             const unreadHtml = unread > 0
-                ? `<span class="community-room-unread">${unread > 99 ? '99+' : unread}</span>`
+                ? `<span class="community-room-unread">${unreadLabel}</span>`
                 : '';
             return `<li role="option" data-route-id="${escapeHTML(r.id)}" aria-selected="${selected ? 'true' : 'false'}" class="px-3.5 py-3 text-sm font-bold cursor-pointer transition-colors border-b border-gray-100 dark:border-gray-700 last:border-0 flex items-center gap-2 ${
                 selected

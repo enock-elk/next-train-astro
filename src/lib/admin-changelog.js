@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_01.01.6': [
+        'Chrome account sign-in uses Google\'s own button, so the account sheet can offer another account. Account not on the list is removed. iPhone still finishes Google in this window. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_01.01.5': [
         'Closing Google settles the sign-in tap, so Continue with Google does not stay grey. Chrome can show the in-app account list, and Account not on the list opens the full Google sheet. Alias and picture sit in Community preferences. Account home keeps the email and join date, without the route line. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

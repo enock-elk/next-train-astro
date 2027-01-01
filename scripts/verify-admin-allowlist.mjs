@@ -112,7 +112,7 @@ ok(!googleSignIn.includes('navigator.credentials') && !googleSignIn.includes('gs
 ok(googleSignIn.includes("reason === 'credential_returned'") && !googleSignIn.includes('isNotDisplayed'), 'a finished Google choice is not read as a cancel');
 ok(readFileSync(join(ROOT, 'src/lib/account.js'), 'utf8').includes('attempt = startGoogleSignIn(window.firebaseAuth, surface);'), 'account Google sign-in starts before any wait');
 ok(googleSignIn.includes("prompt: 'select_account'"), 'the full Google page still lets the operator pick an account');
-ok(googleSignIn.includes('openFullChooser') && googleSignIn.includes("options.chooser === 'full'"), 'Account not on the list opens the full Google chooser');
+ok(googleSignIn.includes('use_fedcm_for_button: true') && googleSignIn.includes('renderButton'), 'Chrome account sign-in uses Google\'s button so the sheet can offer another account');
 ok(googleSignIn.includes('watchSignInClose'), 'closing Google settles the sign-in tap');
 ok(!googleSignIn.includes('tap Continue with Google again'), 'Google sign-in does not ask for another tap');
 {

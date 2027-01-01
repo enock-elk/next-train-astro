@@ -18,7 +18,7 @@
  */
 import { atom } from 'nanostores';
 import { bootFirebase } from './firebase-boot.js';
-import { canUseInAppGoogleChooser, googleSignInReady, preloadGoogleIdentity, startGoogleSignIn, startGoogleSignInAfterWait } from './google-sign-in.js';
+import { canUseInAppGoogleChooser, googleSignInReady, preloadGoogleIdentity, renderAccountGoogleButton, setGoogleButtonCredentialHandler, startGoogleSignIn, startGoogleSignInAfterWait } from './google-sign-in.js';
 import { beginProviderSignIn, peekAuthReturn, takeAuthRedirect } from './auth-return.js';
 import { rtdbWriteGuard } from './rtdb-rate.js';
 import { isAdminEmail, SUPPORT_EMAIL, APP_VERSION, DYNAMIC_BASE_URL, COMMUNITY_WORKER_URL, COMMUNITY_WORKER_FALLBACK_URL, ROUTES } from './config.js';
@@ -1661,12 +1661,46 @@ export function showAccountGuestScreen(screen) {
                 : 'Open the newest message. An older message will not work.';
         }
     }
-    const other = document.getElementById('account-google-other-btn');
-    if (other) {
-        const show = (name === 'signin' || name === 'create') && canUseInAppGoogleChooser();
-        other.classList.toggle('hidden', !show);
-        other.classList.toggle('flex', show);
+    paintAccountGoogleButton();
+}
+
+function paintAccountGoogleButton() {
+    if (typeof document === 'undefined') return;
+    const host = document.getElementById('account-google-button-host');
+    const custom = document.getElementById('account-google-btn');
+    if (!host || !custom) return;
+    const screen = document.getElementById('account-guest')?.getAttribute('data-account-screen');
+    const want = (screen === 'signin' || screen === 'create') && canUseInAppGoogleChooser();
+    const showCustom = () => {
+        host.classList.add('hidden');
+        host.replaceChildren();
+        custom.classList.remove('hidden');
+        custom.classList.add('flex');
+    };
+    if (!want) {
+        showCustom();
+        return;
     }
+    const draw = () => {
+        host.classList.remove('hidden');
+        if (!renderAccountGoogleButton(host)) {
+            showCustom();
+            return;
+        }
+        custom.classList.add('hidden');
+        custom.classList.remove('flex');
+    };
+    if (window.google?.accounts?.id) {
+        draw();
+        return;
+    }
+    preloadGoogleIdentity();
+    const script = document.getElementById('nt-gsi-client');
+    if (script && script.dataset.ntGooglePaint !== '1') {
+        script.dataset.ntGooglePaint = '1';
+        script.addEventListener('load', () => paintAccountGoogleButton(), { once: true });
+    }
+    showCustom();
 }
 
 /** Open sign-in when an action needs an account. Resolves false if they close it. */
@@ -2875,7 +2909,48 @@ export function bindAccountUi() {
         }
     };
     document.getElementById('account-google-btn')?.addEventListener('click', () => runGoogleSignIn('in-app'));
-    document.getElementById('account-google-other-btn')?.addEventListener('click', () => runGoogleSignIn('full'));
+    setGoogleButtonCredentialHandler(async (response) => {
+        const token = response?.credential;
+        if (!token) {
+            showErr('Sign-in cancelled.');
+            return;
+        }
+        setBusy(true);
+        try {
+            const limited = rtdbWriteGuard('signIn');
+            if (limited) {
+                const err = new Error(AUTH_WAIT_MESSAGE);
+                err.code = 'auth/too-many-requests';
+                throw err;
+            }
+            if (!googleSignInReady()) {
+                const ready = await waitForFirebase(6000);
+                if (!ready || !googleSignInReady()) {
+                    const err = new Error('Sign-in could not start. Check the connection.');
+                    err.code = 'nt/google-not-ready';
+                    throw err;
+                }
+            }
+            const googleCred = window.firebaseGoogleProvider.credential(token);
+            const cred = await window.firebaseSignInWithCredential(window.firebaseAuth, googleCred);
+            const user = await finishGoogleCredential(cred);
+            afterSignedIn(user);
+            showAccountHub();
+        } catch (e) {
+            showErr(friendlyAuthError(e) || 'Google sign-in failed.');
+        } finally {
+            setBusy(false);
+        }
+    });
+    if (typeof MutationObserver === 'function') {
+        let dark = document.documentElement.classList.contains('dark');
+        new MutationObserver(() => {
+            const next = document.documentElement.classList.contains('dark');
+            if (next === dark) return;
+            dark = next;
+            paintAccountGoogleButton();
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    }
 
     document.getElementById('account-apple-btn')?.addEventListener('click', async () => {
         setBusy(true);

@@ -723,7 +723,7 @@ assert(
     && hubModals.indexOf('id="account-modal-email"') < hubModals.indexOf('id="account-modal-joined"'),
     'Account home shows the join date under the email',
 );
-assert(hubModals.includes('id="account-google-other-btn"') && hubModals.includes('Account not on the list'), 'sign-in offers the full Google sheet when the account is not listed');
+assert(hubModals.includes('id="account-google-button-host"') && !hubModals.includes('Account not on the list'), 'Chrome sign-in uses Google\'s button, and the extra account button is gone');
 assert(readFileSync(new URL('../src/lib/ui.js', import.meta.url), 'utf8').includes("traceFault('Admin panel fault'"), 'an admin panel fault is written in plain words');
 assert(!accountJs.includes("insertAdjacentElement('afterend'"), 'points panel stays in the tall sheet');
 assert(accountJs.includes("openSmoothModal('profile-modal')"), 'passenger type opens the profile modal on the account back stack');

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_01.01.5': [
+        'Closing Google settles the sign-in tap, so Continue with Google does not stay grey. Chrome can show the in-app account list, and Account not on the list opens the full Google sheet. Alias and picture sit in Community preferences. Account home keeps the email and join date, without the route line. No new database read. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_01.01.4': [
         'Closing the in-app Google list, including when the wanted account is not on it, opens the full account chooser. Account shows the join date under the email and route, the route uses <->, and Alias says it is used on the Community tab. Map line names use <-> so a phone does not paint that mark as an emoji. No new database read. Map gold hash for map-app.js is updated on this branch. Fast-forward map-gold after this lands on main. No commuter What\'s New. forceShow stays false.',
     ],

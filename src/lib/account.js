@@ -18,7 +18,7 @@
  */
 import { atom } from 'nanostores';
 import { bootFirebase } from './firebase-boot.js';
-import { googleSignInReady, preloadGoogleIdentity, startGoogleSignIn, startGoogleSignInAfterWait } from './google-sign-in.js';
+import { canUseInAppGoogleChooser, googleSignInReady, preloadGoogleIdentity, startGoogleSignIn, startGoogleSignInAfterWait } from './google-sign-in.js';
 import { beginProviderSignIn, peekAuthReturn, takeAuthRedirect } from './auth-return.js';
 import { rtdbWriteGuard } from './rtdb-rate.js';
 import { isAdminEmail, SUPPORT_EMAIL, APP_VERSION, DYNAMIC_BASE_URL, COMMUNITY_WORKER_URL, COMMUNITY_WORKER_FALLBACK_URL, ROUTES } from './config.js';
@@ -1241,7 +1241,11 @@ export async function signInWithGoogle(options = {}) {
         throw err;
     }
     preloadGoogleIdentity();
-    const surface = { surface: 'account', context: options.context === 'signup' ? 'signup' : 'signin' };
+    const surface = {
+        surface: 'account',
+        context: options.context === 'signup' ? 'signup' : 'signin',
+        chooser: options.chooser === 'full' ? 'full' : 'in-app',
+    };
     // The account list must open before any await. A list opened after a wait
     // is dropped, and the phone reports that as a cancelled sign-in.
     // If Google is not ready yet, wait, then finish in this window.
@@ -1656,6 +1660,12 @@ export function showAccountGuestScreen(screen) {
                 ? `Open the newest message sent to ${email}. An older message will not work.`
                 : 'Open the newest message. An older message will not work.';
         }
+    }
+    const other = document.getElementById('account-google-other-btn');
+    if (other) {
+        const show = (name === 'signin' || name === 'create') && canUseInAppGoogleChooser();
+        other.classList.toggle('hidden', !show);
+        other.classList.toggle('flex', show);
     }
 }
 
@@ -2167,14 +2177,14 @@ function paintIdentityDisc(img, letterEl, choice) {
 
 function paintAccountRoute(state = $account.get()) {
     const el = document.getElementById('account-modal-route');
-    if (!el) return;
     const signed = state?.status === 'signed-in';
+    paintAccountJoined(signed);
+    if (!el) return;
     const sessionId = String($currentRouteId.get() || '').trim();
     const id = sessionId || accountCloudRouteId;
     const title = signed ? routeTitle(id) : '';
     el.textContent = title;
     el.classList.toggle('hidden', !title);
-    paintAccountJoined(signed);
     if (signed && !sessionId && !accountCloudRouteId && state.uid && accountRouteFetchedFor !== state.uid) {
         accountRouteFetchedFor = state.uid;
         const uid = state.uid;
@@ -2846,11 +2856,14 @@ export function bindAccountUi() {
         }
     };
 
-    document.getElementById('account-google-btn')?.addEventListener('click', async () => {
+    const runGoogleSignIn = async (chooser) => {
         const screen = document.getElementById('account-guest')?.getAttribute('data-account-screen');
         setBusy(true);
         try {
-            const user = await signInWithGoogle({ context: screen === 'create' ? 'signup' : 'signin' });
+            const user = await signInWithGoogle({
+                context: screen === 'create' ? 'signup' : 'signin',
+                chooser,
+            });
             afterSignedIn(user);
             showAccountHub();
         } catch (e) {
@@ -2860,7 +2873,9 @@ export function bindAccountUi() {
         } finally {
             setBusy(false);
         }
-    });
+    };
+    document.getElementById('account-google-btn')?.addEventListener('click', () => runGoogleSignIn('in-app'));
+    document.getElementById('account-google-other-btn')?.addEventListener('click', () => runGoogleSignIn('full'));
 
     document.getElementById('account-apple-btn')?.addEventListener('click', async () => {
         setBusy(true);

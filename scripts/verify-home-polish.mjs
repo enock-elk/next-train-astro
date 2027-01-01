@@ -706,23 +706,24 @@ assert(
     hubModals.indexOf('id="account-profile-panel"') < hubModals.indexOf('id="account-profile-legal"')
     && hubModals.indexOf('id="account-profile-legal"') < hubModals.indexOf('id="account-profile-joined"')
     && hubModals.indexOf('id="account-profile-joined"') < hubModals.indexOf('id="account-edit-display-name"')
-    && hubModals.indexOf('id="account-edit-display-name"') < hubModals.indexOf('Used on the Community tab.')
     && hubModals.indexOf('id="account-edit-display-name"') < hubModals.indexOf('id="account-picture-modes"')
     && hubModals.indexOf('id="account-picture-modes"') < hubModals.indexOf('id="account-save-display-name"')
     && hubModals.indexOf('id="account-signout-btn"') < hubModals.indexOf('id="account-profile-panel"'),
     'Edit profile holds the full name, alias, picture choices, and Save. Sign out stays on the hub',
 );
 assert(
-    hubModals.indexOf('>Picture</p>') < hubModals.lastIndexOf('Used on the Community tab.')
-    && hubModals.lastIndexOf('Used on the Community tab.') < hubModals.indexOf('id="account-picture-modes"')
-    && hubModals.indexOf('id="account-profile-joined"') < hubModals.lastIndexOf('Used on the Community tab.'),
-    'the Community picture note sits under Picture, next to the choices',
+    hubModals.includes('Community preferences')
+    && hubModals.indexOf('Community preferences') < hubModals.indexOf('id="account-edit-display-name"')
+    && hubModals.indexOf('id="account-edit-display-name"') < hubModals.indexOf('id="account-picture-modes"')
+    && !hubModals.includes('Used on the Community tab.'),
+    'Alias and picture sit in Community preferences, without the old note',
 );
 assert(
-    hubModals.indexOf('id="account-modal-route"') < hubModals.indexOf('id="account-modal-joined"')
-    && hubModals.indexOf('for="account-edit-display-name">Alias</label>') < hubModals.indexOf('Used on the Community tab.'),
-    'Account shows the join date under the route, and the alias note under Alias',
+    !hubModals.includes('id="account-modal-route"')
+    && hubModals.indexOf('id="account-modal-email"') < hubModals.indexOf('id="account-modal-joined"'),
+    'Account home shows the join date under the email',
 );
+assert(hubModals.includes('id="account-google-other-btn"') && hubModals.includes('Account not on the list'), 'sign-in offers the full Google sheet when the account is not listed');
 assert(readFileSync(new URL('../src/lib/ui.js', import.meta.url), 'utf8').includes("traceFault('Admin panel fault'"), 'an admin panel fault is written in plain words');
 assert(!accountJs.includes("insertAdjacentElement('afterend'"), 'points panel stays in the tall sheet');
 assert(accountJs.includes("openSmoothModal('profile-modal')"), 'passenger type opens the profile modal on the account back stack');
@@ -734,7 +735,7 @@ assert(accountJs.includes('setShowMarksInCommunity'), 'level switch saves on its
 assert(accountJs.includes("cluster.classList.toggle('hidden', signed && hosted)"), 'sidenav Passenger Type hides only while hosted for a signed-in user');
 assert(accountJs.includes('setShowPhotoInAlerts') && accountJs.includes("window.showToast('Saved', 'success')"), 'Save writes the alias and the picture together');
 assert(hubModals.includes('id="account-points-value"') && !hubModals.includes('id="account-name-marks"'), 'points sit on the Points card');
-assert(hubModals.includes('id="account-modal-route"') && accountJs.includes('lastRouteId'), 'the hub shows this session route, then the stored route');
+assert(!hubModals.includes('id="account-modal-route"') && hubModals.includes('id="account-modal-joined"'), 'the hub shows the join date and not the route line');
 assert(hubModals.includes('id="reports-feed-modal"'), 'VIEW opens a commuter reports list');
 assert(hubModals.includes('id="reports-feed-list"'), 'reports list has a feed host');
 assert(hubModals.includes('items-end justify-center p-0'), 'reports sheet docks to the bottom');

@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_01.01.4': [
+        'Closing the in-app Google list, including when the wanted account is not on it, opens the full account chooser. Account shows the join date under the email and route, the route uses <->, and Alias says it is used on the Community tab. Map line names use <-> so a phone does not paint that mark as an emoji. No new database read. Map gold hash for map-app.js is updated on this branch. Fast-forward map-gold after this lands on main. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_01.01.3': [
         'Google sign-in opens the full account chooser itself when the in-app list closes or cannot run, and a blocked popup finishes in the same window. A dropped sign-in retries once. Reset this App closes the side menu, stops waiting on a hung sign-out or store wipe, and reloads at once. Points how-to lines say community room. No new database read. No commuter What\'s New. forceShow stays false.',
     ],

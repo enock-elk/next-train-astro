@@ -91,12 +91,6 @@ export function startGoogleSignInAfterWait(auth, options = {}) {
     });
 }
 
-function cancelledSignIn() {
-    const err = new Error('cancelled');
-    err.code = 'auth/popup-closed-by-user';
-    return err;
-}
-
 function unavailableSignIn() {
     const err = new Error('in-app Google list unavailable');
     err.code = 'nt/fedcm-unavailable';
@@ -147,7 +141,8 @@ function inAppSignIn(auth) {
             callback: async (response) => {
                 const token = response?.credential;
                 if (!token) {
-                    finish(cancelledSignIn());
+                    // The in-app list cannot add an account. Closing it opens the full chooser.
+                    finish(chooserNextSignIn());
                     return;
                 }
                 try {

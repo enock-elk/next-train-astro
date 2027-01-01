@@ -925,8 +925,40 @@ function deleteIndexedDatabase(name) {
     });
 }
 
+function waitForResetStep(step, ms) {
+    return new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+            if (done) return;
+            done = true;
+            resolve();
+        };
+        setTimeout(finish, ms);
+        Promise.resolve().then(step).then(finish, finish);
+    });
+}
+
+/** Reload after a phone reset. Dropping only the sidenav hash does not restart the app. */
+function restartAfterPhoneReset() {
+    const dest = withBase('/');
+    const restart = () => {
+        try { history.replaceState({ view: 'home' }, '', dest); } catch { /* reload still runs */ }
+        try { window.location.reload(); } catch { /* the href fallback still runs */ }
+    };
+    restart();
+    window.setTimeout(() => {
+        try { window.location.href = dest; } catch { /* ignore */ }
+    }, 2500);
+    window.addEventListener('pageshow', restart);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') restart();
+    });
+}
+
 /** Wipe this phone back to welcome. Keeps next_train_device_id and which admin replies were already viewed. Does not delete the account. */
 export async function resetPhoneKeepDeviceId() {
+    closeAppHub(true);
+    try { showToast('Resetting this phone…', 'info', 8000); } catch { /* the reload still runs */ }
     const keep = safeStorage.getItem('next_train_device_id')
         || (typeof window !== 'undefined' ? window.NEXT_TRAIN_DEVICE_ID : '')
         || '';
@@ -942,7 +974,7 @@ export async function resetPhoneKeepDeviceId() {
             for (let i = 0; i < localStorage.length; i++) rememberViewed(localStorage.key(i));
         }
     } catch { /* the viewed set stays empty and the wipe still runs */ }
-    try { await signOutAccount(); } catch { /* the account stays on the server */ }
+    await waitForResetStep(() => signOutAccount(), 2500);
     try { sessionStorage.clear(); } catch { /* ignore */ }
     try { localStorage.clear(); } catch { /* ignore */ }
     safeStorage.memoryFallback = {};
@@ -956,8 +988,8 @@ export async function resetPhoneKeepDeviceId() {
     try { safeStorage._idbInstance?.close(); } catch { /* ignore */ }
     safeStorage._idbInstance = null;
     safeStorage._idbOpenPromise = null;
-    await deleteIndexedDatabase('NextTrainDB');
-    await deleteIndexedDatabase('GuardianIdentityDB');
+    await waitForResetStep(() => deleteIndexedDatabase('NextTrainDB'), 1500);
+    await waitForResetStep(() => deleteIndexedDatabase('GuardianIdentityDB'), 1500);
     if (keep) {
         try { await safeStorage.setResilientItem('next_train_device_id', keep); } catch { /* local copy remains */ }
     }
@@ -965,19 +997,17 @@ export async function resetPhoneKeepDeviceId() {
         try { localStorage.setItem(key, value); } catch { /* ignore */ }
         try { await safeStorage.setResilientItem(key, value); } catch { /* local copy remains */ }
     }
-    try {
-        if (typeof caches !== 'undefined') {
-            const names = await caches.keys();
-            await Promise.all(names.map((name) => caches.delete(name)));
-        }
-    } catch { /* ignore */ }
-    try {
-        if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-            const regs = await navigator.serviceWorker.getRegistrations();
-            for (const reg of regs) await reg.unregister();
-        }
-    } catch { /* ignore */ }
-    window.location.replace(withBase('/'));
+    await waitForResetStep(async () => {
+        if (typeof caches === 'undefined') return;
+        const names = await caches.keys();
+        await Promise.all(names.map((name) => caches.delete(name)));
+    }, 2000);
+    await waitForResetStep(async () => {
+        if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+        const regs = await navigator.serviceWorker.getRegistrations();
+        for (const reg of regs) await reg.unregister();
+    }, 2000);
+    restartAfterPhoneReset();
 }
 
 function openPhoneResetConfirm(onProceed) {

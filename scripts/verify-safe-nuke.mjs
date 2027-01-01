@@ -169,6 +169,9 @@ assert(hub.includes('installIncomingServiceWorker'), 'Check for Updates download
 assert(hub.includes('Kept your saved app. Try again on a stronger connection.'), 'failed Check for Updates keeps the cached app');
 assert(!hub.includes('skipNetworkPreflight'), 'Check for Updates cannot skip the network preflight');
 assert(hub.includes('resetPhoneKeepDeviceId'), 'Reset this App keeps a device id path');
+assert(hub.includes('closeAppHub(true)'), 'Reset this App closes the side menu before it reloads');
+assert(hub.includes('window.location.reload()'), 'Reset this App reloads instead of only dropping the menu hash');
+assert(hub.includes('waitForResetStep'), 'Reset this App does not wait forever on sign-out or storage');
 {
     const resetAt = hub.indexOf('export function showPhoneResetWarning');
     const resetBody = hub.slice(resetAt, resetAt + 1400);

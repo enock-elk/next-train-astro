@@ -1319,12 +1319,12 @@ async function accountIdToken(user) {
 }
 
 let restoreFlight = null;
-const RESTORE_ASK_MS = 6 * 30 * 24 * 60 * 60 * 1000;
+const RESTORE_ASK_MS = 3 * 30 * 24 * 60 * 60 * 1000;
 
 function restoreAskCopy(row) {
     const deletedAt = Number(row?.deletedAt) || 0;
     const recent = !row?.deidentifiedAt && (!deletedAt || (Date.now() - deletedAt) <= RESTORE_ASK_MS);
-    if (recent) return 'You have been on Next Train within the last 6 months. Do you want to reactivate the old account?';
+    if (recent) return 'You have been on Next Train within the last 3 months. Do you want to reactivate the old account?';
     return 'Do you want to reactivate the old account?';
 }
 

@@ -199,7 +199,7 @@ assert(changelogDotVisible('', 'V11_12.25.4') === false, 'an older no-service bu
 assert(changelogDotVisible('V11_12.25.4', 'V11_12.25.4') === false, 'opening the no-service listing clears the dot');
 assert(changelogDotVisible('', 'V11_12.25.16') === false, 'an older regional no-service build does not light the later card');
 assert(changelogDotVisible('V11_12.25.16', 'V11_12.25.16') === false, 'opening the regional no-service listing clears the dot');
-assert(changelogDotVisible('', APP_VERSION) === true, 'this ship lights What’s New');
+assert(changelogDotVisible('', APP_VERSION) === false, 'this operator ship does not light What’s New');
 assert(changelogDotVisible(APP_VERSION, APP_VERSION) === false, 'opening What’s New clears the dot');
 assert(wn('V11_12.25.16').features.some((f) => f.includes('Metrorail GP')), 'regional no-service What’s New names Metrorail GP');
 assert(wn('V11_12.25.16').forceShow === false, 'regional no-service What’s New does not auto-open');

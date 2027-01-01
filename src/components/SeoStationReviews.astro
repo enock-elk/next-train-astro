@@ -10,7 +10,7 @@ const { station } = Astro.props;
 const name = station?.name || 'This station';
 const slug = station?.slug || '';
 const amenityQuestions = [
-  { id: 'tickets', label: 'Do they sell tickets' },
+  { id: 'tickets', label: 'Are there ticket sales at this station' },
   { id: 'toilets', label: 'Are there toilets' },
   { id: 'safe', label: 'Is it safe' },
   { id: 'lights', label: 'Are there lights' },
@@ -115,7 +115,7 @@ const amenityQuestions = [
   import { awardMark, contributionDayKey } from '../lib/rider-marks.js';
 
   const AMENITY_LABELS = {
-    tickets: 'Do they sell tickets',
+    tickets: 'Are there ticket sales at this station',
     toilets: 'Are there toilets',
     safe: 'Is it safe',
     lights: 'Are there lights',

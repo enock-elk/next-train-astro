@@ -15360,7 +15360,7 @@ const Admin = {
                 const stars = '★'.repeat(Math.max(0, Math.min(5, Number(row.rating) || 0)))
                     + '☆'.repeat(Math.max(0, 5 - Math.max(0, Math.min(5, Number(row.rating) || 0))));
                 const amenityLabel = (id) => ({
-                    tickets: 'Do they sell tickets',
+                    tickets: 'Are there ticket sales at this station',
                     toilets: 'Are there toilets',
                     safe: 'Is it safe',
                     lights: 'Are there lights',
@@ -17594,23 +17594,15 @@ const Admin = {
         const body = [
             hello,
             '',
-            'We closed your Next Train account and removed the live profile.',
+            `Your Next Train account (${email}) is now closed. Your profile has been removed and you will no longer get notifications from us.`,
             '',
-            'The request was for:',
+            'We keep some of your information for up to 3 months, in case there is a safety problem or a complaint. After that, our system automatically and permanently deletes everything.',
             '',
-            `• ${email}`,
+            'Changed your mind? Just sign in again the same way you did before, and your account will come back.',
             '',
-            'What was removed',
-            'The live account row, the public profile, the push registration, and presence.',
+            'If you did not ask us to close your account, or you have a question, email us at admin@nexttrain.co.za.',
             '',
-            'What is kept',
-            'A restricted operator record is kept for safety, abuse, and dispute review. That record is not used to run the app. The personal fields on it are later removed, unless a documented hold still applies.',
-            '',
-            'The sign-in itself stays. If you sign in again with the same Google, Facebook, or email account, Next Train restores the same account.',
-            '',
-            'If you did not ask for this, or you want to ask about the retained record, write to admin@nexttrain.co.za.',
-            '',
-            'Thank you for trying out Next Train.',
+            'Thank you for using Next Train.',
         ].join('\n');
         const subject = 'Next Train | Account Deletion';
         const href = window.ntReplySuggest?.mailtoReplyUrl
@@ -17850,7 +17842,7 @@ const Admin = {
                 (() => {
                     const deletedAt = Number(row.deletedAt) || 0;
                     const stored = Number(row.retainUntil) || 0;
-                    const policy = deletedAt ? deletedAt + (6 * 30 * 24 * 60 * 60 * 1000) : 0;
+                    const policy = deletedAt ? deletedAt + (3 * 30 * 24 * 60 * 60 * 1000) : 0;
                     const keepUntil = stored && policy ? Math.min(stored, policy) : (stored || policy);
                     return keepUntil ? `Kept until ${Admin.formatDate(keepUntil)}` : '';
                 })(),
@@ -18017,7 +18009,7 @@ const Admin = {
         },
         'account-deletions': {
             title: 'Deletion requests',
-            body: 'A person who deletes their own account leaves the active list and stays here, on the same user ID. The totals count accounts ever, deletes, accounts that came back, and accounts that never returned. Each deleted account shows the created date, the deleted date, and how long it was on Next Train. Open record shows the retained name, email, devices, and dates, and logs that view. Personal fields are removed after 6 months unless a hold is set. The community worker emails the person when the mail key is set, from accounts@nexttrain.co.za, and replies go to admin@nexttrain.co.za. Draft email opens the same letter if that send did not go out.',
+            body: 'A person who deletes their own account leaves the active list and stays here, on the same user ID. The totals count accounts ever, deletes, accounts that came back, and accounts that never returned. Each deleted account shows the created date, the deleted date, and how long it was on Next Train. Open record shows the retained name, email, devices, and dates, and logs that view. Personal fields are removed after 3 months unless a hold is set. The community worker emails the person when the mail key is set, from accounts@nexttrain.co.za, and replies go to admin@nexttrain.co.za. Draft email opens the same letter if that send did not go out.',
         },
         'live-share': {
             title: 'Live sharing',
@@ -37754,6 +37746,30 @@ const Admin = {
                             body: JSON.stringify({ description: lightNavDescription, updatedAt: Date.now() }),
                         });
                         if (patch.ok) data[lightNavId].description = lightNavDescription;
+                    } catch { /* the rest of the board still loads */ }
+                }
+                const tripSuggestId = 'usual-trip-suggest';
+                if (!data || typeof data !== 'object' || !data[tripSuggestId]) {
+                    const tripSuggestTicket = {
+                        title: 'Suggest a usual trip from past plans',
+                        description: 'Keep a short on-phone memory of the station this phone uses most, and of trips this person has planned more than once. When auto-locate finds that station at a usual time, offer the usual trip as a suggestion they can tap. Do not open the trip by itself. Coordinates stay on the phone. Do not download other people\'s trip plans, and do not store a location trail. Use routing fails, fare votes, and delay reports to improve the next train, fare, or delay the person sees. Do not collect extra personal data for a later data deal or a university extract. Any later extract is an aggregate, with no device id, account id, or small counts, and it lives off the live database phones download.',
+                        type: 'feature',
+                        severity: 'medium',
+                        source: 'Trip Planner',
+                        status: 'backlog',
+                        timestamp: Date.now(),
+                        updatedAt: Date.now(),
+                    };
+                    try {
+                        const put = await fetch(`${dynamicEndpoint}roadmap/${tripSuggestId}.json?auth=${secret}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(tripSuggestTicket),
+                        });
+                        if (put.ok) {
+                            if (!data || typeof data !== 'object') data = {};
+                            data[tripSuggestId] = tripSuggestTicket;
+                        }
                     } catch { /* the rest of the board still loads */ }
                 }
                 

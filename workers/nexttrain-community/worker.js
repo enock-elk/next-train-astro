@@ -1999,7 +1999,7 @@ export function buildDeletedAccountRecord({ uid, profile, directory, pub, prior,
     return record;
 }
 
-const AUDIT_KEEP_MS = 6 * 30 * 24 * 60 * 60 * 1000;
+const AUDIT_KEEP_MS = 3 * 30 * 24 * 60 * 60 * 1000;
 
 async function clearDeletedAccountLiveBits(env, uid, deviceIds) {
     const updates = {};
@@ -2071,27 +2071,21 @@ function accountMailHtml(title, bodyHtml) {
 function accountDeletedLetter(name, email) {
     const hello = String(name || '').trim() ? `Hello ${String(name).trim()},` : 'Hello,';
     const address = String(email || '').trim();
+    const closed = address
+        ? `Your Next Train account (${address}) is now closed. Your profile has been removed and you will no longer get notifications from us.`
+        : 'Your Next Train account is now closed. Your profile has been removed and you will no longer get notifications from us.';
     const text = [
         hello,
         '',
-        'Your account was deleted',
+        closed,
         '',
-        'We closed your Next Train account and removed the live profile.',
+        'We keep some of your information for up to 3 months, in case there is a safety problem or a complaint. After that, our system automatically and permanently deletes everything.',
         '',
-        'The request was for:',
-        address,
+        'Changed your mind? Just sign in again the same way you did before, and your account will come back.',
         '',
-        'What was removed',
-        'The live account row, the public profile, the push registration, and presence.',
+        'If you did not ask us to close your account, or you have a question, email us at admin@nexttrain.co.za.',
         '',
-        'What is kept',
-        'A restricted operator record is kept for safety, abuse, and dispute review. That record is not used to run the app. The personal fields on it are later removed, unless a documented hold still applies.',
-        '',
-        'The sign-in itself stays. If you sign in again with the same Google, Facebook, or email account, Next Train asks whether to reactivate the same account.',
-        '',
-        'If you did not ask for this, or you want to ask about the retained record, write to admin@nexttrain.co.za.',
-        '',
-        'Thank you for trying out Next Train.',
+        'Thank you for using Next Train.',
         '',
         'Next Train',
         'nexttrain.co.za',
@@ -2099,15 +2093,11 @@ function accountDeletedLetter(name, email) {
     ].join('\n');
     const esc = (value) => String(value || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const html = accountMailHtml('Your account was deleted', `<p style="margin:0 0 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#292524;text-align:left;">${esc(hello)}</p>
-<p style="margin:0 0 20px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#292524;text-align:left;">We closed your Next Train account and removed the live profile.</p>
-<table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" bgcolor="#faf8f4" style="border:1px solid #e7e1d6;"><tr><td align="left" bgcolor="#faf8f4" style="padding-top:14px;padding-right:16px;padding-bottom:14px;padding-left:16px;"><p style="margin:0 0 4px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#78716c;text-align:left;">The request was for</p><p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#1c1917;text-align:left;">${esc(address)}</p></td></tr></table>
-<p style="margin:24px 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#1c1917;font-weight:bold;text-align:left;">What was removed</p>
-<p style="margin:0 0 18px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#292524;text-align:left;">The live account row, the public profile, the push registration, and presence.</p>
-<p style="margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#1c1917;font-weight:bold;text-align:left;">What is kept</p>
-<p style="margin:0 0 18px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#292524;text-align:left;">A restricted operator record is kept for safety, abuse, and dispute review. That record is not used to run the app. The personal fields on it are later removed, unless a documented hold still applies.</p>
-<p style="margin:0 0 18px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#292524;text-align:left;">The sign-in itself stays. If you sign in again with the same Google, Facebook, or email account, Next Train asks whether to reactivate the same account.</p>
-<p style="margin:0 0 18px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#292524;text-align:left;">If you did not ask for this, or you want to ask about the retained record, write to <a href="mailto:admin@nexttrain.co.za" style="color:#1c1917;text-decoration:underline;">admin@nexttrain.co.za</a>.</p>
-<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#292524;text-align:left;">Thank you for trying out Next Train.</p>`);
+<p style="margin:0 0 18px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#292524;text-align:left;">${esc(closed)}</p>
+<p style="margin:0 0 18px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#292524;text-align:left;">We keep some of your information for up to 3 months, in case there is a safety problem or a complaint. After that, our system automatically and permanently deletes everything.</p>
+<p style="margin:0 0 18px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#292524;text-align:left;">Changed your mind? Just sign in again the same way you did before, and your account will come back.</p>
+<p style="margin:0 0 18px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#292524;text-align:left;">If you did not ask us to close your account, or you have a question, email us at <a href="mailto:admin@nexttrain.co.za" style="color:#1c1917;text-decoration:underline;">admin@nexttrain.co.za</a>.</p>
+<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#292524;text-align:left;">Thank you for using Next Train.</p>`);
     return { text, html };
 }
 

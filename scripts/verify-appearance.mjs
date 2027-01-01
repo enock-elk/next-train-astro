@@ -539,7 +539,7 @@ assert(hubModals.includes('id="cache-clear-modal"'), 'Check for Updates has a co
 assert(hubModals.includes('id="phone-reset-modal"') && hubModals.indexOf('phone-reset-modal') < hubModals.indexOf('M19 7l-.867 12.142A2'), 'Reset this App uses the same icon sheet as Check for Updates');
 assert(hubModals.includes('id="account-signout-modal"'), 'Sign out opens a confirm sheet');
 assert(hubModals.includes('id="account-restore-modal"'), 'A deleted account asks before it comes back');
-assert(hubModals.includes('You have been on Next Train within the last 6 months. Do you want to reactivate the old account?'), 'Restore ask names the 6 month return');
+assert(hubModals.includes('You have been on Next Train within the last 3 months. Do you want to reactivate the old account?'), 'Restore ask names the 3 month return');
 assert(hubModals.includes('>Cancel sign-in</button>') && hubModals.includes('>Reactivate</button>'), 'Restore ask offers Reactivate or Cancel sign-in');
 assert(!hubModals.includes('id="account-signout-confirm"'), 'Sign out no longer expands inside Account');
 assert(/\.planner-trip-fare \{[\s\S]*?background-color: transparent/.test(css), 'Trip fare is a quiet hairline button');

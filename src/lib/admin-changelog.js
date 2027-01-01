@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_01.01.2': [
+        'Suggest reply reads the holiday approval, festive window, and route-sheet window once, and gives Co-Pilot the day the board is showing. A question about today or tomorrow is answered from that fact. If the fact says no service, a draft that says trains are running, or that names hours the fact does not contain, is halted. The holiday note is no longer frozen on 2026. One operator tap reads those small config rows and that one region timetable. No timer, and no commuter download. Deploy nexttrain-reply. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_01.01.1': [
         'Station reviews ask whether there are ticket sales at that station. The deletion letter says the account is closed, that some information is kept for up to 3 months, and that signing in again brings the account back. The operator record is kept for 3 months, then personal fields are removed unless a hold is set. Records already stored with a longer keep date follow the 3 month period. The restore sheet says the person has been on Next Train within the last 3 months. Opening the roadmap adds a to-do to suggest a usual trip from past plans, kept on the phone. One operator write when that board opens. No commuter read. Deploy nexttrain-community, and Deploy production. No commuter What\'s New. forceShow stays false.',
     ],

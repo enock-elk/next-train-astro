@@ -3414,6 +3414,10 @@ export function hideOfflineChrome(opts = {}) {
         delete oi.dataset.struggleUi;
     }
     if (opts.dismissed) markOfflineChromeEpisodeHandled();
+    // Offline chrome clears the maintenance strip. Put it back once the phone is online again.
+    if (typeof navigator !== 'undefined' && navigator.onLine && typeof document !== 'undefined' && !document.getElementById('maintenance-banner')) {
+        try { checkMaintenanceStatus(); } catch { /* ignore */ }
+    }
 }
 
 export function scheduleOfflineChrome() {
@@ -3637,7 +3641,8 @@ export function pickMaintenanceBanner(maintData, now = Date.now()) {
     // Root pause (multi-item + flat)
     if (maintData.active === false) return null;
 
-    // Flat legacy without items: require active === true
+    // Flat legacy without items: require active === true.
+    // A multi-item payload can keep older root fields. Those fields must not hide a live item.
     if (!maintData.items && maintData.active !== true) return null;
 
     const candidates = listMaintenanceItems(maintData)
@@ -3846,8 +3851,9 @@ export async function checkMaintenanceStatus() {
             clearMaintenanceBanner();
         }
     } catch (_) {
-        // Fetch failed (offline / captive / blip) — do not keep a stale maintenance strip
-        clearMaintenanceBanner();
+        // A blip must not wipe a strip that is already on screen. The next successful
+        // read clears it when the notice is gone. Offline still clears it above.
+        if (typeof navigator !== 'undefined' && !navigator.onLine) clearMaintenanceBanner();
     }
 }
 
@@ -3881,6 +3887,9 @@ export function bindMaintenanceBanner() {
     checkMaintenanceStatus();
     window.addEventListener('online', () => { checkMaintenanceStatus(); });
     window.addEventListener('offline', () => { clearMaintenanceBanner(); });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkMaintenanceStatus();
+    });
     window.addEventListener('resize', () => {
         const banner = document.getElementById('maintenance-banner');
         if (banner) syncMaintenanceMarquee(banner);
@@ -4251,6 +4260,7 @@ const BOTTOM_SHEET_CLOSE = {
     'account-badge-how-sheet': () => document.getElementById('account-badge-how-overlay')?.click(),
     'account-contrib-sheet': () => document.getElementById('account-contrib-overlay')?.click(),
     'account-points-sheet': () => document.getElementById('account-points-overlay')?.click(),
+    'login-modal': () => closeSmoothModal('login-modal'),
 };
 
 function isBottomSheetHost(el) {

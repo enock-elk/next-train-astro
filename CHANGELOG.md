@@ -1,5 +1,13 @@
 # Changelog
 
+## V11_01.02.1
+
+- The header names the timetable in use, including a festive or temporary day.
+- A maintenance notice returns after a short connection drop.
+- A next-day trip shows Tomorrow under Departure.
+- Two matching Single fare corrections publish that fare.
+- Schedule QA, operator sign-in, and account records are easier to use.
+
 ## V11_01.01.7
 
 - no release notes.

@@ -49,6 +49,8 @@ import {
     effectiveRouteSheetMode,
     routeSheetNote,
     sundaySheetAsOf,
+    periodSheetReady,
+    tempSheetReady,
 } from './route-sheets.js';
 import { fetchFestiveNotice } from './festive-notice.js';
 import { applyMapStationOverrides, fetchMapStationOverrides, readSavedMapStations } from './map-overrides.js';
@@ -158,6 +160,21 @@ function scheduleDayKicker(holidayName) {
     return holiday ? `${holiday} Schedule` : "Today's schedule";
 }
 
+/** Name the sheet the board is actually using, including festive and temporary. */
+export function headerScheduleTypeLabel(route, dayType, asOf, fallback) {
+    const dayWord = dayType === 'saturday' ? 'Saturday'
+        : (dayType === 'sunday' ? 'Sunday'
+        : (dayType === 'public_holiday' ? 'Public Holiday' : 'Weekday'));
+    if (route && tempSheetReady(route, asOf)) return `Temporary ${dayWord} Schedule`;
+    const period = route ? periodSheetReady(route, asOf) : '';
+    if (period === 'scaled') return `Festive ${dayWord} Schedule`;
+    if (period === 'sat') return 'Saturday Schedule';
+    if (period === 'sun') return 'Sunday Schedule';
+    if (period === 'pub') return 'Public Holiday Schedule';
+    if (period === 'weekday') return 'Weekday Schedule';
+    return fallback;
+}
+
 /** Copy for the day-line button. An applied admin force uses that message. */
 export function describeHeaderDayNote({
     dayType = 'weekday',
@@ -205,10 +222,12 @@ export function describeHeaderDayNote({
     }
     if (dayType === 'saturday') {
         const running = 'Saturday trains are running on this line today.';
-        return { kicker, title: holiday || 'Saturday Schedule', body: holiday ? `${holiday}. ${running}` : running };
+        const title = sheetNote?.title || holiday || 'Saturday Schedule';
+        return { kicker, title, body: holiday ? `${holiday}. ${running}` : running };
     }
     const running = 'Weekday trains are running on this line today.';
-    return { kicker, title: holiday || 'Weekday Schedule', body: holiday ? `${holiday}. ${running}` : running };
+    const title = sheetNote?.title || holiday || 'Weekday Schedule';
+    return { kicker, title, body: holiday ? `${holiday}. ${running}` : running };
 }
 
 function openHeaderDayNote() {
@@ -284,6 +303,13 @@ export function paintHeaderDayLabel(opts = {}) {
     if (sheetMode === 'special' || sheetMode === 'sunday') {
         displayType = String(sheetNote?.title || '').trim()
             || (sheetMode === 'special' ? 'Special' : 'Sunday Schedule');
+    } else if (!noService && !overrideDayName) {
+        const sheetLabel = headerScheduleTypeLabel(pinnedRoute, dayType, sheetAsOf, '');
+        if (sheetLabel) {
+            displayType = (dateKey && HOLIDAY_NAMES[dateKey])
+                ? `${HOLIDAY_NAMES[dateKey]} · ${sheetLabel}`
+                : sheetLabel;
+        }
     }
     const typeClass = noService
         ? 'font-bold text-red-600 dark:text-red-400'
@@ -300,7 +326,14 @@ export function paintHeaderDayLabel(opts = {}) {
         holidayType,
         satClosed,
         override: overrideNote,
-        sheetNote,
+        sheetNote: sheetNote || ((displayType.includes('Festive') || displayType.includes('Temporary'))
+            ? {
+                title: displayType,
+                body: displayType.includes('Temporary')
+                    ? 'This line is using its temporary timetable today.'
+                    : 'This line is using the festive timetable today.',
+            }
+            : null),
     });
     fitHeaderDayLabel();
     bindHeaderDayFit();
@@ -785,6 +818,7 @@ export async function probeReachability(timeoutMs = 3500) {
     clearStruggleClock();
     if (onLine) {
         try { hideOfflineChrome(); } catch { /* ignore */ }
+        try { window.checkMaintenanceStatus?.(); } catch { /* ignore */ }
     }
     waterfallLog(`probe result=ok cache=${shortHost(preferredCacheBaseUrl || CACHE_WORKER_DEV_URL)}`);
     return 'ok';
@@ -997,6 +1031,7 @@ export async function guardianFetch(url, options = {}, timeoutMs = 8000) {
         
         if (typeof document !== 'undefined') {
             try { hideOfflineChrome(); } catch { /* ignore */ }
+            try { window.checkMaintenanceStatus?.(); } catch { /* ignore */ }
 
             const toastEl = document.getElementById('toast');
             if (toastEl && toastEl.classList.contains('show') && (toastEl.innerText || '').includes('Please wait while we load schedules')) {

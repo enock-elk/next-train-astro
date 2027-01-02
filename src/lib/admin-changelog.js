@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_01.02.1': [
+        'A live maintenance notice comes back after a short offline drop, a failed read, or returning to the app. The header names the timetable in use, including Festive or Temporary. A next-day trip puts Tomorrow under Departure. Schedule QA opens as a full sheet, and a route row runs that region again and opens the matching cards. Operator sign-in closes on a pull down. Two phones that send the same Single correction publish that fare, and a saved correction counts in fare accuracy. The Cloud Function reads fare votes once when a correction is written. Deploy the Cloud Functions. Accounts merge identifiers with linked devices, put the last-activity badge on the title row, and show Lift ban only when a ban is on. Default ban mode sits next to Previous bans. A deleted account record is a labelled list. A community line on an account opens that message in Community Monitor, and Monitor can open a saved deleted message. One deleted-message read when an operator taps View deleted message. No commuter read beyond the existing maintenance poll. What\'s New names the timetable on the header, Tomorrow under Departure, and the maintenance notice. forceShow stays false.',
+    ],
     'V11_01.01.7': [
         'Options starts on the account row, with no blank strip above it. A first Community visit stamps each room in the region as seen now, so the old backlog does not raise a badge. Opening a room this account has never opened lands on the latest messages and clears that room. The badge then reads timestamps newer than the cursor, up to 20 rows per room, about every 5 minutes. A full window shows the count with a plus. One phone left open for an hour stays within a few hundred kilobytes even if every room fills that window. The first visit writes one seen timestamp per room in the region. No commuter What\'s New. forceShow stays false.',
     ],

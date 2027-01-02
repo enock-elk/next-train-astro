@@ -175,7 +175,7 @@ assert.match(admin, /method: 'DELETE'/, 'published posts are deleted at their RT
 assert.match(admin, /list\.onclick =/, 'monitor click handler is replaced on each refresh');
 assert.match(admin, /ntBindAdminTabSwipe\(body/, 'Community Monitor swipes between its tabs');
 assert.match(admin, /ntBindAdminTabSwipe\(document\.getElementById\('ut-body'\)/, 'User trust swipes between its tabs');
-assert.match(admin, /class="ut-card ut-devices"/, 'linked device ids sit in a collapsed row');
+assert.match(admin, /idRow\('Linked device'/, 'linked device ids sit with the identifiers');
 assert.match(css, /#mq-body\.mq-showing-thread #mq-chats-pane/, 'an open monitor chat fills the panel');
 assert.match(css, /#mq-body\.mq-showing-thread \.cm-thread-bar/, 'the second route title is hidden');
 assert.doesNotMatch(

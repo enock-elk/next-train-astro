@@ -4464,6 +4464,16 @@ html.dark .ut-card { background: #111827; border-color: rgba(255, 255, 255, 0.08
 .ut-hero-route .ut-k {
   display: block;
 }
+.ut-fact-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+}
+.ut-fact-top .ut-chip {
+  margin-left: auto;
+}
 .ut-fact .ut-v,
 .ut-fact .ut-mono,
 .ut-hero-route .ut-v {

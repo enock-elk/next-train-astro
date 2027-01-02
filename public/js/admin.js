@@ -4507,6 +4507,7 @@ const Admin = {
                             joinedMs: peek.joinedMs,
                             lastMs: peek.lastActivity?.ms,
                             lastLabel: peek.lastActivity?.label || '',
+                            linkedIds: peek.linkedIds || [],
                         })}
                     <div>
                         <p class="ut-lbl">Activity</p>
@@ -10186,6 +10187,49 @@ const Admin = {
         return Admin.exitDrillToGrid({ fromPopState: !!opts.fromPopState });
     },
 
+    openCommunityMonitorMessage: async (routeId, postId) => {
+        const route = String(routeId || '').trim();
+        const post = String(postId || '').trim();
+        if (!route) return;
+        Admin._pendingCommunityPost = post;
+        if (typeof Admin.deepLinkToPanel === 'function') Admin.deepLinkToPanel('moderation-queue-panel');
+        const started = Date.now();
+        const open = async () => {
+            const card = document.querySelector(`#mq-list [data-community-route="${CSS.escape ? CSS.escape(route) : route}"]`);
+            if (!card) {
+                if (Date.now() - started < 8000) setTimeout(open, 200);
+                return;
+            }
+            await Admin._mqOpenThread?.(card);
+            const focus = () => {
+                const node = document.querySelector(`#mq-thread-scroll [data-community-post="${CSS.escape ? CSS.escape(post) : post}"]`);
+                if (!node) return false;
+                node.scrollIntoView({ block: 'center' });
+                node.classList.add('ring-2', 'ring-blue-400');
+                return true;
+            };
+            if (post && !focus()) {
+                try {
+                    const secret = await Admin.getAuthKey();
+                    const endpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+                    const res = await fetch(`${endpoint}route_community/${encodeURIComponent(route)}/posts/${encodeURIComponent(post)}.json?auth=${encodeURIComponent(secret)}`);
+                    const row = res.ok ? await res.json() : null;
+                    if (row && typeof row === 'object') {
+                        const stored = Admin._mqThreadPosts?.[route] || [];
+                        if (!stored.some((item) => String(item.postId) === post)) {
+                            stored.push({ ...row, postId: post });
+                            stored.sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0));
+                            Admin._mqThreadPosts[route] = stored;
+                        }
+                        await Admin._communityLoadRoute?.(card, { earlier: true });
+                    }
+                } catch { /* the latest window is already on screen */ }
+                if (!focus() && typeof showToast === 'function') showToast('That message is not in this room window.', 'info');
+            }
+        };
+        setTimeout(open, 250);
+    },
+
     deepLinkToPanel: (panelId, routeId, itemId = null) => {
         const targetPanel = document.getElementById(panelId);
         if (!targetPanel) return;
@@ -11734,7 +11778,7 @@ const Admin = {
             index.singlePrices.forEach((prices, liveKey) => {
                 if (prices.size !== 1) return;
                 const pair = [...prices.entries()][0];
-                if (!pair || pair[1].size < 3) return;
+                if (!pair || pair[1].size < 2) return;
                 const sample = index.slotSample.get(`${liveKey}|single|${pair[0]}`);
                 if (!sample) return;
                 const reported = Number(sample.reportedPrice);
@@ -11753,6 +11797,32 @@ const Admin = {
                         ticketType: 'single',
                         agree: false,
                     }, { skipReload: true, quiet: true });
+                    const liveKey = typeof window.plannerFareOverrideKey === 'function' ? (window.plannerFareOverrideKey(row.sample) || '') : '';
+                    const slot = `${liveKey}|single|${Number(row.sample.reportedPrice)}`;
+                    const secret = await Admin.getAuthKey();
+                    const dynamicEndpoint = typeof DYNAMIC_BASE_URL !== 'undefined' ? DYNAMIC_BASE_URL : 'https://metrorail-next-train-default-rtdb.firebaseio.com/';
+                    for (const item of entries) {
+                        if (!item?.id || item.id === row.sample.id || item.agree !== false || item.review === 'saved' || item.review === 'refuted') continue;
+                        const ticket = String(item.ticketType || 'single').toLowerCase();
+                        const itemKey = typeof window.plannerFareOverrideKey === 'function' ? (window.plannerFareOverrideKey(item) || '') : '';
+                        if (`${itemKey}|${ticket}|${Number(item.reportedPrice)}` !== slot) continue;
+                        const votePatch = {
+                            review: 'saved',
+                            reviewedAt: Date.now(),
+                            reviewedBy: 'auto',
+                            ticketType: 'single',
+                            isOffPeak: !!item.isOffPeak,
+                            agree: false,
+                        };
+                        const voteRes = await fetch(`${dynamicEndpoint}sys_logs/fare_votes/${encodeURIComponent(item.id)}.json?auth=${secret}`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(votePatch),
+                        });
+                        if (voteRes.ok && Admin._cachedFareVotes?.[item.id]) {
+                            Admin._cachedFareVotes[item.id] = { ...Admin._cachedFareVotes[item.id], ...votePatch };
+                        }
+                    }
                 }
                 if (typeof showToast === 'function') {
                     const first = winners[0];
@@ -11974,7 +12044,7 @@ const Admin = {
                     };
                     listDiv.innerHTML = '';
                     const fareChecks = Object.values(Admin._cachedFareVotes || {}).filter((row) => typeof row?.agree === 'boolean' && row.review !== 'refuted');
-                    const fareMatches = fareChecks.filter((row) => row.agree === true).length;
+                    const fareMatches = fareChecks.filter((row) => row.agree === true || row.review === 'saved').length;
                     const fareRefuted = Object.values(Admin._cachedFareVotes || {}).filter((row) => row?.review === 'refuted').length;
                     const fareAccuracy = document.createElement('div');
                     fareAccuracy.className = 'mb-2 px-3 py-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700';
@@ -11984,7 +12054,7 @@ const Admin = {
                             : '<p class="text-[11px] font-bold text-gray-500 dark:text-gray-400">No fare checks yet.</p>';
                     } else {
                         const pct = Math.round((fareMatches / fareChecks.length) * 100);
-                        fareAccuracy.innerHTML = `<p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Fare quote accuracy</p><p class="text-lg font-black text-gray-900 dark:text-white tabular-nums">${pct}%</p><p class="text-[11px] text-gray-500 dark:text-gray-400">${fareMatches} of ${fareChecks.length} checks said the quote was right.${fareRefuted ? ' Refuted prices are left out.' : ''}</p>`;
+                        fareAccuracy.innerHTML = `<p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Fare quote accuracy</p><p class="text-lg font-black text-gray-900 dark:text-white tabular-nums">${pct}%</p><p class="text-[11px] text-gray-500 dark:text-gray-400">${fareMatches} of ${fareChecks.length} checks are settled. A saved correction counts with the quotes that were right.${fareRefuted ? ' Refuted prices are left out.' : ''}</p>`;
                     }
                     listDiv.appendChild(fareAccuracy);
                     Admin.paintConfirmedCorridorFares(listDiv, liveRouteFares);
@@ -16192,7 +16262,7 @@ const Admin = {
                                     ${versionChip}
                                 </div>
                                 <div class="community-bubble-body">
-                                    ${quote}${photoHtml}${linkHtml}${category}<div class="community-msg-text cm-bubble-text${removed ? ' community-msg-deleted cm-msg-deleted' : ''}">${removed ? esc(shownBody) : shareHtml(shownBody)}<span class="community-msg-time cm-bubble-time">${esc(threadClock(message.timestamp))}</span></div>
+                                    ${quote}${photoHtml}${linkHtml}${category}<div class="community-msg-text cm-bubble-text${removed ? ' community-msg-deleted cm-msg-deleted' : ''}">${removed ? esc(shownBody) : shareHtml(shownBody)}<span class="community-msg-time cm-bubble-time">${esc(threadClock(message.timestamp))}</span></div>${removed ? `<button type="button" class="cm-view-deleted mt-1 text-[11px] font-bold text-blue-600 dark:text-blue-300" data-route="${esc(routeId)}" data-post="${esc(isReply ? (message.replyId || postId) : postId)}">View deleted message</button>` : ''}
                                 </div>
                             </div>
                         </div>
@@ -16570,6 +16640,25 @@ const Admin = {
                 Admin.deletePublishedCommunityMessage = ntAdminDeletePublishedCommunityMessage;
 
                 list.onclick = async (event) => {
+                    const deletedBtn = event.target.closest?.('.cm-view-deleted');
+                    if (deletedBtn) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        const route = deletedBtn.getAttribute('data-route') || '';
+                        const id = deletedBtn.getAttribute('data-post') || '';
+                        deletedBtn.textContent = 'Loading…';
+                        try {
+                            const authQ = await communityAuthSuffix();
+                            const res = await fetch(`${dynamicEndpoint}community_deleted/${encodeURIComponent(route)}/${encodeURIComponent(id)}.json${authQ}`);
+                            const data = res.ok ? await res.json() : null;
+                            deletedBtn.textContent = (data && typeof data.body === 'string' && data.body.trim())
+                                ? data.body
+                                : 'No copy was saved for this message.';
+                        } catch {
+                            deletedBtn.textContent = 'Could not load that message.';
+                        }
+                        return;
+                    }
                     const routeBtn = event.target.closest?.('.community-monitor-route');
                     if (routeBtn) {
                         event.preventDefault();
@@ -17831,23 +17920,23 @@ const Admin = {
             const devices = row.deviceIds && typeof row.deviceIds === 'object'
                 ? Object.keys(row.deviceIds).join(', ')
                 : (row.deviceId || '');
+            const keepUntil = (() => {
+                const deletedAt = Number(row.deletedAt) || 0;
+                const stored = Number(row.retainUntil) || 0;
+                const policy = deletedAt ? deletedAt + (3 * 30 * 24 * 60 * 60 * 1000) : 0;
+                return stored && policy ? Math.min(stored, policy) : (stored || policy);
+            })();
             const lines = [
-                row.displayName || 'No name',
-                row.email || 'No email',
-                id,
-                devices ? `Devices: ${devices}` : '',
-                names ? `Names: ${names}` : '',
-                row.deletedAt ? `Deleted ${Admin.formatDate(row.deletedAt)}` : '',
-                row.returnedAt ? `Signed in again ${Admin.formatDate(row.returnedAt)}` : '',
-                (() => {
-                    const deletedAt = Number(row.deletedAt) || 0;
-                    const stored = Number(row.retainUntil) || 0;
-                    const policy = deletedAt ? deletedAt + (3 * 30 * 24 * 60 * 60 * 1000) : 0;
-                    const keepUntil = stored && policy ? Math.min(stored, policy) : (stored || policy);
-                    return keepUntil ? `Kept until ${Admin.formatDate(keepUntil)}` : '';
-                })(),
-                row.deidentifiedAt ? `Personal fields removed ${Admin.formatDate(row.deidentifiedAt)}` : '',
-            ].filter(Boolean);
+                ['Name', row.displayName || 'No name'],
+                ['Email', row.email || 'No email'],
+                ['Account', id],
+                ['Devices', devices],
+                ['Names', names],
+                ['Deleted', row.deletedAt ? Admin.formatDate(row.deletedAt) : ''],
+                ['Signed in again', row.returnedAt ? Admin.formatDate(row.returnedAt) : ''],
+                ['Kept until', keepUntil ? Admin.formatDate(keepUntil) : ''],
+                ['Personal fields removed', row.deidentifiedAt ? Admin.formatDate(row.deidentifiedAt) : ''],
+            ].filter((pair) => pair[1]);
             let sheet = document.getElementById('deleted-account-record');
             if (!sheet) {
                 sheet = document.createElement('div');
@@ -17860,8 +17949,10 @@ const Admin = {
             }[ch]));
             sheet.innerHTML = `
                 <div class="nt-confirm-card w-full max-w-sm p-5">
-                    <h3 class="nt-type-title mb-2 text-center">Deleted account</h3>
-                    <p class="whitespace-pre-wrap break-words text-sm text-gray-600 dark:text-gray-300">${escLine(lines.join('\n'))}</p>
+                    <h3 class="nt-type-title mb-3 text-center">Deleted account</h3>
+                    <div class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700">
+                        ${lines.map(([label, value]) => `<div class="border-b border-gray-100 px-3 py-2 last:border-b-0 dark:border-gray-700"><p class="text-[11px] font-semibold text-gray-400">${escLine(label)}</p><p class="break-words text-sm font-semibold text-gray-900 dark:text-white">${escLine(value)}</p></div>`).join('')}
+                    </div>
                     <button type="button" id="deleted-account-record-close" class="nt-btn-primary mt-4 w-full">Close</button>
                 </div>`;
             sheet.classList.remove('hidden');
@@ -18282,7 +18373,7 @@ const Admin = {
                     <button type="button" id="ut-tab-deletions" role="tab" aria-selected="false" class="ut-tab flex-1 text-[10px] font-black uppercase tracking-wider py-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200">Deletions</button>
                 </div>
                 <div id="ut-pane-bans" role="tabpanel" class="ut-pane hidden">
-                    <details id="shadow-ban-default-body" class="mb-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40">
+                    <details id="shadow-ban-default-body" class="mb-1.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40">
                         <summary class="cursor-pointer list-none px-3 py-3 text-[15px] font-semibold text-gray-900 dark:text-white">Default ban mode</summary>
                         <div class="px-3 pb-3 space-y-2">
                         <p class="text-[13px] leading-snug text-gray-500 dark:text-gray-400">This fills the ban dialog. Each ban still keeps its own mode.</p>
@@ -18296,6 +18387,12 @@ const Admin = {
                         <button type="button" id="shadow-ban-default-save" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm focus:outline-none">Save default mode</button>
                         </div>
                     </details>
+                    <details id="ut-ban-history" class="mb-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40">
+                        <summary class="cursor-pointer list-none px-3 py-3 text-[15px] font-semibold text-gray-900 dark:text-white">Previous bans</summary>
+                        <div id="ut-ban-history-list" class="admin-sheet-list px-2 pb-2">
+                            <p class="text-xs text-gray-400 text-center py-3">Open panel to load previous bans...</p>
+                        </div>
+                    </details>
                     <div class="flex items-center justify-between gap-2 mb-2 px-1">
                         <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Active shadow bans</span>
                         <button type="button" id="ut-bans-refresh" class="text-[10px] font-bold text-blue-600 dark:text-blue-400 px-2 py-1 rounded-lg bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800">Refresh</button>
@@ -18303,12 +18400,6 @@ const Admin = {
                     <div id="ut-bans-list" class="admin-sheet-list">
                         <p class="text-xs text-gray-400 text-center py-3">Open panel to load bans...</p>
                     </div>
-                    <details id="ut-ban-history" class="mt-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40">
-                        <summary class="cursor-pointer list-none px-3 py-3 text-[15px] font-semibold text-gray-900 dark:text-white">Previous bans</summary>
-                        <div id="ut-ban-history-list" class="admin-sheet-list px-2 pb-2">
-                            <p class="text-xs text-gray-400 text-center py-3">Open panel to load previous bans...</p>
-                        </div>
-                    </details>
                 </div>
                 <div id="ut-pane-accounts" role="tabpanel" class="ut-pane">
                     <div id="ut-accounts-banner" class="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-3 py-2.5 mb-2">
@@ -19903,7 +19994,7 @@ const Admin = {
                 const communityHtml = profile.community.length
                     ? profile.community.slice(0, 6).map((c) => {
                         const routeLabel = Admin.inboxRouteLabel(c.routeId) || c.routeId || '';
-                        return `<p class="text-[11px] text-gray-700 dark:text-gray-300">${Admin.commuterEsc(c.kind || 'post')} on <b>${Admin.commuterEsc(routeLabel)}</b> · ${Admin.formatDate(c.timestamp)}</p>`;
+                        return `<button type="button" class="ut-community-post block w-full text-left text-[11px] text-gray-700 dark:text-gray-300" data-route="${Admin.commuterEsc(c.routeId || '')}" data-post="${Admin.commuterEsc(c.postId || '')}">${Admin.commuterEsc(c.kind || 'post')} on <b>${Admin.commuterEsc(routeLabel)}</b> · ${Admin.formatDate(c.timestamp)}</button>`;
                     }).join('')
                     : '<p class="text-[11px] text-gray-400">No community posts matched this id.</p>';
                 const allowanceMax = Number(user?.communityAllowance?.max);
@@ -19958,6 +20049,8 @@ const Admin = {
                             joinedMs,
                             lastMs: lastActivity?.ms,
                             lastLabel: lastActivity?.label || '',
+                            linkedIds,
+                            accountCreatedMs,
                             subtitle: [legalValue, providerId === 'google.com' ? 'Google' : (providerId === 'facebook.com' ? 'Facebook' : (providerId === 'password' ? 'Email' : ''))].filter(Boolean).join(' · '),
                             photoSetting: user._isDeviceStub ? '' : photoSettingLabel,
                             chips: [
@@ -19967,8 +20060,7 @@ const Admin = {
                             ],
                         })}
                         ${banned ? `<p class="ut-k">${Admin.commuterEsc(modeStr)}${untilStr && untilStr !== '-' ? ` · ${Admin.commuterEsc(untilStr)}` : ''}${flags.shadowBanReason ? ` · ${Admin.commuterEsc(String(flags.shadowBanReason))}` : ''}${bannedAtMs ? ` · since ${Admin.formatDate(bannedAtMs)}` : ''}${bannedBy ? ` · ${bannedBy}` : ''}</p>` : ''}
-                        ${(accountCreatedMs && joinedMs && Math.abs(accountCreatedMs - joinedMs) > 60000) || knownGender || (Number.isFinite(knownAge) && knownAge > 0) || (Number.isFinite(knownBirthYear) && knownBirthYear > 1900) ? `<div class="ut-card ut-pad ut-stats">${accountCreatedMs && joinedMs && Math.abs(accountCreatedMs - joinedMs) > 60000 ? stat('Account created', Admin.commuterEsc(Admin.sheetWhen(accountCreatedMs).date)) : ''}${knownGender ? stat('Gender', Admin.commuterEsc(knownGender)) : ''}${Number.isFinite(knownAge) && knownAge > 0 ? stat('Age', String(Math.floor(knownAge))) : ''}${!(Number.isFinite(knownAge) && knownAge > 0) && Number.isFinite(knownBirthYear) && knownBirthYear > 1900 ? stat('Birth year', String(Math.floor(knownBirthYear))) : ''}</div>` : ''}
-                        ${linkedIds.length ? `<details class="ut-card ut-devices"><summary class="ut-row"><span class="flex-1">Linked devices</span><span class="ut-chip">${linkedIds.length}</span>${chevron}</summary><div class="ut-devices-list">${linkedIds.map((id) => `<p class="ut-mono">${Admin.commuterLabelHtml(id)}</p>`).join('')}</div></details>` : '<p class="ut-k">No linked devices</p>'}
+                        ${knownGender || (Number.isFinite(knownAge) && knownAge > 0) || (Number.isFinite(knownBirthYear) && knownBirthYear > 1900) ? `<div class="ut-card ut-pad ut-stats">${knownGender ? stat('Gender', Admin.commuterEsc(knownGender)) : ''}${Number.isFinite(knownAge) && knownAge > 0 ? stat('Age', String(Math.floor(knownAge))) : ''}${!(Number.isFinite(knownAge) && knownAge > 0) && Number.isFinite(knownBirthYear) && knownBirthYear > 1900 ? stat('Birth year', String(Math.floor(knownBirthYear))) : ''}</div>` : ''}
                         <div>
                             <p class="ut-lbl">Activity</p>
                             <div class="ut-tiles">
@@ -20004,7 +20096,7 @@ const Admin = {
                             <p class="ut-lbl">Moderation</p>
                             <div class="ut-card">
                                 ${rowBtn('ut-ban-btn', 'Shadow ban', 'ut-row-danger')}
-                                ${banned ? rowBtn('ut-lift-btn', 'Lift ban') : '<button type="button" id="ut-lift-btn" class="ut-row" disabled><span class="flex-1">Lift ban</span></button>'}
+                                ${banned ? rowBtn('ut-lift-btn', 'Lift ban') : ''}
                                 ${!user._isDeviceStub && !user._deletedAccount ? rowBtn('ut-delete-account', 'Delete account', 'ut-row-danger') : ''}
                             </div>
                         </div>
@@ -20076,7 +20168,7 @@ const Admin = {
                     Admin.lookupUserTrust();
                     Admin.fetchActiveBans();
                 };
-                document.getElementById('ut-lift-btn').onclick = async () => {
+                if (document.getElementById('ut-lift-btn')) document.getElementById('ut-lift-btn').onclick = async () => {
                     await Admin.liftShadowBan(uid, { deviceId: deviceId || (/^usr_/i.test(uid) ? uid : null) });
                     Admin.lookupUserTrust();
                     Admin.fetchActiveBans();
@@ -20084,6 +20176,11 @@ const Admin = {
                 document.getElementById('ut-delete-account')?.addEventListener('click', async () => {
                     await Admin.purgeAccountDeletion(uid, deviceId || '');
                     Admin.lookupUserTrust();
+                });
+                out.querySelectorAll('.ut-community-post').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        Admin.openCommunityMonitorMessage(btn.getAttribute('data-route'), btn.getAttribute('data-post'));
+                    });
                 });
             } catch (e) {
                 out.innerHTML = `<p class="text-red-500">Lookup failed: ${e.message || e}</p>`;
@@ -20238,7 +20335,7 @@ const Admin = {
     identityBlockHtml: ({
         name, alias, earlierNames, photoURL, initial, emails, phones,
         deviceId, accountId, routeLabel, version, joinedMs, lastMs, lastLabel,
-        subtitle = '', chips = [], photoSetting = '',
+        subtitle = '', chips = [], photoSetting = '', linkedIds = [], accountCreatedMs = 0,
     } = {}) => {
         const esc = Admin.commuterEsc;
         const heading = String(name || 'User').trim() || 'User';
@@ -20279,7 +20376,7 @@ const Admin = {
         const icon = (path) => `<span class="ut-hero-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg></span>`;
         const fact = (glyph, label, rawValue, extra = '') => {
             const shown = esc(rawValue);
-            return `<div class="ut-fact">${icon(glyph)}<button type="button" class="ut-fact-main" data-ut-toast="${shown}"><span class="ut-k">${esc(label)}</span><span class="ut-v">${shown}</span>${extra}</button></div>`;
+            return `<div class="ut-fact">${icon(glyph)}<button type="button" class="ut-fact-main" data-ut-toast="${shown}"><span class="ut-fact-top"><span class="ut-k">${esc(label)}</span>${extra}</span><span class="ut-v">${shown}</span></button></div>`;
         };
         const device = String(deviceId || '').trim();
         const account = String(accountId || '').trim();
@@ -20317,7 +20414,12 @@ const Admin = {
                     ${photoSetting ? fact('<circle cx="12" cy="9" r="3.5"></circle><path d="M5 20c1-4 4-5 7-5s6 1 7 5"></path>', 'Profile photo', photoSetting) : ''}
                 </div>
             </div>
-            ${device || account ? `<div class="ut-section"><p class="ut-lbl">Identifiers</p><div class="ut-card">${device ? idRow('Phone ID', device) : ''}${account && account !== device ? idRow('Account', account) : ''}</div></div>` : ''}`;
+            ${(() => {
+                const extras = (Array.isArray(linkedIds) ? linkedIds : []).map((item) => String(item || '').trim()).filter((item) => item && item !== device && item !== account);
+                const created = Number(accountCreatedMs) || 0;
+                if (!device && !account && !extras.length && !created) return '';
+                return `<div class="ut-section"><p class="ut-lbl">Identifiers</p><div class="ut-card">${device ? idRow('Phone ID', device) : ''}${account && account !== device ? idRow('Account', account) : ''}${created ? `<div class="ut-fact"><span class="ut-fact-main"><span class="ut-k">Account created</span><span class="ut-v">${esc(Admin.sheetWhen(created).date)}</span></span></div>` : ''}${extras.map((item) => idRow('Linked device', item)).join('')}</div></div>`;
+            })()}`;
     },
 
     profileContactsHtml: (emails, phones) => {
@@ -31789,6 +31891,43 @@ const Admin = {
         else modal.classList.remove('hidden');
     },
 
+    openScheduleQaIssueCard: (findings, route, code) => {
+        const rows = Array.isArray(findings) ? findings : [];
+        let sheet = document.getElementById('sched-qa-issue-card');
+        if (!sheet) {
+            sheet = document.createElement('div');
+            sheet.id = 'sched-qa-issue-card';
+            sheet.className = 'fixed inset-0 z-[180] flex flex-col bg-white dark:bg-gray-900';
+            document.body.appendChild(sheet);
+        }
+        const esc = (value) => String(value || '').replace(/[&<>"']/g, (ch) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        }[ch]));
+        const label = code || 'Schedule check';
+        sheet.innerHTML = `
+            <div class="flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-gray-700">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-black uppercase tracking-wider text-violet-700 dark:text-violet-300">${esc(label || 'Schedule check')}</p>
+                    <h3 class="text-base font-black text-gray-900 dark:text-white">${esc(route || 'Route')}</h3>
+                </div>
+                <button type="button" id="sched-qa-issue-close" class="rounded-full p-2 text-gray-500 focus:outline-none" aria-label="Close">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                ${rows.length ? rows.map((finding) => {
+                    const meta = [finding.sheetKey, finding.dayDir, finding.train, finding.station].filter(Boolean).join(' · ');
+                    return `<article class="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-gray-700 dark:bg-gray-800">
+                        <p class="text-[10px] font-black uppercase tracking-wider text-gray-500">${esc(finding.severity || '')} · ${esc(finding.code || code)}</p>
+                        ${meta ? `<p class="mt-1 font-mono text-[11px] text-gray-500 dark:text-gray-400">${esc(meta)}</p>` : ''}
+                        <p class="mt-1 text-[13px] font-semibold leading-snug text-gray-900 dark:text-white">${esc(finding.message || label || 'This check failed.')}</p>
+                    </article>`;
+                }).join('') : '<p class="text-sm font-semibold text-gray-500">This check is no longer in the latest scan.</p>'}
+            </div>`;
+        sheet.classList.remove('hidden');
+        sheet.querySelector('#sched-qa-issue-close')?.addEventListener('click', () => sheet.classList.add('hidden'));
+    },
+
     // --- 7. SYSTEM HEALTH / DIAGNOSTICS SCANNER ---
     setupPushNotificationsManager: () => {
         const adminContainer = document.getElementById('admin-modules-container');
@@ -34366,7 +34505,7 @@ const Admin = {
                     <h4 class="text-[11px] font-black uppercase tracking-wider ${tone}">${title} · ${total}</h4>
                     <ul class="space-y-1.5">${items.map((row, index) => {
                         const routeHtml = typeof Admin.formatRouteLabelHtml === 'function' ? Admin.formatRouteLabelHtml(row.route) : escapeHTML(row.route);
-                        const delta = row.code === 'DELTA_VARIANCE' ? ` data-qa-modal-delta="${index}" data-qa-modal-sev="${title}"` : '';
+                        const delta = ` data-qa-modal-issue="${index}" data-qa-modal-sev="${title}" data-qa-route="${escapeHTML(row.route)}" data-qa-code="${escapeHTML(row.code)}"`;
                         return `<li><button type="button" class="flex w-full items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-left focus:outline-none dark:border-gray-700 dark:bg-gray-900"${delta}>
                             <span class="min-w-0"><span class="block text-[13px] font-bold text-gray-900 dark:text-white">${routeHtml}</span><span class="block text-[11px] font-semibold text-gray-500 dark:text-gray-400">${escapeHTML(qaIssueLabel(row.code))}</span></span>
                             <span class="shrink-0 text-[13px] font-black tabular-nums text-gray-800 dark:text-gray-100">×${row.count}</span>
@@ -34382,10 +34521,28 @@ const Admin = {
                     if (row.code === 'DELTA_VARIANCE') samples.set(`${title}:${index}`, row.sample);
                 });
             });
-            list.querySelectorAll('[data-qa-modal-delta]').forEach((el) => {
-                el.addEventListener('click', () => {
-                    const sample = samples.get(`${el.getAttribute('data-qa-modal-sev')}:${el.getAttribute('data-qa-modal-delta')}`);
-                    if (sample && typeof Admin.openScheduleQaDeltaModal === 'function') Admin.openScheduleQaDeltaModal(sample);
+            list.querySelectorAll('[data-qa-modal-issue]').forEach((el) => {
+                el.addEventListener('click', async () => {
+                    const route = el.getAttribute('data-qa-route') || '';
+                    const code = el.getAttribute('data-qa-code') || '';
+                    const region = Admin._qaModalRegion || '';
+                    let latest = rows;
+                    if (region && typeof runScheduleQaReport === 'function') {
+                        list.innerHTML = `<p class="py-6 text-center text-sm font-bold text-gray-500">Checking ${escapeHTML(region)}…</p>`;
+                        try {
+                            const db = await fetchDbForQa(region, 'FIREBASE');
+                            const report = runScheduleQaReport(db, region, typeof parseJSONSchedule === 'function' ? parseJSONSchedule : null);
+                            report.meta = { region, source: 'FIREBASE', generatedAt: new Date().toISOString(), dataAge: db?.lastUpdated || null };
+                            renderReport(report);
+                            latest = report.findings || [];
+                            const label = region;
+                            paintQaModalFindings(latest, `${label} from Firebase. ${report.summary?.errors || 0} errors, ${report.summary?.warnings || 0} warnings.`);
+                        } catch (err) {
+                            if (typeof showToast === 'function') showToast(String(err?.message || err), 'error');
+                        }
+                    }
+                    const matches = latest.filter((finding) => String(finding.routeName || finding.routeId || 'Route') === route && String(finding.code || '') === code);
+                    Admin.openScheduleQaIssueCard(matches, route, qaIssueLabel(code));
                 });
             });
         };
@@ -34395,9 +34552,9 @@ const Admin = {
             if (!modal) {
                 modal = document.createElement('div');
                 modal.id = 'sched-qa-modal';
-                modal.className = 'fixed inset-0 z-[170] hidden items-end justify-center bg-black/70 sm:items-center sm:p-4';
+                modal.className = 'fixed inset-0 z-[170] hidden flex-col bg-white dark:bg-gray-800';
                 modal.innerHTML = `
-                    <div class="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-2xl dark:bg-gray-800 sm:rounded-2xl" role="dialog" aria-modal="true" aria-labelledby="sched-qa-modal-title">
+                    <div class="flex h-[100dvh] w-full flex-col bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] dark:bg-gray-800" role="dialog" aria-modal="true" aria-labelledby="sched-qa-modal-title">
                         <div class="flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-700">
                             <h3 id="sched-qa-modal-title" class="text-base font-black text-gray-900 dark:text-white">Schedule QA</h3>
                             <button type="button" id="sched-qa-modal-close" class="rounded-full p-2 text-gray-500 focus:outline-none" aria-label="Close">
@@ -34445,6 +34602,7 @@ const Admin = {
                     const btn = event.target.closest?.('[data-qa-region]');
                     if (!btn || !regionBox.contains(btn)) return;
                     const region = btn.getAttribute('data-qa-region');
+                    Admin._qaModalRegion = region;
                     const list = document.getElementById('sched-qa-modal-list');
                     regionBox.querySelectorAll('[data-qa-region]').forEach((el) => {
                         el.classList.toggle('ring-2', el === btn);

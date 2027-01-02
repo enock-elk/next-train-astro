@@ -2,6 +2,7 @@ const { onValueWritten } = require('firebase-functions/v2/database');
 const { initializeApp } = require('firebase-admin/app');
 const { getDatabase } = require('firebase-admin/database');
 const { publicPersonalUpdates, activityMerge, activityCreate } = require('./sanitize');
+const { corridorCapForVote, fareCorrectionCheck } = require('./fare-reason');
 
 const ACTIVITY_WAIT_MS = 8000;
 
@@ -122,8 +123,10 @@ function fareKey(vote) {
 }
 
 /**
- * Two different phones that send the same Single correction publish that fare.
- * A split price stays for an operator. This reads fare votes once per new correction.
+ * Two different phones that send the same Single correction publish that fare
+ * only when the price fits the ticket table and the line's long-haul fare.
+ * A split price, or a price outside that range, stays for an operator.
+ * This reads fare votes once per new correction, plus the small route-fare caps.
  */
 async function autoApproveFareCorrection(event) {
     const vote = event.data.after && event.data.after.val();
@@ -155,6 +158,10 @@ async function autoApproveFareCorrection(event) {
         prices.add(String(Number(row.reportedPrice)));
     });
     if (prices.size !== 1) return;
+    const routeFaresSnap = await db.ref('config/route_fares').get();
+    const routeFares = routeFaresSnap.val() || {};
+    const check = fareCorrectionCheck(vote, corridorCapForVote(vote, routeFares));
+    if (!check.ok) return;
     const live = await db.ref(`config/planner_fares/${key}`).get();
     if (Number(live.val()?.price) === price) return;
     await db.ref(`config/planner_fares/${key}`).set({

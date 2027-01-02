@@ -11783,6 +11783,13 @@ const Admin = {
                 if (!sample) return;
                 const reported = Number(sample.reportedPrice);
                 if (!Number.isFinite(reported) || reported < 1 || reported > 500) return;
+                const cap = typeof window.corridorCapForVote === 'function'
+                    ? window.corridorCapForVote(sample, Admin._cachedRouteFares || {}, window.lookupRouteFareCap)
+                    : null;
+                const check = typeof window.fareCorrectionCheck === 'function'
+                    ? window.fareCorrectionCheck(sample, cap)
+                    : { ok: false };
+                if (!check.ok) return;
                 const liveRow = liveData && liveKey ? liveData[liveKey] : null;
                 const livePrice = liveRow ? Number(liveRow.price) : NaN;
                 if (Number.isFinite(livePrice) && livePrice === reported) return;
@@ -12011,6 +12018,7 @@ const Admin = {
                     } catch (_) { /* public-read nodes; still paint votes */ }
                     Admin._cachedPlannerFares = liveData;
                     Admin._cachedRouteFares = liveRouteFares;
+                    if (typeof window.setRouteFaresCache === 'function') window.setRouteFaresCache(liveRouteFares);
                     Admin._cachedFareTicketPhotos = ticketPhotos;
                     if (Admin._fareAutoSkip) {
                         Admin._fareAutoSkip = false;
@@ -12169,6 +12177,15 @@ const Admin = {
                         const fareSplitHtml = fareSplit
                             ? `<p class="de-fare-split mt-1 text-[10px] leading-snug text-amber-800 dark:text-amber-200">Split: ${secureEscape(fareSplit)}.</p>`
                             : '';
+                        const fareCap = item.agree === false && typeof window.corridorCapForVote === 'function'
+                            ? window.corridorCapForVote(item, Admin._cachedRouteFares || {}, window.lookupRouteFareCap)
+                            : null;
+                        const fareCheck = item.agree === false && typeof window.fareCorrectionCheck === 'function'
+                            ? window.fareCorrectionCheck(item, fareCap)
+                            : null;
+                        const fareHoldHtml = fareCheck && !fareCheck.ok
+                            ? `<p class="mt-1 text-[10px] leading-snug text-amber-800 dark:text-amber-200">Held for approval. ${secureEscape(fareCheck.reason)}</p>`
+                            : '';
                         const reclassHtml = item.review !== 'refuted' ? `
                             <div class="de-fare-reclass mt-2 pt-2 border-t border-gray-100 dark:border-gray-800 space-y-2" onclick="event.stopPropagation()">
                                 <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400 leading-none">Reclassify correction</p>
@@ -12204,6 +12221,7 @@ const Admin = {
                                         ${typeWarn}
                                         ${fareCountHtml}
                                         ${fareSplitHtml}
+                                        ${fareHoldHtml}
                                         ${ticketHtml}
                                     </div>
                                     ${(canApprove && !isLive) || canRefute ? `<div class="shrink-0 flex flex-col items-stretch gap-1 min-w-[6.75rem]">

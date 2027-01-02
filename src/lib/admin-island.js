@@ -134,6 +134,7 @@ import {
     lookupRouteFareCap,
     buildRouteFareRecord,
 } from './route-fares.js';
+import { corridorCapForVote, fareCorrectionCheck } from './fare-reason.js';
 
 function defineLive(name, getter, setter) {
     try {
@@ -288,6 +289,8 @@ export function exposeAdminGlobals() {
     window.setRouteFaresCache = setRouteFaresCache;
     window.lookupRouteFareCap = lookupRouteFareCap;
     window.buildRouteFareRecord = buildRouteFareRecord;
+    window.corridorCapForVote = corridorCapForVote;
+    window.fareCorrectionCheck = fareCorrectionCheck;
 
     window.trustIsShadowBanned = isShadowBanned;
     window.trustLocalBlockList = localBlockList;

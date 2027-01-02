@@ -373,6 +373,8 @@ ok(adminJs.includes('de-fare-split'), 'fare cards show a contradictory split');
 ok(adminJs.includes('maybeAutoApproveFares'), 'two matching Single corrections can publish from the fares tab');
 ok(adminJs.includes('prices.size !== 1'), 'a price split does not auto-approve');
 ok(adminJs.includes('pair[1].size < 2'), 'auto-approve waits for two devices');
+ok(adminJs.includes('fareCorrectionCheck'), 'auto-approve runs the fare reasonability check');
+ok(adminJs.includes('Held for approval.'), 'an unreasonable correction stays for an operator');
 ok(adminJs.includes('de-fail-replay'), 'fail cards have Replay');
 ok(adminJs.includes('replayFailTrip'), 'Replay opens the recorded trip');
 ok(adminJs.includes('id="alert-options-body" class="hidden'), 'alert Options starts closed');

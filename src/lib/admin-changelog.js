@@ -5,6 +5,9 @@
 import { CHANGELOG_DATA } from './config.js';
 
 export const ADMIN_CHANGELOG = {
+    'V11_01.02.2': [
+        'Two matching fare corrections publish only when the price fits the ticket table and, on one line, that line\'s long-haul fare. A Mamelodi Gardens to Mears single at R25 stays for an operator, because Pretoria to Pienaarspoort is R12. The same floor and ceiling apply to return, weekly, and monthly. Those ticket types stay collect-only. The Cloud Function reads route fares once with the fare votes. Deploy the Cloud Functions. No commuter What\'s New. forceShow stays false.',
+    ],
     'V11_01.02.1': [
         'A live maintenance notice comes back after a short offline drop, a failed read, or returning to the app. The header names the timetable in use, including Festive or Temporary. A next-day trip puts Tomorrow under Departure. Schedule QA opens as a full sheet, and a route row runs that region again and opens the matching cards. Operator sign-in closes on a pull down. Two phones that send the same Single correction publish that fare, and a saved correction counts in fare accuracy. The Cloud Function reads fare votes once when a correction is written. Deploy the Cloud Functions. Accounts merge identifiers with linked devices, put the last-activity badge on the title row, and show Lift ban only when a ban is on. Default ban mode sits next to Previous bans. A deleted account record is a labelled list. A community line on an account opens that message in Community Monitor, and Monitor can open a saved deleted message. One deleted-message read when an operator taps View deleted message. No commuter read beyond the existing maintenance poll. What\'s New names the timetable on the header, Tomorrow under Departure, and the maintenance notice. forceShow stays false.',
     ],

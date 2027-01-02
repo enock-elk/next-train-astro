@@ -1,5 +1,10 @@
 # Changelog
 
+## V11_01.02.2
+
+- A matching fare correction publishes only when the price fits the fare for that trip and ticket.
+- A price outside that range stays for an operator.
+
 ## V11_01.02.1
 
 - The header names the timetable in use, including a festive or temporary day.
